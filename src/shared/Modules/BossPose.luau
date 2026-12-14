@@ -17,7 +17,10 @@ BossPose.Joints = JOINTS
 
 -- Length of each one-shot (seconds). Server timings in Config/Boss match these.
 BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8, Spit = 1.15, Slash = 1.0, Summon = 2.0, Howl = 1.8,
-	Throw = 3.6, Lunge = 1.9, Hook = 3.0, Haul = 2.3, Recall = 1.4, Quake = 2.35 }
+	Throw = 3.6, Lunge = 1.9, Hook = 3.0, Haul = 2.3, Recall = 1.4, Quake = 2.35, Sweep = 1.6 }
+-- THE SWEEP's live window (s into the clip): the server tests the free arm's real segment every frame inside it
+-- (Zombie/Boss sweep: what the arm passes through is hit, nothing else)
+BossPose.SweepWindow = { 0.6, 1.04 }
 
 -- arms/legs as a pair: x same both sides, y/z mirrored
 local function pair(p, joint, x, y, z)
@@ -117,11 +120,39 @@ local function style(s)
 	return s
 end
 local STYLE = {
-	-- the Last Stop bosses keep their feel (the old hunched brute), with the new quality underneath
-	Behemoth = style({ mass = 1.2, recover = 1.2, lag = 1, gait = { cycle = 8.5, roll = 6, bob = 0.2 } }),
-	Boulder = style({ mass = 1.35, recover = 1.35, lag = 1.1, gait = { cycle = 8, roll = 7, bob = 0.25, shift = 0.2, lift = 0.5, width = 0.15 } }),
-	Bloat = style({ mass = 1.25, recover = 1.3, lag = 1.25, gait = { cycle = 7, roll = 9, shift = 0.28, bob = 0.22, yaw = 5, arm = 12, armOut = 14, width = 0.2 } }),
-	Abom = style({ mass = 0.9, recover = 0.9, lag = 0.85, gait = { cycle = 9, stance = 0.55, lean = -10, runLean = -22, arm = 14, runArm = 22, armFwd = 18 } }),
+	-- the Last Stop bosses (user 2026-12-14: "improve the map 1 bosses' movement individually ... to the quality now on
+	-- map 2"): one personality each, like the Map 2 set.
+	-- THE BEHEMOTH: the lumbering brute: shoulders rolled forward, knuckles low, the whole chest swinging round each step
+	Behemoth = style({ mass = 1.2, recover = 1.2, lag = 1.05,
+		posture = pair(pair({ Waist = { -4, 0, 0 }, Neck = { 4, 0, 0 } }, "Shoulder", 6, 0, 6), "Elbow", 10, 0, 0),
+		idle = { rate = 1.3, depth = 1.5, shift = 0.1 },
+		gait = { cycle = 8.5, stance = 0.62, lift = 0.55, drop = 0.14, bob = 0.22, runBob = 0.34, roll = 6, shift = 0.2, yaw = 10, chest = 13,
+			lean = -5, runLean = -16, arm = 22, runArm = 38, armFwd = 6, armOut = 8, armLag = 0.45, elbow = 20, elbowSwing = 18, wrist = 12,
+			headStab = 0.7, width = 0.1 } }),
+	-- THE BOULDER: crusted stiff: slow wide plodding steps that land hard, the rock-heavy arms hanging out from the body
+	-- and barely swinging, the torso hardly twisting (the crust), a deep settle after each footfall
+	Boulder = style({ mass = 1.35, recover = 1.35, lag = 1.15,
+		posture = pair(pair({ Waist = { -2, 0, 0 }, Neck = { 2, 0, 0 } }, "Shoulder", 4, 0, 10), "Elbow", 16, 0, 0),
+		idle = { rate = 1.0, depth = 1.2, shift = 0.06 },
+		gait = { cycle = 8, stance = 0.66, runStance = 0.5, lift = 0.45, runLift = 0.75, drop = 0.18, bob = 0.3, runBob = 0.4, roll = 6, shift = 0.24,
+			yaw = 4, chest = 4, lean = -3, runLean = -10, arm = 10, runArm = 18, armFwd = 4, armOut = 14, armLag = 0.55, elbow = 18,
+			elbowSwing = 8, wrist = 6, headStab = 0.9, width = 0.3 } }),
+	-- THE SWELL: a waddle: short steps, the whole weight rolling from side to side over the gut, arms held out round it,
+	-- everything jiggling late (lag), the belly heaving with each breath
+	Bloat = style({ mass = 1.25, recover = 1.3, lag = 1.35, sweepLow = 12,
+		posture = pair(pair({ Waist = { 6, 0, 0 }, Neck = { 2, 0, 0 } }, "Shoulder", 2, 0, 14), "Elbow", 24, 0, 0),
+		idle = { rate = 1.3, depth = 1.9, shift = 0.16 },
+		gait = { cycle = 6, stance = 0.64, runStance = 0.5, lift = 0.4, runLift = 0.7, drop = 0.1, bob = 0.26, runBob = 0.34, roll = 11, shift = 0.36,
+			yaw = 4, chest = 6, lean = 2, runLean = -6, arm = 10, runArm = 16, armFwd = 2, armOut = 18, armLag = 0.7, elbow = 24,
+			elbowSwing = 10, wrist = 16, headStab = 0.55, width = 0.35 } }),
+	-- THE HOLLOW: a predator: low and pitched forward, long reaching strides, the scythes carried up in front, the head
+	-- locked on its prey while the body twists under it, small jerks
+	Abom = style({ mass = 0.9, recover = 0.9, lag = 0.8, twitch = 0.35,
+		posture = pair(pair({ Waist = { -10, 0, 0 }, Neck = { 10, 0, 0 } }, "Shoulder", 18, 0, 2), "Elbow", 30, 0, 0),
+		idle = { rate = 2.0, depth = 0.8, shift = 0.08 },
+		gait = { cycle = 10, stance = 0.52, runStance = 0.4, lift = 0.8, runLift = 1.2, drop = 0.12, bob = 0.12, runBob = 0.26, roll = 5, shift = 0.14,
+			yaw = 10, chest = 14, lean = -12, runLean = -24, arm = 10, runArm = 18, armFwd = 22, armOut = 4, armLag = 0.3, elbow = 30,
+			elbowSwing = 12, wrist = 8, headStab = 0.95, width = -0.05 } }),
 	-- THE ORDERLY: a lurching heavy pusher: pitched forward over his hands as if still behind the gurney, the whole body
 	-- rolling over each planted foot, arms carried low in front, slow to come up out of a hit
 	Orderly = style({ mass = 1.2, recover = 1.3, lag = 1.15, bend = 0.9,
@@ -138,14 +169,14 @@ local STYLE = {
 			lean = 0, runLean = -10, arm = 8, runArm = 20, armFwd = 0, armOut = 2, armLag = 0.25, elbow = 10, elbowSwing = 8,
 			wrist = 6, headStab = 1, width = -0.05 } }),
 	-- THE PATIENT: twitchy, broken, asymmetric: a dragged right leg, the left shoulder hiked, the head tipped, jerks
-	Patient = style({ mass = 0.95, recover = 1.1, lag = 1.35, twitch = 1, mirror = true, bend = 0.6,
+	Patient = style({ mass = 0.95, recover = 1.1, lag = 1.35, twitch = 1, mirror = true, bend = 0.6, sweepLow = 16,
 		posture = { Waist = { -14, 0, -6 }, Neck = { 12, 0, 14 }, LeftShoulder = { 14, 0, -10 }, RightShoulder = { -4, 0, 4 },
 			LeftElbow = { 30, 0, 0 }, RightElbow = { 6, 0, 0 } },
 		idle = { rate = 2.4, depth = 1.2, shift = 0.14 },
 		gait = { cycle = 7, stance = 0.6, lift = 0.6, drop = 0.25, bob = 0.2, roll = 9, shift = 0.22, yaw = 12, chest = 14, lean = -8,
 			runLean = -20, arm = 16, runArm = 34, armLag = 0.7, elbow = 16, wrist = 18, headStab = 0.4, limp = 0.7 } }),
 	-- THE WARDEN: slow armoured authority: wide, measured steps, the chest up, the club arm (right) barely swings
-	Warden = style({ mass = 1.3, recover = 1.15, lag = 0.9, bend = 1.15,
+	Warden = style({ mass = 1.3, recover = 1.15, lag = 0.9, bend = 1.15, sweepLeft = true, -- (the club stays in his right)
 		posture = { Waist = { 6, 0, 0 }, Neck = { -4, 0, 0 } },
 		idle = { rate = 1.2, depth = 1, shift = 0.06 },
 		gait = { cycle = 8.5, stance = 0.64, lift = 0.5, drop = 0.15, bob = 0.15, runBob = 0.3, roll = 4, shift = 0.14, yaw = 6, chest = 7,
@@ -155,6 +186,20 @@ STYLE.Default = STYLE.Behemoth
 BossPose.Style = STYLE
 local function styleOf(kind): any
 	return STYLE[kind] or STYLE.Default
+end
+-- THE SWEEP is keyed with the right arm; a boss whose right hand is full (the Warden's club) or whose set leads left
+-- (the Patient) sweeps with the left: the clip plays mirrored
+function BossPose.sweepSide(kind): number
+	local st = styleOf(kind)
+	return (st.sweepLeft or st.mirror) and -1 or 1
+end
+local function sweepStyle(st)
+	if not st._sweep then
+		local s = table.clone(st)
+		s.mirror = (st.sweepLeft or st.mirror) and true or nil
+		st._sweep = s
+	end
+	return st._sweep
 end
 -- radians of stride phase per stud walked (the driver advances phase by this x distance)
 function BossPose.phaseRate(kind: string?): number
@@ -362,6 +407,60 @@ local SLAM = spline({ hit = 1.45, feet = true,
 		RightShoulder = { 30, 0, 8 }, LeftShoulder = { 26, 0, -6 }, RightElbow = { 20, 0, 0 }, LeftElbow = { 20, 0, 0 },
 		FootL = { -0.1, 0.3, -0.15, 4 }, FootR = { 0.1, 0, 0.05, 0 } } },
 	{ 2.35, REST },
+})
+
+-- THE SWEEP (user 2026-12-14: no slam, no jump on the round 10-20 bosses: "an arm sweep across with the free arm to hit
+-- the player, with a leg movement as it happens"; Length 1.6, live window SweepWindow). Keyed for the RIGHT arm (mirrored
+-- for a left sweeper, BossPose.sweepSide). Shoulder keys: Rz lays the arm out to the side (90 = level, less = angled
+-- down), then Ry carries it round the torso (0 = out to his right, 90 = straight ahead, 150 = across to his left); the
+-- body's own turn (Root + Waist yaw) adds to that. Beats: weight back onto the right foot, chest wound right, the arm
+-- drawn out and back with the elbow cocked and the other hand reaching at you (the tell, 0.2-0.55, a hitch at the top);
+-- the LEFT foot steps out forward-left and plants (0.64) as the hips fire, the arm whips across low and level through the
+-- front (dead ahead at 0.8, elbow nearly straight), the right heel pivots up off the floor as the body unwinds past
+-- square, the arm carries through to his left and overshoots, he settles on the front foot, then draws it back.
+local SWEEP = spline({ hit = 0.8, feet = true,
+	{ 0, REST },
+	-- gather: a small dip back onto the right foot, the chest starting to wind, the front heel light
+	{ 0.2, { Root = { 0, -10, 3, 0.25, -0.22, 0.12 }, Waist = { -4, -12, 2 }, Neck = { 4, 0, 0 },
+		RightShoulder = { -10, -18, 46 }, RightElbow = { 38, 0, 0 }, RightWrist = { -8, 0, 0 },
+		LeftShoulder = { 30, 0, -12 }, LeftElbow = { 36, 0, 0 }, FootL = { 0, 0.1, 0, -10 } } },
+	-- wound: chest turned right, the arm out wide and back, elbow cocked, the other hand out at you; the front foot lifts
+	{ 0.48, { Root = { 2, -18, 5, 0.32, -0.32, 0.2 }, Waist = { -8, -22, 3 }, Neck = { 8, 0, 0 },
+		RightShoulder = { -4, -30, 44 }, RightElbow = { 52, 0, 0 }, RightWrist = { -18, 0, 0 },
+		LeftShoulder = { 46, 0, -16 }, LeftElbow = { 26, 0, 0 }, LeftWrist = { 8, 0, 0 }, FootL = { 0.1, 0.45, -0.45, 8 } } },
+	-- the hitch at the top: a last stretch back, the foot reaching forward-left
+	{ 0.56, { Root = { 2, -20, 5, 0.3, -0.3, 0.16 }, Waist = { -9, -24, 3 }, Neck = { 8, 0, 0 },
+		RightShoulder = { -4, -34, 44 }, RightElbow = { 56, 0, 0 }, RightWrist = { -22, 0, 0 },
+		LeftShoulder = { 48, 0, -18 }, LeftElbow = { 22, 0, 0 }, LeftWrist = { 8, 0, 0 }, FootL = { -0.15, 0.4, -1.0, 6 } } },
+	-- PLANT: the front foot down forward-left, the hips fire first (the arm still back: lag + the keys)
+	{ 0.64, { Root = { -2, -8, 0, -0.05, -0.42, -0.25 }, Waist = { -18, -18, 1 }, Neck = { 12, 0, 0 },
+		RightShoulder = { 0, 6, 46 }, RightElbow = { 44, 0, 0 }, RightWrist = { -24, 0, 0 },
+		LeftShoulder = { 26, 0, -20 }, LeftElbow = { 20, 0, 0 }, FootL = { -0.4, 0, -1.5, 0 } } },
+	-- whipping round, still low (bent forward, an arm pointing back rides UP: it comes round angled down)
+	{ 0.72, { Root = { -3, 0, -1.5, -0.14, -0.52, -0.38 }, Waist = { -20, -4, -0.5 }, Neck = { 14, 0, 0 },
+		RightShoulder = { 0, 36, 54 }, RightElbow = { 30, 0, 0 }, RightWrist = { -8, 0, 0 },
+		LeftShoulder = { 4, 0, -22 }, LeftElbow = { 19, 0, 0 }, FootL = { -0.4, 0, -1.5, 0 } } },
+	-- dead ahead (the server's hits come from the arm itself; this is where it crosses the front): low, level, near straight
+	{ 0.8, { Root = { -4, 8, -3, -0.22, -0.6, -0.5 }, Waist = { -22, 10, -2 }, Neck = { 16, 0, 0 },
+		RightShoulder = { 0, 70, 62 }, RightElbow = { 16, 0, 0 }, RightWrist = { 10, 0, 0 },
+		LeftShoulder = { -18, 0, -24 }, LeftElbow = { 18, 0, 0 }, FootL = { -0.4, 0, -1.5, 0 }, FootR = { 0, 0.12, 0.15, -10 } } },
+	-- carried through to his left, the body unwound past square, the back heel pivoted up
+	{ 0.93, { Root = { -4, 18, -5, -0.28, -0.66, -0.55 }, Waist = { -26, 22, -3 }, Neck = { 18, 0, 0 },
+		RightShoulder = { 0, 112, 50 }, RightElbow = { 24, 0, 0 }, RightWrist = { 18, 0, 0 },
+		LeftShoulder = { -30, 0, -26 }, LeftElbow = { 20, 0, 0 }, FootL = { -0.4, 0, -1.5, 0 }, FootR = { 0.1, 0.28, 0.35, -22 } } },
+	-- overshoot: the arm's weight drags him a touch further round and down
+	{ 1.04, { Root = { -5, 22, -5, -0.3, -0.72, -0.55 }, Waist = { -26, 26, -3 }, Neck = { 18, 0, 0 },
+		RightShoulder = { 4, 124, 46 }, RightElbow = { 32, 0, 0 }, RightWrist = { 14, 0, 0 },
+		LeftShoulder = { -28, 0, -24 }, LeftElbow = { 24, 0, 0 }, FootL = { -0.4, 0, -1.5, 0 }, FootR = { 0.12, 0.3, 0.38, -24 } } },
+	-- settle on the front foot, the arm falling
+	{ 1.24, { Root = { -3, 14, -3, -0.2, -0.55, -0.4 }, Waist = { -18, 16, -2 }, Neck = { 14, 0, 0 },
+		RightShoulder = { 14, 96, 26 }, RightElbow = { 30, 0, 0 }, RightWrist = { 6, 0, 0 },
+		LeftShoulder = { -10, 0, -14 }, LeftElbow = { 22, 0, 0 }, FootL = { -0.4, 0, -1.5, 0 }, FootR = { 0.05, 0.1, 0.2, -8 } } },
+	-- the front foot drawn back under him, turning back to square
+	{ 1.42, { Root = { 0, 4, 0, -0.05, -0.3, -0.1 }, Waist = { -8, 4, 0 }, Neck = { 6, 0, 0 },
+		RightShoulder = { 14, 30, 8 }, RightElbow = { 24, 0, 0 }, LeftShoulder = { 4, 0, -4 }, LeftElbow = { 18, 0, 0 },
+		FootL = { -0.15, 0.35, -0.6, 6 } } },
+	{ 1.6, REST },
 })
 
 -- THE ROAR (Length 2.2; the driver's shake runs 0.35-1.9): a breath drawn in, hunching over it (the anticipation), then he
@@ -838,7 +937,7 @@ end
 BossPose.ClubGrip, BossPose.ClubFrame = CLUB_GRIP, CLUB_F
 
 local CLIPS = { Summon = SUMMON, Howl = HOWL, Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH,
-	Throw = THROW, Lunge = LUNGE, Hook = HOOK, Haul = HAUL, Recall = RECALL, Quake = QUAKE }
+	Throw = THROW, Lunge = LUNGE, Hook = HOOK, Haul = HAUL, Recall = RECALL, Quake = QUAKE, Sweep = SWEEP }
 
 local function smooth(u: number): number
 	u = math.clamp(u, 0, 1)
@@ -962,6 +1061,9 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	local p = add({}, BASE)
 	local clip = CLIPS[anim]
 	local st = styleOf(ctx.kind)
+	if anim == "Sweep" then
+		st = sweepStyle(st)
+	end
 	local feet = false
 	if clip and not clip.spline then
 		add(p, keys(clip, t))
@@ -979,6 +1081,16 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 			c.Neck = c.Neck or {}
 			c.Neck[2] = (c.Neck[2] or 0) - hs * ((r[2] or 0) + (w[2] or 0))
 			c.Neck[3] = (c.Neck[3] or 0) - hs * ((r[3] or 0) + (w[3] or 0))
+			if anim == "Sweep" and st.sweepLow then
+				-- a tall rig sweeps lower (the arm angled down, the waist folded) so it meets a player's chest
+				local env = smooth((t - 0.3) / 0.3) * (1 - smooth((t - 1.05) / 0.35))
+				local arm = st.mirror and c.LeftShoulder or c.RightShoulder
+				if arm then
+					arm[3] = (arm[3] or 0) - st.sweepLow * env * (st.mirror and -1 or 1)
+				end
+				c.Waist = c.Waist or {}
+				c.Waist[1] = (c.Waist[1] or 0) - st.sweepLow * 0.5 * env
+			end
 			add(p, c)
 			-- still breathing through it
 			add(p, { Waist = { 1.5 * sin(t * (st.idle.rate + 1)) } })
@@ -1269,6 +1381,234 @@ function BossPose.solve(motors, pose, anim: string, t: number)
 	end
 end
 
+-- Forward kinematics: any body part's frame in ROOT space for a pose (joint name -> Transform CFrame; a missing joint =
+-- identity). motors = name -> Motor6D, or bench tables { C0, C1, P0, P1 } (part names). memo caches one pose's frames.
+local linkCache = setmetatable({}, { __mode = "k" })
+local function partFrame(motors, pose, part: string, memo): CFrame?
+	if part == "HumanoidRootPart" then
+		return CFrame.identity
+	end
+	if memo[part] then
+		return memo[part]
+	end
+	local links = linkCache[motors]
+	if not links then
+		links = {}
+		for name, m in motors do
+			if type(m) == "table" then
+				if m.P1 then
+					links[m.P1] = { name, m.P0 }
+				end
+			elseif m.Part0 and m.Part1 then
+				links[m.Part1.Name] = { name, m.Part0.Name }
+			end
+		end
+		linkCache[motors] = links
+	end
+	local l = links[part]
+	if not l then
+		return nil
+	end
+	local parent = partFrame(motors, pose, l[2], memo)
+	if not parent then
+		return nil
+	end
+	local m = motors[l[1]]
+	local cf = parent * m.C0 * (pose[l[1]] or CFrame.identity) * m.C1:Inverse()
+	memo[part] = cf
+	return cf
+end
+BossPose.partFrame = partFrame
+
+-- THE SWEEP's live arm for the server's hit test: the free arm's upper arm, forearm and hand frames in root space, from
+-- the Transforms the driver is showing right now (crossfades included, so the test is what everyone sees). pose = a
+-- pose table instead (benches).
+function BossPose.sweepArm(motors, kind, pose): (CFrame?, CFrame?, CFrame?)
+	local n = BossPose.sweepSide(kind) < 0 and "Left" or "Right"
+	local memo = {}
+	if not pose then
+		pose = {}
+		for name, m in motors do
+			if type(m) ~= "table" and m:IsA("Motor6D") then
+				pose[name] = m.Transform
+			end
+		end
+	end
+	return partFrame(motors, pose, n .. "UpperArm", memo), partFrame(motors, pose, n .. "LowerArm", memo), partFrame(motors, pose, n .. "Hand", memo)
+end
+-- the arm as a segment for the sweep test (root space): from the shoulder joint to the farthest end of the forearm or
+-- hand (the Hollow's scythe IS its forearm), + the thickness to count (the hand's half width)
+function BossPose.sweepSegment(upper: CFrame, lower: CFrame, hand: CFrame, sizes): (Vector3, Vector3, number)
+	local from = upper * Vector3.new(0, sizes.upper.Y / 2, 0)
+	local a = lower * Vector3.new(0, -sizes.lower.Y / 2, 0)
+	local b = hand * Vector3.new(0, -sizes.hand.Y / 2, 0)
+	local tip = (a - from).Magnitude > (b - from).Magnitude and a or b
+	return from, tip, math.max(sizes.hand.X, sizes.hand.Z) / 2
+end
+
+-- ============================================================== THE HEAD DOCTOR's IV STAND (user 2026-12-14: "the pole he
+-- holds gets stuck on his arm ... in every frame the pole never gets stuck in or collides with him; use the hands'
+-- movement each frame"). The stand (Motor6D IVStand, Part0 = LeftHand) was welded rigid to his fist, so every swing of
+-- the hand swung the 14-stud pole through his arm, chest and head. Now, each frame, after the pose (and the crossfade) is
+-- final: the stand's GRIP follows the fist, the pole stands upright in his root space, leaning a little against the
+-- hand's motion (it trails, a heavy thing being carried); it slides up through the fist rather than sink into the floor;
+-- and it is tested against every body part box (OBBs from the pose's own FK, the gripping hand excluded): touching
+-- anywhere = it tilts out away from his body about the grip, the smallest tilt that clears. The smoothed lean is used
+-- only when it clears too, so no frame ever shows it inside him.
+local IV_GRIP = Vector3.new(-0.44, -3.252, 0) -- the rubber grip on the pole (IVStand part space; AsylumKit HeadDoctorBoss)
+local IV_LOW = -7.05 -- the castors' bottom (part space)
+local IV_PTS = {} -- what must clear him: the pole every 0.45 stud, the crossbar, both bags, the castors (+ clearance)
+do
+	for y = -6.75, 6.95, 0.45 do
+		table.insert(IV_PTS, { Vector3.new(-0.44, y, 0), 0.2 })
+	end
+	for _, p in { { 0.88, 6.7 }, { -1.06, 6.7 }, { 0.31, 5.2 }, { 1.21, 5.2 }, { 0.31, 6.4 }, { 1.21, 6.4 }, { 0.762, 4.75 }, { -0.56, 5.7 },
+		{ -1.16, 5.7 }, { 0.182, -6.9 }, { -1.062, -6.9 } } do
+		table.insert(IV_PTS, { Vector3.new(p[1], p[2], 0), 0.18 })
+	end
+	table.insert(IV_PTS, { Vector3.new(0.182, -6.9, 0.622), 0.18 })
+	table.insert(IV_PTS, { Vector3.new(-1.062, -6.9, -0.622), 0.18 })
+end
+BossPose.IVPoints, BossPose.IVGrip = IV_PTS, IV_GRIP
+-- tilt directions in preference order: { outward share, back share } (+1 = away from his body / back)
+local IV_DIRS = { { 1, 0 }, { 0.71, -0.71 }, { 0.71, 0.71 }, { 0, -1 }, { 0, 1 }, { -0.71, -0.71 }, { -0.71, 0.71 }, { -1, 0 } }
+local IV_BODY = { "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm", "RightHand",
+	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
+BossPose.IVBody = IV_BODY
+local function ivFrame(grip: Vector3, roll: number, pitch: number, floorY: number, sc: number): CFrame
+	local cf = CFrame.new(grip) * CFrame.Angles(rad(pitch), 0, rad(roll)) * CFrame.new(-IV_GRIP * sc)
+	local low = math.min((cf * (Vector3.new(0.182, IV_LOW, 0) * sc)).Y, (cf * (Vector3.new(-1.062, IV_LOW, 0) * sc)).Y,
+		(cf * (Vector3.new(-0.44, IV_LOW, 0.62) * sc)).Y, (cf * (Vector3.new(-0.44, IV_LOW, -0.62) * sc)).Y)
+	if low < floorY + 0.03 then
+		cf = CFrame.new(0, floorY + 0.03 - low, 0) * cf -- (it slides up through his fist)
+	end
+	return cf
+end
+-- the worst clearance (studs; < 0 = inside him) of the stand at cf against the body boxes
+local function ivMargin(cf: CFrame, boxes, grip: Vector3, sc: number): number
+	local worst = math.huge
+	for _, pt in IV_PTS do
+		local p = cf * (pt[1] * sc)
+		if (p - grip).Magnitude > 1.35 * sc then -- (the fist's own reach round the grip)
+			for _, b in boxes do
+				local q = b[1]:PointToObjectSpace(p)
+				local h = b[2]
+				local dx, dy, dz = math.max(abs(q.X) - h.X, 0), math.max(abs(q.Y) - h.Y, 0), math.max(abs(q.Z) - h.Z, 0)
+				local d = math.sqrt(dx * dx + dy * dy + dz * dz) - pt[2]
+				if d < worst then
+					worst = d
+				end
+			end
+		end
+	end
+	return worst
+end
+BossPose.ivMargin, BossPose._ivFrame = ivMargin, ivFrame
+-- pose = the joints as shown this frame; sizes = body part name -> Size; floorY = the floor in root space; state = this
+-- driver's memory (nil = no smoothing: benches); sc = the model's scale (ScaleTo). Returns the IVStand Transform, and the
+-- stand's frame + its clearance.
+function BossPose.ivSolve(motors, pose, sizes, floorY: number, state, dt: number, sc: number?): (CFrame?, CFrame?, number?)
+	sc = sc or 1
+	local iv = motors.IVStand
+	if not iv then
+		return nil
+	end
+	local memo = {}
+	local hand = partFrame(motors, pose, "LeftHand", memo)
+	if not hand then
+		return nil
+	end
+	local grip = hand * iv.C0 * (IV_GRIP * sc)
+	-- the grip sits inside the forearm's own column (the fist is under it): with the arm hanging, an upright pole ran
+	-- straight up through the forearm whatever the tilt. Out of the column (its corner + the clearance), away from his
+	-- body, eased in as the grip nears the column: the pole held at the outside of the fist
+	local fa, faSize = partFrame(motors, pose, "LeftLowerArm", memo), sizes.LeftLowerArm
+	if fa and faSize then
+		local q = fa:PointToObjectSpace(grip)
+		local r = Vector3.new(q.X, 0, q.Z)
+		local need = math.sqrt(faSize.X * faSize.X + faSize.Z * faSize.Z) / 2 + 0.22 * sc
+		if r.Magnitude < need then
+			local o = fa:VectorToObjectSpace(Vector3.new(grip.X < 0 and -1 or 1, 0, 0))
+			o = Vector3.new(o.X, 0, o.Z)
+			o = o.Magnitude > 0.05 and o.Unit or Vector3.new(-1, 0, 0)
+			local dir = r.Magnitude > 0.05 and (r.Unit * 0.4 + o) or o
+			dir = dir.Magnitude > 0.05 and dir.Unit or o
+			local k = math.clamp((need - r.Magnitude) / (0.3 * sc), 0, 1)
+			k = k * k * (3 - 2 * k)
+			grip = fa * (Vector3.new(0, q.Y, 0) + r:Lerp(dir * need, k))
+		end
+	end
+	local boxes = {}
+	for _, n in IV_BODY do
+		local cf, size = partFrame(motors, pose, n, memo), sizes[n]
+		if cf and size then
+			table.insert(boxes, { cf, size / 2 })
+		end
+	end
+	-- the lean it would have on its own: against the hand's motion (studs/s -> deg), a little, eased
+	local roll, pitch = 0, 0
+	if state then
+		local v = state.grip and (grip - state.grip) / math.max(dt, 1 / 240) or Vector3.zero
+		state.grip = grip
+		state.v = (state.v or Vector3.zero):Lerp(v, math.min(1, dt * 10))
+		roll = math.clamp(state.v.X * 1.4, -9, 9) -- (moving right: the top lags left = +roll)
+		pitch = math.clamp(-state.v.Z * 1.2, -9, 9) -- (moving ahead (-z): the top lags back)
+	end
+	local out = grip.X < 0 and 1 or -1 -- (+roll tips the top toward -x: away from his body for a stand on his left)
+	local function try(r: number, p: number)
+		local cf = ivFrame(grip, r, p, floorY, sc)
+		return cf, ivMargin(cf, boxes, grip, sc)
+	end
+	-- the smallest tilt that clears: rings of 2.5 deg out to 45, eight ways round, away from his body first
+	local bestCf, bestM = try(roll, pitch)
+	local bestR, bestP = roll, pitch
+	if bestM < 0 and state and state.r then
+		-- last frame's lean first (it usually still clears: no search)
+		local c2, m2 = try(state.r, state.p)
+		if m2 >= 0 then
+			bestCf, bestM, bestR, bestP = c2, m2, state.r, state.p
+		end
+	end
+	if bestM < 0 then
+		for k = 1, 18 do
+			local rho = 2.5 * k
+			for _, d in IV_DIRS do
+				local r, p = roll + out * d[1] * rho, pitch + d[2] * rho
+				local c2, m2 = try(r, p)
+				if m2 > bestM then
+					bestCf, bestM, bestR, bestP = c2, m2, r, p
+				end
+				if m2 >= 0 then
+					break
+				end
+			end
+			if bestM >= 0 then
+				break
+			end
+		end
+	end
+	if IVDBG then
+		print("grip", grip, "best", bestR, bestP, bestM)
+		for _, b in boxes do
+			print(string.format("  box %.2f", ivMargin(bestCf, { b }, grip, sc)), b[1].Position)
+		end
+	end
+	if state then
+		-- smoothed toward the chosen lean; shown smoothed only while that is clear as well
+		local k = math.min(1, dt * 14)
+		state.r = (state.r or bestR) + (bestR - (state.r or bestR)) * k
+		state.p = (state.p or bestP) + (bestP - (state.p or bestP)) * k
+		local sc, sm = try(state.r, state.p)
+		if sm >= 0 or sm >= bestM then
+			bestCf, bestM = sc, sm
+		else
+			state.r, state.p = bestR, bestP
+		end
+	end
+	-- Part1 = hand * C0 * Transform * C1^-1  =>  Transform = C0^-1 * hand^-1 * stand * C1
+	return iv.C0:Inverse() * hand:Inverse() * bestCf * iv.C1, bestCf, bestM
+end
+
 -- the Behemoth's stand height (root centre over the floor) the Death clip's Root drop was keyed for
 local DEATH_STAND = 5.25
 
@@ -1308,6 +1648,17 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 	-- crossfade: a new clip (or the walk after one, or the fall) eases in from the pose he was in, so a hit flinch, a
 	-- clip cut short or the first frame of an ability never pops (the old clips all started from a standing REST)
 	local shown, fromPose, fadeAt, fadeLen, playing = {}, nil, 0, 0, nil
+	-- the Head Doctor's IV stand (clients: looks only, the server keeps it on the fist): body part sizes for its clearance
+	local ivSizes, ivState, frameDt, ivScale = nil, {}, 1 / 60, 1
+	if motors.IVStand and not (game and game:GetService("RunService"):IsServer()) then
+		ivSizes, ivScale = {}, model:GetScale()
+		for _, n in BossPose.IVBody do
+			local part = model:FindFirstChild(n, true)
+			if part and part:IsA("BasePart") then
+				ivSizes[n] = part.Size
+			end
+		end
+	end
 	local function apply(pose, which: string, anim: string)
 		local now = os.clock()
 		if which ~= playing then
@@ -1331,11 +1682,19 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 				shown[name] = cf
 			end
 		end
+		if ivSizes and motors.IVStand.Parent then
+			-- after the crossfade: the stand follows the hand as it is SHOWN this frame
+			local tf = BossPose.ivSolve(motors, shown, ivSizes, -stand, ivState, frameDt, ivScale)
+			if tf then
+				motors.IVStand.Transform = tf
+			end
+		end
 	end
 	return function(dt: number)
 		if not root.Parent then
 			return
 		end
+		frameDt = dt
 		local d = ((root.Position - last) * Vector3.new(1, 0, 1)).Magnitude
 		last = root.Position
 		if root.Anchored then

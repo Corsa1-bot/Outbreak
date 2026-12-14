@@ -93,6 +93,11 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	if (zombie:GetAttribute("BrittleUntil") or 0) > workspace:GetServerTimeNow() then
 		dealt *= zombie:GetAttribute("Brittle") or 1
 	end
+	-- going into his enraged state / next phase (Config/Boss Enraging; attr set by Zombie/Boss from the moment his health
+	-- crosses the mark until his roar ends): player damage cut (user 2026-12-14: they killed him during the transition)
+	if boss and zombie:GetAttribute("Enraging") then
+		dealt *= Boss.Enraging.Mult
+	end
 	-- Adrenaline Syringe (Services/Pickups, every map): harder hits while it lasts
 	if (player:GetAttribute("AdrenalineUntil") or 0) > workspace:GetServerTimeNow() then
 		dealt *= ItemsCfg.Syringe.DamageMult

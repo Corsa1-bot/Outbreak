@@ -4,7 +4,7 @@
 --   HUNTS BY SOUND while it is dark: every shot, reload and second of sprinting makes noise (points, decaying); it goes
 --     for the loudest player (switching only to someone Switch x louder) and runs at its Hunt speed; nobody loud enough
 --     = it stalks the nearest slowly. Clients get a ring at whoever made the noise (Patient.Noise) and the hunted player
---     (attr Hunted) a heartbeat. Close to its prey it POUNCES (the slam leap, Pounce radius / damage).
+--     (attr Hunted) a heartbeat. Close to its prey it POUNCES (a low rush along the floor into the sweep: no leap).
 -- Its death opens Sub-Level B: Services/Progress (tier 3 kill) + the warden-key agent off the BossDefeated signal.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -115,24 +115,28 @@ function Patient.new(ctx)
 		end)
 	end
 
+	-- the pounce (user 2026-12-14: "bosses for rounds 15 and 20 shouldn't jump"): no leap any more. It rushes low along
+	-- the floor (ring at where it stops: a few studs short of you, inside its reach) and comes out of the rush in the
+	-- sweep, its left arm (Zombie/Boss sweep: the rush rides the sweep's gather)
 	local function pounce(target: BasePart)
-		local landing, apex = ctx.slamSpot(model, root, target, ctx.tall)
+		local landing = ctx.slamSpot(model, root, target, ctx.tall)
 		if not landing then
 			return false
 		end
-		local S = cfg.Slam
-		ctx.face(root, landing)
-		ctx.act("Slam", 2.35)
-		ctx.fire({ kind = "Patient.PounceWarn", boss = model, pos = landing, radius = P.Radius, at = ctx.now() + S.Crouch + S.Air })
-		task.spawn(function() -- (the run loop goes on: it is busy in the Slam act meanwhile)
-			task.wait(S.Crouch)
-			if hum.Health > 0 and root.Parent then
-				ctx.leap(root, landing + Vector3.new(0, ctx.standHeight, 0), apex, S.Air)
-				ctx.fire({ kind = "Patient.Pounce", boss = model, pos = landing, radius = P.Radius })
-				ctx.hurtAround(landing, P.Radius, P.Damage * ctx.hit)
-			end
-			ctx.moved()
-		end)
+		local S = cfg.Sweep
+		local to = (landing - root.Position) * Vector3.new(1, 0, 1)
+		local stop = to.Magnitude > 6 and landing - to.Unit * 5 or nil
+		local arrive = (S.RushAt or 0.15) + (S.RushTime or 0.45)
+		ctx.fire({ kind = "Patient.PounceWarn", boss = model, pos = stop or root.Position, radius = P.Radius, at = ctx.now() + arrive })
+		ctx.sweep(target, stop)
+		if stop then
+			task.delay(arrive, function()
+				if hum.Health > 0 and root.Parent then
+					ctx.fire({ kind = "Patient.Pounce", boss = model, pos = stop, radius = P.Radius, rush = true })
+				end
+			end)
+		end
+		ctx.moved()
 		return true
 	end
 

@@ -13,6 +13,7 @@ local Bars = require(script.Bars)
 local Impacts = require(script.Impacts)
 local Acid = require(script.Acid)
 local Necro = require(script.Necro)
+local Sweep = require(script.Sweep)
 local Weather = require(script.Weather)
 local ZombieSmooth = require(script.Parent.World.ZombieSmooth)
 local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
@@ -130,6 +131,11 @@ local function track(model: Model)
 	if mod and mod.track then
 		task.spawn(mod.track, model, cfg)
 	end
+	-- the Last Stop bosses' living-body effects (Config Fx = "Brutes")
+	local fxMod = kindModule(cfg.Fx)
+	if fxMod and fxMod.track then
+		task.spawn(fxMod.track, model, cfg)
+	end
 	-- rage: the core and eyes burn hotter, the music pushes
 	model:GetAttributeChangedSignal("Rage"):Connect(function()
 		local core = model:FindFirstChild("CoreLight", true)
@@ -150,6 +156,11 @@ local function untrack(model)
 		local mod = moduleOf(model)
 		if mod and mod.untrack then
 			mod.untrack(model)
+		end
+		local cfg = BossConfig.kind(model:GetAttribute("BossKind") or "Behemoth")
+		local fxMod = kindModule(cfg.Fx)
+		if fxMod and fxMod.untrack then
+			fxMod.untrack(model)
 		end
 	end
 	if entry and entry.growl then
@@ -279,6 +290,10 @@ Net.on("Boss", function(e)
 		Necro.howl(e.boss, e.pos, e.radius or 30, e.hold)
 	elseif e.kind == "HowlPulse" and typeof(e.pos) == "Vector3" then
 		Necro.pulse(e.boss, e.pos, e.radius or 30)
+	elseif e.kind == "SweepWarn" and typeof(e.boss) == "Instance" then
+		Sweep.warn(e)
+	elseif e.kind == "SweepHit" then
+		Sweep.hit(e)
 	elseif e.kind == "Fall" and typeof(e.pos) == "Vector3" then
 		Impacts.fall(e.pos)
 	end

@@ -308,10 +308,13 @@ function Patient.Pounce(e)
 	local f = Kit.floor(e.pos, 8)
 	local g = f and f.Position or e.pos
 	Kit.sound("PatientPounce", g, 180, 14)
-	Kit.sound("BossSlam", g, 160, 12, 1.15, 0.8)
-	Impacts.cracks(g, f and f.Normal or Vector3.yAxis, 3.5, Color3.fromRGB(26, 24, 22))
-	Kit.chunks(g, 8, 0.8, f and f.Instance.Color or Color3.fromRGB(90, 86, 80), f and f.Instance:IsA("BasePart") and f.Instance.Material or Enum.Material.Concrete)
-	Kit.floorRing(g, 1, (e.radius or 7) * 1.3, 0.5, COLD, 0.7, 1.6)
+	if not e.rush then
+		Kit.sound("BossSlam", g, 160, 12, 1.15, 0.8)
+		Impacts.cracks(g, f and f.Normal or Vector3.yAxis, 3.5, Color3.fromRGB(26, 24, 22))
+		Kit.chunks(g, 8, 0.8, f and f.Instance.Color or Color3.fromRGB(90, 86, 80), f and f.Instance:IsA("BasePart") and f.Instance.Material or Enum.Material.Concrete)
+	end
+	-- (the rush: it skids to a stop out of a low dash, no landing; user 2026-12-14 "shouldn't jump")
+	Kit.floorRing(g, 1, (e.radius or 7) * (e.rush and 0.9 or 1.3), 0.5, COLD, 0.7, 1.6)
 	DustPuff.at(g + Vector3.new(0, 0.4, 0), Vector3.yAxis, "large") -- the asylum's dust, shaken up (user pick 2026-12-14)
 	DustPuff.sift(g)
 	Kit.flash(g + Vector3.new(0, 3, 0), COLD, 3, 16, 0.35)
@@ -319,7 +322,7 @@ function Patient.Pounce(e)
 	if typeof(b) == "Instance" then
 		Lightning.body(b, kit, VOLT, 0.5)
 	end
-	local k = Kit.felt(g, 36)
+	local k = Kit.felt(g, 36) * (e.rush and 0.5 or 1)
 	if k > 0 then
 		FirstPerson.kick(-8 * k, (rng:NextNumber() - 0.5) * 6 * k, (rng:NextNumber() - 0.5) * 8 * k)
 	end

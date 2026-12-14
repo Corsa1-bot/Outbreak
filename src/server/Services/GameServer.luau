@@ -70,7 +70,11 @@ local function onJoin(player)
 	while player.Parent and not player:GetAttribute("Loaded") do
 		player:GetAttributeChangedSignal("Loaded"):Wait()
 	end
-	-- then the client's loader (map round the spawn fetched), capped: a client that never says it still gets in
+	-- then the client's loader (map round the spawn fetched), capped: a client that never says it still gets in. No
+	-- loader in the place (Rojo not yet serving src/first) = nobody will say it: don't wait
+	if not game:GetService("ReplicatedFirst"):FindFirstChild("Loader") then
+		player:SetAttribute("ClientReady", true)
+	end
 	local t0 = os.clock()
 	while player.Parent and not player:GetAttribute("ClientReady") and os.clock() - t0 < Play.ClientReadyCap do
 		task.wait(0.25)

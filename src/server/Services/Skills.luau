@@ -62,7 +62,8 @@ end
 
 function Skills.total(player: Player): number
 	local level = player:GetAttribute("Level") or 1
-	return level + level // 5 + (Admin.is(player) and Tree.AdminPoints or 0) + (player:GetAttribute("SkillBonus") or 0) -- SkillBonus: admin gifts (saved)
+	-- (admin points follow Admin.perksOn: Studio DevAsPlayer = a plain player's points, so the real path can be tested)
+	return level + level // 5 + (Admin.perksOn(player) and Tree.AdminPoints or 0) + (player:GetAttribute("SkillBonus") or 0) -- SkillBonus: admin gifts (saved)
 end
 
 local function spent(player): number
@@ -84,7 +85,7 @@ function Upgrades.extra(player)
 		end
 	end
 	if Skills.has(player, "LoneWolf") then
-		if #Survivors.list() <= 1 then
+		if player:GetAttribute("LoneWolfSolo") ~= false then
 			table.insert(out, { "DamageMult", "mul", 1.25 })
 			table.insert(out, { "DamageTakenMult", "mul", 0.8 })
 		else
@@ -158,6 +159,7 @@ local function refund(player)
 	end
 	table.clear(have)
 	player:SetAttribute("AdrenalineOn", nil)
+	player:SetAttribute("LoneWolfSolo", nil)
 	publish(player)
 	Upgrades.apply(player)
 	task.spawn(PlayerData.save, player)
@@ -206,6 +208,16 @@ function Skills.start()
 	for _, p in Players:GetPlayers() do
 		task.spawn(watch, p)
 	end
+	if RunService:IsStudio() then
+		-- DevAsPlayer flips the admin points (Skills.total): republish so the page shows the plain player's count
+		workspace:GetAttributeChangedSignal("DevAsPlayer"):Connect(function()
+			for _, p in Players:GetPlayers() do
+				if p:GetAttribute("Loaded") then
+					publish(p)
+				end
+			end
+		end)
+	end
 	Players.PlayerRemoving:Connect(function(p)
 		last[p] = nil
 	end)
@@ -217,11 +229,17 @@ function Skills.start()
 		refund(player)
 		return true
 	end)
-	-- Adrenaline: below a quarter health, reload and move faster
+	-- Adrenaline: below a quarter health, reload and move faster. Lone Wolf: its bonus follows the party size live
+	-- (it was read once at spawn, so a squad's first spawner kept the solo bonus; attr LoneWolfSolo)
 	task.spawn(function()
 		while true do
 			task.wait(0.25)
+			local solo = #Survivors.list() <= 1
 			for _, p in Players:GetPlayers() do
+				if Skills.has(p, "LoneWolf") and p:GetAttribute("LoneWolfSolo") ~= solo then
+					p:SetAttribute("LoneWolfSolo", solo)
+					Upgrades.apply(p)
+				end
 				if Skills.has(p, "Adrenaline") then
 					local hum = Survivors.standing(p)
 					local low = hum ~= nil and hum.Health < hum.MaxHealth * 0.25

@@ -6,6 +6,9 @@
 --     fires (Fire instances / tag "Fire" / emitters named *Fire* / FX_* parts with a light + emitters,
 --     not flares or the siren) -> crackle; only within HUM_RANGE
 --   * dust motes floating around the camera, fog patches on parts tagged "FogPatch" (distance-culled)
+-- Blackwell (Map 2) swaps in its own set (BLACKWELL below): indoors/outdoors = under a roof rect (Look.inside, set by
+-- World/Mist), an asylum air bed under the room tone, and asylum one-shots (far iron doors, chains, knocks in the walls,
+-- a far scream while a game runs); anything that comes from inside the building plays muffled.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
@@ -24,6 +27,18 @@ local SPARSE = {
 	{ { "DogBark" }, 150, 300, { 80, 140 } },
 	{ { "CarAlarm" }, 200, 400, { 90, 150 } },
 	{ { "MetalCreak" }, 120, 240, { 18, 40 } },
+	{ { "DistantGroan" }, 30, 60, { 30, 45 }, true },
+	{ { "DistantGroan", "MetalCreak" }, 25, 55, { 40, 70 }, false, true },
+}
+-- Blackwell: { sounds, min gap, max gap, distance range, only while a game runs, menu, muffle ("always" = from inside
+-- the building; "indoors" = only when you are) }. Sparse on purpose (user: no loud or repetitive): ~1 cue / 20-30 s.
+local BLACKWELL = {
+	{ { "Crow", "Owl" }, 50, 110, { 35, 70 }, false, false, "indoors" },
+	{ { "AsylumSlam", "AsylumSlamFar" }, 70, 160, { 35, 80 }, false, false, "always" },
+	{ { "AsylumChain" }, 100, 200, { 25, 55 }, false, false, "always" },
+	{ { "AsylumKnock", "AsylumPipe" }, 60, 140, { 14, 32 }, false, false, "always" },
+	{ { "AsylumCreak", "AsylumBang" }, 120, 240, { 20, 45 }, false, false, "always" },
+	{ { "AsylumScream", "AsylumScreamM" }, 240, 480, { 90, 150 }, true, false, "always" },
 	{ { "DistantGroan" }, 30, 60, { 30, 45 }, true },
 	{ { "DistantGroan", "MetalCreak" }, 25, 55, { 40, 70 }, false, true },
 }
@@ -133,6 +148,13 @@ local function autoHum(d)
 	end
 end
 
+-- through a wall: the highs gone, a touch more body (deep / muffled)
+local function muffle(sound)
+	local eq = Instance.new("EqualizerSoundEffect")
+	eq.HighGain, eq.MidGain, eq.LowGain = -24, -8, 2
+	eq.Parent = sound
+end
+
 local function lit(light)
 	return light == nil or (light.Enabled and light.Brightness > 0.1)
 end
@@ -150,6 +172,9 @@ function Ambience.start()
 	if room then
 		room.Volume = 0
 	end
+	local air, airVolume -- Blackwell's indoor air bed (started once the map is known)
+	local sparse = SPARSE
+	local mapKnown = false
 
 	-- (the camera dust motes moved to World/Mist: the fallout ash layer replaces them)
 
@@ -193,8 +218,33 @@ function Ambience.start()
 		acc = 0
 		local cam = workspace.CurrentCamera.CFrame.Position
 
+		if not mapKnown then
+			local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
+			if level then
+				mapKnown = true
+				if level:GetAttribute("Map") == "Blackwell" then
+					sparse = BLACKWELL
+					for i, slot in sparse do
+						nextAt[i] = os.clock() + slot[2] * (0.3 + math.random() * 0.7)
+					end
+					air = Sfx.loop("AsylumAir")
+					airVolume = air and air.Volume or 0
+					if air then
+						air.Volume = 0
+					end
+				end
+			end
+		end
 		local menu = player:GetAttribute("InMenu")
-		local inside = not menu and INDOOR[Look.zone or 0]
+		local inside
+		if Look.inside ~= nil then
+			inside = not menu and Look.inside
+		else
+			inside = not menu and INDOOR[Look.zone or 0]
+		end
+		if air then
+			air.Volume += ((inside and airVolume or 0) - air.Volume) * 0.3
+		end
 		if bed then -- the crickets read as birds: none in the menu
 			bed.Volume += ((menu and 0 or inside and bedVolume * 0.3 or bedVolume) - bed.Volume) * 0.3
 		end
@@ -225,7 +275,7 @@ function Ambience.start()
 
 		local now = os.clock()
 		local playing = workspace:GetAttribute("GameState") == "Playing"
-		for i, slot in SPARSE do
+		for i, slot in sparse do
 			if now > nextAt[i] then
 				nextAt[i] = now + slot[2] + math.random() * (slot[3] - slot[2])
 				local menu = player:GetAttribute("InMenu")
@@ -233,7 +283,10 @@ function Ambience.start()
 					local names, range = slot[1], slot[4]
 					local a = math.random() * math.pi * 2
 					local d = range[1] + math.random() * (range[2] - range[1])
-					Sfx.play(names[math.random(#names)], cam + Vector3.new(math.cos(a) * d, 4, math.sin(a) * d))
+					local sound = Sfx.play(names[math.random(#names)], cam + Vector3.new(math.cos(a) * d, 4, math.sin(a) * d))
+					if sound and (slot[7] == "always" or (slot[7] == "indoors" and inside)) then
+						muffle(sound)
+					end
 				end
 			end
 		end

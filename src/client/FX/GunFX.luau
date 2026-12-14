@@ -326,7 +326,11 @@ function GunFX.shot(gun)
 	-- (a suppressed shot has none: the tails are Delay sounds, so a volume scale on them never applied)
 	if now - lastTail > 0.22 and not (mod and mod.kind == "Suppressed") then
 		lastTail = now
-		Sfx.play(INDOOR[Look.zone or 0] and "GunTailIn" or "GunTailOut")
+		local inside = Look.inside
+		if inside == nil then
+			inside = INDOOR[Look.zone or 0] == true
+		end
+		Sfx.play(inside and "GunTailIn" or "GunTailOut")
 	end
 	if gun.smoke then
 		gun.smoke:Emit((gun.Pump or gun.Barrels) and 5 or 2)

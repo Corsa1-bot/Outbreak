@@ -26,6 +26,7 @@
 | Map | Image id | Where |
 |---|---|---|
 | LAST STOP (forecourt at night, `assets/ui/maps/LastStop.png`, 1080x600) | 97978590464766 | Config/Play.luau |
+| BLACKWELL ASYLUM (grand hall + lift cage from above the stair, warm vs moonlit window, `assets/ui/maps/Blackwell.png`, 1080x600, user pick 2026-12-14) | 81033220736115 | Config/Play.luau |
 | BossRoar (Creature Mix Giant Crab Monster Roar Growl 1, PSE) | 9113980319 | Config/Sounds.luau |
 | BossSlam (Rock Impact 22, PSE) | 9118613863 | Config/Sounds.luau |
 | BossBoom / BossSting (Boom Impact Deep Distant Thumping Hits, PSE; sting = pitch 0.7, weak pick) | 9125404320 | Config/Sounds.luau |

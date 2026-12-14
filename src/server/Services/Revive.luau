@@ -73,8 +73,8 @@ local function state(player): string?
 	end
 	local hum = Survivors.body(player)
 	if not hum then
-		if freeRetry() and not Survivors.anyStanding() then
-			return nil
+		if not Survivors.anyStanding() and not holdUntil then
+			return nil -- the team is down and no hold runs (ran out, or a free final-round retry): the match is ending
 		end
 		return "dead"
 	end

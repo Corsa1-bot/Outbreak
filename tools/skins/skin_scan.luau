@@ -4,8 +4,11 @@
 --   hw       left as hardware (metal, cloth, near-black / dark-grey polymer)   skip  glass, neon, see-through, named
 --   PAINT    left in a painted bare colour (olive lines, brass trim): the "lines that don't get the skin" defect, want 0
 --   thin     textured parts thinner than 0.006 studs   float  textured parts touching no other part (a loose sheet)
+--   metal    bare-metal parts that took the Trim tone (want 0; the lifted first-person copy hides Metal)
 --   clip     (full-ADS guns) stock pieces the aimed camera's near plane cuts; Viewmodel hides them while aimed
 -- To test an unmerged Skin.luau: put a ModuleScript "Skin" with its Source in workspace.__SkinBench first (delete after).
+-- After a Rojo sync the command bar's require still returns the OLD module: copy Skin there too, with
+-- `Source:gsub("require%(ReplicatedStorage%.Shared%.Config%.Skins%)", "require(workspace.__SkinBench.Cfg)")` + a Cfg clone.
 local SKINS = { "ArcticDigital", "Circuit", "Chrome" } -- a matte, a glow (Neon panels) and a Finish skin
 local LIFT = true -- also scan the first-person copy (Combat/ViewLight.lift: Metal -> SmoothPlastic, value x1.3 + attrs)
 local ONLY = nil -- e.g. { Kestrel = true, Brigand = true }
@@ -98,7 +101,7 @@ local function clipped(p, eye)
 end
 
 local out = { "SCAN " .. (custom and "bench Skin" or "game Skin") .. "  gun: pattern/tint/hw/skip/PAINT thin float | clip" }
-local totals = { PAINT = 0, thin = 0, float = 0, clip = 0 }
+local totals = { PAINT = 0, thin = 0, float = 0, clip = 0, metal = 0 }
 for _, src in RS.Models.Weapons:GetChildren() do
 	local name = src.Name
 	if not src:IsA("Model") or Skin.MELEE[name] or name == "Knife" or (ONLY and not ONLY[name]) then
@@ -131,12 +134,18 @@ for _, src in RS.Models.Weapons:GetChildren() do
 			end
 		end
 		Skin.apply(m, key, name)
-		local c = { pattern = 0, tint = 0, hw = 0, skip = 0, PAINT = 0, thin = 0, float = 0 }
+		local c = { pattern = 0, tint = 0, hw = 0, skip = 0, PAINT = 0, thin = 0, float = 0, metal = 0 }
 		local op = OverlapParams.new()
 		op.FilterType = Enum.RaycastFilterType.Include
 		op.FilterDescendantsInstances = { m }
 		for p, b in before do
 			local tex = p:FindFirstChildOfClass("Texture")
+			local bare = b[2] == Enum.Material.Metal or p:GetAttribute("BareMetal")
+			local trim = Skin.byKey[key].Trim
+			if not b[3] and bare and trim and not tex and p.Color == trim then
+				c.metal += 1
+				paintNames["metal:" .. p.Name] = true
+			end
 			if b[3] then
 				c.skip += 1
 			elseif tex and tex.Texture ~= "" then
@@ -165,10 +174,11 @@ for _, src in RS.Models.Weapons:GetChildren() do
 				paintNames[p.Name] = true
 			end
 		end
-		line ..= string.format(" %s %d/%d/%d/%d/%d %d %d |", key:sub(1, 3), c.pattern, c.tint, c.hw, c.skip, c.PAINT, c.thin, c.float)
+		line ..= string.format(" %s %d/%d/%d/%d/%d %d %d m%d |", key:sub(1, 3), c.pattern, c.tint, c.hw, c.skip, c.PAINT, c.thin, c.float, c.metal)
 		totals.PAINT += c.PAINT
 		totals.thin += c.thin
 		totals.float += c.float
+		totals.metal += c.metal
 		if si == 1 and FULL[name] then
 			local rear = pick(m, { { "RearSightLeft", "RearSightRight" }, { "RearSightDrumTop", "RearSightOptic", "RearSightNotch" }, { "RearSight", "RearSightDrum" } })
 			local front = pick(m, { { "FrontSightPost", "FrontSightBlade", "FrontSightBead", "FrontSightDot", "FrontSight" } })
@@ -197,5 +207,5 @@ for _, src in RS.Models.Weapons:GetChildren() do
 	end
 	table.insert(out, line)
 end
-table.insert(out, string.format("TOTAL PAINT %d thin %d float %d clip %d (clip = pieces the full-ADS eye cuts; Viewmodel hides them aimed)", totals.PAINT, totals.thin, totals.float, totals.clip))
+table.insert(out, string.format("TOTAL PAINT %d metal %d thin %d float %d clip %d (clip = pieces the full-ADS eye cuts; Viewmodel hides them aimed)", totals.PAINT, totals.metal, totals.thin, totals.float, totals.clip))
 return table.concat(out, "\n")

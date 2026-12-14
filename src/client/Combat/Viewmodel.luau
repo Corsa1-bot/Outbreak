@@ -223,6 +223,7 @@ ViewLight.start(arms.model)
 -- leather (the kit's 2b2926 read as a black silhouette at night), below Neon brightness
 local Market = require(game:GetService("ReplicatedStorage").Shared.Config.Market)
 local GLOVE = Market.GloveByKey[Market.DefaultGlove].Color
+local withRestHand -- (below: runs a function with the right hand in its rest grip + scale, then puts the grip back)
 local function wearGloves()
 	local g = Market.GloveByKey[Players.LocalPlayer:GetAttribute("Gloves") or ""] or Market.GloveByKey[Market.DefaultGlove]
 	for _, p in arms.model:GetDescendants() do
@@ -238,8 +239,17 @@ local function wearGloves()
 			p.Color, p.Material, p.Reflectance = g.Color, g.Material, g.Reflectance or 0
 		end
 	end
-	-- the glove model itself (Combat/GloveKit): padded back, knuckle guard, leather tips + palm, wrist strap with a tab
-	require(script.Parent.GloveKit).apply(arms.model, g)
+	-- the glove model itself (Combat/GloveKit): padded back, knuckle guard, leather tips + palm, wrist strap with a tab.
+	-- Fitted on the REST hand: GloveKit sizes each piece from its host once, so a glove put on while a melee grip had
+	-- resized the fingers (the Karambit's long index, 0.02 stubs) sat up to 0.1 off on every gun after (user 2026-12-14)
+	local function dress()
+		require(script.Parent.GloveKit).apply(arms.model, g)
+	end
+	if withRestHand then
+		withRestHand(dress)
+	else
+		dress()
+	end
 end
 -- the first-person sleeves in the glove's clean flat finish (user 2026-12-02: the arms should blend with the glove; the
 -- Fabric texture read as another art style next to the smooth Claude Design glove). Colours stay.
@@ -416,38 +426,56 @@ do
 		end
 	end
 end
-local gripNow
-local function handGrip(name)
-	local spec = name and GRIPS[name]
-	if spec == gripNow then
-		return
-	end
-	gripNow = spec
-	for n, b in gripBase do
-		local g = spec and spec[n]
-		if g then
-			b.part.Size = g.size
-			b.motor.C0 = b.palmIn0 * g.cf * b.motor.C1
-		else
-			b.part.Size = b.size
-			b.motor.C0 = b.c0
+local handGrip, handGripBlend
+do -- (a block: the top level is at Luau's 200-local limit)
+	local gripNow, gripName
+	-- a blended hand is never "the" grip: the next handGrip always re-seats. (It was nil, which IS the guns' grip: leaving
+	-- the Karambit mid-draw (the fingers half open) made the pistol's handGrip(nil) a no-op, and the gun kept the karambit's
+	-- fingers + their glove pieces (long index bar, knuckle plates 0.18 off) until the next full karambit trip, user 2026-12-14)
+	local BLENDED = {}
+	function handGrip(name)
+		local spec = name and GRIPS[name]
+		gripName = name
+		if spec == gripNow then
+			return
+		end
+		gripNow = spec
+		for n, b in gripBase do
+			local g = spec and spec[n]
+			if g then
+				b.part.Size = g.size
+				b.motor.C0 = b.palmIn0 * g.cf * b.motor.C1
+			else
+				b.part.Size = b.size
+				b.motor.C0 = b.c0
+			end
 		end
 	end
-end
 
--- a grip half-way between two (the karambit inspect's fingers easing off the handle and back: no pop)
-local function handGripBlend(a, b, t)
-	if t <= 0.001 then
-		return handGrip(a)
+	-- a grip half-way between two (the karambit inspect's fingers easing off the handle and back: no pop)
+	function handGripBlend(a, b, t)
+		if t <= 0.001 then
+			return handGrip(a)
+		end
+		gripNow = BLENDED -- (the next plain handGrip re-seats, even to the guns' nil grip)
+		local sa, sb = GRIPS[a], GRIPS[b]
+		for n, base in gripBase do
+			local ga, gb = sa and sa[n], sb and sb[n]
+			local c0a = ga and base.palmIn0 * ga.cf * base.motor.C1 or base.c0
+			local c0b = gb and base.palmIn0 * gb.cf * base.motor.C1 or base.c0
+			base.motor.C0 = c0a:Lerp(c0b, t)
+			base.part.Size = (ga and ga.size or base.size):Lerp(gb and gb.size or base.size, t)
+		end
 	end
-	gripNow = nil -- (a blend is never "the" grip: the next plain handGrip re-seats)
-	local sa, sb = GRIPS[a], GRIPS[b]
-	for n, base in gripBase do
-		local ga, gb = sa and sa[n], sb and sb[n]
-		local c0a = ga and base.palmIn0 * ga.cf * base.motor.C1 or base.c0
-		local c0b = gb and base.palmIn0 * gb.cf * base.motor.C1 or base.c0
-		base.motor.C0 = c0a:Lerp(c0b, t)
-		base.part.Size = (ga and ga.size or base.size):Lerp(gb and gb.size or base.size, t)
+
+	function withRestHand(f)
+		local name, k = gripName, handScaleNow
+		handGrip(nil)
+		handScale(1)
+		f()
+		handScale(k)
+		gripNow = BLENDED
+		handGrip(name)
 	end
 end
 
@@ -1929,9 +1957,10 @@ function Viewmodel.setShown(shown)
 	arms.model.Parent = shown and workspace.CurrentCamera or nil
 end
 
--- the Karambit's pull-out (user 2026-12-01: "a flip of the karambit ... from right to left (a horizontal flip)"):
--- MeleeMoves.KarambitDraw rises from below on the right while the knife turns once, flat, round the camera's vertical
--- through the ring (MeleeMoves.drawSpin), the fingers open for it
+-- the Karambit's pull-out: MeleeMoves.KarambitDraw rises from below on the right while the knife turns once round the
+-- index finger in its ring (the hole's axis, as the inspect's flips; MeleeMoves.drawSpin), the fingers open for it.
+-- (It turned flat round the camera's vertical until 2026-12-14: the claw swept left and back through the eye, z +0.03
+-- behind the lens; user "the spin is wrong rotation")
 local DRAW_TIME = 0.7
 function Viewmodel.equip(name)
 	quickBack = nil
@@ -1940,8 +1969,7 @@ function Viewmodel.equip(name)
 	local key = name == "Knife" and KnifeSlot.key(player) or name
 	local draw = MeleeMoves[key .. "Draw"]
 	if draw and weapons[name].ring and HIP[key] then
-		play(MeleeMoves.pose, DRAW_TIME, { keys = draw, side = 1, spin = MeleeMoves.drawSpin,
-			spinAxis = HIP[key]:VectorToObjectSpace(Vector3.yAxis) })
+		play(MeleeMoves.pose, DRAW_TIME, { keys = draw, side = 1, spin = MeleeMoves.drawSpin })
 	else
 		play(Poses.equip, weapons[name].left and 0.42 or 0.32)
 	end

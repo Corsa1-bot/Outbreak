@@ -109,3 +109,20 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
 - Numbers: a tools/review/<effect>_check.luau harness (camera sweep -> counts per distance), then eye-height
   captures at ~6 and ~20 studs.
 
+## Map ambience layer (fog, particles, backdrop, sound bed; worked example Blackwell: World/Mist + Look + Ambience + Backdrop)
+- Mood first: ask what the map's air is (Blackwell = abandoned + dusty, Last Stop = burning night) and pick layers for it;
+  never copy another map's particles. One STYLE entry per map in World/Mist (config name + knobs), gated on Level1 attr
+  Map; the other map must stay byte-identical (diff its code path; Play check Atmosphere, emitter count, panels).
+- Data: a generator (maps/<Map>/<x>_atmos.py) from the plan + a READ-ONLY place dump (lamps, spawns) -> Config/<Map>Mist
+  (tiles, ground, forest ring, spawns, lamps, windows with inward normal + floor y, ceilings, roofs, backdrop shape).
+- Air: Look.MAPS.<Map> EFFECTS + AIR {indoor, outdoor} (Density, Haze, Color, Decay tweened on the indoor flip) + GRADE
+  per zone; keep pilot zones (Warden office) on their own grade; skip colour tweens while Boss/Weather owns Lighting.
+- Indoor dust: TEX.mist through flip() at ~0.1 studs in 4 boxes round the camera with a clear column; moon shafts from
+  moon-side windows (inward . moon > 0.25), ray/floor-capped, TEX.shaft Transparency ~0 at the top, Brightness ~6;
+  ceiling sift every 7-16 s off to one side. Outside: dark grey specks (not white: snow), sheets transparency ~0.8.
+- Budget: outdoor layers capped indoors (indoorCap) and off underground; distance culls; Particles setting off = none.
+  Numbers per view: enabled emitters + Rate x avg Lifetime (Blackwell: hall ~1.4k, drive ~3k, Sub-B ~1.4k).
+- Backdrop: painted strip (tools/fx/make_backdrop*.py, 2048x512 -> two 1024 halves), panels ~40 studs (ImageRect
+  slices), far ground strips under it; check every joint from 2 sides for mist-sort seams.
+- Sound bed: per-map loops + sparse one-shots table (Ambience), indoor/outdoor cross-fade on Look.inside, EQ muffle
+  for sounds from inside the building; envelope-check every take (dawn-sound-pick).

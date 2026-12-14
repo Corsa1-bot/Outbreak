@@ -1,7 +1,7 @@
 # Last Stop (Map 1): Radio Tower (design model, for the user's OK; not placed, not exported)
 
 Derelict emergency radio relay tower in the drive-in lot beside the bunker. Players repair it with 4 boss-dropped parts
-at the base cabinet's repair panel to call the evac helicopter. Script: `tower_props.py` (`radio_tower()`), QA shots:
+at the base FUSE BOX to call the evac helicopter. Script: `tower_props.py` (`radio_tower()`), QA shots:
 `tower_shots.py` + the skill's `prop_studio.py`. Renders go to `screens/radio_tower/` (not committed).
 
 ## Think-sheet (dawn-build section 0)
@@ -13,17 +13,22 @@ at the base cabinet's repair panel to call the evac helicopter. Script: `tower_p
 6. **Shared?** No: Map 1 only. One model, two states (the game toggles materials; `radio_tower(lit=False)` is a preview of OFF only).
 7. **Gate:** prop_studio close-ups + quality_checklist / bug_gallery (this pass); after placement: preship (float/clip/zfight), sweep.luau, a reach walk to the panel, climb scan on the cabinet/pad (cabinet top 6.9 is a perch candidate: cap it).
 
-## Repair panel
-- Cabinet front (local -Z) 4.3 wide bay, hazard-striped frame, top flap swung up 110 deg as a hood with a work lamp under it.
-- Sockets at waist-chest height y 3.85, left -> right as seen from the lot: Socket1 round (+X), Socket2 square, Socket3 hex, Socket4 tall slot (card). Each on a yellow mount plate with a blank label plate (for a SurfaceGui) and a status lamp above.
+## r2 (user 2026-12-14: "more like a fuse box", "too high graphically", "depth, cover, stains")
+- Repair box = old outdoor fuse/breaker cabinet: grey steel, door hanging open ~165 deg on 2 of 3 hinges (sagging), throw lever down = OFF and a meter on the +X side, conduits + glands top/bottom (one rigid conduit to a junction box on the left leg), knockouts, warning-triangle plates (pictogram only), broken hasp + cut padlock.
+- Derelict pass to the Last Stop values: dark galvanised steel, rust bands (laminate brown), straight drip stains on sides/back, oil + damp patches and a crack/broken corner on the pad, faded chipped hazard paint, weed tufts, litter, a tyre.
+- Cover + depth: corrugated lean-to on 2 posts over the box (rear beam on the front legs), sandbag half-ring off the back of the pad, crates + cable drum on the back pad corners; the lot side stays open (5.7 between the lean-to posts). The pad is too small for a 4-stud path between the mast footings and the cover: the walk-round path is off the pad.
+
+## Repair panel (r1 notes, sockets kept)
+- Inside the fuse box: brown phenolic backboard, 3 busbars, 4 ceramic fuse holders with brass clips, a terminal strip, a work lamp (PanelLamp) under the top.
+- Sockets at waist-chest height y 3.85, left -> right as seen from the lot: Socket1 round (+X), Socket2 square, Socket3 hex, Socket4 tall slot (card). Each is an empty cavity in its holder, with a blank label plate below (for a SurfaceGui) and a status lamp above.
 - Suggested parts: 1 power cell (round), 2 transmitter module (square), 3 hex crystal oscillator, 4 circuit card (slot).
 
 ## Markers (`radio_tower().marks`, Roblox prop-local studs; Blender empties `RadioTower_<name>` via `kit()`)
 RepairPanel (plate front centre), Socket1-4 (cavity centres), TopSpark (lightning-rod tip, y 59.5), Beacon, LightPoint1-8 (lens centres, rising y 6.8 -> 53.9), CableRun1-5 (y 9 -> 45 on the coax bundle), SparkWire (frayed end of the torn cable).
 
 ## Size, budget, placement
-- Pad 12 x 12 (+-6), flap reaches z -7.0; guy anchors at (+-8.5, -7) and (+-8.5, 9.5): all within r 12.8, so any yaw fits the 26 x 26 square.
-- 10,741 tris (solid 10,197 + 14 glow meshes), under hero 20k (rules R5.4) and the skill's 30k; every mesh < 20k.
+- Pad 12 x 12 (+-6), open door reaches x -6.2, sandbags to z 8.3; guy anchors at (+-8.5, -7) and (+-8.5, 9.5): all within r 12.8, so any yaw fits the 26 x 26 square.
+- 15,215 tris (solid 14,671 + 14 glow meshes), under hero 20k (rules R5.4) and the skill's 30k; every mesh < 20k.
 - Origin = pad centre on the ground, front -Z = the panel. Place near (156, 0, 106) yawed so -Z points to the lot (-X/-Z: CFrame.Angles(0, math.rad(45), 0), LookVector (-0.71, 0, -0.71)); max reach 13 -> x <= 169, clear of the bunker fence (x 178).
 - Collision (for later export): pad, footings, cabinet, anchors = box; lattice, guys, cables, antennas, flap = none (+ an invisible box round the lattice base); cabinet top needs a PerchCap.
 

@@ -349,8 +349,9 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		-- the core tiles every 8 studs (Stretched over 80 studs its streaks became dark gaps tens of studs long)
 		core = column(part, base, tip, 0.4, 0.2, TEX.beam, 0.04, 2.2, 8, 0.12),
 		glow = column(part, base, tip, 1.2, 0.55, TEX.beam, 0.03, 2, 12, 0.2),
-		body = column(part, base, tip, 2.8, 1.2, TEX.haze, 0.02, 1.8, 16, 0.45),
-		halo = column(part, base, tip, 6, 2.5, TEX.haze, 0, 1.5, 26, 0.15),
+		-- under a roof the wide layers taper less (a 6 -> 2.5 cone in a 6-stud gap read as a lampshade)
+		body = column(part, base, tip, ceil and 2.4 or 2.8, ceil and 1.6 or 1.2, TEX.haze, 0.02, 1.8, 16, 0.45),
+		halo = column(part, base, tip, ceil and 4 or 6, ceil and 3 or 2.5, TEX.haze, 0, 1.5, 26, 0.15),
 		flare = column(part, base, flareTip, 2.6, 0.5, TEX.beam, 0.01, 2),
 	}
 	local STRENGTH = { core = 0.95, glow = 0.62, body = 0.42, halo = 0.24, flare = 0.6, skyCore = 0.9, skyBody = 0.42, skyHalo = 0.24 }
@@ -683,7 +684,9 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			local v = s * STRENGTH[name] * (name == "core" and shimmer or 1)
 			b.Transparency = name == "flare" and seq({ 0, math.clamp(1 - v, 0, 1) }, { 0.2, math.clamp(1 - v * 0.6, 0, 1) }, { 1, 1 })
 				or columnAlpha(v, shapes[name] or shape)
-			local coreK = name == "core" and (1 + 0.8 * charge) or wide
+			-- capped layers widen little on a reveal (the eruption shows in brightness + the beacon above the roof)
+			local coreK = name == "core" and (1 + 0.8 * charge) or (shape == "cap" and name ~= "flare" and not shapes[name]) and math.min(wide, 1.3)
+				or wide
 			b.Width0 = b:GetAttribute("W0") * coreK
 			b.Width1 = b:GetAttribute("W1") * coreK
 		end

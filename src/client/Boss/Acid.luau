@@ -290,13 +290,15 @@ function Acid.spit(e)
 		FirstPerson.kick(-1.2 * kick, 0, 0.6 * kick)
 	end
 	-- THE STREAM (v5, user 2026-12-14: "its just a ball now? we wanted more of a trail, dynamic"): the gush is N parcels
-	-- of bile leaving the mouth over `pour` s, each on its own throw under the same gravity. The first flies the server's
-	-- arc exactly; the later ones leave slower, so the rope stretches out and sags behind the head and its tail falls
-	-- short and pours onto the floor. Consecutive parcels are joined by camera-facing beams (round from every side) in
-	-- three layers (box-beam rule): a hot filament core scrolling forward, the bile body, a wide sour haze, tapering
-	-- from the head to the tail. The head is a churning lit volume (flare core, glow, a curling smoke flipbook, fumes),
-	-- and droplets break off along the rope on their own throws, each drawing a short trail, splatting where they land.
-	local N = 14
+	-- of bile leaving the mouth over `pour` s, each on its own throw under the same gravity. The first (the head) flies
+	-- the server's arc exactly; the later ones leave slower, so the gush stretches into strands that sag behind the head
+	-- and fall short, pouring onto the floor. Each parcel drags camera-facing Trails (round from every side, smooth
+	-- joins): the head a hot core / bile body / wide glow, the followers a body + glow that thin toward the tail. ALL
+	-- additive (transparent layers sort per instance: a dark haze over the next piece's core = dark fins). Rope of
+	-- short FaceCamera beams between the parcels was tried: every joint wedged / overlapped into plates (2026-12-14).
+	-- The head is a churning lit volume (flare core, glow, curling smoke flipbook, fumes); droplets break off the strands
+	-- on their own throws, each drawing a short trail, splatting where they land.
+	local N = 6
 	local R = 1.15 -- the head's radius; the rope thins to 30 % at the tail
 	local holder = part("AcidStream", Vector3.one * 0.2, CFrame.new())
 	local grav = Vector3.new(0, -g, 0)
@@ -307,34 +309,33 @@ function Acid.spit(e)
 		local att = Instance.new("Attachment")
 		att.Position = from
 		att.Parent = holder
-		local slow = i == 1 and 1 or 1 - 0.3 * f ^ 1.15 + (math.random() - 0.5) * 0.03
-		local side = Vector3.new((math.random() - 0.5) * 0.6, 0, (math.random() - 0.5) * 0.6)
-		parcels[i] = { att = att, d = pour * f, v = v0 * slow + side, r = R * (1 - 0.7 * f), pos = from, landed = false }
+		local slow = i == 1 and 1 or 1 - 0.26 * f ^ 1.1 + (math.random() - 0.5) * 0.04
+		local side = Vector3.new((math.random() - 0.5) * 1.2, (math.random() - 0.5) * 0.8, (math.random() - 0.5) * 1.2)
+		parcels[i] = { att = att, d = pour * f, v = v0 * slow + side, r = R * (1 - 0.55 * f), pos = from, landed = false, trails = {} }
 	end
-	-- the box beam's texture (grey on black, cos^2 soft ACROSS the width, faint streaks along: World/BoxFX TEX.beam),
-	-- wrapped per stud so the joined segments read as ONE tube. (Kit.TEX.band's profile runs along U: a dark seam at
-	-- every joint; the filament texture on short segments read as a stack of striped slabs. 2026-12-14 checks.)
-	local SOFT = "rbxassetid://102261162149236"
-	local layers = {
-		{ w = 0.5, color = t.hot, alpha = 0, light = 1, speed = 1.6 }, -- hot core
-		{ w = 1.05, color = t.mid, alpha = 0.05, light = 0.85, speed = 0.9 }, -- the bile body
-		{ w = 1.8, color = t.mid:Lerp(t.dark, 0.35), alpha = 0.45, light = 0.5, speed = 0.4 }, -- sour haze round it
+	-- layers per parcel: { width (x2r), lifetime, colour, alpha }; the head gets all three, the followers body + glow
+	local LAYERS = {
+		{ 0.4, 0.16, t.hot, 0 }, -- hot core
+		{ 1.0, 0.3, t.mid, 0.25 }, -- the bile body
+		{ 1.9, 0.42, t.mid:Lerp(t.dark, 0.45), 0.6 }, -- sour glow round it
 	}
-	local beams = {}
-	for i = 1, N - 1 do
-		beams[i] = {}
-		for li, L in layers do
-			local bm = Instance.new("Beam")
-			bm.Attachment0, bm.Attachment1 = parcels[i].att, parcels[i + 1].att
-			bm.FaceCamera, bm.Segments = true, 2
-			bm.Texture, bm.TextureMode, bm.TextureLength, bm.TextureSpeed = SOFT, Enum.TextureMode.Wrap, 3, L.speed
-			bm.Color = ColorSequence.new(L.color)
-			bm.LightEmission, bm.LightInfluence = L.light, 1 - L.light
-			bm.Width0, bm.Width1 = parcels[i].r * 2 * L.w, parcels[i + 1].r * 2 * L.w
-			bm.ZOffset = 0.02 * (3 - li)
-			bm.Enabled = false
-			bm.Parent = holder
-			beams[i][li] = { b = bm, a = L.alpha }
+	for i, P in parcels do
+		for li = (i == 1 and 1 or 2), 3 do
+			local L = LAYERS[li]
+			local w = P.r * 2 * L[1]
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			a0.Parent, a1.Parent = holder, holder
+			local tr = Instance.new("Trail")
+			tr.Attachment0, tr.Attachment1, tr.FaceCamera = a0, a1, true
+			tr.Lifetime = L[2] * (i == 1 and 1 or 0.8)
+			tr.MinLength = 0.05
+			tr.Color = ColorSequence.new(L[3])
+			tr.LightEmission, tr.LightInfluence = 1, 0
+			tr.Transparency = seq({ 0, L[4] }, { 0.5, L[4] + (1 - L[4]) * 0.4 }, { 1, 1 })
+			tr.WidthScale = seq({ 0, 1 }, { 1, 0.25 })
+			tr.Enabled = false
+			tr.Parent = holder
+			table.insert(P.trails, { tr = tr, a0 = a0, a1 = a1, half = w / 2 })
 		end
 	end
 	-- the head: a churning lit volume riding parcel 1
@@ -411,23 +412,13 @@ function Acid.spit(e)
 				P.pos = q
 			end
 			P.att.Position = P.pos
+			local flying = el > P.d and not P.landed
+			for _, L in P.trails do
+				L.a0.Position, L.a1.Position = P.pos + Vector3.new(0, L.half, 0), P.pos - Vector3.new(0, L.half, 0)
+				L.tr.Enabled = flying
+			end
 			if not P.landed then
 				alive += 1
-			end
-		end
-		-- the rope: a segment shows once its leading parcel has left the mouth; it dies once both ends are down
-		local fadeK = fadeAt and math.clamp((now - fadeAt) / 0.3, 0, 1) or 0
-		for i, seg in beams do
-			local A, B = parcels[i], parcels[i + 1]
-			local on = el > A.d and not (A.landed and B.landed and i > 1)
-			for _, L in seg do
-				L.b.Enabled = on
-				if on then
-					-- fainter toward the tail end of the rope
-					local tail = (i - 1) / (N - 2)
-					local alpha = L.a + (1 - L.a) * (0.35 * tail ^ 1.5 + fadeK)
-					L.b.Transparency = NumberSequence.new(math.min(alpha, 1))
-				end
 			end
 		end
 		-- the head's light follows it; its volume stops once it lands (the splash takes over)
@@ -472,7 +463,7 @@ function Acid.spit(e)
 		if alive == 0 and not fadeAt then
 			fadeAt = now
 		end
-		if fadeAt and now - fadeAt > 0.35 and #drops == 0 then
+		if fadeAt and now - fadeAt > 0.5 and #drops == 0 then
 			conn:Disconnect()
 			holder:Destroy()
 		end

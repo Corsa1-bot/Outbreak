@@ -22,9 +22,7 @@
 ## How to work on it
 - Skills: dawn-ship, dawn-studio-test. Compile: `~/.tools/bin/lune.exe run tools/anim/luaucheck.luau <files>`.
 - Studio sync: commit, then `git -C ../Outbreak-studio checkout -q --detach --force <branch>`. Check a new string in the Edit source. Restart Play: the client never hot-reloads.
-- Play setup:
-  - Server: park the zombies (anchor HRP at y -400).
-  - Client: Net.fire("Party","Solo","LastStop"), wait 9 s, then "Admin" "god" and "give" "Longbow".
+- Play setup: Server parks the zombies (anchor HRP at y -400); Client Net.fire("Party","Solo","LastStop"), wait 9 s, then "Admin" "god" and "give" "Longbow".
 - Dev attrs:
   - DevShot (CFrame), DevReload, DevPoseU (freezes u), DevBoltC (freezes the cycle), DevBoltPose / Grab / Back / Drop / Arc.
   - DevSwapT / DevSwapTR / DevSwapPocket: read at reload start, Studio only.
@@ -39,6 +37,7 @@
 - Not re-gated since the optics, recoil and dress PRs (#525 to #546).
 
 ## Gotchas
+- (2026-12-14) Viewmodel handGrip/handGripBlend live in a do-block (top level is at Luau's 200-local limit: luaucheck "Out of local registers"); gloves are dressed via withRestHand.
 - Shot then reload at once: the post-shot bolt cycle plays first. Don't mistake it for the reload in a video.
 - The reload needs a non-full mag; a frozen DevPoseU action never ends (clear it). Spline keys without stop = true overshoot (arm blend hit 1.13): stop-key every hold.
 - Tilt pitch turns grip-space "down" toward the camera, so a pocket at y -0.95 came at the lens.

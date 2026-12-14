@@ -747,7 +747,8 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		end)
 		Lightning.bolt(function()
 			return wa, wb
-		end, { color = ZAP_COL, time = life, width = 0.9, forks = rng:NextInteger(0, 1) }) -- 0.45 = a 0.06-stud core: invisible at 9 studs
+		end, { color = ZAP_COL, time = life, width = 1, forks = rng:NextInteger(1, 2), thin = true })
+		-- core + its halo copy only (thin): the 2-stud glow + zigzag sheet made a 4-stud zap a fat glowing tube; 0.45 wide = invisible
 		Fx.burst(ZAPKIT.sparks, wb, (wb - wa).Unit, rng:NextInteger(2, 4))
 		fx.zap = math.max(fx.zap, rng:NextNumber(0.4, 1))
 		if now - zapSoundAt > 0.14 then

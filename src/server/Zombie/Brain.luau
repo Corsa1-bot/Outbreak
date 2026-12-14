@@ -29,12 +29,14 @@ end
 
 -- the survivor it goes for and its claw distance (Zombie/Reach: flat root to root; over a desk, or up onto the crate,
 -- counter or car you stand on, Reach.OVER less; through a floor or a roof the height gap counts double)
-local function nearest(from: Vector3, stand: number, reach: number)
+local function nearest(from: Vector3, stand: number?, reach: number?)
+	-- (the watchdog and the bosses call it with the position only: a walker's stand and claw)
+	local st, r = stand or 3, reach or Config.AttackRange
 	local best, bestRoot, bestDist = nil, nil, math.huge
 	for _, p in Survivors.list() do
 		local _, root = Survivors.standing(p) -- downed players are left alone
 		if root then
-			local d = Reach.dist(from, root.Position, stand, reach)
+			local d = Reach.dist(from, root.Position, st, r)
 			if d < bestDist then
 				best, bestRoot, bestDist = p, root, d
 			end

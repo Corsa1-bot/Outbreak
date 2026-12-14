@@ -115,6 +115,7 @@ local tipCore = Kit.emitter({
 	Rotation = NumberRange.new(0, 360),
 	LockedToPart = true,
 	ZOffset = 0.6,
+	Brightness = 4,
 	Rate = 0,
 })
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds" -- (a soft round blob: additive = a glow ball)
@@ -130,6 +131,7 @@ local tipHalo = Kit.emitter({
 	RotSpeed = NumberRange.new(-60, 60),
 	LockedToPart = true,
 	ZOffset = 0.3,
+	Brightness = 2.5,
 	Rate = 0,
 })
 -- motes drawn into the bit off a sphere round it (power being pulled in)
@@ -586,8 +588,8 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		return b
 	end
 	-- glow layers inside out (alpha keys fade both ends: the pommel faint, the bit brightest)
-	local rod = beam(0.55, 0.95, cseq(0, HOTCORE, 1, WHITEHOT), 0.3, "", 0.08, nil, nil, 1.6) -- the hot rod itself
-	local inner = beam(1.6, 2.8, cseq(0, MOLTEN, 0.6, HOTCORE, 1, WHITEHOT), 0.1, TEX.needle, 0.05, nil, nil, 4)
+	local rod = beam(0.55, 0.95, cseq(0, HOTCORE, 1, WHITEHOT), 0.3, "", 0.08, nil, nil, 3) -- the hot rod itself
+	local inner = beam(1.6, 2.8, cseq(0, MOLTEN, 0.6, HOTCORE, 1, WHITEHOT), 0.1, TEX.needle, 0.05, nil, nil, 6)
 	local body = beam(1.8, 3.0, cseq(0, DEEP, 1, MOLTEN), 0.3, TEX.energy, 0.02, 2.6, 1.6, 3)
 	local outer = beam(4.0, 6.5, cseq(0, DEEP, 1, MOLTEN), 0.55, SMOKE, 0, nil, nil, 2)
 	local function alpha(b, k: number, breath: number)
@@ -622,7 +624,7 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	for k = 1, 3 do
 		local sp = own(Kit.host(CFrame.new(tip.WorldPosition), nil, Vector3.one * 0.1))
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-		a0.Position, a1.Position = Vector3.new(0, 0.12, 0), Vector3.new(0, -0.12, 0)
+		a0.Position, a1.Position = Vector3.new(0, 0.22, 0), Vector3.new(0, -0.22, 0)
 		a0.Parent, a1.Parent = sp, sp
 		local tr = Instance.new("Trail")
 		tr.Attachment0, tr.Attachment1 = a0, a1
@@ -660,16 +662,16 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	local pebbles = {}
 	local farFx = not Kit.near(root.Position, FAR)
 	if not farFx and particles() then
-		for i = 1, math.floor(12 * Quality.scale() + 0.5) do
+		for i = 1, math.floor(16 * Quality.scale() + 0.5) do
 			local a = rng:NextNumber(0, math.pi * 2)
 			local r = rng:NextNumber(2.6, 7.5)
 			local at = feet + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 			local f = Kit.floor(at + Vector3.new(0, 1, 0), 4)
 			if f and math.abs(f.Position.Y - feet.Y) < 1.5 then
-				local s = rng:NextNumber(0.16, 0.42)
+				local s = rng:NextNumber(0.3, 0.75)
 				local p = Kit.part("Pebble", Vector3.new(s, s * rng:NextNumber(0.5, 0.9), s * rng:NextNumber(0.7, 1.2)),
 					CFrame.new(f.Position + Vector3.new(0, s * 0.3, 0)), floorCol:Lerp(Color3.new(0, 0, 0), rng:NextNumber(0, 0.3)), Enum.Material.Slate)
-				table.insert(pebbles, { p = p, base = p.CFrame, k0 = rng:NextNumber(0.15, 0.6), h = rng:NextNumber(0.6, 2.2),
+				table.insert(pebbles, { p = p, base = p.CFrame, k0 = rng:NextNumber(0.15, 0.6), h = rng:NextNumber(1, 3.4),
 					spin = rng:NextUnitVector() * rng:NextNumber(1, 3), seed = rng:NextNumber(0, 100) })
 			end
 		end
@@ -731,9 +733,9 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		light.Color = MOLTEN:Lerp(WHITEHOT, 0.4 * peak)
 		local on = particles() and not farFx
 		core.Rate = on and (kk > 0.05 and 40 or 0) or 0
-		core.Size = NumberSequence.new(0.6 + 3 * kk + 1.2 * peak)
+		core.Size = NumberSequence.new(1 + 5 * kk + 2 * peak)
 		halo.Rate = on and (kk > 0.05 and 18 or 0) or 0
-		halo.Size = NumberSequence.new(1.4 + 5.2 * kk + 1.2 * peak)
+		halo.Size = NumberSequence.new(1.6 + 6.5 * kk + 1.5 * peak)
 		em.Rate = on and 55 * kk or 0
 		pull.CFrame = tip.WorldCFrame
 		for _, sp in spirals do

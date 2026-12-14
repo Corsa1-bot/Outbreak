@@ -229,25 +229,25 @@ SHAFT_DUST.Transparency = seq(0, 1, 0.3, 0.25, 0.7, 0.25, 1, 1)
 -- outdoor dust: soft specks (not torn ash flakes) blown sideways on the wind, barely sinking
 local DUST_FINE = flip(Fx.emitter({
 	Texture = TEX.mist,
-	Color = ColorSequence.new(Color3.fromRGB(160, 152, 138)),
-	Size = sized(0.1, 0.05),
-	Transparency = seq(0, 1, 0.2, 0.4, 0.8, 0.45, 1, 1),
+	Color = ColorSequence.new(Color3.fromRGB(150, 142, 128)),
+	Size = sized(0.07, 0.04), -- 0.1 at 0.4 read as snow in the moonlight
+	Transparency = seq(0, 1, 0.2, 0.55, 0.8, 0.6, 1, 1),
 	Lifetime = NumberRange.new(5, 8),
-	Rate = 150, -- total over the ring boxes (split by footprint)
+	Rate = 120, -- total over the ring boxes (split by footprint)
 	Speed = NumberRange.new(0, 0.3),
 	SpreadAngle = Vector2.new(180, 180),
 	Acceleration = Vector3.new(WIND.X * 1.4, -0.05, WIND.Z * 1.4),
 	Drag = 1,
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-30, 30),
-	LightEmission = 0.15,
-	LightInfluence = 0.35,
+	LightEmission = 0.05,
+	LightInfluence = 0.3,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 }))
 
 local DUST_DRIFT = DUST_FINE:Clone()
-DUST_DRIFT.Size = sized(0.16, 0.08)
+DUST_DRIFT.Size = sized(0.12, 0.06)
 DUST_DRIFT.Rate = 12 -- per 48x48 tile (scaled to the tile size)
 DUST_DRIFT.Lifetime = NumberRange.new(8, 12)
 DUST_DRIFT.Acceleration = Vector3.new(WIND.X * 1.6, -0.04, WIND.Z * 1.6)
@@ -525,8 +525,10 @@ function Mist.start()
 					beam.FaceCamera = true
 					beam.Width0, beam.Width1 = w[6] * 0.85, w[6] * 1.25
 					beam.Color = ColorSequence.new(MOON)
-					beam.Transparency = seq(0, 1, 0.1, 0.7, 0.55, 0.8, 1, 1) -- soft: a shaft of light, not a pane (0.84 vanished indoors)
-					beam.LightEmission, beam.LightInfluence, beam.Brightness = 0.8, 0, 1.6
+					-- the shaft texture is already faint (gaussian across, fading down): near-opaque here still reads soft;
+					-- 0.55+ vanished against the lamp-lit walls in Play
+					beam.Transparency = seq(0, 0.6, 0.08, 0, 0.5, 0.15, 1, 1)
+					beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 3
 					beam.Segments = 1
 					beam.Enabled = false
 					beam.Parent = part

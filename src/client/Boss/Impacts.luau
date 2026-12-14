@@ -8,6 +8,7 @@ local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Concussion = require(script.Parent.Concussion)
+local Kit = require(script.Parent.Kit)
 
 local Impacts = {}
 local rng = Random.new()
@@ -53,7 +54,7 @@ local grit = Fx.emitter({
 	Rotation = NumberRange.new(0, 360),
 })
 
-local function floorAt(pos: Vector3)
+local function floorAt(pos: Vector3, up: number?, down: number?)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local ignore = { workspace:FindFirstChild("Zombies"), Fx.folder, workspace:FindFirstChild("Gibs"), workspace.CurrentCamera }
@@ -62,7 +63,7 @@ local function floorAt(pos: Vector3)
 	end
 	params.FilterDescendantsInstances = ignore
 	params.RespectCanCollide = true
-	return workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -10, 0), params)
+	return workspace:Raycast(pos + Vector3.new(0, up or 3, 0), Vector3.new(0, -(down or 10), 0), params)
 end
 
 local function fadeOut(part: BasePart, after: number, time: number)
@@ -270,26 +271,45 @@ function Impacts.warn(pos: Vector3, radius: number, landAt: number)
 	local ground = (hit and hit.Position or pos) + Vector3.new(0, 0.05, 0)
 	local spin = CFrame.Angles(0, 0, math.pi / 2)
 	local parts = {}
-	local pool = flat("WarnPool", Vector3.new(0.04, radius * 2, radius * 2), CFrame.new(ground) * spin, Color3.fromRGB(26, 4, 4))
-	pool.Shape = Enum.PartType.Cylinder
-	pool.Transparency = 0.6
-	table.insert(parts, pool)
+	-- the floor under each edge segment: on a stair / slope a level disc floats over the lower treads (a second, lifted
+	-- floor, user 2026-12-14), so there only the edge segments show, each on its own floor
 	local count = 40
+	local edgeY, level = {}, true
+	for i = 1, count do
+		local a = i / count * math.pi * 2
+		local f = floorAt(ground + Vector3.new(math.cos(a), 0, math.sin(a)) * radius, 6, 14) -- (from 6 up: the higher treads)
+		edgeY[i] = f and f.Position.Y
+		level = level and edgeY[i] ~= nil and math.abs(edgeY[i] - ground.Y + 0.05) < 0.5
+	end
+	if level then
+		local pool = flat("WarnPool", Vector3.new(0.04, radius * 2, radius * 2), CFrame.new(ground) * spin, Color3.fromRGB(26, 4, 4))
+		pool.Shape = Enum.PartType.Cylinder
+		pool.Transparency = 0.6
+		table.insert(parts, pool)
+	end
 	local seg = 2 * math.pi * radius / count * 0.7
 	for i = 1, count do
 		local a = i / count * math.pi * 2
 		local at = ground + Vector3.new(math.cos(a), 0.02, math.sin(a)) * radius
+		if not level then
+			if not edgeY[i] then
+				continue
+			end
+			at = Vector3.new(at.X, edgeY[i] + 0.07, at.Z)
+		end
 		local p = flat("WarnEdge", Vector3.new(0.28, 0.05, seg), CFrame.lookAt(at, at + Vector3.new(-math.sin(a), 0, math.cos(a))), ALERT, Enum.Material.Neon)
 		p.Transparency = 0.25
 		table.insert(parts, p)
 		TweenService:Create(p, TweenInfo.new(0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.65 }):Play()
 	end
-	local fill = flat("WarnFill", Vector3.new(0.05, 0.5, 0.5), CFrame.new(ground + Vector3.new(0, 0.01, 0)) * spin, ALERT, Enum.Material.ForceField)
-	fill.Shape = Enum.PartType.Cylinder
-	fill.Transparency = 0.2
-	table.insert(parts, fill)
 	local left = math.max(0.2, landAt - workspace:GetServerTimeNow())
-	TweenService:Create(fill, TweenInfo.new(left, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = Vector3.new(0.05, radius * 2, radius * 2) }):Play()
+	if level then
+		local fill = flat("WarnFill", Vector3.new(0.05, 0.5, 0.5), CFrame.new(ground + Vector3.new(0, 0.01, 0)) * spin, ALERT, Enum.Material.ForceField)
+		fill.Shape = Enum.PartType.Cylinder
+		fill.Transparency = 0.2
+		table.insert(parts, fill)
+		TweenService:Create(fill, TweenInfo.new(left, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = Vector3.new(0.05, radius * 2, radius * 2) }):Play()
+	end
 	task.delay(left, function()
 		for _, p in parts do
 			TweenService:Create(p, TweenInfo.new(0.3), { Transparency = 1 }):Play()
@@ -301,17 +321,30 @@ end
 -- The charge lane: red chevrons racing away from him down a dark strip, gone as he sets off.
 function Impacts.lane(from: Vector3, dir: Vector3, length: number, width: number, time: number)
 	local hit = floorAt(from)
-	local ground = (hit and hit.Position or from) + Vector3.new(0, 0.06, 0)
-	local base = CFrame.lookAt(ground, ground + dir)
-	local strip = flat("ChargeLane", Vector3.new(width * 1.6, 0.04, length), base * CFrame.new(0, 0, -length / 2), Color3.fromRGB(26, 4, 4))
-	strip.Transparency = 0.65
-	TweenService:Create(strip, TweenInfo.new(time), { Transparency = 0.85 }):Play()
-	task.delay(time, strip.Destroy, strip)
+	local ground = hit and hit.Position or from
+	local flatDir = dir * Vector3.new(1, 0, 1)
+	if flatDir.Magnitude < 1e-3 then
+		return
+	end
+	-- draped over the floor in 1-stud pieces: one level strip floated over a flight below him and read as a second,
+	-- lifted stair (user 2026-12-14); it stops at a drop or a wall
+	local pts = Kit.groundLine(ground, flatDir, length, 1)
+	for i = 1, #pts - 1 do
+		local strip = flat("ChargeLane", Vector3.new(width * 1.6, 0.04, 1), CFrame.new(), Color3.fromRGB(26, 4, 4))
+		Kit.segment(strip, pts[i], pts[i + 1], width * 1.6, 0.06)
+		strip.Transparency = 0.65
+		TweenService:Create(strip, TweenInfo.new(time), { Transparency = 0.85 }):Play()
+		task.delay(time, strip.Destroy, strip)
+	end
 	local count = math.floor(length / 5)
 	for i = 1, count do
-		local z = -(i - 0.5) * length / count
+		local at = Kit.alongLine(pts, (i - 0.5) * length / count)
+		if not at then
+			break
+		end
+		local base = CFrame.lookAt(at, at + flatDir)
 		for _, s in { -1, 1 } do
-			local p = flat("ChargeMark", Vector3.new(width * 0.72, 0.05, 0.5), base * CFrame.new(s * width * 0.28, 0.02, z) * CFrame.Angles(0, math.rad(s * 35), 0), ALERT, Enum.Material.Neon)
+			local p = flat("ChargeMark", Vector3.new(width * 0.72, 0.05, 0.5), base * CFrame.new(s * width * 0.28, 0.08, 0) * CFrame.Angles(0, math.rad(s * 35), 0), ALERT, Enum.Material.Neon)
 			p.Transparency = 1
 			task.delay(time * 0.6 * i / count, function()
 				TweenService:Create(p, TweenInfo.new(0.12), { Transparency = 0.25 }):Play()

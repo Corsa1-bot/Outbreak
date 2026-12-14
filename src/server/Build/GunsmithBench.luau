@@ -17,6 +17,8 @@ local GunsmithBench = {}
 
 local SHAPES = { Enum.PartType.Block, Enum.PartType.Cylinder, Enum.PartType.Ball }
 local LEGACY_SPOT_UP = 3.2 -- BuildBlackwell's old lone PromptSpot: hook + 3.2 up
+local PERCH_FROM = 5 -- colliding bench parts with a top over this (over the bench floor) get the perch cap
+local CAP_TOP = 12 -- its top: the worktop (3.5) + the highest hop (~6.2) + margin
 
 -- kit turns are rotation vectors: axis * angle in degrees
 local function rel(x, y, z, ax, ay, az): CFrame
@@ -120,6 +122,54 @@ function GunsmithBench.place(frame: CFrame, parent: Instance?): Model
 	end
 	local bench = models[1]
 	bench.Name = "Gunsmith"
+	-- (user 2026-12-14: "player can jump too high ... above the gunsmith") the pegboard, top shelf and side cabinet
+	-- (tops 6.7-8.3) were a perch out of every zombie's reach, a hop up from the worktop: one invisible box stands on them
+	-- up to CAP_TOP (or just under whatever is above) so a player slides off. Bullets pass (BulletPass).
+	local lo, hi = nil, nil
+	for _, p in parts do
+		if p.CanCollide then
+			local c, h = frame:ToObjectSpace(p.CFrame), p.Size / 2
+			local ex = math.abs(c.XVector.X) * h.X + math.abs(c.YVector.X) * h.Y + math.abs(c.ZVector.X) * h.Z
+			local ey = math.abs(c.XVector.Y) * h.X + math.abs(c.YVector.Y) * h.Y + math.abs(c.ZVector.Y) * h.Z
+			local ez = math.abs(c.XVector.Z) * h.X + math.abs(c.YVector.Z) * h.Y + math.abs(c.ZVector.Z) * h.Z
+			if c.Y + ey > PERCH_FROM then
+				local a, b = c.Position - Vector3.new(ex, ey, ez), c.Position + Vector3.new(ex, ey, ez)
+				lo, hi = lo and lo:Min(a) or a, hi and hi:Max(b) or b
+			end
+		end
+	end
+	if lo and hi then
+		local bottom = PERCH_FROM + 1.5
+		for _, p in parts do -- start on the lowest of those tops
+			local c = frame:ToObjectSpace(p.CFrame)
+			if p.CanCollide and c.Y > 0 then
+				local ey = math.abs(c.XVector.Y) * p.Size.X / 2 + math.abs(c.YVector.Y) * p.Size.Y / 2 + math.abs(c.ZVector.Y) * p.Size.Z / 2
+				if c.Y + ey > PERCH_FROM then
+					bottom = math.min(bottom, c.Y + ey)
+				end
+			end
+		end
+		local top = CAP_TOP
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { bench }
+		rp.RespectCanCollide = true
+		local mid = (lo + hi) / 2
+		local hit = workspace:Raycast((frame * CFrame.new(mid.X, bottom, mid.Z)).Position, frame.UpVector * (CAP_TOP - bottom), rp)
+		if hit then
+			top = math.min(top, bottom + hit.Distance - 0.1)
+		end
+		if top > bottom + 0.5 then
+			local cap = Instance.new("Part")
+			cap.Name = "PerchCap"
+			cap.Anchored, cap.CanCollide, cap.CanTouch, cap.CastShadow = true, true, false, false
+			cap.Transparency = 1
+			cap.CollisionGroup = "BulletPass"
+			cap.Size = Vector3.new(hi.X - lo.X + 0.2, top - bottom, hi.Z - lo.Z + 0.2)
+			cap.CFrame = frame * CFrame.new(mid.X, (bottom + top) / 2, mid.Z)
+			cap.Parent = bench
+		end
+	end
 	bench.Parent = parent
 	return bench
 end

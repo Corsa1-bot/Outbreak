@@ -12,14 +12,14 @@ local Services = script.Parent.Parent.Services
 local Survivors = require(Services.Survivors)
 local Windows = require(Services.Windows)
 local Physics = require(Services.Physics)
-local ZombieUtil = require(ReplicatedStorage.Shared.Modules.Zombies)
+local Reach = require(script.Parent.Reach)
 
 local TICK = 0.1
 local HIT_DELAY = 0.3
 -- studs between your root and theirs that they can still claw at (a car roof is ~5). Was 9: a player on the motel
 -- walkway (root ~9.5 over a zombie's on the deck, ~7 over one a few steps up) counted as "in reach", so zombies stood
 -- under the walkway clawing at the air instead of taking the stairs (user 2026-12-11)
-local REACH_UP = 6.5
+local REACH_UP = Reach.UP
 
 local Brain = {}
 
@@ -27,24 +27,18 @@ local function flat(a: Vector3, b: Vector3): number
 	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
 end
 
-local function nearest(from: Vector3)
-	local best, bestRoot, bestDist, bestScore = nil, nil, math.huge, math.huge
+-- the survivor it goes for and its claw distance (Zombie/Reach: flat root to root; over a desk, or up onto the crate,
+-- counter or car you stand on, Reach.OVER less; through a floor or a roof the height gap counts double)
+local function nearest(from: Vector3, stand: number?, reach: number?)
+	-- (the watchdog and the bosses call it with the position only: a walker's stand and claw)
+	local st, r = stand or 3, reach or Config.AttackRange
+	local best, bestRoot, bestDist = nil, nil, math.huge
 	for _, p in Survivors.list() do
 		local _, root = Survivors.standing(p) -- downed players are left alone
 		if root then
-			-- flat distance; a player up on a car, counter or pump can still be dragged at (they stood there untouchable),
-			-- through a floor or a roof the height gap counts double
-			local dy = math.abs(root.Position.Y - from.Y)
-			local d = flat(root.Position, from)
-			if dy > 3 then
-				if dy <= REACH_UP and d < 12 and not ZombieUtil.blocked(from + Vector3.new(0, 1.5, 0), root.Position) then
-					d = math.max(0, d - 2.2)
-				else
-					d += (dy - 3) * 2
-				end
-			end
-			if d < bestScore then
-				best, bestRoot, bestDist, bestScore = p, root, d, d
+			local d = Reach.dist(from, root.Position, st, r)
+			if d < bestDist then
+				best, bestRoot, bestDist = p, root, d
 			end
 		end
 	end
@@ -84,7 +78,7 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 		if not zombie.Parent or not hum or hum.Health <= 0 then
 			return
 		end
-		local player, target, dist = nearest(root.Position)
+		local player, target, dist = nearest(root.Position, hum.HipHeight + root.Size.Y / 2, reach)
 		if player and dist <= reach + 1 then
 			Survivors.hurt(player, damage, root.Position)
 		end
@@ -296,11 +290,17 @@ function Brain.run(zombie: Model, w, stats, anim)
 		end
 		local still = now - lastMoved
 
-		local player, target, dist = nearest(root.Position)
 		local reach = Config.AttackRange * (stats.reach or 1)
-		if target and dist <= reach and target.Position.Y - root.Position.Y > 3 and move.way and not move.alt and not move.failed then
+		local stand = hum.HipHeight + root.Size.Y / 2
+		local player, target, dist = nearest(root.Position, stand, reach)
+		local way = move.way
+		if target and dist <= reach and target.Position.Y - root.Position.Y > 3 and way and not move.alt and not move.failed
+			and way[#way].Position.Y > target.Position.Y - stand - 2 then
 			-- "in reach" of someone above only counts when no path leads up there (a car roof, a counter): with a real
-			-- path (the stairs) it climbs on instead of stopping a few steps short to claw at the air
+			-- path (the stairs) it climbs on instead of stopping a few steps short to claw at the air. Only a path that
+			-- ENDS up at their level counts: the goal beside someone on a crate snaps to the floor next to it, and that
+			-- "path" kept every zombie out of swing range for good (user 2026-12-14: "when standing on things the zombies
+			-- take a long time to actually land a hit if at all")
 			dist = reach + 0.5
 		end
 		local walking = state == "Approach" or (state == "Chase" and target and dist > reach * 0.8)
@@ -325,7 +325,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 			and stats.relocate and not root.Anchored and not (target and flat(target.Position, root.Position) < 14 and math.abs(target.Position.Y - root.Position.Y) <= REACH_UP) then
 			-- properly wedged: come back in from a spawn point instead (spawns are out of sight)
 			relocate(now, "wedged")
-		elseif walking and still > 2.5 then
+		elseif walking and still > 2.5 and not (target and dist <= reach and now - lastSwing >= Config.AttackCooldown) then
 			-- stuck on something: slide off it and plan a fresh path, once a second. `still` keeps counting
 			-- toward the relocate above (resetting it here once left zombies side-stepping forever).
 			if now - lastStep > 1 then

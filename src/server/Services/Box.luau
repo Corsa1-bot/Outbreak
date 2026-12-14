@@ -14,6 +14,7 @@
 -- workspace attrs BoxSpot / BoxState mirror the live state for late joiners.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Cfg = require(ReplicatedStorage.Shared.Config.Box)
@@ -33,6 +34,7 @@ local gen = 0 -- bumps on reset / move: stale timers stop
 local prompt, collider
 local offer -- { buyer, gun, gen }
 local rng = Random.new()
+local forced -- Studio DevBoxRoll: the next roll's result (a gun key or "Crow")
 
 local function event(t)
 	Remotes.get("Box"):FireAllClients(t)
@@ -197,6 +199,11 @@ local function roll(player)
 	sp.part:SetAttribute("Buyer", player.UserId)
 	local crow = #spots > 1 and rolls > Cfg.SafeRolls and rng:NextNumber() < Cfg.MoveBase + Cfg.MoveStep * (rolls - Cfg.SafeRolls - 1)
 	local final = crow and "Crow" or pick(list, total)
+	if forced then
+		crow = forced == "Crow" and #spots > 1
+		final = crow and "Crow" or (forced ~= "Crow" and forced or final)
+		forced = nil
+	end
 	local cycle = {}
 	for k = 1, 24 do
 		cycle[k] = pick(list, total) -- what the client spins through (any eligible gun)
@@ -350,6 +357,49 @@ function Box.start()
 	DevPrompt.register(prompt, trigger) -- DevPrompt = "PromptAt" (the live spot's prompt holder)
 	folder.Parent = level
 	Box.reset()
+	-- Studio test hook (World/BoxFX reveal tiers): workspace attr DevBoxRoll = "<GunKey>" | "Crow" rolls the box for the
+	-- first player (or DevPromptPlayer) with that result, through the real roll path (an offer on the box expires first;
+	-- points topped up to the cost). Result in workspace attr DevBoxResult.
+	if RunService:IsStudio() then
+		workspace:GetAttributeChangedSignal("DevBoxRoll"):Connect(function()
+			local want = workspace:GetAttribute("DevBoxRoll")
+			if type(want) ~= "string" or want == "" then
+				return
+			end
+			workspace:SetAttribute("DevBoxRoll", nil)
+			if want ~= "Crow" and not (type(Weapons[want]) == "table" and shipped(want)) then
+				workspace:SetAttribute("DevBoxResult", "not a shipped box gun: " .. want)
+				return
+			end
+			local who = workspace:GetAttribute("DevPromptPlayer")
+			local player = who and Players:FindFirstChild(who) or Players:GetPlayers()[1]
+			if not player then
+				return
+			end
+			if state == "Offer" and offer then
+				local sp = spots[live]
+				event({ kind = "Expire", spot = sp.name, gun = offer.gun })
+				offer = nil
+				gen += 1
+				sp.part:SetAttribute("Gun", nil)
+				sp.part:SetAttribute("Buyer", nil)
+				setState("Idle")
+				promptIdle()
+			end
+			if state ~= "Idle" then
+				workspace:SetAttribute("DevBoxResult", "busy: " .. state)
+				return
+			end
+			local cost = prompt:GetAttribute("Cost") or Cfg.Cost
+			if (player:GetAttribute("Points") or 0) < cost then
+				player:SetAttribute("Points", cost)
+			end
+			forced = want
+			roll(player)
+			workspace:SetAttribute("DevBoxResult", (forced == nil and "rolled " or "refused ") .. want .. " at " .. tostring(spots[live] and spots[live].name))
+			forced = nil
+		end)
+	end
 end
 
 return Box

@@ -8,6 +8,9 @@
 -- Steps: a Solo LastStop match (if not Playing), DevGod, 1M points, bunker power + breach (zone open), the round
 -- frozen + zombies cleared, the gun (attr DevBenchGun, default "Pistol") equipped, the player in front of the machine
 -- facing it. Then workspace BenchReady = true. With an element it also runs one use (VaultCell hook "run:<El>[:<tier>]").
+-- DevBench = "Box[:<GunKey>[:<Map>]]" (skill dawn-vfx "Mystery box"): a Solo match on <Map> (LastStop default /
+-- Blackwell), god, frozen + cleared, standing 8 studs in front of the live mystery box facing it; with a gun it rolls
+-- the box for that result (Services/Box DevBoxRoll).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -45,9 +48,10 @@ function DevBench.run(player: Player, spec: string)
 	workspace:SetAttribute("BenchReady", false)
 	local ok, err = pcall(function()
 		local what, rest = spec:match("^(%w+):?(.*)$")
-		assert(what == "VaultCell", "DevBench: unknown bench " .. tostring(what))
+		assert(what == "VaultCell" or what == "Box", "DevBench: unknown bench " .. tostring(what))
+		local gunKey, mapName = rest:match("^(%w*):?(%w*)$")
 		if workspace:GetAttribute("GameState") ~= "Playing" then
-			Launch.send({ player }, "Solo", "LastStop")
+			Launch.send({ player }, "Solo", what == "Box" and mapName ~= "" and mapName or "LastStop")
 		end
 		assert(waitFor(function()
 			return workspace:GetAttribute("GameState") == "Playing"
@@ -58,6 +62,28 @@ function DevBench.run(player: Player, spec: string)
 		end, 20), "DevBench: no character")
 		player:SetAttribute("DevGod", true)
 		player:SetAttribute("Points", 1000000)
+		if what == "Box" then
+			Freeze.set(true)
+			Zombies.clear()
+			local level = workspace.Map:FindFirstChild("Level1")
+			local folder = level and level:FindFirstChild("Box")
+			local spot
+			for _, s in folder and folder:GetChildren() or {} do
+				if s:GetAttribute("Active") then
+					spot = s
+				end
+			end
+			assert(spot, "DevBench: no live box spot")
+			local root = player.Character.HumanoidRootPart
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.CFrame = CFrame.lookAt((spot.CFrame * CFrame.new(0, 3, -8)).Position, (spot.CFrame * CFrame.new(0, 3, 0)).Position)
+			workspace:SetAttribute("BenchReady", true)
+			if gunKey and gunKey ~= "" then
+				task.wait(0.5)
+				workspace:SetAttribute("DevBoxRoll", gunKey)
+			end
+			return
+		end
 		workspace:SetAttribute("DevBunker", "power")
 		task.wait(0.3)
 		workspace:SetAttribute("DevBunker", "breach")

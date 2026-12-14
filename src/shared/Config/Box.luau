@@ -30,6 +30,17 @@ return {
 		Tsukiyo = 4, Firebreak = 5, Ripsaw = 3, -- main-slot melee (lead 2026-11-27)
 	},
 
+	-- reveal tier per gun (World/BoxThemes, user 2026-12-14 "different vfx dependent on the gun rarity"): the game's
+	-- rarity names + colours (Config/Drops RarityColor). Wall-buy class = Common, box guns = Rare, the showpieces = Epic,
+	-- wonders = Legendary. A key missing here: Wonder -> Legendary, a wall price -> Common, else Rare.
+	Rarity = {
+		SMG = "Common", Shotgun = "Common", MG = "Common", Coachgun = "Common", Ranger = "Common", Patriot = "Common", Speakeasy = "Common",
+		Warden = "Rare", Rattler = "Rare", Mauler = "Rare", Brigand = "Rare", Kestrel = "Rare", Bulwark = "Rare", Quarrel = "Rare",
+		Tsukiyo = "Rare", Firebreak = "Rare",
+		Hammer = "Epic", Longbow = "Epic", Thumper = "Epic", Ripsaw = "Epic",
+		Nova = "Legendary", ArcCoil = "Legendary", Gale = "Legendary", Lullaby = "Legendary",
+	},
+
 	-- FALLBACK only: the live spots are the handles in workspace.Map.BoxSpots (Build/BoxSpots), moved by hand in Studio.
 	-- Last Stop spots: floor point + yaw (the crate's front, the side you stand at, looks along -Z rotated by Yaw).
 	-- Each was checked on the pre-ship gate's walk grid: crate + 3 studs of standing room clear, reachable.

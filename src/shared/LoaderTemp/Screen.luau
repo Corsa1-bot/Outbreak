@@ -194,11 +194,15 @@ function Screen:setMap(map: { Name: string?, Image: string? }?)
 		self.card.Image = image
 		self.card.ImageTransparency = 1
 		task.spawn(function()
-			local t0 = os.clock()
-			while not self.card.IsLoaded and os.clock() - t0 < 20 and not self.gone do
-				task.wait(0.05)
-			end
-			if self.card.IsLoaded and not self.gone then
+			-- fetched ahead of the map set (it lost the race to ~1000 meshes in a Studio run); faded in on the fetch's own
+			-- status (ImageLabel.IsLoaded stayed false on a drawn card)
+			local ok = false
+			pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync({ image }, function(_, status)
+					ok = status == Enum.AssetFetchStatus.Success
+				end)
+			end)
+			if ok and not self.gone and self.card.Image == image then
 				TweenService:Create(self.card, TweenInfo.new(0.6), { ImageTransparency = 0 }):Play()
 				-- slow drift: the card creeps in over the whole load
 				TweenService:Create(self.card, TweenInfo.new(30, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1.12, 1.12) }):Play()

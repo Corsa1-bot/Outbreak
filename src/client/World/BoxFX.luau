@@ -735,9 +735,9 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		out = (out.Magnitude > 0.1 and out.Unit or Vector3.xAxis) + Vector3.new(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0.1, 0.7), rng:NextNumber(-0.5, 0.5))
 		return from + out.Unit * rng:NextNumber(1.5, 2.5)
 	end
-	-- 3 pooled bolts on the crate's host part: a white 0.035 hairline inside a solid gold 0.11 core + a soft 0.3 amber
-	-- glow copy at low alpha, 9 short segments with sharp alternating kinks, 1-2 tiny forks; re-formed every ~35 ms
-	-- through its 0.08-0.15 s life, thinning out
+	-- 3 pooled bolts on the crate's host part: a white 0.035 hairline inside a solid gold 0.14 core + a soft 0.4 amber
+	-- glow copy at alpha 0.8 (0.11 / 0.3 at 0.4 almost vanished at 9 studs), 9 short segments with sharp alternating
+	-- kinks, 1-2 tiny forks; re-formed every ~35 ms through its 0.08-0.15 s life, thinning out
 	local ZAP_N, FORK_N = 9, 3
 	local ZAP_HOT, ZAP_CORE, ZAP_GLOW = Color3.fromRGB(255, 246, 222), Color3.fromRGB(255, 190, 80), ZAP_COL
 	local function zapBeam(a0, a1, w, color, alpha, z, soft)
@@ -766,8 +766,8 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		end
 		for n = 1, ZAP_N do
 			z.hot[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.035, ZAP_HOT, 0, 0.03) -- white only at the very centre
-			z.core[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.11, ZAP_CORE, 0.1, 0.02)
-			z.glow[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.3, ZAP_GLOW, 0.6, 0, true)
+			z.core[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.14, ZAP_CORE, 0.1, 0.02)
+			z.glow[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.4, ZAP_GLOW, 0.2, 0, true) -- 0.6 = gone at 9 studs
 		end
 		for f = 1, 2 do
 			local fk = { atts = {}, beams = {} }
@@ -812,9 +812,9 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		local flash = rng:NextNumber(0.75, 1.15)
 		for n = 1, ZAP_N do
 			local c, g, h = z.core[n], z.glow[n], z.hot[n]
-			c.Width0, c.Width1 = 0.11 * fade * flash, 0.11 * fade * flash
+			c.Width0, c.Width1 = 0.14 * fade * flash, 0.14 * fade * flash
 			h.Width0, h.Width1 = 0.035 * fade * flash, 0.035 * fade * flash
-			g.Width0, g.Width1 = 0.3 * fade, 0.3 * fade
+			g.Width0, g.Width1 = 0.4 * fade, 0.4 * fade
 			c.Enabled, g.Enabled, h.Enabled = true, true, true
 		end
 		for f, fk in z.forks do
@@ -886,7 +886,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		zapForm(slot, now)
 		local wa, wb = world(a), world(b)
 		Fx.burst(ZAPKIT.sparks, wb, (wb - wa).Unit, rng:NextInteger(2, 3))
-		fx.zap = math.max(fx.zap, rng:NextNumber(0.4, 1))
+		fx.zap = math.max(fx.zap, rng:NextNumber(0.6, 1))
 		if now - zapSoundAt > 0.14 then
 			zapSoundAt = now
 			Sfx.play("BoxZap", wa)
@@ -977,7 +977,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			-- no lit lamps round the spot (Blackwell's gazebo): the crate's own light is the room beat (surge reach + glow)
 			local lampless = room ~= nil and #room.lights == 0
 			local surgeL = lampless and math.min(rs.surge, 1.4) or 0
-			light.Brightness = math.clamp(b * (1 - 0.7 * fx.dip) * (1 - 0.85 * charge) + 1.2 * surgeL + 1.6 * fx.zap, 0, 3.2)
+			light.Brightness = math.clamp(b * (1 - 0.7 * fx.dip) * (1 - 0.85 * charge) + 1.2 * surgeL + 2.2 * fx.zap, 0, 3.2)
 			light.Range = 12 + 4 * open + 8 * surgeL
 			light.Color = col
 		end

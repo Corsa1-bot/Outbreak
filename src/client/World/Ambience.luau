@@ -8,7 +8,8 @@
 --   * dust motes floating around the camera, fog patches on parts tagged "FogPatch" (distance-culled)
 -- Blackwell (Map 2) swaps in its own set (BLACKWELL below): indoors/outdoors = under a roof rect (Look.inside, set by
 -- World/Mist), an asylum air bed under the room tone, and asylum one-shots (far iron doors, chains, knocks in the walls,
--- a far scream while a game runs); anything that comes from inside the building plays muffled.
+-- a far scream while a game runs, loose shutters, the building settling), wind whistling through the broken panes
+-- indoors and no crickets inside; anything that comes from inside the building plays muffled.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
@@ -34,6 +35,8 @@ local SPARSE = {
 -- the building; "indoors" = only when you are) }. Sparse on purpose (user: no loud or repetitive): ~1 cue / 20-30 s.
 local BLACKWELL = {
 	{ { "Crow", "Owl" }, 50, 110, { 35, 70 }, false, false, "indoors" },
+	{ { "AsylumShutter" }, 45, 100, { 25, 60 }, false, false, "always" }, -- a loose shutter / door in the wind
+	{ { "AsylumSettle" }, 40, 90, { 12, 30 }, false, false, "always" }, -- the building settling
 	{ { "AsylumSlam", "AsylumSlamFar" }, 70, 160, { 35, 80 }, false, false, "always" },
 	{ { "AsylumChain" }, 100, 200, { 25, 55 }, false, false, "always" },
 	{ { "AsylumKnock", "AsylumPipe" }, 60, 140, { 14, 32 }, false, false, "always" },
@@ -173,6 +176,8 @@ function Ambience.start()
 		room.Volume = 0
 	end
 	local air, airVolume -- Blackwell's indoor air bed (started once the map is known)
+	local whistle, whistleVolume -- + wind whistling through the broken windows
+	local crickets = 0.3 -- crickets heard indoors (Last Stop); Blackwell: none inside (user 2026-12-14)
 	local sparse = SPARSE
 	local mapKnown = false
 
@@ -232,6 +237,12 @@ function Ambience.start()
 					if air then
 						air.Volume = 0
 					end
+					whistle = Sfx.loop("AsylumWhistle")
+					whistleVolume = whistle and whistle.Volume or 0
+					if whistle then
+						whistle.Volume = 0
+					end
+					crickets = 0
 				end
 			end
 		end
@@ -245,8 +256,11 @@ function Ambience.start()
 		if air then
 			air.Volume += ((inside and airVolume or 0) - air.Volume) * 0.3
 		end
+		if whistle then
+			whistle.Volume += ((inside and whistleVolume or 0) - whistle.Volume) * 0.3
+		end
 		if bed then -- the crickets read as birds: none in the menu
-			bed.Volume += ((menu and 0 or inside and bedVolume * 0.3 or bedVolume) - bed.Volume) * 0.3
+			bed.Volume += ((menu and 0 or inside and bedVolume * crickets or bedVolume) - bed.Volume) * 0.3
 		end
 		if wind then
 			wind.Volume += ((menu and windVolume * 1.4 or inside and windVolume * 0.35 or windVolume) - wind.Volume) * 0.3

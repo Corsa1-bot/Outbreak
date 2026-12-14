@@ -154,24 +154,32 @@ Look.EXPOSURE = {
 --   eased with the zone (OUTDOOR = zone ids that are open air).
 Look.MAPS = {
 	Blackwell = {
-		-- 2026-12-14 ambience pass (user: "our ambience we have in map 1 introduce into map 2 ... and fog"): the Map 1
-		-- night haze, a step greyer/greener (asylum murk), so the grounds, the misty wall and the painted woods past the
-		-- walls fade into one fog. Indoors it stays at the Map 1 density the rooms were approved under (Warden's office
-		-- pilot); the airing court gets a thicker, hazier air.
+		-- 2026-12-14 ambience pass (user: "our ambience we have in map 1 introduce into map 2 ... and fog"; then "i like a
+		-- bit of fog too and more of that abandoned dusty feel"): an ABANDONED, DUSTY asylum, not Map 1's burning night.
+		-- A moderate haze (corridors fade softly, never thick), a dusty warm grey indoors, cool moonlit air outside; the
+		-- grade a step more faded (less saturation + contrast) except the Warden's office (zone 6, the approved pilot).
 		EFFECTS = {
 			Atmosphere = {
-				Density = 0.6,
+				Density = 0.5,
 				Offset = 0.22,
-				Color = Color3.fromRGB(70, 82, 88),
-				Decay = Color3.fromRGB(50, 60, 66),
-				Haze = 3.1,
+				Color = Color3.fromRGB(86, 82, 76),
+				Decay = Color3.fromRGB(62, 58, 54),
+				Glare = 0,
+				Haze = 2.2,
 			},
+			ColorCorrectionEffect = { Contrast = 0.12, Saturation = -0.2 },
 		},
-		AIR = { indoor = { 0.6, 3.1 }, outdoor = { 0.66, 3.4 } },
+		-- Atmosphere per side of the walls: { Density, Haze, Color, Decay }, eased with the zone
+		AIR = {
+			indoor = { 0.5, 2.2, Color3.fromRGB(86, 82, 76), Color3.fromRGB(62, 58, 54) }, -- dusty warm grey
+			outdoor = { 0.56, 2.8, Color3.fromRGB(70, 82, 92), Color3.fromRGB(50, 60, 70) }, -- cool moonlit night
+		},
 		OUTDOOR = { [0] = true, [2] = true }, -- no zone (the drive / lawn) + the airing court and its arcade
 		-- the court was graded as Last Stop's garage (zone 2: yellow, 0.3): cool night like Map 1's outside
 		TINT = { [2] = Color3.fromRGB(232, 240, 248) },
 		EXPOSURE = { [2] = 0.4 },
+		-- ColorCorrection per zone { Contrast, Saturation }: the pilot office keeps Map 1's grade
+		GRADE = { default = { 0.12, -0.2 }, [6] = { 0.16, -0.12 } },
 	},
 }
 
@@ -384,7 +392,15 @@ function Look.start()
 			TweenService:Create(Lighting, fade, { ExposureCompensation = exposure[zone] or exposure[0] }):Play()
 			if over and over.AIR then
 				local air = over.AIR[over.OUTDOOR[zone] and "outdoor" or "indoor"]
-				TweenService:Create(effect("Atmosphere"), TweenInfo.new(2.5, Enum.EasingStyle.Sine), { Density = air[1], Haze = air[2] }):Play()
+				local goal = { Density = air[1], Haze = air[2], Color = air[3], Decay = air[4] }
+				if Lighting:FindFirstChild("BossLightning") then
+					goal.Color, goal.Decay = nil, nil -- Boss/Weather's purple fog owns the colours until it restores them
+				end
+				TweenService:Create(effect("Atmosphere"), TweenInfo.new(2.5, Enum.EasingStyle.Sine), goal):Play()
+			end
+			if over and over.GRADE then
+				local g = over.GRADE[zone] or over.GRADE.default
+				TweenService:Create(cc, fade, { Contrast = g[1], Saturation = g[2] }):Play()
 			end
 		end
 	end)

@@ -395,6 +395,9 @@ return {
 	-- air bed under the room tone + sparse asylum one-shots, all PSE, envelopes logged in Play (one hit each, decays);
 	-- the module muffles every one-shot that comes from inside the building (deep / muffled, user taste)
 	AsylumAir = { Ids = { 9119643864, 9119643885 }, Volume = 0.07, Pitch = 0.85, Loop = true, Group = "Ambience" }, -- Storm Drain Presence 1/2 (3' pipe, slowed, wind-like): steady, no dips
+	AsylumWhistle = { Id = 9114057104, Volume = 0.05, Pitch = 0.9, Loop = true, Group = "Ambience" }, -- Desert Wind Whistley Light Gusts 1: wind through the broken panes (indoors, user 2026-12-14 "abandoned dusty feel")
+	AsylumShutter = { Ids = { 9120876086, 9119128490 }, Volume = 0.25, Pitch = 0.85, Vary = 0.03, VolVary = 0.2, Near = 15, Far = 160, Group = "Ambience" }, -- Wooden Shutter Bang 4 (blown by wind) / Shutter Bangs Rattle 29
+	AsylumSettle = { Ids = { 9114496277, 9114493757 }, Volume = 0.3, Pitch = 0.8, Vary = 0.03, VolVary = 0.2, Near = 12, Far = 120, Group = "Ambience" }, -- Floor Creaks short/med (stress ronks): the building settling
 	AsylumSlam = { Ids = { 9117909655, 9117909821 }, Volume = 0.5, Pitch = 0.8, Vary = 0.03, VolVary = 0.2, Near = 20, Far = 220, Group = "Ambience" }, -- Prison Door 2/3 (iron door, distant): one hit at 0.3 s
 	AsylumSlamFar = { Id = 9117916062, StartAt = 1.15, Volume = 0.3, Pitch = 0.8, Vary = 0.03, VolVary = 0.2, Near = 20, Far = 220, Group = "Ambience" }, -- Prison Door 1 (very distant): the slam at 1.3 s + its long tail
 	AsylumChain = { Id = 9113763820, Volume = 0.12, Pitch = 0.7, Vary = 0.03, VolVary = 0.2, Length = 0.9, Near = 15, Far = 140, Group = "Ambience" }, -- Chain Rattles 3: first burst only

@@ -48,6 +48,10 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   on every player: the round restarts (log "it restarts"), unless workspace `Hardcore` = true.
   Captures: bind a client RenderStep at 3000 that sets a Scriptable camera from `_G` (the game camera re-asserts
   otherwise; unbind it before the cutscene, which binds at 2000). Win -> GameOver at ~+16.6 s, MatchWon true.
+- END GAME (settings red box, UI/EndGame -> Services/Match.endEarly): Client `Remotes.get("EndGame"):FireServer()` ends
+  your run now (log `[Match] <name> ended the game at round N: +$X banked`); read player Money/RunMoney/RunRounds/RunEnded
+  before/after (expected = Config/EndGame.terms on Points, RunGain, workspace Round, Cleared). The confirm box: open the
+  settings (`Settings` ScreenGui) and click `Root...EndGame` by AbsolutePosition; its gui is PlayerGui.EndGame.
 - Shop gifts solo: in Edit set workspace `DevMockSave` + `DevAsPlayer` (a plain player: admins own everything, no SALE shows)
   + `DevGiftSelf` (the picker lists you); a GIFT then runs the real `Receipts.process` path (console `[Market] dev gift
   receipt ... PurchaseGranted`). Free reward again: server `player:SetAttribute("FreeDay", 0)`. Clear all three after.

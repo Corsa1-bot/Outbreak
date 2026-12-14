@@ -11,6 +11,7 @@
 - Check a merge's FULL output for conflicts (`git diff --name-only --diff-filter=U`), never a tail.
 - Don't copy another game 1:1: add our own twist. Mobile is parked until the user says so (branches lane-a/phone-menu, claude-b/touch-simple).
 - Check every brief against the user's standing rules (rules.md + these lessons) before building.
+- 2026-12-14 (user): every VFX needs DEPTH + LAYERS ("ESSENTIAL"): crossed/soft volume, core->glow->body->haze->particles fading into each other, layers moving at different speeds, rooted in its source with no gap or poke-through (dawn-vfx 1b).
 - Every new prompt / ability / swing gets a Studio Dev hook (DevPrompt, DevAbility...), or its real path can't be tested.
 - Before any build/boot change PR: Play once, read the server console, check the menu.
 - Moderation: no blood/gore-looking uploads or red streaks on props (the account got warned). No Call of Duty sound rips.

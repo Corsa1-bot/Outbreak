@@ -523,7 +523,7 @@ local function run(model: Model, w, opts)
 					local _, r = Survivors.standing(p)
 					local off = r and (r.Position - to)
 					if off and (off * Vector3.new(1, 0, 1)).Magnitude < P.Radius and off.Y < 6 and off.Y > -1 then
-						Survivors.hurt(p, P.Dps * 0.5, r.Position)
+						Survivors.hurt(p, P.Dps * 0.5, r.Position, nil, "boss") -- (a boss attack: Bulwark counts it)
 						p:SetAttribute("Melting", workspace:GetServerTimeNow() + 0.7)
 						p:SetAttribute("MeltColor", S.Color)
 					end
@@ -930,7 +930,7 @@ function Boss.melt(player: Player, melt, color: string?)
 			task.wait(0.5)
 			local _, r = Survivors.standing(player)
 			if r then
-				Survivors.hurt(player, melt.Dps * 0.5, r.Position)
+				Survivors.hurt(player, melt.Dps * 0.5, r.Position, nil, "boss")
 			end
 		end
 		melting[player] = nil

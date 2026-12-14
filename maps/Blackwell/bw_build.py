@@ -333,7 +333,7 @@ for it in items:
     if 'vault cell' in n: anchor('VaultCell', 'vaultcell', 'Stations', (p[0], p[1] + 1.0, p[2]), it.rot[1])   # on the plinth top (1.0)
     if 'vault door' in n: anchor('VaultDoor', 'exit', 'Stations', p, it.rot[1])
     if 'spawn' in n and 'cell door' in n: anchor('CellSpawn_%d' % len(A), 'zspawn', 'Spawns', p, it.rot[1], Burst=True)
-anchor('PlayerSpawn', 'spawn', 'Spawns', (0, 0, -20), 0)
+anchor('PlayerSpawn', 'spawn', 'Spawns', (0, 0, -20), 180)   # faces +Z, into the hall (user 2026-12-14: spawned looking the wrong way)
 # contract spots (bw_zones.SPOTS): fuse candidates, Sub-Level B seal, Warden's office key part + tape recorder, patient
 # files, the landing perk. Numbered per kind (FuseSpot_1..n); 'seal' / single spots keep their own names
 NUM = {}

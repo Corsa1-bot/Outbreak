@@ -27,6 +27,8 @@ local saved = nil -- { Ambient, OutdoorAmbient, Brightness }
 local beamOn = false
 local beamPart, beam
 local others = {} -- [Player] = SpotLight
+local HUSH = 1 -- s of silence before a fresh lights-out
+local pending = false
 
 local function isDark(): boolean
 	return workspace:GetAttribute("LightsOut") == true
@@ -182,7 +184,23 @@ function LightsOut.start()
 		end
 		local at = workspace:GetAttribute("LightsOutAt")
 		local fresh = type(at) == "number" and workspace:GetServerTimeNow() - at < 3
-		if want then
+		if want and fresh then
+			-- the world holds its breath first (user pick 2026-12-14): HUSH s of quiet, then the breaker clunk and the
+			-- lights die (only the look waits: the server's dark round runs from LightsOutAt)
+			if pending then
+				return
+			end
+			pending = true
+			Sfx.hush(HUSH)
+			task.delay(HUSH, function()
+				pending = false
+				if isDark() and not dark then
+					goDark(true)
+					syncOthers()
+				end
+			end)
+			return
+		elseif want then
 			goDark(fresh)
 		else
 			goLight(fresh)

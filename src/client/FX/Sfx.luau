@@ -17,9 +17,10 @@ local playing = {} -- name -> { Sound } oldest first
 
 local Sfx = {}
 
--- One SoundGroup per volume slider; Master multiplies into each.
+-- One SoundGroup per volume slider; Master multiplies into each. Body = our own heartbeat + breathing (FX/LowHealth):
+-- on the SFX slider but outside the world group, so the room's reverb (FX/Space) and the muffles never touch it.
 local groups = {}
-local SLIDERS = { SFX = "Sfx", Ambience = "Ambience", UI = "Ui", Music = "Music" }
+local SLIDERS = { SFX = "Sfx", Ambience = "Ambience", UI = "Ui", Music = "Music", Body = "Sfx" }
 local ducked = {} -- group name -> 0..1 multiplier while something talks over it (Sfx.duck)
 local function setVolumes()
 	for name, g in groups do
@@ -220,6 +221,42 @@ function Sfx.duck(group: string, to: number, fade: number?)
 			setVolumes()
 		end
 	end)
+end
+
+-- The world holds its breath before a scare (user pick 2026-12-14 "silence before events"): the ambient bed + its
+-- one-shots and the zombie voices dip for `seconds`, then come back fast as the event's own sound hits (that one is in
+-- SFX, never dipped). Calls overlap by extending the hush. The vent tell, lights-out, a Sleeper stirring, boss tells.
+local HUSH = { Ambience = 0.12, Voices = 0.35 }
+local hushUntil, hushing = 0, false
+local function voices()
+	return groups.SFX:FindFirstChild("Voices")
+end
+function Sfx.hush(seconds: number)
+	hushUntil = math.max(hushUntil, os.clock() + seconds)
+	if hushing then
+		return
+	end
+	hushing = true
+	Sfx.duck("Ambience", HUSH.Ambience, 0.25)
+	local v = voices()
+	if v then
+		v.Volume = HUSH.Voices
+	end
+	task.spawn(function()
+		while os.clock() < hushUntil do
+			task.wait()
+		end
+		hushing = false
+		Sfx.duck("Ambience", 1, 0.15)
+		local g = voices()
+		if g then
+			g.Volume = 1
+		end
+	end)
+end
+-- for the quick check: true while the world is hushed
+function Sfx.hushed(): boolean
+	return hushing
 end
 
 -- Looping sound (ambience/hums). at = Instance to play from, nil = 2D. Returns the Sound.

@@ -115,18 +115,22 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 5. A capture shows a surface you can't name (render-only shells don't answer Studio raycasts): cast the pixel's ray in
    Blender with tools/review/ray_px.py on the map's .blend; a corner that looks notched: tools/review/corner_trace.py.
 
-## Safe spots + zombie pockets (offline, one scan per map: review feel F23)
-Use for "zombies can't hit me here", "they get stuck here", any perch / filler / reach change. No Play walk.
-1. Edit (or a Play Server under your TestLock to see runtime pieces: gunsmith bench caps, Zombie/RowFill fillers,
-   Zombie/PerchCaps): put `tools/review/safe_spots.luau` in a ModuleScript under workspace.CurrentCamera (Edit: local,
-   not replicated) once per Studio, then `_G.safeCfg = { paths = true }` + `require(m:Clone())`; poll `_G.safeDone`, read
-   `_G.safeOut`. Read-only: map parts are cloned into a WorldModel (CanQuery on: Blackwell props are CanQuery-false).
-   Last Stop ~20 s, Blackwell longer; `box = { lo, hi }` scans one room. Edits to the module: patch `m.Source` in place.
-2. Lines: `rule old/new: unhittable player nodes` (before/after numbers), `SAFE TOP|POCKET n= at rise= on <part> | via
-   <climb chain>` (cap the stepping stone in the chain: PerchCaps.LIST), `STUCK n= by <models>` (a slot neither Mover
-   agent paths out of: a zombie-only filler, RowFill.SEATS or a box). 2-9 node POCKETs on open terrain with a zombie
-   node 4.2-4.6 away are grid artifacts. `keep = true` leaves `_G.safeState` (cols, pSeen, zSeen, par, wm) to query.
-3. The jump is CFG.jump 6.2 (a real wall-side hop + edge catch): confirm a surprising climb once with perch_jump.luau.
+## Safe spots + zombie pockets (offline, one scan per map: review feel F25)
+Use for "zombies can't hit me here", "they get stuck here", any reach / perch / filler / seat-row change. No Play walk.
+1. Edit, your TestLock: put `tools/review/safe_spots.luau` in a ModuleScript under workspace.CurrentCamera (Edit: local,
+   not replicated; HttpService to localhost is refused, paste it), then `_G.safeCfg = { paths = true }` +
+   `require(m:Clone())`; poll `_G.safeDone`, read `_G.safeOut` (~10-30 s). Read-only: map parts are cloned into a
+   WorldModel (CanQuery on). `box = { lo, hi }` = one room; `keep = true` leaves `_G.safeState` (cols, pSeen, zSeen, par,
+   wm) to query nodes. Patch `m.Source` in place after edits.
+2. Before = no extras. After: ModuleScripts RowFill + PerchCaps (src/server/Zombie) in a camera Folder `ScanExtra`,
+   `RowFill.build(Structure, ex)` + `PerchCaps.build(Structure, ex)`, then `extra = { ex.ZombieFill, ex.RuntimeCaps }`.
+   The gunsmith bench cap is built in Play only: its "Body" TOP stays in an Edit scan.
+3. Lines: `rule old/new: unhittable player nodes` (before/after), `SAFE TOP|POCKET|NOZOMBIEFLOOR n= rise= box={cx,y,cz,
+   sx,sz} on <part> | via <climb chain>` (cap the stepping stone of the chain, or paste the box into PerchCaps.LIST),
+   `STUCK n= box= by <models>` (kind "zombie" box). A POCKET under a low lift / a 2-node strip on open ground = artifact.
+4. Jump = CFG.jump 6.2 (a real wall-side hop + edge catch): confirm a surprising climb once with perch_jump.luau.
+5. One Play (Blackwell): Walker pivoted across Desk_s41 (player x -52.7, zombie -47.3, z 40.5) and player on its top:
+   hits within 6 s; through CellDoor_s0 bars (player -104 / zombie -107.2, z -1.1): 0 hits. Console: no Reach errors.
 
 ## Zombie ways in + pathing (entry map, entry bench)
 Use for any spawn / entry / Mover / map-collision change that moves where zombies come from or how they walk.

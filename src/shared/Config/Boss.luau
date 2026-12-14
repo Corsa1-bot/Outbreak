@@ -28,7 +28,7 @@ Boss.EnrageSpeed = 1.25
 -- Damage is x (1 + 0.25 x (tier-1)).
 -- (user 2026-12-02: "bosses need a bigger hit radius, can hit you from further away") Range 9 -> 13, a wider arc
 Boss.Smash = { Damage = 70, Range = 13, Cone = 0.15, Cooldown = 1.6, WindUp = 0.85, Length = 1.7, ReachUp = 10 }
--- THE SWEEP (user 2026-12-14): the round 10-20 bosses on both maps no longer slam down or leap; their melee is a sweep
+-- THE SWEEP (user 2026-12-14): the Map 2 round 10-20 bosses (+ Swell, Hollow pending the user) no longer slam down or leap; their melee is a sweep
 -- across with the free arm (BossPose Sweep, 1.6 s: the arm crosses dead ahead at 0.8; Zombie/Boss sweep hits whatever
 -- the arm itself passes through). Range = he starts it within this (the arm reaches ~9-11 studs x his Scale); Close =
 -- studs from his root a player under the arm still counts; Damage nil = his Smash.Damage; Stagger = a short slow.
@@ -93,7 +93,8 @@ Boss.Kinds = {
 		-- last third) and takes DamageMult x every hit meanwhile, so the zombies around finish the job
 		Charge = { On = true, Every = 6, EnragedEvery = 4, Min = 10, Max = 55, WindUp = 1.0, Speed = 32, Time = 1.8, Turn = 35, Damage = 60, Width = 5.5, Stun = 2.2,
 			Stagger = { Time = 3, Slow = 0.2, DamageMult = 1.75 } },
-		Slam = { On = false }, Sweep = { On = true },
+		-- keeps his own leap + smash (user 2026-12-14: "i still want it to jump and smash with its normal ability")
+		Slam = { Every = 9, EnragedEvery = 7 },
 		Smash = { Damage = 85 },
 	},
 	-- round 15: a gut too big for its body. Lobs acid: a direct hit melts you for a few seconds, the splash leaves a puddle

@@ -162,3 +162,4 @@
 - 2026-12-14 user: "while the boss is going into its enraged state reduce shooting dmg" -> attr Enraging, Damage x0.25 until the roar ends, bar chip; lessons/zombies.md, review/feel.md F26.
 - 2026-12-14 user: map 1 bosses "improve movement individually, sound and VFX" to the map 2 bar -> per-kind STYLE personalities, growls + body loops, Boss/Brutes ambient VFX, Boss/Sweep trails; lessons/vfx.md + sound.md.
 - 2026-12-14 lead (showcase capture for the user): #651 sweep trails never showed - Trail.ZOffset does not exist, Sweep.warn threw on every sweep -> line removed; lessons/vfx.md (live-call every new VFX function), review/anim.md E36.
+- 2026-12-14 user: "i didnt want the boulder round 10 boss to have this arm sweep attack? i still want it to jump and smash with its normal ability" -> Boulder back to Slam Every 9 / 7 + Smash (new movement, growl, body VFX kept); Swell/Hollow pending the user; lessons/zombies.md, review/anim.md E37.

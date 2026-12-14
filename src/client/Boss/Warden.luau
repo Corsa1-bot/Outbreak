@@ -32,6 +32,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Fx = require(script.Parent.Parent.FX.Fx)
+local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Kit = require(script.Parent.Kit)
 local Room = require(script.Parent.Room)
@@ -292,6 +293,7 @@ function Warden.Slam(e)
 			for _ = 1, 4 do
 				Kit.sparks((final * CFrame.new(rng:NextNumber(-w / 2, w / 2), 0.2, 0)).Position, 2, Vector3.new(0, 1, 0), 18, 0.9)
 			end
+			DustPuff.sift(foot) -- plaster off the ceiling over the gate (user pick 2026-12-14)
 			local f = Kit.floor(foot, 6)
 			Kit.chunks(foot, 8, 0.7, f and f.Instance.Color or Color3.fromRGB(90, 86, 80), f and f.Instance:IsA("BasePart") and f.Instance.Material or Enum.Material.Concrete)
 			Kit.flash(foot + Vector3.new(0, 2, 0), Color3.fromRGB(255, 200, 150), 2.4, 16, 0.3)

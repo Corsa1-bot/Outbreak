@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Fx = require(script.Parent.Parent.FX.Fx)
+local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Concussion = require(script.Parent.Concussion)
@@ -226,6 +227,7 @@ function Impacts.slam(pos: Vector3, radius: number, concuss: number, time: numbe
 	local color = hit and hit.Instance.Color or Color3.fromRGB(90, 86, 80)
 	local material = hit and hit.Instance:IsA("BasePart") and hit.Instance.Material or Enum.Material.Concrete
 	ringOfDust(ground, 22, 3)
+	DustPuff.sift(ground) -- plaster shaken off the ceiling over it (indoors only; user pick 2026-12-14)
 	Fx.burst(skirt, ground + Vector3.new(0, 0.5, 0), Vector3.yAxis, 8)
 	Fx.burst(grit, ground, Vector3.yAxis, 40)
 	shockRing(ground, radius, 0.45)
@@ -251,6 +253,7 @@ function Impacts.smash(pos: Vector3, power: number)
 	local color = hit and hit.Instance.Color or Color3.fromRGB(90, 86, 80)
 	local material = hit and hit.Instance:IsA("BasePart") and hit.Instance.Material or Enum.Material.Concrete
 	ringOfDust(ground, 10, 2)
+	DustPuff.sift(ground)
 	Fx.burst(grit, ground, Vector3.yAxis, math.floor(24 * power))
 	chunks(ground, math.floor(7 * power), 0.7, color, material)
 	cracks(ground, hit and hit.Normal or Vector3.yAxis, 3.5 * power, CRACK:Lerp(color, 0.15))

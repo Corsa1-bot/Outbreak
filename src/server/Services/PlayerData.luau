@@ -40,6 +40,7 @@ local loadout = {} -- player -> { Gun = key?, Knife = key?, ... }
 local flags = {} -- player -> { [name] = true }
 local skills = {} -- player -> { [node key] = true } (Services/Skills)
 local pass = {} -- player -> { Season, Got } (battle pass; its XP lives in attr PassXP)
+local daily = {} -- player -> { Day, Keys = { 3 keys }, P = { [key] = progress }, Done = { [key] = true } } (Services/Daily)
 local crates = {} -- player -> { [crate key] = count } (bought / won crates waiting to be opened)
 local receipts = {} -- player -> { [purchaseId] = unix } (Robux purchases already granted)
 local sess = {} -- player -> { Job, Id, Version } (the lock this server holds)
@@ -142,6 +143,7 @@ local function snapshot(player)
 		Pass = pass[player] and { Season = pass[player].Season, XP = player:GetAttribute("PassXP") or 0, Got = pass[player].Got } or nil,
 		BoostUntil = player:GetAttribute("XPBoostUntil"),
 		Crates = crates[player],
+		Daily = daily[player], -- today's daily challenges (Services/Daily)
 		SkillBonus = player:GetAttribute("SkillBonus"), -- extra skill points an admin gave (Services/Admin gift)
 		FreeDay = player:GetAttribute("FreeDay"), -- the shop's free reward: last period claimed (Services/Market)
 		Receipts = receipts[player],
@@ -258,11 +260,17 @@ function PlayerData.xpMult(player): number
 	return (player:GetAttribute("XPPass") or (player:GetAttribute("XPBoostUntil") or 0) > os.time()) and 2 or 1
 end
 
--- battle pass XP (x the XP multiplier); Services/Market watches PassXP and hands out the tier rewards
-function PlayerData.addPassXP(player, amount: number)
+-- battle pass XP (x the XP multiplier unless flat: daily challenges); Services/Market watches PassXP and hands out the
+-- tier rewards
+function PlayerData.addPassXP(player, amount: number, flat: boolean?)
 	if pass[player] then
-		player:SetAttribute("PassXP", (player:GetAttribute("PassXP") or 0) + amount * PlayerData.xpMult(player))
+		player:SetAttribute("PassXP", (player:GetAttribute("PassXP") or 0) + amount * (if flat then 1 else PlayerData.xpMult(player)))
 	end
+end
+
+-- the daily challenges record (a table you may write; nil until loaded)
+function PlayerData.daily(player)
+	return daily[player]
 end
 
 -- the battle pass record { Season, Got = { ["F3"] = true, ["P3"] = true } } (a table you may write)
@@ -384,6 +392,7 @@ end
 local function clearTables(player)
 	codes[player], owned[player], loadout[player], flags[player] = nil, nil, nil, nil
 	skills[player], pass[player], crates[player], receipts[player] = nil, nil, nil, nil
+	daily[player] = nil
 	sess[player], saveState[player] = nil, nil
 end
 
@@ -430,6 +439,7 @@ local function onJoin(player)
 	player:SetAttribute("XPBoostUntil", data.BoostUntil)
 	player:SetAttribute("FreeDay", data.FreeDay)
 	crates[player] = data.Crates
+	daily[player] = data.Daily
 	receipts[player] = data.Receipts
 	PlayerData.publishCrates(player)
 	player:SetAttribute("SkillBonus", if data.SkillBonus > 0 then data.SkillBonus else nil)

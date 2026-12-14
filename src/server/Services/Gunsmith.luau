@@ -11,6 +11,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
 local DevPrompt = require(script.Parent.DevPrompt)
+local Daily = require(script.Parent.Daily)
 local GunsmithBench = require(script.Parent.Parent.Build.GunsmithBench)
 
 local Service = {}
@@ -141,6 +142,7 @@ local function onAsk(player, action, gun, slot, id)
 		end
 		player:SetAttribute("Points", points - item.Cost)
 		own(player, gun, id)
+		Daily.add(player, "Gunsmith", 1)
 		owned = true
 	end
 	if not owned then

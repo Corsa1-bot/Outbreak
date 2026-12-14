@@ -1,4 +1,4 @@
--- Map 2 carried items on the HUD (server Services/Pickups): bottom right, over the weapon card, only while you hold
+-- Carried items on the HUD, every map (server Services/Pickups): bottom right, over the weapon card, only while you hold
 -- something. ADRENALINE xN [G] (KeySyringe uses one: Items remote "use") with a draining bar while it runs, and
 -- DEFIB (spent on its own when you go down). The Items remote's "file" opens UI/PatientFile; "got" / "full" toast.
 local Players = game:GetService("Players")
@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local Cfg = require(ReplicatedStorage.Shared.Config.Asylum)
+local Cfg = require(ReplicatedStorage.Shared.Config.Items)
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)

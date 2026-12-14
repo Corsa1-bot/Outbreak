@@ -95,3 +95,10 @@ Each body books the next turn at its way in (drawer 3.9 s, hatch 2.8 s, lift 1.8
 sight (lying in the drawer, down the tunnel). A drawer may be booked 6 s ahead, a hatch 4 s, the lift not at all; past
 that the spawn picker skips it (Entry.busy). Without the queue a fast wave found the morgue's 5 ways in "busy" and sent
 the rest upstairs, where the leash brought them back (43 of 48).
+
+## Shut zones (2026-12-14, locked-spawn)
+Path scan with doors shut (Edit, agents 1.8 and 1.2): from inside zone 1 (PlayerSpawn, Lift, Hatch_HallSE, ZWindow9 inside) no path
+reaches any other zone; every door / debris Seal blocks rays at 0.6-4.5 studs, edge to edge. Open item: the navmesh links the
+outside (behind the theatre, x -10.5 z 102-129) into the chute top (Zone8_chA) and on to the morgue / Sub-Level B, but the
+chute housing wall (Roof_13_brick_0_C0, z 126.9) blocks rays and bodies there, so it is a false link only an outside
+walker would follow (none on Blackwell while the garden is shut); a NavBody there would remove it.

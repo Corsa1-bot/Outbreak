@@ -361,6 +361,8 @@ local function spawnOne(round: number, kind: string?, rise, used, at: BasePart?)
 	else
 		zombie:PivotTo(standAt(point, w, stand))
 	end
+	-- where it came in (the locked-zone guard's log)
+	zombie:SetAttribute("From", if placed then (zombie:GetAttribute("Vent") or "bed") elseif rise then "rise" elseif point then point.Name else nil)
 	Physics.set(zombie, "Zombies")
 	zombie.Parent = folder
 	if not rise and not placed and not entry then
@@ -621,8 +623,8 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 		end,
 		-- a necromancer's summon: counted like any zombie this round (the round waits for it; it dies with the boss)
 		summon = function(kind, cf, S)
-			if workspace:GetAttribute("GameState") ~= "Playing" or Freeze.on() then
-				return nil
+			if workspace:GetAttribute("GameState") ~= "Playing" or Freeze.on() or Kinds.lockedAt(cf.Position + Vector3.new(0, 3, 0)) then
+				return nil -- (a ring spot past a rail or a shut door's frame: never rise in a zone that isn't open)
 			end
 			setLeft(left + 1)
 			return spawnOne(math.max(1, workspace:GetAttribute("Round") or 1), kind, { at = cf, Rise = S.Rise, Depth = S.Depth })
@@ -815,8 +817,38 @@ local function floorY(): number
 	return fallY
 end
 
+-- Locked-zone guard (user 2026-12-14, live Blackwell: "the last one spawned in a room that wasnt unlocked yet"): a zombie
+-- whose root stands in a zone the players have not opened (Kinds.lockedAt: the zone's Structure Bounds box; Sub-Level B
+-- also needs the morgue) is sent back in at a usable spawn by its own brain (Unstick, why "locked"), health kept. It
+-- can never reach anyone from there, and within 12 studs of a player behind a shut door the watchdog counted it as
+-- "progress" forever (the round's last zombie never came out). Every catch is a warn with how it got there (From =
+-- its spawn / bed / vent / rise, State, AIReloc, seconds since a leap). Skipped: anchored bodies (ways in, beds, vents,
+-- leaps, summons rising: all placed in open zones) and window zombies still outside (Approach / Tear).
+-- Blackwell only (its boxes hold no window outsides; Last Stop's forecourt box holds its zone 1 window outsides).
+local guard = false
+local function lockedGuard(model: Model, rec, pos: Vector3, now: number)
+	rec.since, rec.best, rec.origin = now, nil, nil -- (the stuck clock is not the judge here)
+	rec.lockedSince = rec.lockedSince or now
+	if model:GetAttribute("Unstick") then
+		if now - rec.lockedSince > 5 and not rec.lockedWarned then
+			rec.lockedWarned = true
+			warn("[Zombies] locked-zone guard: still in a shut zone after 5 s", model.Name, pos)
+		end
+		return
+	end
+	rec.lockedCount = (rec.lockedCount or 0) + 1
+	local leap = model:GetAttribute("LeapAt")
+	warn(("[Zombies] locked-zone guard: %s in shut zone %s at (%.0f, %.0f, %.0f), from %s, state %s, leap %s s ago, reloc %s"):format(
+		model.Name, tostring(Kinds.zoneAt(pos)), pos.X, pos.Y, pos.Z, tostring(model:GetAttribute("From")), tostring(model:GetAttribute("State")),
+		if leap then ("%.1f"):format(workspace:GetServerTimeNow() - leap) else "-", tostring(model:GetAttribute("AIReloc"))))
+	workspace:SetAttribute("LockedGuard", (workspace:GetAttribute("LockedGuard") or 0) + 1) -- (Studio tests read it)
+	model:SetAttribute("UnstickWhy", "locked")
+	model:SetAttribute("Unstick", true)
+end
+
 local function watchdog()
 	local floor = floorY()
+	guard = Kinds.onMap()
 	local now = os.clock()
 	if Freeze.on() then
 		for _, rec in live do
@@ -838,6 +870,11 @@ local function watchdog()
 			continue
 		end
 		local pos = root.Position
+		if guard and not root.Anchored and Kinds.lockedAt(pos) and model:GetAttribute("State") ~= "Approach" and model:GetAttribute("State") ~= "Tear" then
+			lockedGuard(model, rec, pos, now)
+			continue
+		end
+		rec.lockedSince = nil
 		if pos.Y < floor then
 			warn("[Zombies] watchdog: fell out of the map", model.Name)
 			model:SetAttribute("Unstick", true)

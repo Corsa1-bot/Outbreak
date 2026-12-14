@@ -11,7 +11,7 @@
 --     sits up, swings off the bed and hunts.
 -- Hooks: Services/Zombies calls Kinds.place (where it starts) and Kinds.onDeath; Zombie/Brain calls Kinds.prepare
 -- (may yield: sleep / vent drop) and the returned tick (the charge). Kinds.died = { fn(zombie, pos) } (Services/Pickups),
--- called for EVERY zombie that dies on Blackwell (bosses too: check attrs Boss / Summoned).
+-- called for EVERY zombie that dies, on every map (bosses too: check attrs Boss / Summoned).
 -- Studio: workspace DevWake = true wakes every sleeper; DevAI shows attr Kind state.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -29,7 +29,7 @@ local rad = math.rad
 local rng = Random.new()
 
 local Kinds = {}
-Kinds.died = {} -- fn(zombie, pos): a zombie died on Map 2 (Services/Pickups: a nurse's syringe, the rare item drops)
+Kinds.died = {} -- fn(zombie, pos): a zombie died, any map (Services/Pickups: a nurse's syringe, the rare item drops)
 
 local sleepers = {} -- [zombie] = { pos, bed, wake = false }
 local beds = nil -- cached { model, top: Vector3, axis: Vector3 } list
@@ -77,6 +77,30 @@ local function zoneAt(pos: Vector3): number?
 	return best
 end
 Kinds.zoneAt = zoneAt
+
+-- pos lies in a zone the players have not opened (its Structure Bounds box, smallest wins): never a place for a zombie
+-- (user 2026-12-14, live Blackwell: "the last one spawned in a room that wasnt unlocked yet"). Services/Zombies' guard,
+-- Brain's pounce landing, Revive's push and boss summons check it.
+-- A zone reached only through another (spawn attr Via: Sub-Level B through the morgue, whose seal can open on a boss kill
+-- with the morgue still shut) counts as shut until that one is open too.
+local via = nil
+function Kinds.lockedAt(pos: Vector3): boolean
+	local zone = zoneAt(pos)
+	if zone == nil then
+		return false
+	end
+	if not via then
+		via = {}
+		local l = level()
+		for _, s in l and l:FindFirstChild("Spawns") and l.Spawns:GetChildren() or {} do
+			local z, v = s:GetAttribute("Zone"), s:GetAttribute("Via")
+			if z and v then
+				via[z] = v
+			end
+		end
+	end
+	return not Unlocks.isOpen(zone) or via[zone] ~= nil and not Unlocks.isOpen(via[zone])
+end
 
 local function players(): { BasePart }
 	local list = {}
@@ -664,11 +688,10 @@ function Kinds.onDeath(zombie: Model)
 		sleepers[zombie] = nil
 		takenBed[s.bed.model] = nil
 	end
-	if Kinds.onMap() then
-		local root = zombie:FindFirstChild("HumanoidRootPart")
-		for _, fn in Kinds.died do
-			task.spawn(fn, zombie, root and root.Position)
-		end
+	-- every map (Services/Pickups: the rare syringe / defib kill drops run on Last Stop too since 2026-12-14)
+	local root = zombie:FindFirstChild("HumanoidRootPart")
+	for _, fn in Kinds.died do
+		task.spawn(fn, zombie, root and root.Position)
 	end
 end
 
@@ -690,7 +713,7 @@ function Kinds.start()
 	-- the map can be swapped (Studio rebuild): bed + zone caches go stale
 	workspace.ChildAdded:Connect(function(c)
 		if c.Name == "Map" then
-			beds, zoneBoxes = nil, nil
+			beds, zoneBoxes, via = nil, nil, nil
 		end
 	end)
 end

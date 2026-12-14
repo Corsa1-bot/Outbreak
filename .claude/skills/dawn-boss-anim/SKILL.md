@@ -35,6 +35,7 @@ lune run tools/anim/boss_anim.luau <BossPose> dump <Kind> Smash out.json  # + to
 - Death keeps `noMass = true` and the #640 DeadAt drop (the driver sinks own models taller than 5.25 so the hips land).
 
 ## 2b. Sweep (melee past round 5) and held props
+- Map 1: the Boulder keeps jump-smash; the Swell + Hollow sweeps are customised per boss via `BossPose.sweepInfo(kind)` (own clip, length, window, cue times) + Config `Sweep.Look` (colours, sounds, Extra bile/void), Hollow `Sweep.Lunge`. A new sweeper = a SWEEPS row + clip + Look, benched with `sweep_bench.luau`.
 - SWEEP clip (1.6 s): wind-up back, foot plant 0.64, free arm dead ahead 0.8, follow-through; `sweepLeft` (Warden: club in
   the right hand) or `mirror` swings the left arm; `sweepLow` drops small/hunched rigs. Server: Boss.luau `sweep()` tests
   the arm segment swept frame to frame vs the player's feet-head line inside BossPose.SweepWindow (shares the clip's

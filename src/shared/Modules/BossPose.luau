@@ -21,6 +21,17 @@ BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.
 -- THE SWEEP's live window (s into the clip): the server tests the free arm's real segment every frame inside it
 -- (Zombie/Boss sweep: what the arm passes through is hit, nothing else)
 BossPose.SweepWindow = { 0.6, 1.04 }
+-- Per boss (user 2026-12-14: the Map 1 round 15 / 20 sweeps "customise it to fit them"): the clip, its length, the
+-- live window, the foot plant and where it crosses dead ahead, the client's breath / whoosh cue times (seconds from
+-- AnimAt). Server (Zombie/Boss sweep) and client (Boss/Sweep) both read this.
+local SWEEPS = {
+	Default = { clip = "Sweep", len = 1.6, w0 = 0.6, w1 = 1.04, plant = 0.64, cross = 0.8, breath = 0.38, whoosh = 0.56 },
+	Bloat = { clip = "SweepSwell", len = 2.0, w0 = 0.84, w1 = 1.34, plant = 0.86, cross = 1.04, breath = 0.2, whoosh = 0.78 },
+	Abom = { clip = "SweepHollow", len = 1.3, w0 = 0.4, w1 = 0.76, plant = 0.42, cross = 0.6, breath = 0.02, whoosh = 0.34 },
+}
+function BossPose.sweepInfo(kind: string?)
+	return SWEEPS[kind or ""] or SWEEPS.Default
+end
 
 -- arms/legs as a pair: x same both sides, y/z mirrored
 local function pair(p, joint, x, y, z)
@@ -139,7 +150,7 @@ local STYLE = {
 			elbowSwing = 8, wrist = 6, headStab = 0.9, width = 0.3 } }),
 	-- THE SWELL: a waddle: short steps, the whole weight rolling from side to side over the gut, arms held out round it,
 	-- everything jiggling late (lag), the belly heaving with each breath
-	Bloat = style({ mass = 1.25, recover = 1.3, lag = 1.35, sweepLow = 12,
+	Bloat = style({ mass = 1.25, recover = 1.3, lag = 1.35, -- (his own sweep clip: SweepSwell)
 		posture = pair(pair({ Waist = { 6, 0, 0 }, Neck = { 2, 0, 0 } }, "Shoulder", 2, 0, 14), "Elbow", 24, 0, 0),
 		idle = { rate = 1.3, depth = 1.9, shift = 0.16 },
 		gait = { cycle = 6, stance = 0.64, runStance = 0.5, lift = 0.4, runLift = 0.7, drop = 0.1, bob = 0.26, runBob = 0.34, roll = 11, shift = 0.36,
@@ -461,6 +472,100 @@ local SWEEP = spline({ hit = 0.8, feet = true,
 		RightShoulder = { 14, 30, 8 }, RightElbow = { 24, 0, 0 }, LeftShoulder = { 4, 0, -4 }, LeftElbow = { 18, 0, 0 },
 		FootL = { -0.15, 0.35, -0.6, 6 } } },
 	{ 1.6, REST },
+})
+
+-- THE SWELL'S SWEEP (user 2026-12-14: "round 15 and 20 ... need the sweep attack but you need to customise it to fit
+-- them"): a heavy open-handed backhand slap driven by the gut. Slow and readable (2.0 s, crosses ahead at 1.04): he
+-- rocks BACK over his belly to load it (the arm lifted wide and back, the front foot light), the front foot slaps down
+-- with a deep pelvis drop (0.86: the weight landing), the hips fire and the loose arm comes round LATE behind them,
+-- low and level, the hand flat; the mass drags him past square, then the gut rocks back and forward again (the wobble)
+-- before he draws the foot back in.
+local SWEEP_SWELL = spline({ hit = 1.04, feet = true,
+	{ 0, REST },
+	{ 0.3, { Root = { 0, -8, 2, 0.2, -0.3, 0.15 }, Waist = { 6, -10, 2 }, Neck = { -4, 0, 0 },
+		RightShoulder = { -6, -20, 50 }, RightElbow = { 30, 0, 0 }, RightWrist = { -8, 0, 0 },
+		LeftShoulder = { 20, 0, -20 }, LeftElbow = { 30, 0, 0 }, FootL = { 0, 0.1, 0, -8 } } },
+	-- loaded: leaning back over the gut, chest wound right, the arm up and back, the front foot lifting
+	{ 0.62, { Root = { 2, -20, 6, 0.35, -0.25, 0.25 }, Waist = { 10, -26, 4 }, Neck = { -6, 0, 0 },
+		RightShoulder = { -8, -38, 52 }, RightElbow = { 40, 0, 0 }, RightWrist = { -20, 0, 0 },
+		LeftShoulder = { 30, 0, -24 }, LeftElbow = { 20, 0, 0 }, LeftWrist = { 8, 0, 0 }, FootL = { 0.15, 0.5, -0.3, 8 } } },
+	-- the hitch at the top: a last lean back, the foot reaching
+	{ 0.74, { Root = { 2, -22, 6, 0.35, -0.22, 0.22 }, Waist = { 11, -28, 4 }, Neck = { -6, 0, 0 },
+		RightShoulder = { -8, -42, 50 }, RightElbow = { 44, 0, 0 }, RightWrist = { -22, 0, 0 },
+		LeftShoulder = { 32, 0, -24 }, LeftElbow = { 20, 0, 0 }, FootL = { -0.2, 0.45, -0.9, 6 } } },
+	-- PLANT: the foot slaps down, the whole weight drops into it, the hips fire; the arm still back (it trails the gut)
+	{ 0.86, { Root = { -3, -8, 0, -0.1, -0.62, -0.35 }, Waist = { -12, -18, 1 }, Neck = { 8, 0, 0 },
+		RightShoulder = { 0, 0, 46 }, RightElbow = { 46, 0, 0 }, RightWrist = { -24, 0, 0 },
+		LeftShoulder = { 24, 0, -24 }, LeftElbow = { 20, 0, 0 }, FootL = { -0.5, 0, -1.4, 0 } } },
+	{ 0.95, { Root = { -4, 2, -2, -0.18, -0.7, -0.45 }, Waist = { -16, -2, -1 }, Neck = { 10, 0, 0 },
+		RightShoulder = { 0, 36, 40 }, RightElbow = { 30, 0, 0 }, RightWrist = { -6, 0, 0 },
+		LeftShoulder = { 6, 0, -24 }, LeftElbow = { 20, 0, 0 }, FootL = { -0.5, 0, -1.4, 0 } } },
+	-- dead ahead: low and level, the hand flat (the slap)
+	{ 1.04, { Root = { -5, 10, -4, -0.24, -0.74, -0.55 }, Waist = { -22, 12, -3 }, Neck = { 12, 0, 0 },
+		RightShoulder = { 0, 72, 40 }, RightElbow = { 18, 0, 0 }, RightWrist = { 14, 0, 0 },
+		LeftShoulder = { -14, 0, -26 }, LeftElbow = { 20, 0, 0 }, FootL = { -0.5, 0, -1.4, 0 }, FootR = { 0, 0.12, 0.15, -10 } } },
+	{ 1.18, { Root = { -5, 20, -6, -0.3, -0.78, -0.6 }, Waist = { -22, 24, -4 }, Neck = { 14, 0, 0 },
+		RightShoulder = { 0, 116, 36 }, RightElbow = { 26, 0, 0 }, RightWrist = { 18, 0, 0 },
+		LeftShoulder = { -26, 0, -26 }, LeftElbow = { 22, 0, 0 }, FootL = { -0.5, 0, -1.4, 0 }, FootR = { 0.1, 0.26, 0.32, -20 } } },
+	-- the mass drags him on round and down
+	{ 1.32, { Root = { -6, 26, -7, -0.32, -0.82, -0.6 }, Waist = { -24, 30, -5 }, Neck = { 14, 0, 0 },
+		RightShoulder = { 6, 128, 38 }, RightElbow = { 36, 0, 0 }, RightWrist = { 14, 0, 0 },
+		LeftShoulder = { -26, 0, -24 }, LeftElbow = { 24, 0, 0 }, FootL = { -0.5, 0, -1.4, 0 }, FootR = { 0.12, 0.3, 0.36, -22 } } },
+	-- the gut rocks back ... and forward again
+	{ 1.52, { Root = { -2, 16, 3, -0.2, -0.62, -0.4 }, Waist = { -8, 18, 4 }, Neck = { 6, 0, 0 },
+		RightShoulder = { 16, 98, 24 }, RightElbow = { 32, 0, 0 }, LeftShoulder = { -10, 0, -16 }, LeftElbow = { 22, 0, 0 },
+		FootL = { -0.5, 0, -1.4, 0 }, FootR = { 0.05, 0.1, 0.2, -8 } } },
+	{ 1.64, { Root = { -4, 12, -3, -0.16, -0.6, -0.38 }, Waist = { -15, 14, -2 }, Neck = { 10, 0, 0 },
+		RightShoulder = { 16, 86, 22 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { -8, 0, -14 }, LeftElbow = { 22, 0, 0 },
+		FootL = { -0.5, 0, -1.4, 0 } } },
+	{ 1.82, { Root = { 0, 4, 0, -0.05, -0.3, -0.1 }, Waist = { -4, 4, 0 }, Neck = { 4, 0, 0 },
+		RightShoulder = { 14, 30, 10 }, RightElbow = { 24, 0, 0 }, LeftShoulder = { 4, 0, -4 }, LeftElbow = { 18, 0, 0 },
+		FootL = { -0.15, 0.35, -0.6, 6 } } },
+	{ 2.0, REST },
+})
+
+-- THE HOLLOW'S SWEEP: a predator's backhand REAP with the right scythe, fast (1.3 s, crosses ahead at ~0.6) and the
+-- other way round from the rest: it coils low with the scythe folded across its chest to its LEFT (the tell, very
+-- short), the right foot lunges forward-right and plants (0.42: the server slides it forward on the floor meanwhile,
+-- Config Sweep.Lunge), and the blade whips OUT across the front to its right, elbow snapping straight, then it freezes
+-- in the follow-through, head locked on you, before it gathers back.
+local SWEEP_HOLLOW = spline({ hit = 0.55, feet = true,
+	{ 0, REST },
+	{ 0.12, { Root = { 0, 14, 0, -0.1, -0.35, 0.1 }, Waist = { -14, 20, 0 }, Neck = { 12, 0, 0 },
+		RightShoulder = { 10, 120, 40 }, RightElbow = { 70, 0, 0 }, RightWrist = { 20, 0, 0 },
+		LeftShoulder = { 30, 0, -10 }, LeftElbow = { 40, 0, 0 }, FootR = { 0, 0.15, 0, -8 } } },
+	-- coiled: low, chest turned left, the scythe folded across, the right foot lifting to lunge
+	{ 0.3, { Root = { 0, 26, 0, -0.15, -0.55, 0.15 }, Waist = { -20, 30, 0 }, Neck = { 16, 0, 0 },
+		RightShoulder = { 14, 148, 46 }, RightElbow = { 86, 0, 0 }, RightWrist = { 30, 0, 0 },
+		LeftShoulder = { 40, 0, -14 }, LeftElbow = { 30, 0, 0 }, FootR = { 0.2, 0.45, -0.6, 10 } } },
+	{ 0.36, { Root = { 0, 28, 0, -0.15, -0.58, 0.12 }, Waist = { -21, 32, 0 }, Neck = { 16, 0, 0 },
+		RightShoulder = { 14, 152, 46 }, RightElbow = { 88, 0, 0 }, RightWrist = { 30, 0, 0 },
+		LeftShoulder = { 40, 0, -14 }, LeftElbow = { 30, 0, 0 }, FootR = { 0.45, 0.4, -1.2, 6 } } },
+	-- PLANT: the lunge lands, the hips fire right, the blade starts out
+	{ 0.42, { Root = { -2, 16, 0, -0.05, -0.75, -0.5 }, Waist = { -26, 20, 0 }, Neck = { 18, 0, 0 },
+		RightShoulder = { 6, 130, 52 }, RightElbow = { 60, 0, 0 }, RightWrist = { 10, 0, 0 },
+		LeftShoulder = { 20, 0, -16 }, LeftElbow = { 30, 0, 0 }, FootR = { 0.5, 0, -1.9, 0 } } },
+	{ 0.48, { Root = { -3, 6, 1, -0.05, -0.8, -0.7 }, Waist = { -28, 8, 1 }, Neck = { 18, 0, 0 },
+		RightShoulder = { 0, 110, 56 }, RightElbow = { 30, 0, 0 }, RightWrist = { 0, 0, 0 },
+		LeftShoulder = { 10, 0, -18 }, LeftElbow = { 30, 0, 0 }, FootR = { 0.5, 0, -1.9, 0 } } },
+	-- dead ahead, the elbow snapped straight
+	{ 0.55, { Root = { -4, -4, 2, 0, -0.82, -0.8 }, Waist = { -28, -6, 2 }, Neck = { 18, 0, 0 },
+		RightShoulder = { 0, 86, 58 }, RightElbow = { 10, 0, 0 }, RightWrist = { -10, 0, 0 },
+		LeftShoulder = { -6, 0, -18 }, LeftElbow = { 30, 0, 0 }, FootR = { 0.5, 0, -1.9, 0 }, FootL = { 0, 0.1, 0.15, -10 } } },
+	{ 0.64, { Root = { -4, -14, 3, 0, -0.8, -0.8 }, Waist = { -26, -20, 3 }, Neck = { 18, 0, 0 },
+		RightShoulder = { 0, 40, 56 }, RightElbow = { 14, 0, 0 }, RightWrist = { -14, 0, 0 },
+		LeftShoulder = { -10, 0, -18 }, LeftElbow = { 30, 0, 0 }, FootR = { 0.5, 0, -1.9, 0 }, FootL = { -0.05, 0.24, 0.3, -18 } } },
+	-- the follow-through, held: a predator's freeze
+	{ 0.74, { Root = { -4, -20, 3, 0, -0.78, -0.78 }, Waist = { -24, -28, 3 }, Neck = { 18, 0, 0 },
+		RightShoulder = { 4, 10, 54 }, RightElbow = { 24, 0, 0 }, RightWrist = { -10, 0, 0 },
+		LeftShoulder = { -10, 0, -16 }, LeftElbow = { 32, 0, 0 }, FootR = { 0.5, 0, -1.9, 0 }, FootL = { -0.05, 0.28, 0.35, -20 } } },
+	{ 0.92, { Root = { -4, -19, 3, 0, -0.76, -0.76 }, Waist = { -24, -27, 3 }, Neck = { 18, 0, 0 },
+		RightShoulder = { 4, 12, 52 }, RightElbow = { 26, 0, 0 }, RightWrist = { -8, 0, 0 },
+		LeftShoulder = { -10, 0, -16 }, LeftElbow = { 32, 0, 0 }, FootR = { 0.5, 0, -1.9, 0 }, FootL = { -0.05, 0.28, 0.35, -20 } } },
+	{ 1.1, { Root = { -1, -6, 0, 0, -0.4, -0.3 }, Waist = { -12, -6, 0 }, Neck = { 8, 0, 0 },
+		RightShoulder = { 16, 10, 20 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 6, 0, -6 }, LeftElbow = { 24, 0, 0 },
+		FootR = { 0.2, 0.3, -0.8, 6 } } },
+	{ 1.3, REST },
 })
 
 -- THE ROAR (Length 2.2; the driver's shake runs 0.35-1.9): a breath drawn in, hunching over it (the anticipation), then he
@@ -937,7 +1042,7 @@ end
 BossPose.ClubGrip, BossPose.ClubFrame = CLUB_GRIP, CLUB_F
 
 local CLIPS = { Summon = SUMMON, Howl = HOWL, Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH,
-	Throw = THROW, Lunge = LUNGE, Hook = HOOK, Haul = HAUL, Recall = RECALL, Quake = QUAKE, Sweep = SWEEP }
+	Throw = THROW, Lunge = LUNGE, Hook = HOOK, Haul = HAUL, Recall = RECALL, Quake = QUAKE, Sweep = SWEEP, SweepSwell = SWEEP_SWELL, SweepHollow = SWEEP_HOLLOW }
 
 local function smooth(u: number): number
 	u = math.clamp(u, 0, 1)
@@ -1063,6 +1168,7 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	local st = styleOf(ctx.kind)
 	if anim == "Sweep" then
 		st = sweepStyle(st)
+		clip = CLIPS[BossPose.sweepInfo(ctx.kind).clip] or clip
 	end
 	local feet = false
 	if clip and not clip.spline then

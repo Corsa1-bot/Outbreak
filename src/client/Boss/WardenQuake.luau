@@ -451,7 +451,7 @@ end
 
 -- one telegraph line drawn as pieces over its runs: dark lane, glow bed and the molten seam, filled out to `fill` studs
 local function heatCol(h: number): Color3
-	return MOLTEN:Lerp(HOTCORE, 0.55 * h) -- (hotter = brighter + wider, not yellower: HOTCORE+ Neon / bright beds read lime)
+	return MOLTEN:Lerp(HOTCORE, 0.5 * h) -- (the seam only; hotter = wider + more opaque, never yellower: lime on screen)
 end
 local function drawLine(L, rs, fill: number, width: number, lane: number, glow: number, seamA: number, seamW: number, heat: number)
 	for n, r in rs do
@@ -473,8 +473,8 @@ local function drawLine(L, rs, fill: number, width: number, lane: number, glow: 
 			local b = r.a + dir.Unit * shown
 			Kit.segment(piece.glow, r.a, b, width * 0.9, 0.06)
 			piece.frame.BackgroundTransparency = 1 - glow
-			piece.frame.BackgroundColor3 = heatCol(heat)
-			piece.gui.Brightness = 3.5 + 1.2 * heat -- (6.5 + WHITEHOT went lime-yellow on screen)
+			piece.frame.BackgroundColor3 = MOLTEN -- (the bed stays MOLTEN at 3.5: a hotter colour or Brightness 4.7+ read lime-yellow)
+			piece.gui.Brightness = 3.5
 			Kit.segment(piece.seam, r.a, b, seamW, 0.08)
 			piece.seam.Transparency = 1 - seamA
 			piece.seam.Color = heatCol(heat)

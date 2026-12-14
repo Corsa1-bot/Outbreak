@@ -715,10 +715,11 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			return rimPoint()
 		end
 		local side = rng:NextNumber() < 0.5 and -1 or 1
-		if rng:NextNumber() < 0.7 then -- a long face, a hair off it
-			return Vector3.new(rng:NextNumber(-x, x), rng:NextNumber(0.35, 0.95) * top, (z + 0.08) * side)
+		-- a face a hair OUTSIDE the crate (x / z are inset: z + 0.08 put half the zaps inside the front wall, unseen)
+		if rng:NextNumber() < 0.7 then -- a long face
+			return Vector3.new(rng:NextNumber(-x, x), rng:NextNumber(0.35, 0.95) * top, (deep / 2 + 0.06) * side)
 		end
-		return Vector3.new((x + 0.08) * side, rng:NextNumber(0.35, 0.95) * top, rng:NextNumber(-z, z))
+		return Vector3.new((long / 2 + 0.06) * side, rng:NextNumber(0.35, 0.95) * top, rng:NextNumber(-z, z))
 	end
 	local function zapTarget(from: Vector3): Vector3
 		if rng:NextNumber() < 0.85 then

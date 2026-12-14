@@ -23,6 +23,7 @@ return {
 	CodeLifetime = 6 * 3600, -- seconds a party code stays findable from other lobby servers
 	InviteTime = 20,
 	ArrivalTimeout = 30, -- game server: start without whoever hasn't arrived by then
+	ClientReadyCap = 30, -- game server: s after a player's data loads that we wait for their loader's ClientReady
 	ReturnFallback = 60, -- game server: seconds after game over before everyone left is sent to the lobby
 	TeleportRetries = 3,
 }

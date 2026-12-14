@@ -1,6 +1,10 @@
 -- Which kind of server this is. Public servers = LOBBY (menu only). A reserved server = GAME: no menu,
 -- the round starts once the squad from TeleportData is in (or after a timeout), game over sends everyone back.
 -- Workspace attr ServerMode = "Lobby" / "Game" / "Studio" (Studio = lobby that plays in place).
+-- A player counts as in once their data is loaded (attr Loaded) AND their join loader has fetched the map round the
+-- spawn (remote ClientReady -> attr ClientReady; ReplicatedFirst.Loader), or Play.ClientReadyCap s after the data, so
+-- the round never starts on an invisible map. Workspace attr LoadFocus = the spawn the loader streams + preloads round.
+local Remotes = require(game:GetService("ReplicatedStorage").Shared.Remotes)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,7 +17,7 @@ local expected = {} -- userIds from TeleportData
 local started = false
 
 local function loaded(player)
-	return player.Parent ~= nil and player:GetAttribute("Loaded") == true
+	return player.Parent ~= nil and player:GetAttribute("Loaded") == true and player:GetAttribute("ClientReady") == true
 end
 
 local function count()
@@ -63,8 +67,20 @@ local function onJoin(player)
 		workspace:SetAttribute("Mode", data.mode)
 		task.delay(Play.ArrivalTimeout, begin)
 	end
-	while player.Parent and not loaded(player) do
+	while player.Parent and not player:GetAttribute("Loaded") do
 		player:GetAttributeChangedSignal("Loaded"):Wait()
+	end
+	-- then the client's loader (map round the spawn fetched), capped: a client that never says it still gets in
+	local t0 = os.clock()
+	while player.Parent and not player:GetAttribute("ClientReady") and os.clock() - t0 < Play.ClientReadyCap do
+		task.wait(0.25)
+	end
+	if player.Parent and not player:GetAttribute("ClientReady") then
+		warn(("[GameServer] %s: no ClientReady after %d s, letting them in"):format(player.Name, Play.ClientReadyCap))
+		player:SetAttribute("ClientReady", true)
+	end
+	if not loaded(player) then
+		return
 	end
 	if started then
 		Launch.play(player) -- late arrival joins the running game
@@ -85,6 +101,14 @@ end
 
 function GameServer.start()
 	local isGame = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
+	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
+	local spawnPart = level and level:FindFirstChild("PlayerSpawn")
+	if spawnPart and spawnPart:IsA("BasePart") then
+		workspace:SetAttribute("LoadFocus", spawnPart.Position)
+	end
+	Remotes.get("ClientReady").OnServerEvent:Connect(function(player)
+		player:SetAttribute("ClientReady", true)
+	end)
 	if RunService:IsStudio() then
 		workspace:SetAttribute("ServerMode", "Studio")
 		return

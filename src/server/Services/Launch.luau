@@ -76,7 +76,7 @@ function Launch.send(players, mode, mapId): boolean
 	local options = Instance.new("TeleportOptions")
 	options.ReservedServerId = HttpService:GenerateGUID(false)
 	options:SetTeleportData({ mode = mode, map = map.Id, partyIds = ids })
-	tellAll(players, { kind = "Teleporting", text = "LOADING " .. map.Name })
+	tellAll(players, { kind = "Teleporting", text = "LOADING " .. map.Name, map = map.Id }) -- map: the teleport screen's card
 	if teleport(map.MapPlaceId or game.PlaceId, players, options) then
 		return true
 	end

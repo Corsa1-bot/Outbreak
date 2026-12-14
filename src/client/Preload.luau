@@ -3,7 +3,9 @@
 -- knife models and their skins, their sounds, the combat / footstep / round sounds, the HUD's images. HUD fonts are the
 -- built-in Oswald (rbxasset://, shipped with the client): nothing to fetch.
 -- Background (Preload.later): every other sound template (FX/Sfx), weapon FX textures, zombie voices, then the shop's
--- skin tiles, one job at a time after the priority set, so they never compete with it. Nothing here blocks the menu.
+-- skin tiles, one job at a time after the priority set AND the join loader's map set (ReplicatedFirst attr LoaderDone,
+-- ReplicatedFirst.Loader: meshes + textures round the spawn / menu camera), so they never compete. Nothing here blocks
+-- the menu.
 -- Studio A/B: workspace attr PreloadOff = true -> the old order (no priority pass, background jobs start at once);
 -- both modes log when the priority set is fetched: "[Preload] first-person assets ready ...".
 local ContentProvider = game:GetService("ContentProvider")
@@ -156,6 +158,12 @@ local function preload(list)
 end
 
 local function runLater()
+	-- the loader's map textures round the spawn come before shop tiles / voices (capped: the loader itself stops at 25 s)
+	local RF = game:GetService("ReplicatedFirst")
+	local t0 = os.clock()
+	while not Preload.off and not RF:GetAttribute("LoaderDone") and os.clock() - t0 < 30 do
+		task.wait(0.1)
+	end
 	priorityDone = true
 	local jobs = waiting
 	waiting = nil

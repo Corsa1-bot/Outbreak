@@ -3,19 +3,19 @@
 -- Active, else the crow's roost (BoxEmptyMesh); the live one leaks light at its seams, has a tall faint glow and "?" marks (BoxFX).
 -- Open: the lid swings up, gold light spills out, a hum swells and gun models rise ~1.5 and spin while they cycle
 -- (fast -> slow over the event's time). Offer: the last one bobs + spins, the TAKE prompt shows for the buyer only.
--- Take / Expire: it's gone / sinks back, the lid shuts. Crow: a crow bursts out cawing. Move: the crate lifts away
+-- Take / Expire: it's gone / sinks back, the lid shuts. The light, beam, glow, room lamps and the per-rarity reveal
+-- (common pop .. legendary eruption + shake) are World/BoxFX + BoxThemes; this file runs the lid, the guns and the timing. Crow: a crow bursts out cawing. Move: the crate lifts away
 -- on its chains into the dark and bursts into feathers. Land: it drops onto the new spot with a thud.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Net = require(script.Parent.Parent.Net)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local BoxLift = require(script.Parent.BoxLift)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local BoxFX = require(script.Parent.BoxFX)
-local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
+local BoxThemes = require(script.Parent.BoxThemes)
 
 local MysteryBox = {}
 
@@ -104,7 +104,7 @@ local function setLid(v, angle)
 end
 
 -- a new swing replaces the one in flight (two at once fight and the later-ending one wins)
-local function swingLid(v, to, time)
+local function swingLid(v, to, time, ease)
 	if v.swing then
 		v.swing:Disconnect()
 	end
@@ -112,7 +112,31 @@ local function swingLid(v, to, time)
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local t = math.min((os.clock() - start) / time, 1)
-		setLid(v, from + (to - from) * (1 - (1 - t) ^ 3))
+		setLid(v, from + (to - from) * (ease and ease(t) or 1 - (1 - t) ^ 3))
+		if t >= 1 then
+			conn:Disconnect()
+			v.swing = nil
+		end
+	end)
+	v.swing = conn
+end
+
+-- the lid kicked open: past its stop and back (back-out ease)
+local function kickEase(t)
+	local u = t - 1
+	return 1 + 2.9 * u * u * u + 1.9 * u * u
+end
+
+-- anticipation: the shut lid rattles on its hinge for `time` s, harder toward the kick
+local function rattleLid(v, time)
+	if v.swing then
+		v.swing:Disconnect()
+	end
+	local start = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local t = math.min((os.clock() - start) / time, 1)
+		setLid(v, math.rad(3) * math.abs(math.sin(t * 46)) * t)
 		if t >= 1 then
 			conn:Disconnect()
 			v.swing = nil
@@ -195,7 +219,7 @@ local function show(spot)
 			end
 		end
 		local crate = model:FindFirstChild("Crate")
-		v.fx = BoxFX.new(spot.CFrame, 7, 2.6, crate and math.max(v.hinge.Position.Y - spot.Position.Y, 1.6) or 2)
+		v.fx = BoxFX.new(spot.CFrame, 7, 2.6, crate and math.max(v.hinge.Position.Y - spot.Position.Y, 1.6) or 2, light, v.marks)
 	end
 	model.Parent = not v.roost and Fx.folder or nil -- roosts: only the nearest ones are drawn (nearRoosts)
 	spots[spot] = v
@@ -249,14 +273,22 @@ end
 
 local rolls = {} -- spot -> { model, start, offer }
 
-local function placeFloat(v, roll, now)
+local function placeFloat(v, roll, now, dt)
 	if not (roll.model and roll.model.Parent) then
 		return
 	end
 	local t = now - roll.start
 	local up = RISE * math.min(t / 0.6, 1)
 	local bob = roll.offer and math.sin(now * 2.2) * 0.12 or 0
-	local cf = v.rise * CFrame.new(0, up + bob, 0) * CFrame.Angles(0, now * SPIN, 0) * CFrame.Angles(0, 0, math.rad(8))
+	-- the revealed gun's own move (BoxThemes spin / lift): up out of the box, an overshoot, a spin that winds down
+	local spin = 1
+	if roll.revealAt and roll.th then
+		local r = now - roll.revealAt
+		up += -0.8 * (1 - math.min(r / 0.3, 1)) ^ 2 + roll.th.lift * (r < 1.2 and math.sin(r / 1.2 * math.pi) or 0)
+		spin += roll.th.spin * math.exp(-2.2 * r)
+	end
+	roll.ang = (roll.ang or now * SPIN) + SPIN * spin * dt
+	local cf = v.rise * CFrame.new(0, up + bob, 0) * CFrame.Angles(0, roll.ang, 0) * CFrame.Angles(0, 0, math.rad(8))
 	-- centre the gun on its own bounds (the kit origin is the grip)
 	local box = roll.model:GetBoundingBox()
 	local pivot = roll.model:GetPivot()
@@ -267,6 +299,9 @@ local function endRoll(spot, sink)
 	local roll = rolls[spot]
 	rolls[spot] = nil
 	local v = spots[spot]
+	if v and v.fx then
+		v.fx.endOffer()
+	end
 	if roll and roll.model then
 		if sink and v then
 			local m, start = roll.model, os.clock()
@@ -296,7 +331,6 @@ local function endRoll(spot, sink)
 				v.fx.open(false)
 			end
 			Sfx.play("BoxClose", spot.Position)
-			TweenService:Create(v.light, TweenInfo.new(0.6), { Brightness = 0.6 }):Play()
 		end)
 	end
 end
@@ -326,33 +360,48 @@ function handlers.Open(ev)
 		return
 	end
 	endRoll(spot)
-	swingLid(v, LID_OPEN, 0.55)
+	local total = ev.time or 4.2
+	local crowed = ev.final == "Crow"
+	local th = BoxThemes.of(not crowed and ev.final or nil)
+	local pause = crowed and 0 or th.pause
+	local mine = ev.buyer == player
+	local roll = { start = os.clock(), total = total }
+	rolls[spot] = roll
 	if v.fx then
 		v.fx.open(true)
 	end
+	-- ANTICIPATION (0.22 s): the lid rattles, then KICKS open; then the guns cycle fast -> slow (0.08 -> 0.4 s) and the
+	-- build rises (BoxFX k); a rarer gun gets a charged pause (BoxThemes pause) before it shows, right on `total`
+	rattleLid(v, 0.22)
 	Sfx.play("BoxOpen", spot.Position)
-	Sfx.play("BoxHum", spot.Position)
-	TweenService:Create(v.light, TweenInfo.new(0.5), { Brightness = 2.4 }):Play()
-	local roll = { start = os.clock() }
-	rolls[spot] = roll
-	-- swap fast, then slower and slower (0.08 s -> 0.4 s) until the final one
 	task.spawn(function()
-		local cycle, total, i = ev.cycle or {}, ev.time or 4.2, 0
-		local elapsed = 0
-		while elapsed < total - 0.05 and rolls[spot] == roll do
+		task.wait(0.22)
+		if rolls[spot] ~= roll then
+			return
+		end
+		swingLid(v, LID_OPEN, 0.45, kickEase)
+		Sfx.play("BoxHum", spot.Position)
+		if v.fx then
+			v.fx.kick()
+		end
+		local cycle, i = ev.cycle or {}, 0
+		local spinEnd = total - pause
+		while os.clock() - roll.start < spinEnd - 0.05 and rolls[spot] == roll do
 			i += 1
 			local key = cycle[(i - 1) % math.max(#cycle, 1) + 1]
 			if roll.model then
 				roll.model:Destroy()
 			end
 			roll.model = key and floatModel(key)
-			Sfx.play("BoxTick", spot.Position)
+			local w = (os.clock() - roll.start) / total
+			local tick = Sfx.play("BoxTick", spot.Position)
+			if typeof(tick) == "Instance" and tick:IsA("Sound") then
+				tick.PlaybackSpeed *= 1 + 0.25 * w * w
+			end
 			if v.fx then
 				v.fx.tick()
 			end
-			local gap = 0.08 + 0.32 * (elapsed / total) ^ 2
-			elapsed += gap
-			task.wait(gap)
+			task.wait(math.min(0.08 + 0.32 * (w * total / spinEnd) ^ 2, math.max(spinEnd - (os.clock() - roll.start), 0.03)))
 		end
 		if rolls[spot] ~= roll then
 			-- ended under us (Take/Expire/Crow): never leave the last cycling gun floating
@@ -366,15 +415,28 @@ function handlers.Open(ev)
 			roll.model:Destroy()
 			roll.model = nil
 		end
-		if ev.final == "Crow" then
+		-- the charged pause: the box empty and dark, drawing in
+		local left = total - (os.clock() - roll.start)
+		if pause > 0 and left > 0.05 and v.fx then
+			v.fx.windup(ev.final, mine, left)
+		end
+		if left > 0 then
+			task.wait(left)
+		end
+		if rolls[spot] ~= roll then
+			return
+		end
+		if crowed then
 			roll.crowed = true
 			crow(v, v.rise.Position + Vector3.new(0, 1, 0))
 		else
 			roll.model = floatModel(ev.final)
-			Sfx.play("BoxReveal", spot.Position)
+			roll.revealAt, roll.th = os.clock(), th
 			if v.fx then
-				local cfg = Weapons[ev.final]
-				v.fx.reveal(v.rise.Position + Vector3.new(0, RISE, 0), cfg and cfg.Wonder and Color3.fromRGB(120, 235, 255) or nil)
+				v.fx.reveal(v.rise.Position + Vector3.new(0, RISE, 0), ev.final, mine)
+				if roll.offer then
+					v.fx.offer(roll.model, ev.final)
+				end
 			end
 		end
 	end)
@@ -385,6 +447,11 @@ function handlers.Offer(ev)
 	local roll = spot and rolls[spot]
 	if roll then
 		roll.offer = true
+		local v = spots[spot]
+		-- the reveal usually lands first; if this beat it there, the reveal starts the linger itself
+		if roll.revealAt and v and v.fx then
+			v.fx.offer(roll.model, ev.gun)
+		end
 	end
 end
 
@@ -512,7 +579,7 @@ function MysteryBox.start()
 				fn(ev)
 			end
 		end)
-		-- the live box breathes: "?" marks and light pulse slowly
+		-- the live box breathes (BoxFX.step: beam, light, "?" marks, emitters, hum); a roll feeds its build
 		local roostAt = 0
 		RunService.Heartbeat:Connect(function(frameDt)
 			local now = os.clock()
@@ -520,7 +587,6 @@ function MysteryBox.start()
 				roostAt = now + 0.3
 				nearRoosts()
 			end
-			local pulse = 0.5 + 0.5 * math.sin(now * 1.6)
 			local camAt = workspace.CurrentCamera.CFrame.Position
 			for spot, v in spots do
 				-- (perf pass 2026-12-03) a box far off breathes 4 times a second, not every frame (its light beams
@@ -535,17 +601,15 @@ function MysteryBox.start()
 				else
 					v.slowAt = now
 				end
-				if v.marks then
-					for _, t in v.marks do
-						t.TextTransparency = 0.05 + 0.25 * pulse
-					end
-				end
+				local roll = rolls[spot]
 				if v.fx then
+					if roll and roll.total and not roll.revealAt then
+						v.fx.build(math.clamp((now - roll.start) / roll.total, 0, 1) ^ 1.6)
+					end
 					v.fx.step(now, dt)
 				end
-				local roll = rolls[spot]
 				if roll and v.rise then
-					placeFloat(v, roll, now)
+					placeFloat(v, roll, now, dt)
 				end
 			end
 		end)

@@ -1,15 +1,50 @@
--- Mystery box light + particles (World/MysteryBox calls these). No discs or cylinders: soft sheets of light leaking from
--- the lid seams and fanning out of the opening (Beams that fade to nothing), streaked sparks, embers and dust in the
--- light, ribbons weaving up past the revealed gun.
-local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
+-- Mystery box light + effects (World/MysteryBox calls these; the per-rarity reveal tiers live in World/BoxThemes).
+-- Theme: the box's own identity (dark chest, brass bands, the "?" glow, its beam) - gritty survival horror, warm gold
+-- light out of an old crate, never neon arcade. User 2026-12-14: "really outshined by the vault ... make the beam more
+-- noticeable and some vfx around the actual box ... different vfx dependent on the gun rarity".
+--
+-- IDLE (always, distance-culled): the beam = core (thin, warm white) + body (gold, soft shaft) + halo (wide, faint) +
+--   a slow energy flow inside it, breathing on a ~5 s pulse, 90 studs up; motes rising in it; light leaking flat out of
+--   the lid seam; a soft gold pool breathing on the floor; embers drifting round the crate; the "?" marks breathing;
+--   a quiet choral hum within ~22 studs. Culls: embers + pool < 70 studs, motes < 140, hum 24 on / 30 off; the
+--   Particles setting turns every ambient emitter off (the beam stays: it is how you find the box).
+-- USE (Config/Box RollTime, k = w^1.6 over it): ANTICIPATION the lid rattles, the seam light stutters (MysteryBox) ->
+--   KICK the lid snaps open past its stop, a light burst + dust puff + sparks out of it, motes shoot up the beam ->
+--   BUILD guns cycle, every swap flickers the box light + seams + nearby lamps, the inner light, embers, motes and the
+--   beam rise with k, the room lamps take a gold tint, the hum swells -> (rarer tiers) a CHARGED PAUSE: the last gun is
+--   gone, the light draws into the box, motes converge on the opening, the lamps die down, a build swells, the camera
+--   trembles -> CLIMAX the tier's reveal (BoxThemes) -> RELEASE < 1 s -> LINGER the gun keeps the tier's glow (rim,
+--   motes, circling trails on Legendary) and the beam the tier's hue until it is taken.
+-- Budget: dynamic lights = the box light + one reveal flash (<= 3); bursts pooled (Fx.burst) and scaled (FX/Quality).
 
 local Fx = require(script.Parent.Parent.FX.Fx)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Quality = require(script.Parent.Parent.FX.Quality)
+local Settings = require(script.Parent.Parent.Settings)
+local Kit = require(script.Parent.Parent.Boss.Kit)
+local Room = require(script.Parent.Parent.Boss.Room)
+local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+local Themes = require(script.Parent.BoxThemes)
 
 local BoxFX = {}
 
+local rng = Random.new()
 local GOLD, DEEP = Color3.fromRGB(255, 206, 128), Color3.fromRGB(255, 138, 52)
-local SPARK_TEX = "rbxasset://textures/particles/sparkles_main.dds"
+local WARM = Color3.fromRGB(255, 240, 214)
+local MARK = Color3.fromRGB(255, 240, 200)
+local WOOD = Color3.fromRGB(62, 44, 30)
+local TEX = {
+	shaft = "rbxassetid://80374982610574", -- soft light shaft (World/Mist)
+	energy = "rbxassetid://75662060254457", -- flowing filaments, grey on black (tools/fx/vault_tex.py)
+	flare = "rbxassetid://10598374841", -- round flash
+	spark = "rbxassetid://124590371473978", -- thin hot line (VelocityParallel + Rotation 90)
+	wisps = "rbxassetid://13013256540", -- 4x4 curling smoke
+	soft = "rbxasset://textures/particles/smoke_main.dds",
+}
+local BEAM_H = 90
+local NEAR_FX, NEAR_MOTES = 70, 140
+local HUM_ON, HUM_OFF = 24, 30
+local ROOM_R = 26
 
 local function seq(...)
 	local list = {}
@@ -19,36 +54,61 @@ local function seq(...)
 	return NumberSequence.new(list)
 end
 
-local EMBERS = Fx.emitter({
-	Texture = SPARK_TEX, Color = ColorSequence.new(GOLD, DEEP), LightEmission = 1, LightInfluence = 0,
-	Size = seq({ 0, 0.05 }, { 0.2, 0.13 }, { 1, 0 }), Transparency = seq({ 0, 1 }, { 0.15, 0.1 }, { 0.7, 0.35 }, { 1, 1 }),
-	Lifetime = NumberRange.new(1.6, 3.2), Speed = NumberRange.new(0.6, 1.8), SpreadAngle = Vector2.new(22, 22),
-	Acceleration = Vector3.new(0, 0.5, 0), Drag = 0.4, RotSpeed = NumberRange.new(-60, 60), Rate = 5,
+-- persistent layers (cloned per box)
+local EMBER = Fx.emitter({
+	Texture = TEX.flare, Color = ColorSequence.new(GOLD, DEEP), LightEmission = 1, LightInfluence = 0,
+	Size = seq({ 0, 0.04 }, { 0.2, 0.13 }, { 1, 0.02 }), Transparency = seq({ 0, 1 }, { 0.15, 0.15 }, { 0.75, 0.4 }, { 1, 1 }),
+	Lifetime = NumberRange.new(2.5, 4.5), Speed = NumberRange.new(0.3, 1.1), SpreadAngle = Vector2.new(180, 180),
+	Acceleration = Vector3.new(0, 0.45, 0), Drag = 0.5, Rate = 3,
+	Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 })
-local DUST = Fx.emitter({
-	Color = ColorSequence.new(GOLD), LightEmission = 0.5, LightInfluence = 0,
-	Size = seq({ 0, 0.4 }, { 1, 1.8 }), Transparency = seq({ 0, 1 }, { 0.3, 0.93 }, { 1, 1 }),
-	Lifetime = NumberRange.new(2, 3.5), Speed = NumberRange.new(0.5, 1.4), SpreadAngle = Vector2.new(30, 30),
-	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-15, 15), Rate = 7,
+local MOTE = Fx.emitter({
+	Texture = TEX.flare, Color = ColorSequence.new(WARM, GOLD), LightEmission = 1, LightInfluence = 0,
+	Size = seq({ 0, 0.1 }, { 0.15, 0.2 }, { 1, 0.08 }), Transparency = seq({ 0, 1 }, { 0.1, 0.25 }, { 0.8, 0.5 }, { 1, 1 }),
+	Lifetime = NumberRange.new(6, 9), Speed = NumberRange.new(3, 5.5), SpreadAngle = Vector2.new(5, 5), Rate = 2.5,
+	Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 })
-local STREAK = Fx.emitter({
-	Texture = SPARK_TEX, Color = ColorSequence.new(Color3.fromRGB(255, 240, 205), DEEP), LightEmission = 1, LightInfluence = 0,
-	Orientation = Enum.ParticleOrientation.VelocityParallel,
-	Size = seq({ 0, 0.16 }, { 1, 0 }), Squash = seq({ 0, 1.6 }, { 1, 2.2 }), Transparency = seq({ 0, 0 }, { 0.7, 0.2 }, { 1, 1 }),
-	Lifetime = NumberRange.new(0.35, 0.8), Speed = NumberRange.new(8, 19), SpreadAngle = Vector2.new(38, 38),
-	Acceleration = Vector3.new(0, -26, 0), Drag = 1.5,
+-- the floor pool: soft blobs lying flat (VelocityPerpendicular on a tiny up speed), overlapping and slowly turning
+local POOL = Fx.emitter({
+	Texture = TEX.soft, Color = ColorSequence.new(GOLD), LightEmission = 1, LightInfluence = 0,
+	Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+	Size = seq({ 0, 8 }, { 1, 10.5 }), Transparency = seq({ 0, 1 }, { 0.3, 0.84 }, { 0.7, 0.84 }, { 1, 1 }),
+	Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(0.01, 0.02), SpreadAngle = Vector2.new(0, 0),
+	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-6, 6), Rate = 0.7,
 })
-local WISP = Fx.emitter({
-	Color = ColorSequence.new(Color3.fromRGB(120, 92, 60), Color3.fromRGB(40, 34, 30)), LightInfluence = 0.4, LightEmission = 0.1,
-	Size = seq({ 0, 0.3 }, { 0.5, 1.1 }, { 1, 1.8 }), Transparency = seq({ 0, 1 }, { 0.2, 0.75 }, { 1, 1 }),
-	Lifetime = NumberRange.new(1, 1.9), Speed = NumberRange.new(2, 4.5), SpreadAngle = Vector2.new(20, 20), Drag = 1.2,
-	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-70, 70),
+-- bursts (Fx.burst pools)
+local PUFF = Fx.emitter({
+	Texture = TEX.wisps, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+	Color = ColorSequence.new(Color3.fromRGB(120, 104, 86), Color3.fromRGB(60, 54, 48)), LightInfluence = 0.6, LightEmission = 0.1,
+	Size = seq({ 0, 0.6 }, { 1, 2.4 }), Transparency = seq({ 0, 0.65 }, { 1, 1 }),
+	Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(70, 70), Drag = 2,
+	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
+})
+local STREAK = Themes.TIERS.Common.kit.streak
+local UP = Themes.TIERS.Common.kit.up
+-- the charged pause: motes pulled in off a sphere onto the opening
+local CONVERGE = Fx.emitter({
+	Texture = TEX.flare, Color = ColorSequence.new(GOLD, WARM), LightEmission = 1, LightInfluence = 0,
+	Size = seq({ 0, 0.08 }, { 0.8, 0.2 }, { 1, 0 }), Transparency = seq({ 0, 1 }, { 0.2, 0.2 }, { 1, 0.4 }),
+	Lifetime = NumberRange.new(0.45, 0.55), Speed = NumberRange.new(8, 9),
+	Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+	ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+})
+-- dust kicked flat over the floor by the shock (BoxLift's ring)
+local DUSTRING = Fx.emitter({
+	Texture = TEX.wisps, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+	Color = ColorSequence.new(Color3.fromRGB(96, 90, 80)), LightInfluence = 0.7, LightEmission = 0,
+	Size = seq({ 0, 1.2 }, { 1, 4 }), Transparency = seq({ 0, 0.55 }, { 0.5, 0.75 }, { 1, 1 }),
+	Lifetime = NumberRange.new(1.1, 2), Speed = NumberRange.new(10, 16), Drag = 3, Acceleration = Vector3.new(0, 0.6, 0),
+	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-25, 25),
+	Shape = Enum.ParticleEmitterShape.Cylinder, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+	ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
 })
 
-local function host(cf)
+local function host(cf: CFrame, size: Vector3?): Part
 	local p = Instance.new("Part")
 	p.Name = "BoxLight"
-	p.Size = Vector3.one * 0.1
+	p.Size = size or Vector3.one * 0.1
 	p.Transparency = 1
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.CFrame = cf
@@ -56,7 +116,7 @@ local function host(cf)
 	return p
 end
 
-local function point(part, at)
+local function point(part: Instance, at: Vector3): Attachment
 	local a = Instance.new("Attachment")
 	a.Position = at
 	a.Parent = part
@@ -64,54 +124,120 @@ local function point(part, at)
 end
 
 -- a sheet of light from a to b (part space), bright at the foot and gone at the tip
-local function sheet(part, a, b, w0, w1, strength, color)
+local function sheet(part, a, b, w0, w1, strength)
 	local beam = Instance.new("Beam")
 	beam.Attachment0, beam.Attachment1 = point(part, a), point(part, b)
 	beam.Width0, beam.Width1 = w0, w1
 	beam.FaceCamera = true
 	beam.Segments = 12
-	beam.Texture = "rbxassetid://80374982610574" -- the lamp shaft (World/Mist): soft across
+	beam.Texture = TEX.shaft
 	beam.TextureMode, beam.TextureLength, beam.TextureSpeed = Enum.TextureMode.Stretch, 1, 0
 	beam.LightEmission, beam.LightInfluence = 1, 0
-	beam.Color = ColorSequence.new(color or GOLD, DEEP)
+	beam.Color = ColorSequence.new(GOLD, DEEP)
 	beam:SetAttribute("Strength", strength)
 	beam.Parent = part
 	return beam
 end
 
-local function fade(beam, k)
+local function fade(beam: Beam, k: number)
 	local s = math.clamp((beam:GetAttribute("Strength") or 0.3) * k, 0, 1)
 	beam.Transparency = seq({ 0, 1 - s }, { 0.25, 1 - s * 0.55 }, { 0.6, 1 - s * 0.18 }, { 1, 1 })
 end
 
-local function emit(template, att, count)
-	local e = template:Clone()
-	e.Parent = att
-	if count then
-		e:Emit(count)
-		task.delay(e.Lifetime.Max + 0.3, e.Destroy, e)
-	else
-		e.Enabled = true
+-- one layer of the tall beam: Stretch, still (TextureSpeed 0, lessons V34) unless it is the energy flow
+local function column(part, a0, a1, w0, w1, texture, z, brightness)
+	local b = Instance.new("Beam")
+	b.Attachment0, b.Attachment1 = a0, a1
+	b.Width0, b.Width1 = w0, w1
+	b.FaceCamera, b.Segments = true, 10
+	b.LightEmission, b.LightInfluence = 1, 0
+	b.Texture = texture
+	b.TextureMode, b.TextureLength, b.TextureSpeed = Enum.TextureMode.Stretch, 1, 0
+	b.ZOffset = z
+	b.Brightness = brightness
+	b:SetAttribute("W0", w0)
+	b:SetAttribute("W1", w1)
+	b.Parent = part
+	return b
+end
+
+-- the column's alpha up its length for strength s (emerges just over the lid, strongest low, gone at the top)
+local function columnAlpha(s: number)
+	local function a(v)
+		return math.clamp(1 - v, 0, 1)
 	end
+	return seq({ 0, a(s * 0.55) }, { 0.04, a(s) }, { 0.3, a(s * 0.7) }, { 0.7, a(s * 0.22) }, { 1, 1 })
+end
+
+local function emit(template, parent)
+	local e = template:Clone()
+	e.Parent = parent
+	e.Enabled = true
 	return e
 end
 
--- The live box. cf = spot (front -Z), size = its length / depth, top = height of the opening.
--- Returns { open(on), tick(), reveal(gunModel), burst(), step(now), destroy() }.
-function BoxFX.new(cf: CFrame, long: number, deep: number, top: number)
+-- a camera shake that dies off over `time` (FirstPerson.kick: degrees, Settings Shake applied there)
+local function quake(amp: number, time: number)
+	FirstPerson.kick(-amp * 1.1, rng:NextNumber(-0.6, 0.6) * amp, rng:NextNumber(-1, 1) * amp)
+	local nextAt = 0.05
+	Kit.timeline(time, function(u, t)
+		if t >= nextAt then
+			nextAt = t + 0.045
+			local a = amp * 0.45 * (1 - u) ^ 2
+			FirstPerson.kick(rng:NextNumber(-a, a), rng:NextNumber(-a, a) * 0.8, rng:NextNumber(-a, a) * 0.6)
+		end
+	end)
+end
+
+-- light trails weaving up round `at` (the revealed gun), then letting go; climb = a spiral up the beam instead
+local function trails(cf: CFrame, at: Vector3, n: number, col: Color3, climb: boolean)
+	for k = 0, n - 1 do
+		local p = host(CFrame.new(at))
+		local a0, a1 = point(p, Vector3.new(0, 0.07, 0)), point(p, Vector3.new(0, -0.07, 0))
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1 = a0, a1
+		trail.Lifetime = climb and 0.6 or 0.45
+		trail.LightEmission, trail.LightInfluence = 1, 0
+		trail.FaceCamera = true
+		trail.Color = ColorSequence.new(WARM:Lerp(col, 0.5), col)
+		trail.Transparency = seq({ 0, 0.1 }, { 0.5, 0.5 }, { 1, 1 })
+		trail.WidthScale = seq({ 0, 1 }, { 1, 0 })
+		trail.Parent = p
+		local time = climb and 1.3 or 1.5
+		local phase = k * math.pi * 2 / n
+		Kit.timeline(time, function(t)
+			local turn = t * (climb and 9 or 13) + phase
+			local pos
+			if climb then
+				local r = 1.1 * (1 - t * 0.5)
+				pos = at + Vector3.new(math.cos(turn) * r, -0.6 + 22 * t * t, math.sin(turn) * r)
+			else
+				local r = 1.15 * (1 - t * 0.35)
+				pos = at + cf:VectorToWorldSpace(Vector3.new(math.cos(turn) * r * 1.4, -1.1 + 2.8 * t, math.sin(turn) * 0.2))
+			end
+			p.CFrame = CFrame.new(pos)
+		end, function()
+			task.delay(0.7, p.Destroy, p)
+		end)
+	end
+end
+
+-- The live box. cf = spot (front -Z, at the floor), long / deep = its size, top = height of the opening,
+-- light = the crate's PointLight, marks = the "?" TextLabels (each in its SurfaceGui).
+function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: PointLight?, marks: { TextLabel }?)
 	local part = host(cf)
-	local fx = { openK = 0, target = 0, flash = 0 }
+	local fx = {
+		openK = 0, target = 0, flash = 0, k = 0, charge = 0, erupt = 0, eruptFade = 1, dip = 0, surge = 0,
+		col = GOLD, colNow = GOLD, hold = 0, holdCol = GOLD, gateAt = 0, near = false, dist = 999, tint = 0,
+	}
+	local own = { part } -- destroyed with the box
 	local x, z = long / 2 - 0.35, deep / 2 - 0.15
 	local idle, out = {}, {}
-	-- idle: light leaking flat out of the lid seam, front and back, and up past the corners; a thin tall glow to find it by
+	-- light leaking flat out of the lid seam, front and back, and up past the corners
 	for i = -2, 2 do
 		for _, side in { -1, 1 } do
 			table.insert(idle, sheet(part, Vector3.new(i * x / 2.4, top - 0.12, z * side), Vector3.new(i * x / 2, top + 0.35 + (i % 2) * 0.25, (z + 1.1) * side), 0.5, 1.2, 0.3))
 		end
-	end
-	local tall = {}
-	for i = -1, 1 do
-		table.insert(tall, sheet(part, Vector3.new(i * 0.9, top, 0), Vector3.new(i * 2.2, top + 62, i * 1.4), 0.9, 5, 0.16))
 	end
 	-- open: sheets standing on the edge of the opening, leaning outward like light through a trapdoor
 	for i = -3, 3 do
@@ -122,89 +248,429 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number)
 	for _, side in { -1, 1 } do
 		table.insert(out, sheet(part, Vector3.new(x * side, top - 0.3, 0), Vector3.new((x + 2.2) * side, top + 5, 0), 1.4, 3, 0.22))
 	end
+	-- the beam: core / body / halo + the energy flowing up inside it
+	local base, tip = point(part, Vector3.new(0, top + 0.05, 0)), point(part, Vector3.new(0, top + BEAM_H, 0))
+	local beams = {
+		core = column(part, base, tip, 0.3, 0.14, "", 3, 2),
+		body = column(part, base, tip, 1.5, 0.9, TEX.shaft, 2, 3),
+		halo = column(part, base, tip, 5.5, 3.5, TEX.shaft, 1, 1.6),
+		flow = column(part, base, tip, 0.9, 0.5, TEX.energy, 2, 2),
+	}
+	beams.flow.TextureMode, beams.flow.TextureLength, beams.flow.TextureSpeed = Enum.TextureMode.Wrap, 9, 0.3
+	local STRENGTH = { core = 0.85, body = 0.75, halo = 0.3, flow = 0.32 }
+	-- ambient emitters
+	local emberBox = host(cf * CFrame.new(0, top + 0.2, 0), Vector3.new(long + 0.8, 0.8, deep + 0.8))
+	local moteBox = host(cf * CFrame.new(0, top + 0.3, 0), Vector3.new(1.1, 0.3, 1.1))
+	table.insert(own, emberBox)
+	table.insert(own, moteBox)
+	local embers, motes = emit(EMBER, emberBox), emit(MOTE, moteBox)
+	local pools = {}
+	for _, side in { -1, 1 } do
+		local a = point(part, Vector3.new(side * 2.2, 0.14, 0))
+		table.insert(pools, emit(POOL, a))
+	end
 	local centre = point(part, Vector3.new(0, top, 0))
 	local ends = { point(part, Vector3.new(x * 0.6, top, 0)), point(part, Vector3.new(-x * 0.6, top, 0)) }
-	local steady = { emit(EMBERS, centre), emit(EMBERS, ends[1]), emit(EMBERS, ends[2]) }
-	local dust = { emit(DUST, ends[1]), emit(DUST, ends[2]) }
-	for _, d in dust do
-		d.Rate = 0
+	local seamAt = {}
+	for _, side in { -1, 1 } do
+		table.insert(seamAt, point(part, Vector3.new(0, top - 0.1, z * side)))
+	end
+
+	local hum
+	local room -- Boss/Room handle while the box is open
+	local converge
+	local offer -- { model, th, hl, host, motes, orbit = { parts } }
+	local shakeAt = 0
+
+	local function world(v: Vector3): Vector3
+		return cf * v
+	end
+	local function particlesOn(): boolean
+		return Settings.get("Particles") ~= false
+	end
+
+	-- the lamps round the box (only while open, and only when near): dim, tint, flicker on swaps, surge on a reveal
+	local rs = { dim = 1, surge = 0, tintK = 0, dip = 0 }
+	local function grabRoom()
+		if room or fx.dist > 120 then
+			return
+		end
+		room = Room.grab(cf.Position, ROOM_R)
+		Room.drive(room, function(s)
+			local near = math.clamp(1 - s.d / ROOM_R, 0, 1)
+			local flick = 1 - rs.dip * near * (0.55 + 0.45 * math.sin(s.seed + os.clock() * 37))
+			s.light.Brightness = s.base * rs.dim * flick * (1 + rs.surge)
+			s.light.Color = s.color:Lerp(fx.colNow, math.clamp(rs.tintK, 0, 1))
+		end)
+	end
+	local function dropRoom()
+		if room then
+			Room.release(room)
+			room = nil
+		end
 	end
 
 	function fx.open(on: boolean)
 		fx.target = on and 1 or 0
-		for _, d in dust do
-			d.Rate = on and 9 or 0
-		end
-		for _, e in steady do
-			e.Rate = on and 16 or 5
+		fx.charging, fx.charge = nil, 0
+		if converge then
+			converge.Enabled = false
 		end
 		if on then
-			for _, a in ends do
-				emit(STREAK, a, 14)
-				emit(WISP, a, 5)
-			end
-			fx.flash = 1
-		end
-	end
-	-- a model swap
-	function fx.tick()
-		fx.flash = math.max(fx.flash, 0.45)
-		emit(STREAK, ends[math.random(2)], 3)
-	end
-	function fx.burst()
-		emit(STREAK, centre, 34)
-		emit(WISP, centre, 12)
-		fx.flash = 1.4
-	end
-	-- two ribbons weave up past the chosen gun, then let go
-	function fx.reveal(at: Vector3, color: Color3?)
-		fx.burst()
-		for k = 0, 1 do
-			local p = host(CFrame.new(at))
-			local a0, a1 = point(p, Vector3.new(0, 0.07, 0)), point(p, Vector3.new(0, -0.07, 0))
-			local trail = Instance.new("Trail")
-			trail.Attachment0, trail.Attachment1 = a0, a1
-			trail.Lifetime = 0.45
-			trail.LightEmission, trail.LightInfluence = 1, 0
-			trail.Color = ColorSequence.new(color or GOLD, DEEP)
-			trail.Transparency = seq({ 0, 0.1 }, { 0.5, 0.5 }, { 1, 1 })
-			trail.WidthScale = seq({ 0, 1 }, { 1, 0 })
-			trail.Parent = p
-			local start = os.clock()
-			local conn
-			conn = RunService.RenderStepped:Connect(function()
-				local t = (os.clock() - start) / 1.5
-				if t >= 1 then
-					conn:Disconnect()
-					task.delay(0.6, p.Destroy, p)
-					return
-				end
-				local turn = t * 13 + k * math.pi
-				local r = 1.15 * (1 - t * 0.35)
-				p.CFrame = CFrame.new(at + cf:VectorToWorldSpace(Vector3.new(math.cos(turn) * r * 1.4, -1.1 + 2.8 * t, math.sin(turn) * 0.2)))
-					* CFrame.Angles(0, -turn, 0)
-			end)
+			fx.k, fx.charge, fx.erupt, fx.surge = 0, 0, 0, 0
+			fx.col, fx.hold = GOLD, 0
+			grabRoom()
+			fx.flash = math.max(fx.flash, 0.6)
+		else
+			fx.k = 0
+			fx.endOffer()
 		end
 	end
 
+	-- the lid snaps open: light bursts out, dust off the seams, sparks out, motes shoot up the beam
+	function fx.kick()
+		fx.flash = 1.3
+		fx.dip = 0
+		Sfx.play("BoxKick", world(Vector3.new(0, top, 0)))
+		if fx.dist > NEAR_MOTES then
+			return
+		end
+		local up = cf.UpVector
+		for _, a in seamAt do
+			Fx.burst(PUFF, a.WorldPosition, up, 4)
+		end
+		for _, a in ends do
+			Fx.burst(STREAK, a.WorldPosition, up, 6)
+		end
+		Fx.burst(UP, centre.WorldPosition, up, 6)
+	end
+
+	-- the build's intensity 0..1 (k = w^1.6 over the roll)
+	function fx.build(k: number)
+		fx.k = math.clamp(k, 0, 1)
+	end
+
+	-- a model swap: the light stutters, a couple of sparks
+	function fx.tick()
+		fx.dip = 1
+		fx.flash = math.max(fx.flash, 0.3 + 0.35 * fx.k)
+		if fx.dist < NEAR_FX then
+			Fx.burst(STREAK, ends[rng:NextInteger(1, 2)].WorldPosition, cf.UpVector, 2 + math.floor(3 * fx.k))
+		end
+	end
+
+	-- the charged pause before a rarer gun shows: u 0..1 over `time`, the tier's room dim, the build sound, a tremble
+	function fx.windup(key: string, mine: boolean, time: number)
+		local th = Themes.of(key)
+		local me = { th = th, mine = mine }
+		fx.charging = me
+		if th.charge then
+			local s = Kit.sound(th.charge, centre, 110, 10)
+			if s then
+				-- the swell peaks ~2.2 s in: start late enough that it lands on the reveal
+				s.TimePosition = math.max(0, 2.2 - time)
+			end
+		end
+		if fx.dist < NEAR_MOTES and time >= 0.3 then
+			if not converge then
+				local ball = host(cf * CFrame.new(0, top + 0.4, 0), Vector3.new(9, 9, 9))
+				table.insert(own, ball)
+				converge = emit(CONVERGE, ball)
+			end
+			converge.Rate = 70 * Quality.scale()
+			converge.Enabled = particlesOn() or th.rank >= 4
+		end
+		Kit.timeline(time, function(u)
+			if fx.charging == me then
+				fx.charge = u ^ 1.3
+			end
+		end)
+	end
+
+	-- the climax: the final gun's rarity picks the tier (BoxThemes). at = the gun's centre; mine = I rolled it
+	function fx.reveal(at: Vector3, key: string, mine: boolean)
+		local th = Themes.of(key)
+		fx.charging = nil
+		fx.charge = 0
+		if converge then
+			converge.Enabled = false
+		end
+		fx.th = th
+		fx.col = th.col
+		fx.flash = th.flash
+		fx.erupt = th.erupt
+		fx.eruptFade = th.eruptFade
+		fx.hold = th.hold
+		fx.holdCol = th.col
+		fx.colNow = WARM:Lerp(th.col, 0.5) -- the hit frame runs hot, then settles into the hue
+		for _, name in th.sounds do
+			Kit.sound(name, at, nil, 10)
+		end
+		-- shake: heavy for the buyer, light for anyone near (Settings Shake scales both)
+		if th.shake then
+			if mine then
+				quake(th.shake.me, th.shake.meTime)
+			elseif fx.dist < th.shake.reach then
+				quake(th.shake.near * Kit.felt(cf.Position, th.shake.reach) ^ 0.5, 0.5)
+			end
+		end
+		if mine and th.fov then
+			Kit.fov(th.fov, 0.75, 0.1)
+		end
+		if mine and th.grade then
+			Kit.grade(0.7, th.col, 0.12, 0.15, 2, 0.04)
+		end
+		if th.room then
+			fx.surge = th.room.surge
+			fx.surgePeak = th.room.surge
+			fx.surgeTime = th.room.time
+			fx.surgeTint = th.room.tint
+			fx.surgeKeep = th.room.keep or 0
+		end
+		if fx.dist > 160 then
+			return -- the beam's surge (step) still shows from across the map
+		end
+		local up = cf.UpVector
+		Kit.flash(at, th.col:Lerp(WARM, 0.3), th.light[1], 18, th.light[2])
+		local q = th.kit
+		Fx.burst(q.pop, at, up, th.pop)
+		for _, a in ends do
+			Fx.burst(q.streak, a.WorldPosition, up, math.ceil(th.streaks / 2))
+		end
+		Fx.burst(q.up, centre.WorldPosition, up, th.up)
+		trails(cf, at, th.ribbons, th.col, false)
+		if th.climb then
+			trails(cf, centre.WorldPosition, th.climb, th.col, true)
+		end
+		local ground = cf.Position + up * 0.05
+		if th.ring then
+			for i = 1, th.ring.n do
+				task.delay((i - 1) * 0.16, function()
+					Kit.floorRing(ground, 1.5, th.ring.r1 * (1 - 0.25 * (i - 1)), th.ring.time, th.col, 0.85, 2.2)
+				end)
+			end
+		end
+		if th.air then
+			Kit.airRing(at, 0.8, th.air.r1, th.air.time, th.col:Lerp(WARM, 0.25), 0.6)
+		end
+		if th.dust and particlesOn() then
+			local d = Kit.host(cf * CFrame.new(0, 0.3, 0), 3, Vector3.new(long + 1, 0.4, deep + 1))
+			local e = DUSTRING:Clone()
+			e.Parent = d
+			e:Emit(math.max(1, math.floor(th.dust * Quality.scale())))
+		end
+		if th.sparks then
+			Kit.sparks(centre.WorldPosition, math.max(3, math.floor(th.sparks * Quality.scale())), up, 34, 0.9, WARM)
+		end
+		if th.chunks then
+			Kit.chunks(centre.WorldPosition, th.chunks, 0.8, WOOD, Enum.Material.Wood, up, 0.55)
+		end
+	end
+
+	-- the gun on offer keeps the tier's glow until it is taken / sinks back
+	function fx.offer(model: Model?, key: string)
+		fx.endOffer()
+		local th = Themes.of(key)
+		if not (model and th.glow) then
+			return
+		end
+		local o = { model = model, th = th, orbit = {} }
+		local hl = Instance.new("Highlight")
+		hl.Adornee = model
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.FillColor, hl.OutlineColor = th.col, th.col:Lerp(WARM, 0.3)
+		hl.FillTransparency, hl.OutlineTransparency = th.glow.fill, th.glow.outline
+		hl.Parent = Fx.highlights -- never workspace / a Model (lessons V31)
+		o.hl = hl
+		local boxCf, size = model:GetBoundingBox()
+		o.host = host(boxCf, size)
+		o.motes = th.kit.mote:Clone()
+		o.motes.Rate = th.glow.motes * Quality.scale()
+		o.motes.Enabled = particlesOn() or th.rank >= 4
+		o.motes.Parent = o.host
+		for i = 1, th.orbit or 0 do
+			local p = host(boxCf)
+			local a0, a1 = point(p, Vector3.new(0, 0.06, 0)), point(p, Vector3.new(0, -0.06, 0))
+			local trail = Instance.new("Trail")
+			trail.Attachment0, trail.Attachment1 = a0, a1
+			trail.Lifetime, trail.FaceCamera = 0.5, true
+			trail.LightEmission, trail.LightInfluence = 1, 0
+			trail.Color = ColorSequence.new(WARM:Lerp(th.col, 0.5), th.col)
+			trail.Transparency = seq({ 0, 0.15 }, { 0.6, 0.6 }, { 1, 1 })
+			trail.WidthScale = seq({ 0, 1 }, { 1, 0 })
+			trail.Parent = p
+			table.insert(o.orbit, { part = p, phase = i * math.pi })
+		end
+		offer = o
+	end
+
+	function fx.endOffer()
+		if offer then
+			offer.hl:Destroy()
+			offer.host:Destroy()
+			for _, o in offer.orbit do
+				task.delay(0.5, o.part.Destroy, o.part)
+			end
+			offer = nil
+		end
+		fx.hold = 0
+		fx.col = GOLD
+	end
+
+	-- the crow (and the box leaving): a dark burst of sparks + dust
+	function fx.burst()
+		fx.charging, fx.charge = nil, 0
+		Fx.burst(STREAK, centre.WorldPosition, cf.UpVector, 20)
+		Fx.burst(PUFF, centre.WorldPosition, cf.UpVector, 8)
+		fx.flash = 1.4
+	end
+
+	local lastCol
 	function fx.step(now: number, dt: number)
+		local cam = workspace.CurrentCamera
+		fx.dist = cam and (cam.CFrame.Position - cf.Position).Magnitude or 999
 		fx.openK += (fx.target - fx.openK) * (1 - math.exp(-5 * dt))
 		fx.flash *= math.exp(-4.5 * dt)
-		for i, b in idle do
-			fade(b, (0.65 + 0.35 * math.sin(now * 1.1 + i * 1.9)) * (1 - 0.7 * fx.openK) + fx.flash * 0.4)
+		fx.dip *= math.exp(-16 * dt)
+		fx.erupt *= math.exp(-fx.eruptFade * dt)
+		if fx.target == 0 then
+			fx.k *= math.exp(-3 * dt)
 		end
-		for i, b in tall do
-			fade(b, 0.8 + 0.25 * math.sin(now * 0.7 + i * 2.1) + fx.flash * 0.5)
+		-- the beam's hue: the tier's colour on a reveal, held (share fx.hold) while the gun is on offer, else gold
+		local want = fx.hold > 0 and GOLD:Lerp(fx.holdCol, fx.hold) or GOLD
+		fx.colNow = fx.colNow:Lerp(want, 1 - math.exp(-(fx.erupt > 0.3 and 1.2 or 3) * dt))
+		local col = fx.colNow
+		local k, charge, open = fx.k, fx.charge, fx.openK
+		local pulse = 0.5 + 0.5 * math.sin(now * 1.25)
+
+		-- beam
+		local s = (0.78 + 0.16 * pulse) * (1 + 0.55 * k * open) * (1 - 0.6 * charge) + 0.45 * fx.flash + 0.5 * math.min(fx.erupt, 1.5)
+		local wide = (1 + 0.3 * k * open) * (1 - 0.45 * charge) + 1.1 * fx.erupt
+		if col ~= lastCol then
+			lastCol = col
+			beams.core.Color = ColorSequence.new(WARM:Lerp(col, 0.15))
+			beams.body.Color = ColorSequence.new(col, col:Lerp(DEEP, 0.3))
+			beams.halo.Color = ColorSequence.new(col:Lerp(DEEP, 0.25))
+			beams.flow.Color = ColorSequence.new(WARM:Lerp(col, 0.4))
+			for _, b in out do
+				b.Color = ColorSequence.new(col, DEEP:Lerp(col, fx.hold))
+			end
+		end
+		for name, b in beams do
+			b.Transparency = columnAlpha(s * STRENGTH[name])
+			local coreK = name == "core" and (1 + 0.8 * charge) or wide
+			b.Width0 = b:GetAttribute("W0") * coreK
+			b.Width1 = b:GetAttribute("W1") * coreK
+		end
+		-- seams + opening
+		for i, b in idle do
+			fade(b, ((0.65 + 0.35 * math.sin(now * 1.1 + i * 1.9)) * (1 - 0.7 * open) + fx.flash * 0.4) * (1 - fx.dip * 0.6) * (1 - 0.8 * charge))
 		end
 		for i, b in out do
-			-- each sheet breathes and leans on its own, like light through moving dust
-			fade(b, fx.openK * (0.8 + 0.35 * math.sin(now * 2.3 + i * 1.3)) + fx.flash * 0.5 * fx.openK)
+			fade(b, (open * (0.55 + 0.6 * k) * (0.8 + 0.35 * math.sin(now * 2.3 + i * 1.3)) + fx.flash * 0.5 * open + 0.35 * fx.erupt * open)
+				* (1 - fx.dip * 0.7) * (1 - 0.8 * charge))
 			b.CurveSize0 = math.sin(now * 0.9 + i) * 0.5
 		end
+		-- the crate's own light
+		if light then
+			local b = 0.7 + 0.15 * pulse + open * (0.7 + 1.6 * k) + 1.2 * fx.flash + 0.8 * fx.erupt
+			light.Brightness = math.clamp(b * (1 - 0.7 * fx.dip) * (1 - 0.85 * charge), 0, 3.2)
+			light.Range = 12 + 4 * open
+			light.Color = col
+		end
+		-- the "?" marks breathe; flicker with the swaps, go dark in the pause, blaze on the reveal
+		if marks then
+			for _, t in marks do
+				t.TextTransparency = math.clamp(0.08 + 0.4 * pulse * (1 - open) + 0.5 * fx.dip + 0.9 * charge, 0, 0.98)
+				t.TextColor3 = MARK:Lerp(col, 0.5 * fx.hold)
+				local gui = t.Parent
+				if gui and gui:IsA("SurfaceGui") then
+					gui.Brightness = (1.4 + 1.8 * (1 - pulse) + 2.5 * k * open + 3 * fx.flash + 2 * math.min(fx.erupt, 1)) * (1 - charge)
+				end
+			end
+		end
+		-- the room's lamps
+		local surgeK = 0
+		if fx.surge > 0 then
+			fx.surge = math.max(0, fx.surge - dt * (fx.surgePeak or 1) / math.max(fx.surgeTime or 1, 0.1))
+			surgeK = fx.surge * fx.surge / math.max(fx.surgePeak or 1, 0.01) -- eases off: fast drop, long settle
+		end
+		local th = fx.charging and fx.charging.th
+		local dimTo = th and th.room and th.room.dim or 0.75
+		rs.dim = (1 - 0.15 * k * open) * (1 - (1 - dimTo) * charge)
+		rs.surge = surgeK
+		rs.dip = fx.dip * 0.5
+		rs.tintK = math.max(0.3 * k * open, (fx.surgeTint or 0) * math.min(surgeK * 1.5, 1), (fx.surgeKeep or 0) * fx.hold * open)
+		if fx.target == 0 and open < 0.03 then
+			dropRoom()
+		elseif fx.target == 1 and not room then
+			grabRoom()
+		end
+		-- the buyer's tremble through a charged pause (others near it a little)
+		if fx.charging and charge > 0.05 and now - shakeAt > 0.06 then
+			shakeAt = now
+			local a = fx.charging.mine and (0.12 + 0.55 * charge) or (fx.dist < 20 and 0.18 * charge or 0)
+			if a > 0 then
+				FirstPerson.kick(rng:NextNumber(-a, a), rng:NextNumber(-a, a) * 0.7, rng:NextNumber(-a, a) * 0.5)
+			end
+		end
+		-- the offered gun's linger
+		if offer then
+			local m = offer.model
+			if not m.Parent then
+				fx.endOffer()
+			else
+				local boxCf, size = m:GetBoundingBox()
+				offer.host.CFrame, offer.host.Size = boxCf, size
+				offer.hl.FillTransparency = offer.th.glow.fill + 0.08 * math.sin(now * 3)
+				for _, o in offer.orbit do
+					local a = now * 4.2 + o.phase
+					local r = math.max(size.X, size.Z) * 0.5 + 0.5
+					o.part.CFrame = CFrame.new(boxCf.Position + Vector3.new(math.cos(a) * r, math.sin(now * 2.6 + o.phase) * 0.45, math.sin(a) * r))
+				end
+			end
+		end
+		-- culling + rates (4x a second)
+		if now >= fx.gateAt then
+			fx.gateAt = now + 0.25
+			local q = Quality.scale()
+			local on = particlesOn()
+			local near = on and fx.dist < NEAR_FX
+			embers.Enabled = near
+			embers.Rate = (3 + 4 * open + 14 * k * open) * q
+			motes.Enabled = on and fx.dist < NEAR_MOTES
+			motes.Rate = (2.5 + 9 * k * open) * q
+			for _, p in pools do
+				p.Enabled = near
+				p.Rate = 0.7 * q
+			end
+			if not hum and fx.dist < HUM_ON then
+				hum = Sfx.loop("BoxIdleHum", part)
+				if hum then
+					hum.RollOffMode = Enum.RollOffMode.InverseTapered
+					hum.RollOffMinDistance, hum.RollOffMaxDistance = 4, 22
+				end
+			elseif hum and fx.dist > HUM_OFF then
+				hum:Destroy()
+				hum = nil
+			end
+		end
 	end
+
 	function fx.destroy()
-		part:Destroy()
+		fx.endOffer()
+		dropRoom()
+		if hum then
+			hum:Destroy()
+			hum = nil
+		end
+		for _, p in own do
+			if typeof(p) == "Instance" and p:IsA("BasePart") then
+				p:Destroy()
+			end
+		end
 	end
+
 	fx.step(os.clock(), 0)
 	return fx
 end

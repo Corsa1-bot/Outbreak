@@ -1,0 +1,31 @@
+# Last Stop (Map 1): Radio Tower (design model, for the user's OK; not placed, not exported)
+
+Derelict emergency radio relay tower in the drive-in lot beside the bunker. Players repair it with 4 boss-dropped parts
+at the base cabinet's repair panel to call the evac helicopter. Script: `tower_props.py` (`radio_tower()`), QA shots:
+`tower_shots.py` + the skill's `prop_studio.py`. Renders go to `screens/radio_tower/` (not committed).
+
+## Think-sheet (dawn-build section 0)
+1. **Real thing:** a guyed 4-leg steel lattice telecom / emergency-broadcast mast on a concrete pad with an equipment cabinet. Defining shapes: pad + pier footings, tapered X-braced lattice (59 studs to the rod tip), deck with rail + dish, sector panels, whips, dipole, red beacon, caged ladder, 4 guy wires to anchor blocks, base cabinet.
+2. **How it's held:** pad -> pier footings -> base plates -> legs; braces/horizontals end on leg centre lines; deck on leg tops; pole on the deck; beacon on the pole; dish/panels on stand-off arms to the face; ladder on stand-offs to the horizontals; guys from leg brackets -> turnbuckles -> anchor plates on concrete blocks; cabinet on a concrete plinth on the pad; flap on a piano hinge + 2 gas struts; cables clamped to the front-right leg every 5 studs.
+3. **Seen from:** the lot at eye height (cabinet + panel, 3-6 studs), walking round the pad (back has seams + a vent), 40-60 studs across the drive-in (silhouette + beacon), from under the mast looking up (lattice, cage, deck grating).
+4. **What runs:** OFF = dead beacon + lenses (dark glass), a torn coax hanging beside the cabinet with a frayed end (spark VFX at SparkWire), the bay flap propped open. ON = Beacon (red) + Lens1-8 (amber) + SocketLamp1-4 + PanelLamp are separate Neon-ready meshes the game lights; activation lightning crawls CableRun1-5 to TopSpark. Sound: hum/static on repair (dawn-sound-pick, later).
+5. **Story:** an abandoned emergency relay; someone already cut the padlock (it lies on the pad), the bay is open with 4 empty sockets, one coax torn off. Fixing it calls the chopper.
+6. **Shared?** No: Map 1 only. One model, two states (the game toggles materials; `radio_tower(lit=False)` is a preview of OFF only).
+7. **Gate:** prop_studio close-ups + quality_checklist / bug_gallery (this pass); after placement: preship (float/clip/zfight), sweep.luau, a reach walk to the panel, climb scan on the cabinet/pad (cabinet top 6.9 is a perch candidate: cap it).
+
+## Repair panel
+- Cabinet front (local -Z) 4.3 wide bay, hazard-striped frame, top flap swung up 110 deg as a hood with a work lamp under it.
+- Sockets at waist-chest height y 3.85, left -> right as seen from the lot: Socket1 round (+X), Socket2 square, Socket3 hex, Socket4 tall slot (card). Each on a yellow mount plate with a blank label plate (for a SurfaceGui) and a status lamp above.
+- Suggested parts: 1 power cell (round), 2 transmitter module (square), 3 hex crystal oscillator, 4 circuit card (slot).
+
+## Markers (`radio_tower().marks`, Roblox prop-local studs; Blender empties `RadioTower_<name>` via `kit()`)
+RepairPanel (plate front centre), Socket1-4 (cavity centres), TopSpark (lightning-rod tip, y 59.5), Beacon, LightPoint1-8 (lens centres, rising y 6.8 -> 53.9), CableRun1-5 (y 9 -> 45 on the coax bundle), SparkWire (frayed end of the torn cable).
+
+## Size, budget, placement
+- Pad 12 x 12 (+-6), flap reaches z -7.0; guy anchors at (+-8.5, -7) and (+-8.5, 9.5): all within r 12.8, so any yaw fits the 26 x 26 square.
+- 10,741 tris (solid 10,197 + 14 glow meshes), under hero 20k (rules R5.4) and the skill's 30k; every mesh < 20k.
+- Origin = pad centre on the ground, front -Z = the panel. Place near (156, 0, 106) yawed so -Z points to the lot (-X/-Z: CFrame.Angles(0, math.rad(45), 0), LookVector (-0.71, 0, -0.71)); max reach 13 -> x <= 169, clear of the bunker fence (x 178).
+- Collision (for later export): pad, footings, cabinet, anchors = box; lattice, guys, cables, antennas, flap = none (+ an invisible box round the lattice base); cabinet top needs a PerchCap.
+
+## Palette
+Galvanised steel (`steel`), rust as soft brown bands at leg feet / low collars / cabinet foot (`laminate`, no streaks), cabinet green-grey (`wall`), hazard `yellow` + `rubber` black, panel `cream`, amber glow accent + red beacon. No text or letters modelled.

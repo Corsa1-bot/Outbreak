@@ -15,7 +15,7 @@
 --   PowerUp   Drops, a team power-up picked up (id)   Boost  Drops, a boost picked up (the picker)
 --   Repair    Windows, a board nailed                 Fuse   Progress, a Blackwell fuse picked up
 --   KeyPart   WardenKey, a key part picked up         every survivor (team progress)
---   Spend     Box / Gunsmith / VaultCell / WallBuys / Unlocks: points paid (n)
+--   Spend     Box / Gunsmith / VaultCell / WallBuys / Unlocks / Jukebox: points paid (n)
 --   Earn      Survivors.addPoints: points credited (n, doubles included)
 --   Match     Match, round 1 starts (ctx map)         every survivor
 -- Studio Dev hooks (workspace attrs, cleared once read):

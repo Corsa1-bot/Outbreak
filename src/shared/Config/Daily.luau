@@ -178,11 +178,11 @@ end
 
 -- the three challenge keys for this player on this day. The rotation is played forward from Epoch (one roll a day,
 -- each avoiding the days before it), so every day's three are fixed and the no-repeat rule holds across days.
-local cache = {} -- userId -> { day = n, keys = { [day] = keys } } (one player's latest run)
+local cache = {} -- userId -> { [day] = keys } (the last day asked; tiny)
 function Daily.pick(userId: number, day: number): { string }
 	local c = cache[userId]
-	if c and c.keys[day] then
-		return c.keys[day]
+	if c and c[day] then
+		return c[day]
 	end
 	local start = math.min(day, Daily.Epoch)
 	local keys = {}
@@ -195,7 +195,7 @@ function Daily.pick(userId: number, day: number): { string }
 		end
 		keys[d] = rollDay(userId, d, recent)
 	end
-	cache[userId] = { keys = keys }
+	cache[userId] = { [day] = keys[day] }
 	return keys[day]
 end
 

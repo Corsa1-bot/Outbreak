@@ -303,9 +303,11 @@ for i = 1, 3 do
 	r.box = frame({ Position = UDim2.fromOffset(24, y + 5), Size = UDim2.fromOffset(14, 14), BackgroundTransparency = 1, Parent = box })
 	r.boxStroke = new("UIStroke", { Color = Theme.Dim, Transparency = 0.3, Parent = r.box })
 	r.tick = check(14, { Position = UDim2.fromOffset(24, y + 5), ZIndex = 2, Parent = box })
-	r.name = txt({ TextSize = 16, RichText = true, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(46, y), Size = UDim2.fromOffset(240, 24), Parent = box })
-	r.prog = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(290, y), Size = UDim2.fromOffset(70, 24), Parent = box })
-	local back = frame({ Position = UDim2.fromOffset(370, y + 10), Size = UDim2.fromOffset(100, 4), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.86, Parent = box })
+	-- (long names shrink to fit, 16 down to 11, then wrap to two lines inside the same 24 px row)
+	r.name = txt({ TextSize = 16, TextScaled = true, RichText = true, TextXAlignment = LEFT, Position = UDim2.fromOffset(46, y), Size = UDim2.fromOffset(240, 24), Parent = box })
+	new("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 11, Parent = r.name })
+	r.prog = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(290, y), Size = UDim2.fromOffset(92, 24), Parent = box })
+	local back = frame({ Position = UDim2.fromOffset(390, y + 10), Size = UDim2.fromOffset(80, 4), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.86, Parent = box })
 	r.fill = frame({ BackgroundColor3 = Theme.Khaki, Parent = back })
 	r.xp = txt({ TextSize = 15, TextColor3 = Theme.Money, TextXAlignment = RIGHT, Position = UDim2.fromOffset(476, y), Size = UDim2.fromOffset(60, 24), Parent = box })
 	rows[i] = r
@@ -439,6 +441,12 @@ local function draw()
 end
 
 -- ── daily rows from attr Daily = "day;key:progress:done;..."
+local function short(n: number): string -- (points goals: 12.4K / 35K fits the progress column)
+	if n < 10000 then
+		return commas(n)
+	end
+	return (string.format("%.1f", n / 1000):gsub("%.0$", "")) .. "K"
+end
 local seenDay, seenDone = nil, {}
 local function drawDaily()
 	local raw = player:GetAttribute("Daily")
@@ -457,7 +465,7 @@ local function drawDaily()
 			r.box.Visible = not done
 			r.name.Text = if done then "<s>" .. c.Text .. "</s>" else c.Text
 			r.name.TextColor3 = if done then Theme.Dim else Theme.Text
-			r.prog.Text = commas(n) .. " / " .. commas(c.Goal)
+			r.prog.Text = short(n) .. " / " .. short(c.Goal)
 			r.fill.Size = UDim2.fromScale(n / c.Goal, 1)
 			r.fill.BackgroundColor3 = if done then Theme.Money else Theme.Khaki
 			r.xp.Text = "+" .. c.XP .. " XP"

@@ -96,7 +96,8 @@ local REWORK_BASE = { Root = { 0, 0, 0, 0, 0.3, 0 } }
 -- mass: crouch/absorb depth x (pelvis only: the feet stay planted); recover > 1: stays down longer after the hit, then
 -- rises; lag: overlap x; posture: added to BASE in the reworked clips + the walk; idle: breath rate/depth, weight shift;
 -- twitch: 0..1 jerks of the head / a shoulder (deterministic on time: server and clients agree); mirror: the clips
--- lead with the left side.
+-- lead with the left side; bend: x the clips' forward waist bend, so the fists of the smash / slam meet the floor on
+-- this rig (measured in Play: tall straight-legged rigs bend more, long-armed hunched ones less).
 local GAIT = {
 	cycle = 8, stance = 0.6, runStance = 0.45, lift = 0.6, runLift = 1.0, drop = 0.12, bob = 0.15, runBob = 0.3,
 	roll = 5, shift = 0.15, yaw = 8, chest = 10, lean = -4, runLean = -14, arm = 20, runArm = 36, armFwd = 4, armOut = 5,
@@ -112,6 +113,7 @@ local function style(s)
 	s.posture = s.posture or {}
 	s.idle = s.idle or { rate = 1.6, depth = 1, shift = 0.08 }
 	s.twitch = s.twitch or 0
+	s.bend = s.bend or 1
 	return s
 end
 local STYLE = {
@@ -129,21 +131,21 @@ local STYLE = {
 			roll = 8, shift = 0.24, yaw = 10, chest = 12, lean = -6, runLean = -16, arm = 14, runArm = 30, armFwd = 16, armOut = 3,
 			armLag = 0.5, elbow = 24, elbowSwing = 18, wrist = 14, headStab = 0.85, width = 0.1 } }),
 	-- THE HEAD DOCTOR: upright, precise, stalking: long smooth steps, a still chest and head, little arm swing
-	HeadDoctor = style({ mass = 0.85, recover = 0.9, lag = 0.65,
+	HeadDoctor = style({ mass = 0.85, recover = 0.9, lag = 0.65, bend = 1.3,
 		posture = pair({ Waist = { 12, 0, 0 }, Neck = { -10, 0, 0 } }, "Elbow", 8, 0, 0),
 		idle = { rate = 1.1, depth = 0.6, shift = 0.05 },
 		gait = { cycle = 9, stance = 0.62, lift = 0.75, drop = 0.05, bob = 0.08, runBob = 0.2, roll = 3, shift = 0.08, yaw = 6, chest = 5,
 			lean = 0, runLean = -10, arm = 8, runArm = 20, armFwd = 0, armOut = 2, armLag = 0.25, elbow = 10, elbowSwing = 8,
 			wrist = 6, headStab = 1, width = -0.05 } }),
 	-- THE PATIENT: twitchy, broken, asymmetric: a dragged right leg, the left shoulder hiked, the head tipped, jerks
-	Patient = style({ mass = 0.95, recover = 1.1, lag = 1.35, twitch = 1, mirror = true,
+	Patient = style({ mass = 0.95, recover = 1.1, lag = 1.35, twitch = 1, mirror = true, bend = 0.6,
 		posture = { Waist = { -14, 0, -6 }, Neck = { 12, 0, 14 }, LeftShoulder = { 14, 0, -10 }, RightShoulder = { -4, 0, 4 },
 			LeftElbow = { 30, 0, 0 }, RightElbow = { 6, 0, 0 } },
 		idle = { rate = 2.4, depth = 1.2, shift = 0.14 },
 		gait = { cycle = 7, stance = 0.6, lift = 0.6, drop = 0.25, bob = 0.2, roll = 9, shift = 0.22, yaw = 12, chest = 14, lean = -8,
 			runLean = -20, arm = 16, runArm = 34, armLag = 0.7, elbow = 16, wrist = 18, headStab = 0.4, limp = 0.7 } }),
 	-- THE WARDEN: slow armoured authority: wide, measured steps, the chest up, the club arm (right) barely swings
-	Warden = style({ mass = 1.3, recover = 1.15, lag = 0.9,
+	Warden = style({ mass = 1.3, recover = 1.15, lag = 0.9, bend = 1.15,
 		posture = { Waist = { 6, 0, 0 }, Neck = { -4, 0, 0 } },
 		idle = { rate = 1.2, depth = 1, shift = 0.06 },
 		gait = { cycle = 8.5, stance = 0.64, lift = 0.5, drop = 0.15, bob = 0.15, runBob = 0.3, roll = 4, shift = 0.14, yaw = 6, chest = 7,
@@ -256,6 +258,10 @@ local function splinePose(clip, t: number, st)
 		p[name] = vals
 	end
 	-- mass: the pelvis sinks deeper / lunges further (the feet stay planted: leg IK)
+	local w = p.Waist
+	if w and st.bend ~= 1 and not clip.noMass and (w[1] or 0) < 0 then
+		w[1] *= st.bend
+	end
 	local r = p.Root
 	if r and st.mass ~= 1 and not clip.noMass then
 		r[5] = (r[5] or 0) * st.mass
@@ -275,9 +281,9 @@ local function splinePose(clip, t: number, st)
 end
 
 -- THE SMASH (Smash.WindUp 0.85 = the hit; Length 1.7): a gather back onto the right foot, both arms swept up by the
--- side and over, the body coiling right and arching under them (the tell, 0.42-0.72, a last hitch at the top), then he
--- steps in on the left foot and drives both fists down through the hips: hips land first (0.8), the shoulders 0.85, the
--- fists whip in after; he sinks into it (0.92), holds low on the front foot, and draws the foot back as he comes up.
+-- side and over, the body coiling right and arching under them (the tell, 0.42-0.69, a last hitch at the top), then he
+-- steps in on the left foot and drives both fists down through the hips: hips land first (0.77), the shoulders (lag)
+-- and the fists meet the floor on the server's hit (0.85, measured in Play on each Map 2 rig: 0.83-0.87); he sinks into it (0.92), holds low on the front foot, and draws the foot back as he comes up.
 local SMASH = spline({ hit = 0.85, feet = true,
 	{ 0, REST },
 	-- gather: weight back, a small dip, arms drawn back and down, eyes on you
@@ -291,11 +297,11 @@ local SMASH = spline({ hit = 0.85, feet = true,
 		RightShoulder = { 196, 0, 2 }, LeftShoulder = { 190, 0, -4 }, RightElbow = { 40, 0, 0 }, LeftElbow = { 36, 0, 0 },
 		RightWrist = { -20, 0, 0 }, LeftWrist = { -20, 0, 0 }, FootL = { 0, 0.6, -0.7, 12 } } },
 	-- the hitch: a last stretch up, the foot reaching for the step
-	{ 0.72, { Root = { 0, 12, -3, 0.2, 0.4, 0.5 }, Waist = { 23, 10, 2 }, Neck = { -14, 0, 0 },
+	{ 0.69, { Root = { 0, 12, -3, 0.2, 0.4, 0.5 }, Waist = { 23, 10, 2 }, Neck = { -14, 0, 0 },
 		RightShoulder = { 203, 0, 0 }, LeftShoulder = { 197, 0, -2 }, RightElbow = { 46, 0, 0 }, LeftElbow = { 42, 0, 0 },
 		RightWrist = { -26, 0, 0 }, LeftWrist = { -26, 0, 0 }, FootL = { 0, 0.4, -1.1, 12 } } },
 	-- IMPACT (hips): stepped in on the left foot, unwound past square, the back heel up
-	{ 0.8, { Root = { 0, -2, 0, 0, -0.6, -0.75 }, Waist = { -45, -3, 0 }, Neck = { 34, 0, 0 },
+	{ 0.77, { Root = { 0, -2, 0, 0, -0.6, -0.75 }, Waist = { -45, -3, 0 }, Neck = { 34, 0, 0 },
 		RightShoulder = { 70, 0, 4 }, LeftShoulder = { 74, 0, -4 }, RightElbow = { -4, 0, 0 }, LeftElbow = { -4, 0, 0 },
 		RightWrist = { 18, 0, 0 }, LeftWrist = { 18, 0, 0 }, FootL = { 0, 0, -1.3, 0 }, FootR = { 0, 0.2, 0.3, -18 } } },
 	-- absorb: sinks into it past the hit
@@ -952,7 +958,8 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 		add(p, keys(clip, t))
 	else
 		-- (planted legs: the pelvis height IS the knee bend, and these rigs' legs are near straight at rest: BASE's 0.3
-		-- drop alone bent the knees ~46 deg, so the reworked set stands nearly straight and each style / key sinks him)
+		-- drop alone bent the knees ~46 deg, so the reworked set cancels it: the stance leg is straight at rest and mid-stance,
+		-- the knee bends only where a key or the walk lowers the pelvis: weight, not a crouch)
 		add(p, REWORK_BASE)
 		add(p, st.posture)
 		if clip then

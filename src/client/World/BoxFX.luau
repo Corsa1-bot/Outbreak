@@ -572,7 +572,8 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			e:Emit(math.max(1, math.floor(th.dust * Quality.scale())))
 		end
 		if th.sparks then
-			Kit.sparks(centre.WorldPosition, math.max(3, math.floor(th.sparks * Quality.scale())), up, 34, 0.9, WARM)
+			-- speed 20, mostly up: at 34 they skidded 15+ studs over the floor and through the buyer's view as long white sticks
+			Kit.sparks(centre.WorldPosition, math.max(3, math.floor(th.sparks * Quality.scale())), up, 20, 0.6, WARM)
 		end
 		if th.chunks then
 			Kit.chunks(centre.WorldPosition, th.chunks, 0.8, WOOD, Enum.Material.Wood, up, 0.55)

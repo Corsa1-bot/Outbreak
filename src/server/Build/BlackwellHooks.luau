@@ -29,7 +29,7 @@ return {
 	{ name = "VaultCell", kind = "vaultcell", pos = Vector3.new(-4.0, -17.0, 78.0), yaw = 90, size = Vector3.new(1, 1, 1), attrs = {  } },
 	{ name = "Generator", kind = "power", pos = Vector3.new(50, -18.0, 64), yaw = 180, size = Vector3.new(1, 1, 1), attrs = {  } },
 	{ name = "VaultDoor", kind = "exit", pos = Vector3.new(0.0, -46.0, 120.9), yaw = 0, size = Vector3.new(1, 1, 1), attrs = {  } },
-	{ name = "PlayerSpawn", kind = "spawn", pos = Vector3.new(0, 0, -20), yaw = 0, size = Vector3.new(1, 1, 1), attrs = {  } },
+	{ name = "PlayerSpawn", kind = "spawn", pos = Vector3.new(0, 0, -20), yaw = 180.0, size = Vector3.new(1, 1, 1), attrs = {  } },
 	{ name = "Gunsmith", kind = "gunsmith", pos = Vector3.new(-60.95, 0.0, -18.0), yaw = 270.0, size = Vector3.new(1, 1, 1), attrs = {  } },
 	{ name = "FuseSpot_1", kind = "fuse", pos = Vector3.new(-40.0, 0.0, -13.0), yaw = 0.0, size = Vector3.new(1, 1, 1), attrs = { Zone = 1 } },
 	{ name = "FuseSpot_2", kind = "fuse", pos = Vector3.new(16.0, 0.0, 22.0), yaw = 0.0, size = Vector3.new(1, 1, 1), attrs = { Zone = 1 } },

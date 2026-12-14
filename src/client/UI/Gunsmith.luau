@@ -652,6 +652,7 @@ local function close()
 	end
 	session.closing = os.clock()
 end
+Bench.close = close -- (UI/EndGame: off the bench before the run ends, so the camera is handed back first)
 
 -- other screens that draw over the mat while the bench is open (round banners, the Studio admin badge): held off,
 -- each put back as it was (or as its owner set it meanwhile) on leaving

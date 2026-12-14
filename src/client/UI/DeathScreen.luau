@@ -1,6 +1,8 @@
 -- Death + results. Dying while teammates still stand = spectate them until you respawn next round.
 -- Game over = "YOU DIED!" results over a slow orbit of the map (run stats, coming soon, codes, group),
 -- until RETURN TO LOBBY. Sets local attrs CamOverride (camera is ours) and InResults (results are up).
+-- END GAME (settings, UI/EndGame -> Services/Match.endEarly) shows the same results at once, titled GAME ENDED (player
+-- attr RunEnded); in co-op the team plays on behind it.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -319,7 +321,9 @@ local autoToken = 0
 local function showResults()
 	mode = "results"
 	-- Map 2's vault opened (Services/WardenKey -> Match.gameOver(won) sets MatchWon): the run was a win
-	bigTitle.Text = if workspace:GetAttribute("MatchWon") then "ESCAPED!" else "YOU DIED!"
+	bigTitle.Text = if player:GetAttribute("RunEnded") then "GAME ENDED"
+		elseif workspace:GetAttribute("MatchWon") then "ESCAPED!"
+		else "YOU DIED!"
 	player:SetAttribute("InResults", true)
 	gui.Enabled, spectate.Visible, results.Visible = true, false, true
 	orbit = mapOrbit()
@@ -405,11 +409,18 @@ end
 
 workspace:GetAttributeChangedSignal("GameState"):Connect(function()
 	local state = workspace:GetAttribute("GameState")
-	-- only players who were in the run get results (not someone idling on the menu)
-	if state == "GameOver" and not player:GetAttribute("InMenu") then
+	-- only players who were in the run get results (not someone idling on the menu); an END GAME's are already up
+	if state == "GameOver" and not player:GetAttribute("InMenu") and not (mode == "results" and player:GetAttribute("RunEnded")) then
 		showResults()
 	elseif state == "Playing" and mode == "results" then
 		closeResults()
+	end
+end)
+
+-- END GAME: this player's run is over (solo the match follows into GameOver; co-op the team plays on)
+player:GetAttributeChangedSignal("RunEnded"):Connect(function()
+	if player:GetAttribute("RunEnded") and mode ~= "results" and not player:GetAttribute("InMenu") then
+		showResults()
 	end
 end)
 

@@ -15,6 +15,7 @@ local new = require(UI.New)
 local fit = require(UI.Scale)
 local Reticle = require(UI.Reticle)
 local Menu = require(UI.Menu)
+local EndGame = require(UI.EndGame)
 
 local player = Players.LocalPlayer
 local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
@@ -114,6 +115,37 @@ local resetTab = button({
 Settings.watch("KeySettings", function(key)
 	closeKey.Text = ("OR PRESS %s"):format(key:upper())
 end)
+
+-- END GAME (user 2026-12-14): a red box bottom-right, only in a match (UI/EndGame.available); it opens the confirm
+local endCaption = text({
+	TextSize = 18,
+	TextColor3 = Theme.Dim,
+	TextXAlignment = RIGHT,
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.fromOffset(1824, 904),
+	Size = UDim2.fromOffset(584, 26),
+	Visible = false,
+	Parent = root,
+})
+local endButton = EndGame.redButton({
+	Name = "EndGame",
+	Text = "END GAME",
+	TextSize = 30,
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.fromOffset(1824, 936),
+	Size = UDim2.fromOffset(584, 72),
+	Parent = root,
+})
+endButton.Visible = false
+endButton.Activated:Connect(EndGame.ask)
+local function refreshEnd()
+	local on = EndGame.available()
+	endButton.Visible, endCaption.Visible = on, on
+	if on then
+		local round = workspace:GetAttribute("Round") or 0
+		endCaption.Text = (if round > 0 then "ROUND " .. round else "MATCH STARTING") .. "  ·  LEAVE THIS RUN, BACK TO THE MENU"
+	end
+end
 
 -- tabs
 local tabBar = new("Frame", {
@@ -655,6 +687,12 @@ function Panel.open()
 	root.Position = UDim2.new(0.5, 0, 0.5, 24)
 	TweenService:Create(root, Theme.Fade, { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 	selectTab(current or Config.Tabs[1])
+	task.spawn(function()
+		while gui.Enabled do
+			refreshEnd() -- the round ticks on, the vault cutscene starts, the match ends
+			task.wait(0.25)
+		end
+	end)
 end
 
 function Panel.close()
@@ -672,6 +710,7 @@ function Panel.close()
 end
 
 close.Activated:Connect(Panel.close)
+EndGame.onEnded = Panel.close -- the run ended: the results show under the settings
 Menu.on("SETTINGS", Panel.open)
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -696,7 +735,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	if input.KeyCode == Settings.key("KeySettings") then
-		if gui.Enabled then
+		if EndGame.isOpen() then
+			EndGame.cancel() -- P backs out of the END GAME confirm first
+		elseif gui.Enabled then
 			Panel.close()
 		else
 			Panel.open()

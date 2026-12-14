@@ -12,12 +12,16 @@
 -- ignores hits) and zombies within PushRadius shoved out + dazed.
 -- Buying (user: "we just want the transaction to revive"): client Revive:FireServer("buy") -> the server checks the
 -- offer is still on and opens Roblox's purchase dialog for this match's price step; Studio / admins revive free while
--- the product id is 0. The receipt (Services/Receipts: once per PurchaseId, kept in the save record) revives only while
--- they can still be revived (dead in a running match, or downed in the hold), whatever step it was bought at. If the
--- state changed (the round respawned them, the match ended) nothing is granted and it returns NotProcessedYet. Roblox
--- docs (MarketplaceService.ProcessReceipt, 2026-12): the Robux are taken at purchase; a NotProcessedYet receipt is
--- delivered again later / the next time they join a server (granted then only if they are dead in a match again).
--- Whether Roblox refunds a receipt never granted is NOT in the docs (forum reports of a 3-day refund conflict).
+-- the product id is 0. The receipt (Services/Receipts: once per PurchaseId, kept in the save record), whatever step it
+-- was bought at (user on a late receipt: "Revive them anyway"):
+--   * dead or downed in the running match (also just after SKIP / the window ran out, before the game over) -> revived
+--     now, PurchaseGranted.
+--   * on their feet again in the same match (the round respawned them first) -> PurchaseGranted and one revive held
+--     for them in memory for THIS match (never saved, gone at the game over): the next time they die (or are down with
+--     nobody standing) it brings them back on its own (toast "REVIVE USED"), no offer shown.
+--   * the match is over / not in one -> nothing granted, NotProcessedYet: Roblox delivers it again later / the next time
+--     they join a server (docs, MarketplaceService.ProcessReceipt 2026-12) and it is granted then if they are in a match.
+--     The Robux are taken at purchase; whether Roblox refunds a receipt never granted is NOT in the docs.
 -- Studio hooks (workspace attr DevRevive): "<userId>" = a paid receipt through the receipt's grant (prints its
 -- decision); "<userId> buy" = the button (the free Studio path). Die: server Humanoid.Health = 0.
 local Players = game:GetService("Players")
@@ -39,6 +43,7 @@ local Revive = {}
 local used = {} -- [player] = revives this match
 local holdUntil = nil -- the team-wipe hold's end (server time), nil = none
 local holdSpent = false -- this wipe's hold ran out: no second one until somebody stands again
+local banked = {} -- [player] = true: a paid revive that landed while they stood (used on their next death, this match)
 local skipped = {} -- [player] = true: pressed SKIP (no offer until they stand again; all skipped = the hold ends)
 
 local function now(): number
@@ -205,12 +210,23 @@ local function pushBack(pos: Vector3)
 	return pushed
 end
 
--- Put them back in the fight. False if they can't be revived now.
-local function apply(player): boolean
+-- in the running match (the receipt's test: past this point a paid revive is always honoured)
+local function inMatch(player): boolean
+	return playing() and Survivors.isPlaying(player) and not player:GetAttribute("RunEnded")
+end
+
+-- Put them back in the fight. False if they can't be revived now. paid = a receipt / held revive: any dead or downed
+-- player in the running match (past SKIP, the hold, Max), not only one the offer is up for.
+local function apply(player, paid: boolean?): boolean
 	local st = state(player)
+	if not st and paid and inMatch(player) then
+		st = if not Survivors.body(player) then "dead" elseif player:GetAttribute("Downed") then "held" else nil
+	end
 	if not st then
 		return false
 	end
+	skipped[player] = nil
+	player:SetAttribute("ReviveSkipped", nil)
 	used[player] = (used[player] or 0) + 1
 	player:SetAttribute("Revives", used[player])
 	if st == "held" then
@@ -246,12 +262,20 @@ end
 -- the receipt's grant (also DevRevive): true = revived (PurchaseGranted once saved); false = they can't be revived now:
 -- nothing granted, NotProcessedYet (see the top)
 local function grantPaid(player, tier: number): boolean
-	if apply(player) then
+	if not inMatch(player) then
+		-- the match is over (or they're not in one): nothing to revive into; Roblox delivers the receipt again later
+		print(("[Revive] %s's revive receipt (step %d) arrived outside a match: not granted (NotProcessedYet)"):format(player.Name, tier))
+		return false
+	end
+	if apply(player, true) then
 		reply(player, true, "REVIVED")
 		return true
 	end
-	print(("[Revive] %s's revive receipt (step %d) arrived with no revive possible: not granted (NotProcessedYet)"):format(player.Name, tier))
-	return false
+	-- on their feet again (the round respawned them first): held for their next death this match
+	banked[player] = true
+	reply(player, true, "PAID REVIVE HELD: IT BRINGS YOU BACK IF YOU DIE THIS MATCH")
+	print(("[Revive] %s's revive receipt (step %d) landed while standing: held for their next death"):format(player.Name, tier))
+	return true
 end
 
 -- the REVIVE button
@@ -298,6 +322,7 @@ function Revive.start()
 	end)
 	-- a new match: every revive back, the price from the bottom again
 	workspace:GetAttributeChangedSignal("GameState"):Connect(function()
+		table.clear(banked) -- (any change: a held revive never outlives its match)
 		if workspace:GetAttribute("GameState") == "Playing" then
 			table.clear(used)
 			table.clear(skipped)
@@ -308,7 +333,7 @@ function Revive.start()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)
-		used[p], last[p], skipped[p] = nil, nil, nil
+		used[p], last[p], skipped[p], banked[p] = nil, nil, nil, nil
 	end)
 	-- the offer state, 5x a second (a handful of players)
 	task.spawn(function()
@@ -320,7 +345,14 @@ function Revive.start()
 					skipped[p] = nil -- on their feet again (or the match is over): the next death offers again
 					p:SetAttribute("ReviveSkipped", nil)
 				end
-				local offer = if state(p) then Config.Prices[step(p)] else nil
+				-- a held paid revive: used the moment they die (or are down with nobody standing), no offer
+				if banked[p] and inMatch(p) and (not Survivors.body(p) or (p:GetAttribute("Downed") and not Survivors.anyStanding())) then
+					banked[p] = nil
+					if apply(p, true) then
+						reply(p, true, "REVIVE USED")
+					end
+				end
+				local offer = if state(p) and not banked[p] then Config.Prices[step(p)] else nil
 				if p:GetAttribute("ReviveOffer") ~= offer then
 					p:SetAttribute("ReviveOffer", offer)
 				end

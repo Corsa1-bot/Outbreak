@@ -215,7 +215,17 @@ local function runGame()
 			end
 			-- everyone down or dead: a moment on the downed screen, then game over (a REVIVE hold that ran or was
 			-- skipped was that moment already)
-			task.wait(if Revive.spent() then 0 else Survival.SoloDelay)
+			if not Revive.spent() then
+				task.wait(Survival.SoloDelay)
+			end
+			if Survivors.anyStanding() then
+				-- a paid REVIVE receipt landed in that beat (Services/Revive honours it until the game over): the round
+				-- starts over rather than ending a run someone paid to continue
+				Zombies.clear()
+				round -= 1
+				again = true
+				continue
+			end
 			if WardenKey.retry(round) then
 				-- Map 2's final round outside hardcore: the field is cleared and the round starts over (the next round's
 				-- start revives the downed and respawns the dead, as usual)

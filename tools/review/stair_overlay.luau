@@ -152,8 +152,18 @@ for _, fam in CFG.flights do
 			end
 		end
 	end
+	-- interior columns only (all 8 neighbours are tread too): walls, portals and decals that hug the
+	-- flight's edge give a few stray upward faces there; a lifted copy covers the flight itself
 	local function tread(x: number, z: number): number?
-		return grid[math.floor(x) * 100000 + math.floor(z)]
+		local cx, cz = math.floor(x), math.floor(z)
+		for dx = -1, 1 do
+			for dz = -1, 1 do
+				if grid[(cx + dx) * 100000 + cz + dz] == nil then
+					return nil
+				end
+			end
+		end
+		return grid[cx * 100000 + cz]
 	end
 	for _, p in all do
 		if own[p] then

@@ -133,6 +133,7 @@ local function gameOver(won: boolean?)
 	end
 	table.clear(slots)
 	squad = 0
+	abandoned = false
 	workspace:SetAttribute("Round", 0)
 	workspace:SetAttribute("Cleared", 0)
 	setState("Lobby")

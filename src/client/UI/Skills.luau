@@ -206,7 +206,7 @@ local function makeNode(s)
 	u.scale = scale
 	-- the name under it (an ink outline so it reads over the card art)
 	u.label = txt({
-		Text = node.Name, TextSize = 18, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(s.pos.X, s.pos.Y + size / 2 + (keystone and 18 or 8)),
+		Text = node.Name, TextSize = 18, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(s.pos.X, s.pos.Y + size / 2 + (keystone and 26 or 10)),
 		Size = UDim2.fromOffset(200, 22), ZIndex = 4, TextStrokeColor3 = Theme.Ink, TextStrokeTransparency = 0.05, Parent = area,
 	})
 	s.ui = u
@@ -366,7 +366,7 @@ function draw()
 		if learnedStamp then
 			learnedStamp:Destroy()
 		end
-		learnedStamp = Kit.stamp(pv, "LEARNED", 300, 72, UDim2.fromOffset(PW / 2, 318), 8)
+		learnedStamp = Kit.stamp(pv, "LEARNED", 260, 64, UDim2.fromOffset(PW / 2, 318), 8)
 		shownFor = selected
 	elseif st ~= "learned" and learnedStamp then
 		learnedStamp:Destroy()
@@ -375,7 +375,9 @@ function draw()
 	if note:GetAttribute("Flash") then
 		note:SetAttribute("Flash", nil)
 	else
-		note.Text = if st == "available" and points < c then "Not enough skill points. Level up to earn more."
+		-- (blank under the LEARNED stamp: the points are in the header)
+		note.Text = if st == "learned" then ""
+			elseif st == "available" and points < c then "Not enough skill points. Level up to earn more."
 			else "You have " .. points .. " of " .. total .. " skill points."
 		note.TextColor3 = Theme.Dim
 	end
@@ -425,12 +427,13 @@ Net.on("Skills", function(e)
 	local key = asked
 	asked = nil
 	if e.ok and key and learnedSet()[key] then
-		-- the purchase moment: the stamp slams on, the node pops
+		-- the purchase moment: the stamp slams on, the node pops (the stamp says it: no note under it)
 		Sfx.play("Purchase")
+		note:SetAttribute("Flash", nil)
 		draw()
 		if key == selected and learnedStamp then
 			learnedStamp:Destroy()
-			learnedStamp = Kit.stamp(pv, "LEARNED", 300, 72, UDim2.fromOffset(PW / 2, 318), 8, true)
+			learnedStamp = Kit.stamp(pv, "LEARNED", 260, 64, UDim2.fromOffset(PW / 2, 318), 8, true)
 		end
 		local u = spot[key].ui
 		u.scale.Scale = 1.35

@@ -402,7 +402,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		fx.eruptFade = th.eruptFade
 		fx.hold = th.hold
 		fx.holdCol = th.col
-		fx.colNow = WARM:Lerp(th.col, 0.5) -- the hit frame runs hot, then settles into the hue
+		fx.colNow = th.col:Lerp(WARM, 0.2) -- the hit flashes the full hue, then settles to the held share
 		for _, name in th.sounds do
 			Kit.sound(name, at, nil, 10)
 		end
@@ -418,7 +418,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			Kit.fov(th.fov, 0.75, 0.1)
 		end
 		if mine and th.grade then
-			Kit.grade(0.7, th.col, 0.12, 0.15, 2, 0.04)
+			Kit.grade(0.7, Color3.new(1, 1, 1):Lerp(th.col, 0.35), 0.12, 0.15, 2, 0.04)
 		end
 		if th.room then
 			fx.surge = th.room.surge

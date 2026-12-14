@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 
 local player = Players.LocalPlayer
 local StartPoints = require(game:GetService("ReplicatedStorage").Shared.Config.Points).Start
@@ -13,6 +14,20 @@ local OPEN = {
 }
 
 local BuySounds = {}
+
+-- dust kicked up where a bought blocker opens (user pick 2026-12-14): at the foot of the door / debris in
+-- Level1.Structure (the buy spot if it hasn't streamed in); a debris pile throws a bigger cloud
+local function dust(target: string, fallback: Vector3)
+	local level = workspace.Map:FindFirstChild("Level1")
+	local structure = level and level:FindFirstChild("Structure")
+	local m = structure and structure:FindFirstChild(target)
+	local at = fallback
+	if m and m:IsA("Model") and m:FindFirstChildWhichIsA("BasePart", true) then
+		local cf, size = m:GetBoundingBox()
+		at = cf.Position - Vector3.new(0, size.Y / 2 - 0.6, 0)
+	end
+	DustPuff.at(at, Vector3.yAxis, if target:match("^Debris_") then "large" else "medium")
+end
 
 function BuySounds.start()
 	local last = player:GetAttribute("Points") or 0
@@ -41,6 +56,7 @@ function BuySounds.start()
 						for i, name in o[2] do
 							task.delay((i - 1) * 0.18, Sfx.play, name, b.Position)
 						end
+						dust(target, b.Position)
 					end
 				end
 			end

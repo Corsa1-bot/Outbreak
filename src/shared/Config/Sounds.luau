@@ -422,6 +422,10 @@ return {
 	AsylumPipe = { Id = 9117375722, Volume = 0.18, Pitch = 0.7, Vary = 0.03, VolVary = 0.2, Near = 12, Far = 120, Group = "Ambience" }, -- Pipe Bang 5 (one hit, ring decays)
 	AsylumCreak = { Id = 9116549258, Volume = 0.4, Pitch = 0.85, Vary = 0.03, VolVary = 0.2, Near = 12, Far = 120, Group = "Ambience" }, -- Metal Creaks 1 (muffled distant thud)
 	AsylumBang = { Id = 9116603727, Volume = 0.25, Pitch = 0.75, Vary = 0.03, VolVary = 0.2, Length = 0.9, Near = 15, Far = 160, Group = "Ambience" }, -- Metal Door 3 (heavy steel plate): first bang only
+	-- low health (FX/LowHealth, user pick 2026-12-14): our own body, Group Body (SFX slider, no room reverb or muffle).
+	-- No real heartbeat in the licensed library: a lub-dub of one low synth thud scheduled in code (dub softer, higher).
+	LowHeart = { Id = 9113042060, Volume = 0.6, Pitch = 0.8, Vary = 0.02, Group = "Body" }, -- Acoustic Whomps 6: one short low thump (~0.2 s, so lub + dub 0.24 s apart stay apart; Synth Whomps 9 rang 0.3 s)
+	LowBreath = { Ids = { 9114554949, 9114554782 }, Volume = 0.22, Pitch = 0.92, Vary = 0.03, VolVary = 0.15, Group = "Body" }, -- Gasp Deep Inhale And Exhale 4 / 2 (slow, laboured)
 	PowerOn = { Id = 9117882918, Volume = 0.6 },
 	-- power-on moment (World/PowerOn)
 	PowerSparks = { Ids = { 9116275293, 9116276288, 9116272073 }, Volume = 0.75, Vary = 0.06, VolVary = 0.1, Near = 8, Far = 120 },

@@ -3,8 +3,9 @@
 -- light out of an old crate, never neon arcade. User 2026-12-14: "really outshined by the vault ... make the beam more
 -- noticeable and some vfx around the actual box ... different vfx dependent on the gun rarity".
 --
--- IDLE (always, distance-culled): the beam = core (thin, warm white) + body (gold, soft shaft) + halo (wide, faint) +
---   a slow energy flow inside it, breathing on a ~5 s pulse, 90 studs up; motes rising in it; light leaking flat out of
+-- IDLE (always, distance-culled): the beam out of the lid = core (thin, warm white, shimmer) -> inner glow -> body
+--   (wide, faint, rising) -> haze (widest, slow), soft-edged + tapering, a flare at the foot, a ~2.6 s breath, 90 studs
+--   up; spill puffs + a flat glow at the mouth, motes rising in it; light leaking flat out of
 --   the lid seam; a soft gold pool breathing on the floor; embers drifting round the crate; the "?" marks breathing;
 --   a quiet choral hum within ~22 studs. Culls: embers + pool < 70 studs, motes < 140, hum 24 on / 30 off; the
 --   Particles setting turns every ambient emitter off (the beam stays: it is how you find the box).
@@ -109,6 +110,13 @@ local LIDGLOW = Fx.emitter({
 	Size = seq({ 0, 2.6 }, { 1, 3.6 }), Transparency = seq({ 0, 1 }, { 0.35, 0.7 }, { 0.7, 0.7 }, { 1, 1 }),
 	Lifetime = NumberRange.new(2.5, 3.5), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.new(0, 0),
 	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-10, 10), Rate = 1,
+})
+-- light spilling up out of the mouth: short soft puffs that rise into the column
+local SPILL = Fx.emitter({
+	Texture = TEX.soft, Color = ColorSequence.new(WARM, GOLD), LightEmission = 1, LightInfluence = 0,
+	Size = seq({ 0, 0.5 }, { 1, 1.6 }), Transparency = seq({ 0, 1 }, { 0.2, 0.65 }, { 1, 1 }),
+	Lifetime = NumberRange.new(0.5, 0.8), Speed = NumberRange.new(1.5, 3), SpreadAngle = Vector2.new(12, 12), Rate = 6,
+	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-30, 30),
 })
 -- dust kicked flat over the floor by the shock (BoxLift's ring)
 local DUSTRING = Fx.emitter({
@@ -271,19 +279,26 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	for _, side in { -1, 1 } do
 		table.insert(out, sheet(part, Vector3.new(x * side, top - 0.3, 0), Vector3.new((x + 2.2) * side, top + 5, 0), 1.4, 3, 0.22))
 	end
-	-- the beam, standing on the lid: core (thin, hot, shimmering) over body (soft, streaks rising 0.3) over haze (wide,
-	-- wisps rising 0.6) + a faint energy flow; foot glow on the lid; motes rising inside it
-	local base, tip = point(part, Vector3.new(0, lid + 0.06, 0)), point(part, Vector3.new(0, lid + BEAM_H, 0))
+	-- the beam comes OUT of the box (user 2026-12-14: "penetrates box", then "needs to collide into it ... without the
+	-- gaps"): its foot sits just inside the shut lid (the lid hides the inch below) and drops into the mouth as the lid
+	-- opens (step). Layers fade into each other from the core out (user: "too square ... needs more depth, layers"):
+	-- core (thin, hot, shimmering) -> inner glow -> body (wide, faint, rising 0.45) -> haze (widest, faintest, slow
+	-- 0.15), every layer soft-edged (box_beam / box_haze) and tapering up; a flare at the foot spreads the light where
+	-- it leaves the box; motes, spill puffs and a flat lid glow at the mouth hide the join.
+	local closedY, openY = lid - 0.12, top - 0.35
+	local base, tip = point(part, Vector3.new(0, closedY, 0)), point(part, Vector3.new(0, lid + BEAM_H, 0))
+	local flareTip = point(part, Vector3.new(0, closedY + 7, 0))
 	local beams = {
-		core = column(part, base, tip, 0.4, 0.2, TEX.beam, 4, 2.2),
-		body = column(part, base, tip, 1.7, 1.1, TEX.beam, 3, 2.4, 15, 0.3),
-		halo = column(part, base, tip, 6.5, 4.5, TEX.haze, 1, 1.8, 22, 0.6),
-		flow = column(part, base, tip, 0.9, 0.5, TEX.energy, 2, 1.6, 9, 0.45),
+		core = column(part, base, tip, 0.4, 0.2, TEX.beam, 5, 2.2),
+		glow = column(part, base, tip, 1.2, 0.55, TEX.beam, 4, 2, 12, 0.2),
+		body = column(part, base, tip, 2.8, 1.2, TEX.haze, 3, 1.8, 16, 0.45),
+		halo = column(part, base, tip, 6, 2.5, TEX.haze, 1, 1.5, 26, 0.15),
+		flare = column(part, base, flareTip, 2.6, 0.5, TEX.beam, 2, 2),
 	}
-	local STRENGTH = { core = 0.95, body = 0.8, halo = 0.45, flow = 0.28 }
-	local foot = point(part, Vector3.new(0, lid + 0.25, 0))
+	local STRENGTH = { core = 0.95, glow = 0.62, body = 0.42, halo = 0.24, flare = 0.6 }
+	local foot = point(part, Vector3.new(0, closedY + 0.2, 0))
 	local lidAt = point(part, Vector3.new(0, lid + 0.08, 0))
-	local feet = { emit(FOOT, foot), emit(LIDGLOW, lidAt) }
+	local feet = { emit(FOOT, foot), emit(LIDGLOW, lidAt), emit(SPILL, foot) }
 	-- ambient emitters
 	local emberBox = host(cf * CFrame.new(0, top + 0.2, 0), Vector3.new(long + 0.8, 0.8, deep + 0.8))
 	local moteBox = host(cf * CFrame.new(0, lid + 0.3, 0), Vector3.new(1.1, 0.3, 1.1))
@@ -577,15 +592,24 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			lastCol = col
 			-- warm white core -> saturated body -> deeper haze (one hue family; a pale body burns white under additive)
 			beams.core.Color = ColorSequence.new(WARM:Lerp(col, 0.25))
+			beams.glow.Color = ColorSequence.new(WARM:Lerp(col, 0.6))
 			beams.body.Color = ColorSequence.new(col:Lerp(DEEP, 0.45))
 			beams.halo.Color = ColorSequence.new(col:Lerp(DEEP, 0.7))
-			beams.flow.Color = ColorSequence.new(WARM:Lerp(col, 0.4))
+			beams.flare.Color = ColorSequence.new(WARM:Lerp(col, 0.5), col:Lerp(DEEP, 0.4))
 			for _, b in out do
 				b.Color = ColorSequence.new(col, DEEP:Lerp(col, fx.hold))
 			end
 		end
+		-- the foot drops into the mouth as the lid opens (and back as it shuts)
+		local footY = closedY + (openY - closedY) * math.clamp(open * 1.6, 0, 1)
+		base.Position = Vector3.new(0, footY, 0)
+		flareTip.Position = Vector3.new(0, footY + 7, 0)
+		foot.Position = Vector3.new(0, footY + 0.2, 0)
+		lidAt.Position = Vector3.new(0, footY + 0.2, 0)
 		for name, b in beams do
-			b.Transparency = columnAlpha(s * STRENGTH[name] * (name == "core" and shimmer or 1))
+			local v = s * STRENGTH[name] * (name == "core" and shimmer or 1)
+			b.Transparency = name == "flare" and seq({ 0, math.clamp(1 - v, 0, 1) }, { 0.2, math.clamp(1 - v * 0.6, 0, 1) }, { 1, 1 })
+				or columnAlpha(v)
 			local coreK = name == "core" and (1 + 0.8 * charge) or wide
 			b.Width0 = b:GetAttribute("W0") * coreK
 			b.Width1 = b:GetAttribute("W1") * coreK

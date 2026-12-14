@@ -205,11 +205,11 @@ local GROUND_PUFF = flip(Fx.emitter({
 -- abandoned dusty feel"): dust is the hero indoors, fine drifting dust outside instead of Map 1's ash
 -- indoor motes: a thick-ish drift round the camera, very slow, catching the lamps (LightInfluence) and the moon shafts
 -- (TEX.mist at this size is a soft round dot; sparkles_main.dds is an 8-point twinkle that reads as snow/magic)
-local MOTES = Fx.emitter({
+local MOTES = flip(Fx.emitter({
 	Texture = TEX.mist,
 	Color = ColorSequence.new(Color3.fromRGB(222, 212, 192)),
 	Size = sized(0.11, 0.05),
-	Transparency = seq(0, 1, 0.25, 0.35, 0.75, 0.35, 1, 1),
+	Transparency = seq(0, 1, 0.25, 0.45, 0.75, 0.45, 1, 1),
 	Lifetime = NumberRange.new(8, 12),
 	Rate = 55, -- (28 at 0.09 read as "a few specks"; the user wants the dust to carry the room)
 	Speed = NumberRange.new(0.03, 0.15),
@@ -217,19 +217,20 @@ local MOTES = Fx.emitter({
 	Acceleration = Vector3.new(0.02, 0.01, 0.012),
 	Drag = 0.5,
 	RotSpeed = NumberRange.new(-15, 15),
-	LightEmission = 0.3,
+	LightEmission = 0.15, -- 0.3 glowed white: snow
 	LightInfluence = 0.8,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-})
+})) -- (unflipped, the Grid2x2 atlas draws all four puffs: a 4-dot cluster)
 
 -- the same dust inside a moonlight shaft: lit by the moon, so it glows (the brightest specks in the room)
 local SHAFT_DUST = MOTES:Clone()
 SHAFT_DUST.Color = ColorSequence.new(Color3.fromRGB(210, 222, 245))
-SHAFT_DUST.Rate = 9
-SHAFT_DUST.LightEmission = 0.9
+SHAFT_DUST.Rate = 7
+SHAFT_DUST.Size = sized(0.08, 0.03)
+SHAFT_DUST.LightEmission = 0.5 -- 0.9 blue-white blobs read as snow at the panes
 SHAFT_DUST.LightInfluence = 0.1
-SHAFT_DUST.Transparency = seq(0, 1, 0.3, 0.25, 0.7, 0.25, 1, 1)
+SHAFT_DUST.Transparency = seq(0, 1, 0.3, 0.45, 0.7, 0.45, 1, 1)
 
 -- outdoor dust: soft specks (not torn ash flakes) blown sideways on the wind, barely sinking
 local DUST_FINE = flip(Fx.emitter({
@@ -258,7 +259,7 @@ DUST_DRIFT.Lifetime = NumberRange.new(8, 12)
 DUST_DRIFT.Acceleration = Vector3.new(WIND.X * 1.6, -0.04, WIND.Z * 1.6)
 
 -- plaster dust sifting from a ceiling now and then: a thin falling trickle + a faint cloud where it lets go
-local SIFT = Fx.emitter({
+local SIFT = flip(Fx.emitter({
 	Texture = TEX.mist,
 	Color = ColorSequence.new(Color3.fromRGB(205, 196, 178)),
 	Size = sized(0.09, 0.04),
@@ -274,7 +275,7 @@ local SIFT = Fx.emitter({
 	LightInfluence = 0.7,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-})
+}))
 local SIFT_CLOUD = flip(Fx.emitter({
 	Texture = TEX.mist,
 	Color = ColorSequence.new(Color3.fromRGB(176, 168, 152)),
@@ -501,18 +502,18 @@ function Mist.start()
 		table.insert(ring, { part = e.Parent, offset = r[1], e = e, rate = e.Rate })
 	end
 
-	-- four boxes round the camera (28x28 with a 4x4 column clear): a speck born at the lens fills the view
+	-- four boxes round the camera (28x28 with a 6x6 column clear): a speck born at the lens fills the view
 	local motes = {}
 	if style.motes then
 		local boxes = {
-			{ Vector3.new(0, 0.5, 8), Vector3.new(28, 11, 12) },
-			{ Vector3.new(0, 0.5, -8), Vector3.new(28, 11, 12) },
-			{ Vector3.new(8, 0.5, 0), Vector3.new(12, 11, 4) },
-			{ Vector3.new(-8, 0.5, 0), Vector3.new(12, 11, 4) },
+			{ Vector3.new(0, 0.5, 8.5), Vector3.new(28, 11, 11) },
+			{ Vector3.new(0, 0.5, -8.5), Vector3.new(28, 11, 11) },
+			{ Vector3.new(8.5, 0.5, 0), Vector3.new(11, 11, 6) },
+			{ Vector3.new(-8.5, 0.5, 0), Vector3.new(11, 11, 6) },
 		}
 		for _, b in boxes do
 			local e = MOTES:Clone()
-			e.Rate = MOTES.Rate * b[2].X * b[2].Z / (28 * 28 - 16)
+			e.Rate = MOTES.Rate * b[2].X * b[2].Z / (28 * 28 - 36)
 			e.Parent = holder("DustNear", CFrame.new(), b[2])
 			table.insert(motes, { e = e, offset = b[1] })
 		end
@@ -554,8 +555,9 @@ function Mist.start()
 					beam.Color = ColorSequence.new(MOON)
 					-- the shaft texture is already faint (gaussian across, fading down): near-opaque here still reads soft;
 					-- 0.55+ vanished against the lamp-lit walls in Play
-					beam.Transparency = seq(0, 0.6, 0.08, 0, 0.5, 0.15, 1, 1)
-					beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 8 -- 3 was still invisible (review)
+					-- the texture fades hard toward the floor, so the top carries it: a short fade in only
+					beam.Transparency = seq(0, 0.7, 0.06, 0, 0.5, 0.15, 1, 1)
+					beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 6 -- 3 invisible (review), 8 a hard wedge
 					beam.Segments = 1
 					beam.Enabled = false
 					beam.Parent = part

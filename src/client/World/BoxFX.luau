@@ -734,11 +734,11 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		out = (out.Magnitude > 0.1 and out.Unit or Vector3.xAxis) + Vector3.new(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0.1, 0.7), rng:NextNumber(-0.5, 0.5))
 		return from + out.Unit * rng:NextNumber(1.5, 2.5)
 	end
-	-- 3 pooled bolts on the crate's host part: a jagged core (0.09 wide, the soft beam texture tinted pale gold so only its
+	-- 3 pooled bolts on the crate's host part: a jagged core (0.11 wide, the soft beam texture tinted pale gold so only its
 	-- centre reads near white) + a 0.3 amber glow copy at low alpha, 9 short segments with sharp alternating kinks, 1-2
 	-- tiny forks; re-formed every ~35 ms through its 0.08-0.15 s life, thinning out
 	local ZAP_N, FORK_N = 9, 3
-	local ZAP_CORE, ZAP_GLOW = Color3.fromRGB(255, 222, 150), ZAP_COL
+	local ZAP_CORE, ZAP_GLOW = Color3.fromRGB(255, 208, 118), ZAP_COL -- 255,222,150 read white at Brightness 2
 	local function zapBeam(a0, a1, w, color, alpha, z)
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1 = a0, a1
@@ -762,8 +762,8 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			z.atts[n] = point(part, Vector3.zero)
 		end
 		for n = 1, ZAP_N do
-			z.core[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.09, ZAP_CORE, 0, 0.02)
-			z.glow[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.3, ZAP_GLOW, 0.72, 0)
+			z.core[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.11, ZAP_CORE, 0, 0.02)
+			z.glow[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.3, ZAP_GLOW, 0.6, 0)
 		end
 		for f = 1, 2 do
 			local fk = { atts = {}, beams = {} }
@@ -808,7 +808,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		local flash = rng:NextNumber(0.75, 1.15)
 		for n = 1, ZAP_N do
 			local c, g = z.core[n], z.glow[n]
-			c.Width0, c.Width1 = 0.09 * fade * flash, 0.09 * fade * flash
+			c.Width0, c.Width1 = 0.11 * fade * flash, 0.11 * fade * flash
 			g.Width0, g.Width1 = 0.3 * fade, 0.3 * fade
 			c.Enabled, g.Enabled = true, true
 		end

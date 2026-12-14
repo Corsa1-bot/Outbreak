@@ -124,14 +124,14 @@ local STYLE = {
 	Abom = style({ mass = 0.9, recover = 0.9, lag = 0.85, gait = { cycle = 9, stance = 0.55, lean = -10, runLean = -22, arm = 14, runArm = 22, armFwd = 18 } }),
 	-- THE ORDERLY: a lurching heavy pusher: pitched forward over his hands as if still behind the gurney, the whole body
 	-- rolling over each planted foot, arms carried low in front, slow to come up out of a hit
-	Orderly = style({ mass = 1.2, recover = 1.3, lag = 1.15,
+	Orderly = style({ mass = 1.2, recover = 1.3, lag = 1.15, bend = 0.9,
 		posture = pair(pair({ Waist = { -5, 0, 0 }, Neck = { 5, 0, 0 } }, "Shoulder", 10, 0, -2), "Elbow", 12, 0, 0),
 		idle = { rate = 1.4, depth = 1.4, shift = 0.12 },
 		gait = { cycle = 7, stance = 0.6, runStance = 0.44, lift = 0.55, runLift = 0.9, drop = 0.12, bob = 0.15, runBob = 0.3,
 			roll = 8, shift = 0.24, yaw = 10, chest = 12, lean = -6, runLean = -16, arm = 14, runArm = 30, armFwd = 16, armOut = 3,
 			armLag = 0.5, elbow = 24, elbowSwing = 18, wrist = 14, headStab = 0.85, width = 0.1 } }),
 	-- THE HEAD DOCTOR: upright, precise, stalking: long smooth steps, a still chest and head, little arm swing
-	HeadDoctor = style({ mass = 0.85, recover = 0.9, lag = 0.65, bend = 1.3,
+	HeadDoctor = style({ mass = 0.85, recover = 0.9, lag = 0.65, bend = 1.45,
 		posture = pair({ Waist = { 12, 0, 0 }, Neck = { -10, 0, 0 } }, "Elbow", 8, 0, 0),
 		idle = { rate = 1.1, depth = 0.6, shift = 0.05 },
 		gait = { cycle = 9, stance = 0.62, lift = 0.75, drop = 0.05, bob = 0.08, runBob = 0.2, roll = 3, shift = 0.08, yaw = 6, chest = 5,

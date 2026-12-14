@@ -593,7 +593,13 @@ function MysteryBox.start()
 		end)
 		-- the live box breathes (BoxFX.step: beam, light, "?" marks, emitters, hum); a roll feeds its build
 		local roostAt = 0
+		local studio = RunService:IsStudio()
 		RunService.Heartbeat:Connect(function(frameDt)
+			-- Studio stills: workspace DevBoxFreeze holds the box (beam, glow, gun); with DevFxFreeze (Kit timelines) and
+			-- emitter TimeScale 0 it freezes a reveal frame (tools/review/box_cam.luau)
+			if studio and workspace:GetAttribute("DevBoxFreeze") then
+				return
+			end
 			local now = os.clock()
 			if now >= roostAt then
 				roostAt = now + 0.3

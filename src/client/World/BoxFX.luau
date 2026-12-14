@@ -97,9 +97,9 @@ local CONVERGE = Fx.emitter({
 	ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
 })
 -- the beam's foot: a soft glow puffing on the lid (FaceCamera: volume from any angle) + a flat glow lying on the lid
-local FOOT = Fx.emitter({
-	Texture = TEX.flare, Color = ColorSequence.new(WARM, GOLD), LightEmission = 1, LightInfluence = 0, LockedToPart = true,
-	Size = seq({ 0, 1.6 }, { 1, 2.6 }), Transparency = seq({ 0, 1 }, { 0.3, 0.55 }, { 1, 1 }),
+local FOOT = Fx.emitter({ -- a soft round puff (the flare's rays read as a cartoon star twinkle on the lid)
+	Texture = TEX.soft, Color = ColorSequence.new(WARM, GOLD), LightEmission = 1, LightInfluence = 0, LockedToPart = true,
+	Size = seq({ 0, 1.2 }, { 1, 2.2 }), Transparency = seq({ 0, 1 }, { 0.3, 0.6 }, { 1, 1 }),
 	Lifetime = NumberRange.new(0.9, 1.3), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-20, 20), Rate = 2.5,
 })

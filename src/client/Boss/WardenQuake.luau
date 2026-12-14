@@ -107,10 +107,10 @@ local tipCore = Kit.emitter({
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds" -- (a soft round blob: additive = a glow ball)
 local tipHalo = Kit.emitter({
 	Texture = SMOKE,
-	Color = ColorSequence.new(MOLTEN),
+	Color = ColorSequence.new(HOTCORE, MOLTEN),
 	LightEmission = 1, LightInfluence = 0,
 	Size = NumberSequence.new(2),
-	Transparency = seq(0, 0.55, 0.5, 0.62, 1, 1),
+	Transparency = seq(0, 0.45, 0.5, 0.55, 1, 1),
 	Lifetime = NumberRange.new(0.18, 0.26),
 	Speed = NumberRange.new(0),
 	Rotation = NumberRange.new(0, 360),
@@ -590,7 +590,7 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	hl.Parent = Fx.highlights
 	local light = own(Instance.new("PointLight"))
 	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 0, 8, false
-	light.Parent = tip
+	light.Parent = grip -- (on the bit it lit nothing: the bit sits up against the ceiling shell; Studio 2026-12-14)
 	-- (Fx.emitter templates come Enabled = false: every clone that streams is switched on here)
 	local core = own(tipCore:Clone())
 	core.Parent, core.Enabled = tip, true
@@ -707,8 +707,8 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		alpha(body, kk, breath)
 		alpha(outer, kk, 0.8 + 0.2 * breath)
 		body.TextureSpeed = 2.6 + 5 * kk
-		light.Brightness = 4 * kk * flick -- (lights HIM and the ceiling over him: a local warm pool in the dimmed room)
-		light.Range = 8 + 6 * kk
+		light.Brightness = 2.2 * kk * flick -- (lights HIM and the ceiling over him: a local warm pool in the dimmed room;
+		light.Range = 6 + 4 * kk -- 4 / 14 washed the whole hall orange and drowned the glow)
 		feetLight.Brightness = 1.8 * kk * breath
 		heat.ImageTransparency = 1 - 0.75 * kk * breath
 		heat.Parent.Parent.Size = Vector3.new(6 + 9 * kk, 0.05, 6 + 9 * kk)

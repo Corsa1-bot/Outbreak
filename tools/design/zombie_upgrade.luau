@@ -59,11 +59,6 @@ local function drop(f) for i=#list,1,-1 do if f(list[i]) then table.remove(list,
 local function armside(d) return (d.limb:find("Arm") or d.limb:find("Hand")) and (d.limb:find("^Left") and -1 or 1) or nil end
 local function arms(dx) for _,d in list do local k=armside(d) if k then d.cf-=V(k*dx,0,0) end end end
 local N=src.Name
--- joints that only open when the limb swings (seen in Play 2026-12-15): the piece moves with the limb and stays inside the body
-local function joint(limb,size,at,c) add(limb,size,at,c) extras[#extras].tag="Joint" end
-if N=="Brute" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."UpperArm",V(0.9,0.84,0.84),V(k*1.25,0.74,0),find("LeftUpperArm","Arm").c) joint("UpperTorso",V(0.9,0.84,0.84),V(k*1.36,0.74,0),find("LeftUpperArm","Arm").c) end
-elseif N=="VentCrawlerZombie" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."LowerLeg",V(0.30,0.40,0.30),V(k*0.4,-3.10,0),find("LeftLowerLeg","Shin").c) end
-elseif N=="StraitjacketZombie" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."LowerLeg",V(0.50,0.42,0.50),V(k*0.5,-2.62,0.062),find("LeftLowerLeg","Shin").c) end end
 if N=="Brute" then -- numbers in the pose his joints give him in game (the stored model is squashed: user 2026-12-15 "arms too wide, too much neck")
 	local X,NECK=1.87,V(0,-0.24,-0.10) -- arm centre = hit box after ARM_IN; NECK = the same in zombie_meshes.luau
 	for _,d in list do local k=armside(d) local y,z=d.cf.Y,d.cf.Z
@@ -78,7 +73,6 @@ if N=="Brute" then -- numbers in the pose his joints give him in game (the store
 	add("Head",V(0.9,0.12,0.06),V(0,1.524,-0.60)+NECK,find("Head","Jaw").c)
 elseif N=="Runner" then arms(0.2)
 	for _,d in list do local k=armside(d) if k and d.n=="Arm" then d.s,d.cf,d.low=V(0.8,1.05,0.84),CFrame.new(k*1.3,0.44,0),1 elseif k and d.n=="Forearm" then d.s,d.cf,d.low=V(0.8,0.86,0.82),CFrame.new(k*1.3,-0.32,0),2 elseif k and d.limb:find("Arm") then if d.n=="Wound" or d.n=="ExposedBone" then d.cf=CFrame.new(k*1.71,-0.3,0)*d.cf.Rotation d.s=d.n=="Wound" and V(0.03,0.6,0.47) or V(0.66,0.17,0.2) elseif d.n=="Gash" then d.cf=CFrame.new(k*1.71,0.47,0) end end end
-	local c=find("UpperTorso","Chest").c for _,k in {-1,1} do add("UpperTorso",V(0.36,0.42,0.7),V(k*0.86,0.72,0),c,SP,0.05) end
 elseif N=="Armoured" then arms(0.24) local c=find("LeftUpperArm","Sleeve") for _,k in {-1,1} do add("UpperTorso",V(0.6,0.62,0.78),CFrame.new(k*1.16,1.44,0)*CFrame.Angles(0,0,k*0.2),c.c,c.m,0.08) end
 elseif N=="SleeperZombie" or N=="Feral" then arms(0.16) elseif N=="Bloater" then arms(0.14)
 elseif N=="Skeleton" then
@@ -148,7 +142,7 @@ for _,d in list do T=d.cf local s=d.s local head=d.limb=="Head" local least=math
 	-- a hole in cloth: torn edges in the colour of the cloth under it
 	if least<0.06 and d.limb~="Head" and (s.X<0.06 or s.Z<0.06) then for _,w in HOLE do if d.n:find(w) then for _,k in list do if k~=d and k.limb==d.limb and cloth(k) and math.min(k.s.X,k.s.Z)>0.4 then local q=k.cf:PointToObjectSpace(d.cf.Position) if math.abs(q.Y)<k.s.Y/2 and math.abs(q.X)<k.s.X/2+0.06 and math.abs(q.Z)<k.s.Z/2+0.06 then tear(d,k) break end end end break end end end
 end
-for _,d in extras do T=d.cf local m=mesh(d.limb,d.tag or d.c:ToHex()..d.m.Name,d.c,d.m) if d.cl then tube(m,0,0,d.s.X,d.s.Z,d.s.Y/2,-d.s.Y/2,{folds=0.02,hem=d.cl,rows=4,dirt=0.12}) else box(m,d.s,CFrame.identity,d.b) end end
+for _,d in extras do T=d.cf local m=mesh(d.limb,d.c:ToHex()..d.m.Name,d.c,d.m) if d.cl then tube(m,0,0,d.s.X,d.s.Z,d.s.Y/2,-d.s.Y/2,{folds=0.02,hem=d.cl,rows=4,dirt=0.12}) else box(m,d.s,CFrame.identity,d.b) end end
 -- clothing additions, per outfit
 T=CFrame.identity
 for _,d in list do local s,c=d.s,d.cf.Position

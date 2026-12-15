@@ -1,19 +1,14 @@
--- Closes up the zombie bodies once at server start, on the models every zombie is cloned from (user 2026-12-16: "a lot of
--- gaps on the zombies bodies", "overlapping parts ... at same level").
---  1. Gaps: the limbs are boxes that meet at a joint, so every bend opened a wedge behind the elbow / knee / hip, under the
---     bent waist and round the neck. Each joint gets a round filler on its hinge, in the colour of the limb it belongs to,
---     just inside the boxes: unseen on a straight limb, it fills the wedge on a bent one.
---  2. Same-level faces: where two parts of different colour share a plane they flicker; the smaller one is grown a hair
---     past the other along that axis.
--- Bosses only get 2 (their joints are modelled); skeletons have no flesh to fill.
+-- Tidies the zombie bodies once at server start, on the models every zombie is cloned from (user 2026-12-16: "overlapping
+-- parts ... at same level"): where two parts of different colour share a plane they flicker, so the smaller one is grown a
+-- hair past the other along that axis.
+-- No filler parts in the joints (user: "just remove that entirely"): the limb meshes themselves end round at every hinge
+-- (tools/design/zombie_joints.py).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BodyTidy = {}
 
 local NEAR = 0.006 -- faces closer than this flicker
 local PROUD = 0.012 -- how far the smaller one then stands out
--- filler radius as a share of the limb's thickness
-local FILL = { LeftElbow = 0.45, RightElbow = 0.45, LeftKnee = 0.46, RightKnee = 0.46, LeftHip = 0.46, RightHip = 0.46, Waist = 0.46, Neck = 0.42 }
 
 local function covers(part: Instance): { BasePart }
 	local out = {}
@@ -28,62 +23,6 @@ end
 local function span(c: BasePart, dir: Vector3): number
 	local cf, s = c.CFrame, c.Size
 	return math.abs(cf.RightVector:Dot(dir)) * s.X + math.abs(cf.UpVector:Dot(dir)) * s.Y + math.abs(cf.LookVector:Dot(dir)) * s.Z
-end
-
--- the biggest drawn box of a limb within reach of the joint: what the filler has to hide inside and look like
-local function skin(part: BasePart, at: Vector3): BasePart?
-	local best, size = nil, 0
-	for _, c in covers(part) do
-		local l, h = c.CFrame:PointToObjectSpace(at), c.Size / 2
-		local away = Vector3.new(math.max(0, math.abs(l.X) - h.X), math.max(0, math.abs(l.Y) - h.Y), math.max(0, math.abs(l.Z) - h.Z)).Magnitude
-		local v = c.Size.X * c.Size.Y * c.Size.Z
-		if away < 0.35 and v > size then
-			best, size = c, v
-		end
-	end
-	return best
-end
-
-local function fill(model: Model)
-	for _, m in model:GetDescendants() do
-		local share = m:IsA("Motor6D") and FILL[m.Name]
-		if share and m.Part0 and m.Part1 then
-			local at = (m.Part0.CFrame * m.C0).Position
-			local a, b = skin(m.Part0, at), skin(m.Part1, at)
-			if a and b then
-				local frame = m.Part1.CFrame
-				local right, look = frame.RightVector, frame.LookVector
-				local p = Instance.new("Part")
-				p.Name = "JointFill"
-				p.Shape = Enum.PartType.Cylinder
-				local depth = math.min(span(a, look), span(b, look))
-				local wide = math.min(span(a, right), span(b, right))
-				local host = m.Part1
-				if m.Name == "Neck" then
-					-- upright, from inside the shoulders to inside the skull
-					host = m.Part0
-					local d = math.min(span(b, look), span(b, right)) * 0.6 * share * 2
-					p.Size = Vector3.new(d * 1.1, d, d)
-					p.CFrame = CFrame.fromMatrix(at, host.CFrame.UpVector, -host.CFrame.RightVector)
-				else
-					-- on the hinge, but in the middle of the limb (the joint itself can sit off centre)
-					local off = b.Position - at
-					p.Size = Vector3.new(wide * 0.94, depth * share * 2, depth * share * 2)
-					p.CFrame = CFrame.fromMatrix(at + right * off:Dot(right) + look * off:Dot(look), right, frame.UpVector)
-				end
-				p.Color, p.Material = b.Color, b.Material
-				p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-				p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
-				p.Anchored = host.Anchored
-				p.CollisionGroup = b.CollisionGroup
-				local weld = Instance.new("Weld")
-				weld.Part0, weld.Part1 = host, p
-				weld.C0 = host.CFrame:ToObjectSpace(p.CFrame)
-				weld.Parent = p
-				p.Parent = host
-			end
-		end
-	end
 end
 
 local function axes(p: BasePart)
@@ -170,9 +109,6 @@ local function unfight(model: Model): number
 end
 
 function BodyTidy.run(model: Model): number
-	if not model.Name:find("Boss") and model.Name ~= "Skeleton" then
-		fill(model)
-	end
 	return unfight(model)
 end
 

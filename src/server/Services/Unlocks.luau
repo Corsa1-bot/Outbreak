@@ -87,11 +87,13 @@ end
 -- the PlayerWall group (zombies, shots and loose parts pass as before; PassThrough keeps their paths the same), added
 -- once the leaf stands open so the swing never shoves anyone. reset() clears them.
 local slabs = {}
-local function block(leaf: Model, hinge: CFrame, open: CFrame)
+
+-- a leaf's bounds in `frame`, as if its parts stood at `move` * where they are
+local function bounds(leaf: Model, frame: CFrame, move: CFrame): (Vector3, Vector3)
 	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
 	for _, p in leaf:GetDescendants() do
 		if p:IsA("BasePart") and p.Transparency < 1 then
-			local cf, h = hinge:ToObjectSpace(p.CFrame), p.Size / 2
+			local cf, h = frame:ToObjectSpace(move * p.CFrame), p.Size / 2
 			local e = Vector3.new(
 				math.abs(cf.XVector.X) * h.X + math.abs(cf.YVector.X) * h.Y + math.abs(cf.ZVector.X) * h.Z,
 				math.abs(cf.XVector.Y) * h.X + math.abs(cf.YVector.Y) * h.Y + math.abs(cf.ZVector.Y) * h.Z,
@@ -100,6 +102,11 @@ local function block(leaf: Model, hinge: CFrame, open: CFrame)
 			lo, hi = lo:Min(cf.Position - e), hi:Max(cf.Position + e)
 		end
 	end
+	return lo, hi
+end
+
+local function block(leaf: Model, open: CFrame)
+	local lo, hi = bounds(leaf, open, CFrame.identity)
 	if lo.X > hi.X then
 		return
 	end
@@ -116,11 +123,29 @@ local function block(leaf: Model, hinge: CFrame, open: CFrame)
 	table.insert(slabs, s)
 end
 
-local function swing(leaf: Model, dir: number)
+-- Blackwell's leaves hang off the face of the wall, so open ones stood clear of the frame with daylight down the hinge
+-- side (and the grand gate cut through the corner of its reveal), user 2026-12-19 "have no gaps in the door when they
+-- are open": square to the wall, back against the jamb, the hinge edge SEAT studs off the wall's middle (inside the reveal).
+local SEAT = 0.3
+local function seated(leaf: Model, hinge: CFrame, open: CFrame, seal: BasePart): Vector3
+	local frame, half = seal.CFrame, seal.Size.X / 2 -- (Seal: X = the opening's width, Z = the wall's thickness)
+	local lo, hi = bounds(leaf, frame, open * hinge:Inverse())
+	local side = if frame:PointToObjectSpace(hinge.Position).X > 0 then 1 else -1
+	local into = if lo.Z + hi.Z > 0 then 1 else -1
+	local outer = if side > 0 then hi.X else -lo.X
+	local near = if into > 0 then lo.Z else -hi.Z
+	return frame:VectorToWorldSpace(Vector3.new(side * (half + 0.04 - outer), 0, into * (SEAT - near)))
+end
+
+local function swing(leaf: Model, dir: number, seal: BasePart?)
 	local my = gen
 	local hinge = leaf:GetPivot()
 	local parts = {}
-	local opened = hinge * CFrame.Angles(0, math.rad(leaf:GetAttribute("SwingAngle") or 100) * dir, 0)
+	local seat = seal ~= nil and level:GetAttribute("Map") == "Blackwell"
+	local angle = math.rad(if seat then 90 else leaf:GetAttribute("SwingAngle") or 100) * dir
+	local opened = hinge * CFrame.Angles(0, angle, 0)
+	local shift = if seat then seated(leaf, hinge, opened, seal :: BasePart) else Vector3.zero
+	opened += shift
 	for _, p in leaf:GetDescendants() do
 		if p:IsA("BasePart") then
 			table.insert(parts, { p, hinge:ToObjectSpace(p.CFrame) })
@@ -131,12 +156,12 @@ local function swing(leaf: Model, dir: number)
 		while gen == my do
 			local a = math.min(1, (os.clock() - t0) / 0.9)
 			local e = 1 - (1 - a) ^ 3
-			local cf = hinge * CFrame.Angles(0, math.rad(leaf:GetAttribute("SwingAngle") or 100) * dir * e, 0)
+			local cf = hinge * CFrame.Angles(0, angle * e, 0) + shift * e
 			for _, it in parts do
 				it[1].CFrame = cf * it[2]
 			end
 			if a >= 1 then
-				block(leaf, hinge, opened)
+				block(leaf, opened)
 				break
 			end
 			task.wait()
@@ -149,7 +174,7 @@ local function clear(model: Model, kind: string)
 	for _, leaf in model:GetChildren() do
 		local mode = leaf:IsA("Model") and leaf:GetAttribute("Open")
 		if mode == "Swing" then
-			swing(leaf, leaf:GetAttribute("SwingDir") or 1)
+			swing(leaf, leaf:GetAttribute("SwingDir") or 1, model:FindFirstChild("Seal") :: BasePart?)
 		elseif mode == "Roll" then
 			local top = leaf:GetAttribute("RollTop") or 10
 			for _, p in leaf:GetDescendants() do

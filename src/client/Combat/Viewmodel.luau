@@ -2433,7 +2433,9 @@ local function update(dt)
 		gunNow.hold.C1 = c1
 	end
 	-- the inspect opens the hand (GRIPS <name>Open) while the knife is out on the fingertip
-	if gunNow.ring and GRIPS[gunNow.name .. "Open"] then
+	-- (only while it is still the weapon out: a quick-knife's end swaps the gun back inside this very update, and this put the
+	-- Karambit's closed fingers back on the pistol for good, user 2026-12-19 "after pressing V ... the hand on gun glitches")
+	if gunNow.ring and weapons[current] == gunNow and GRIPS[gunNow.name .. "Open"] then
 		handGripBlend(gunNow.name, gunNow.name .. "Open", spinBlendNow * spinBlendNow * (3 - 2 * spinBlendNow))
 	end
 

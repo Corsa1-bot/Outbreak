@@ -63,9 +63,7 @@ box(s,V(0.21,0.22,0.14),V(hx+0.005,1.69,fr+0.06),0.008)
 for _,q in {-1,1} do box(s,V(0.165,0.22,0.14),V(hx+q*0.4825,1.69,fr+0.06),0.008) end
 box(s,V(1.13,0.27,0.14),V(hx,1.465,fr+0.06),0.012)
 for _,q in {-1,1} do box(s,V(0.215,0.24,0.14),V(hx+q*0.4575,1.22,fr+0.06),0.012) box(s,V(0.20,0.24,0.5),V(hx+q*0.465,1.22,fr+0.36),0.03,0.9) end
-box(s,V(0.13,0.20,0.07),V(hx+0.005,1.55,fr-0.02),0.025,0.96) -- nose
 box(s,V(0.07,0.22,0.24),V(hx-0.61,1.58,0.10),0.03,0.85) box(s,V(0.07,0.13,0.22),V(hx+0.61,1.49,0.10),0.03,0.8) -- ears, one torn
-local d=mesh("Head","Dark",DRY,SP) for _,q in {-1,1} do box(d,V(0.035,0.04,0.03),V(hx+0.005+q*0.032,1.463,fr-0.02),0.005,0.7) end
 local ha=mesh("Head","Hair",hex"1c1a16",FAB)
 for i=1,9 do box(ha,V(rng:NextNumber(0.14,0.24),rng:NextNumber(0.07,0.13),rng:NextNumber(0.3,0.5)),CFrame.new(-0.22+rng:NextNumber(-0.25,0.25),2.12,0.12+rng:NextNumber(-0.2,0.22))*CFrame.Angles(rng:NextNumber(-0.08,0.08),rng:NextNumber(-0.3,0.3),rng:NextNumber(-0.1,0.1)),0.03,rng:NextNumber(0.75,1)) end
 for i=1,3 do box(ha,V(0.12,0.09,0.32),CFrame.new(0.22+i*0.07,2.11,0.31)*CFrame.Angles(0,rng:NextNumber(-0.3,0.3),0),0.03,0.9) end

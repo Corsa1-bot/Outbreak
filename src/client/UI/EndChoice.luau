@@ -50,7 +50,7 @@ local BW, BH = 1320, 760 -- the layout box (1080p px)
 local CW, CH, CY = 642, 452, 200 -- a card, and its top
 local ESC_COL, END_COL = Theme.Khaki, Theme.Red
 local PICK = Kit.GOLD
-local HOLD = { "Hud", "RoundIntro" } -- screens held off while it's up (the radio subtitle shows in our header)
+local HOLD = { "Hud", "RoundIntro", "AdminPanel" } -- screens held off while it's up (the radio subtitle shows in our header)
 
 local EndChoice = {}
 local state: Folder?
@@ -142,7 +142,15 @@ local function heliArt(art: Frame)
 		ladder:Destroy() -- (hangs under the belly: the card frames the airframe)
 	end
 	model.Parent = vp
+	-- framed on the airframe (the rotor disc is twice its width: the heli came out small)
+	local rotor = model:FindFirstChild("MainRotor") :: Model?
+	if rotor then
+		rotor.Parent = nil
+	end
 	local cf, size = model:GetBoundingBox()
+	if rotor then
+		rotor.Parent = model
+	end
 	local look = Vector3.new(-1, -0.22, 0.5).Unit -- camera looks from the front-right, a little above (nose is -Z)
 	local up = Vector3.yAxis
 	local right = look:Cross(up).Unit
@@ -152,11 +160,10 @@ local function heliArt(art: Frame)
 	end
 	local aspect = art.Size.X.Offset / math.max(art.Size.Y.Offset, 1)
 	local half = math.tan(math.rad(14))
-	local dist = math.max(extent(right) / aspect, extent(up2)) / (2 * half) * 1.04 + extent(look) / 2
+	local dist = math.max(extent(right) / aspect, extent(up2)) / (2 * half) * 1.12 + extent(look) / 2
 	local cam = new("Camera", { FieldOfView = 28, Parent = vp })
 	vp.CurrentCamera = cam
-	local centre = cf.Position + Vector3.new(0, size.Y * 0.06, 0)
-	local rotor = model:FindFirstChild("MainRotor") :: Model?
+	local centre = cf.Position + Vector3.new(0, size.Y * 0.1, 0)
 	local tail = model:FindFirstChild("TailRotor") :: Model?
 	local rotor0 = rotor and rotor:GetPivot()
 	local tail0 = tail and tail:GetPivot()
@@ -450,10 +457,15 @@ local function draw()
 	local mine = player:GetAttribute("EndVote")
 	local mode = inputMode()
 	for _, cd in cards do
-		local n = (s:GetAttribute(if cd.vote == "escape" then "Escape" else "Endless") or 0) :: number
+		drawPips(cd, list)
+		local faces = 0
+		for _ in cd.shown do
+			faces += 1
+		end
+		-- (the server's count; the faces can run ahead of it for a beat, and Studio DevMates only show as faces)
+		local n = math.max((s:GetAttribute(if cd.vote == "escape" then "Escape" else "Endless") or 0) :: number, faces)
 		cd.count.Text = if n > 0 then plural(n) else ""
 		cd.none.Visible = n == 0
-		drawPips(cd, list)
 		local picked = mine == cd.vote
 		cd.ring.Visible = picked
 		cd.mine.Visible = picked
@@ -465,8 +477,14 @@ local function draw()
 		cd.chip(mode)
 	end
 	drawSquad(list)
-	local voted = (s:GetAttribute("Escape") or 0) + (s:GetAttribute("Endless") or 0)
-	tally.Text = ("%d / %d VOTED"):format(voted, s:GetAttribute("Voters") or #list)
+	local voted = 0
+	for _, m in list do
+		if m.vote then
+			voted += 1
+		end
+	end
+	voted = math.max(voted, (s:GetAttribute("Escape") or 0) + (s:GetAttribute("Endless") or 0))
+	tally.Text = ("%d / %d VOTED"):format(voted, math.max(s:GetAttribute("Voters") or 0, #list))
 	local how = if mode == "touch" then "TAP A CARD TO VOTE" elseif mode == "gamepad" then "PRESS X OR Y TO VOTE" else "CLICK A CARD OR PRESS 1 / 2"
 	rule.Text = how .. "  ·  CHANGE IT ANY TIME\nMOST VOTES WINS  ·  A TIE ESCAPES"
 end

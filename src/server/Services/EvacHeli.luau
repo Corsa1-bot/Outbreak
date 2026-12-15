@@ -11,18 +11,24 @@
 --   Stages (ReplicatedStorage.EvacHeli attrs): Stage = "" | "inbound" | "hover" | "ladder" | "gone", T0 (server time of
 --     the call), Hover (the Root CFrame at the hover), LadderAt (server time the ladder starts to unroll), DownAt (fully
 --     down: the prompt is live), GoneAt (the climb-out). News: remote EvacHeli { kind = "Board", name, userId }.
---   The ladder: a prompt at its foot "CLIMB TO ESCAPE"; a standing player who uses it is aboard at once (attr Aboard:
---     a ForceField, zombies skip them in Zombie/Brain, the body anchored, then hidden in the cabin CutHide s later) and
---     plays the boarding cutscene (player attrs EvacCut = server start time, EvacCutSkip = seen it before; client
---     World/EvacCutscene). They count for the leave once it ends (Config.CutTime) or they skip it (remote EvacHeli
---     "CutDone"). Everyone standing aboard + done = the heli leaves (Config.LeaveTime) and the run is WON
---     (EndChoice.win -> Match, "ESCAPED!"). Nobody aboard within Config.BoardWait s of the ladder being down = won anyway.
+--   The ladder: a prompt at its foot "CLIMB TO ESCAPE". ONE climb a match (user 2026-12-15: "just have the single
+--     cutscene when 1 player gets on helicopter and its just 1 players pov on the ladder not all"; state
+--     Services/EvacClimb): the FIRST standing player to use it is the climber, the prompt goes off, and EVERY player in
+--     the match (alive, downed, spectating) plays that one climb from the climber's POV (player attrs EvacCut = server
+--     start time, EvacCutBy = the climber's name, EvacCutGlove = the climber's glove, EvacCutSkip = the climber only,
+--     seen it before; client World/EvacCutscene). From the press everyone is safe + still like the arrival: the round
+--     FROZEN (Services/Freeze), attr Aboard + a ForceField (zombies skip them), bodies anchored, then hidden in the
+--     cabin CutHide s later. When it ends (Config.CutTime) or the climber skips it (remote EvacHeli "CutDone", the
+--     climber's only) EVERYONE counts as boarded: the heli leaves (Config.LeaveTime) and the run is WON once
+--     (EndChoice.win -> Match, "ESCAPED!"). The climber leaving mid-climb changes nothing. Nobody climbed within
+--     Config.BoardWait s of the ladder being down = won anyway.
 --   Radio LsHeli1-5 (Config/Radio) at Config.RadioAt: inbound, over the screen, ladder down, then the Blackwell link.
 -- Studio hook: workspace attr DevHeli = "call" (the real call + arrival cinematic) | "ladder" (from the hover: the
 --   cinematic's ladder shot on) | "here" (the arrival over: ladder down, horde called, play) | "board"
 --   (player 1 climbs: the real prompt path) | "reset". The prompt also answers DevPrompt = "EvacLadder".
 --   DevCutscene = "play" (heli to the hover if needed, then player 1 boards: the real path + cutscene) | "preview"
---   (the cutscene only, nobody boards: rerun it as often as you like) | "skip" (as play, already seen = skippable).
+--   (the cutscene only, nobody boards: rerun it as often as you like) | "viewer" (as preview, but as a NON-climber
+--   sees another player's climb: their glove HazardOrange, no skip) | "skip" (as play, already seen = skippable).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -37,6 +43,7 @@ local Radio = require(script.Parent.Radio)
 local DevPrompt = require(script.Parent.DevPrompt)
 local PlayerData = require(script.Parent.PlayerData)
 local Freeze = require(script.Parent.Freeze)
+local Climb = require(script.Parent.EvacClimb)
 
 local EvacHeli = {}
 local on = false
@@ -49,8 +56,8 @@ local t0 = 0
 local stage = ""
 local gen = 0
 local called = false
-local aboard: { [Player]: boolean } = {}
-local climbing: { [Player]: number } = {} -- [player] = server time their boarding cutscene started (not counted yet)
+local aboard: { [Player]: boolean } = {} -- safe in the climb (Aboard attr set by us: cleared by us)
+local climb = Climb.new() -- the ONE shared climb (Services/EvacClimb)
 local froze = false -- the arrival cinematic turned the freeze on (so it turns it off)
 
 local function unfreeze()
@@ -122,11 +129,12 @@ local function clear()
 		foot = nil
 	end
 	for p in aboard do
-		p:SetAttribute("Aboard", nil)
-		p:SetAttribute("EvacCut", nil)
+		for _, k in { "Aboard", "EvacCut", "EvacCutBy", "EvacCutGlove" } do
+			p:SetAttribute(k, nil)
+		end
 	end
 	table.clear(aboard)
-	table.clear(climbing)
+	climb = Climb.new()
 	called = false
 	stage = ""
 	for _, k in { "Stage", "T0", "Hover", "LadderAt", "DownAt", "GoneAt", "ArriveEnd" } do
@@ -140,18 +148,6 @@ local function pivotAt(t: number)
 		local goneAt = state:GetAttribute("GoneAt")
 		heli:PivotTo(HeliPath.pose(hover, t, if goneAt then goneAt - t0 else nil))
 	end
-end
-
--- everyone still on their feet is aboard (downed / dead players are left behind)
-local function allAboard(): boolean
-	local any = false
-	for _, p in Survivors.list() do
-		if Survivors.standing(p) and (not aboard[p] or climbing[p]) then
-			return false -- (a climber still in the boarding cutscene does not count yet)
-		end
-		any = any or (aboard[p] == true and not climbing[p])
-	end
-	return any
 end
 
 local function win(why: string)
@@ -185,75 +181,109 @@ end
 
 -- ---------------------------------------------------------------- boarding
 
--- the climber's boarding cutscene is over (its end or a skip): they count as aboard now
-local function cutDone(player: Player, why: string)
-	if not climbing[player] then
+-- the ONE climb is over (its end, or the climber's skip): EVERYONE counts as boarded, once -> the leave -> the win
+local function cutDone(why: string)
+	if not Climb.finish(climb) then
 		return
 	end
-	climbing[player] = nil
-	print(("[EvacHeli] %s is aboard (%s)"):format(player.Name, why))
-	if stage == "ladder" and allAboard() then
-		leave("everyone standing is aboard")
+	print(("[EvacHeli] climb over (%s): everyone is aboard"):format(why))
+	leave("everyone is aboard (" .. why .. ")")
+end
+
+local function promptOff()
+	local pr = foot and foot:FindFirstChildOfClass("ProximityPrompt")
+	if pr then
+		pr.Enabled = false
 	end
 end
 
--- THE CUTSCENE HOOK: a player used the ladder. Their client plays World/EvacCutscene off attr EvacCut; they are safe
--- (ForceField, Aboard = zombies skip them) and join the count when it ends or they skip it.
+-- safe + still like the arrival: Aboard (zombies skip them), a ForceField, the body anchored (downed ones too)
+local function makeSafe(p: Player)
+	aboard[p] = true
+	p:SetAttribute("Aboard", true)
+	local char = p.Character
+	local hum, root = Survivors.body(p)
+	if char and hum and root then
+		if not char:FindFirstChildOfClass("ForceField") then
+			local ff = Instance.new("ForceField")
+			ff.Visible = false
+			ff.Parent = char
+		end
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.Anchored = true
+	end
+end
+
+-- into the cabin by the right door, hidden, anchored, out of reach
+local function stowBody(p: Player, char: Model?)
+	if not char or p.Character ~= char or not heli or not aboard[p] then
+		return
+	end
+	local seat = hover * marker(heli :: Model, "DoorR") * CFrame.new(-2.4, 3, 0)
+	for _, d in char:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			d.Transparency = 1
+		end
+	end
+	char:PivotTo(seat)
+end
+
+-- THE CUTSCENE HOOK: the first player used the ladder. Everyone in the match plays World/EvacCutscene off their attr
+-- EvacCut from the climber's POV; only the climber may skip (seen it before).
 function EvacHeli.onBoard(player: Player)
 	local my = gen
 	local start = now() + 0.15
-	climbing[player] = start
 	-- skippable once seen (saved flag; Studio never saves, so it is always fresh there unless DevCutscene skip)
-	player:SetAttribute("EvacCutSkip", PlayerData.flag(player, "SeenEvacCut") or player:GetAttribute("EvacCutSkip") == true)
+	local seen = PlayerData.flag(player, "SeenEvacCut") or player:GetAttribute("EvacCutSkip") == true
+	if not Climb.begin(climb, player, Survivors.list(), start, seen) then
+		return
+	end
+	promptOff()
+	-- the round holds still (an admin / arrival freeze already on is left alone; clear() lets ours go)
+	if not workspace:GetAttribute("Frozen") then
+		froze = Freeze.set(true) ~= false
+	end
 	PlayerData.setFlag(player, "SeenEvacCut")
-	player:SetAttribute("EvacCut", start)
+	local glove = player:GetAttribute("Gloves")
+	local chars = {}
+	for _, p in climb.viewers do
+		makeSafe(p)
+		chars[p] = p.Character
+		p:SetAttribute("EvacCutSkip", p == player and seen)
+		p:SetAttribute("EvacCutPreview", nil)
+		p:SetAttribute("EvacCutBy", player.DisplayName)
+		p:SetAttribute("EvacCutGlove", glove)
+		p:SetAttribute("EvacCut", start)
+	end
+	print(("[EvacHeli] %s climbs: the climb plays for %d player(s)"):format(player.Name, #climb.viewers))
 	task.delay(Config.CutTime + 0.15, function()
-		if my == gen and climbing[player] == start then
-			cutDone(player, "cutscene over")
+		if my == gen then
+			cutDone("cutscene over")
+		end
+	end)
+	-- the bodies into the cabin a beat later
+	task.delay(Config.CutHide, function()
+		if my == gen then
+			for p, char in chars do
+				stowBody(p, char)
+			end
 		end
 	end)
 end
 
 local function board(player: Player)
-	if not on or stage ~= "ladder" or aboard[player] or not playing() then
+	if not on or stage ~= "ladder" or not Climb.canBoard(climb) or not playing() then
 		return
 	end
 	if now() < t0 + Config.ArrivalTime - 0.3 then
 		return -- (the arrival cinematic is still running)
 	end
-	local hum, root = Survivors.standing(player)
-	if not hum or not root then
+	if not Survivors.standing(player) then
 		return
 	end
-	aboard[player] = true
-	player:SetAttribute("Aboard", true)
-	local char = player.Character :: Model
-	if not char:FindFirstChildOfClass("ForceField") then
-		local ff = Instance.new("ForceField")
-		ff.Visible = false
-		ff.Parent = char
-	end
-	root.Anchored = true
 	Remotes.get("EvacHeli"):FireAllClients({ kind = "Board", name = player.DisplayName, userId = player.UserId })
 	print(("[EvacHeli] %s climbed aboard"):format(player.Name))
 	EvacHeli.onBoard(player)
-	-- into the cabin by the right door, hidden, anchored, out of reach (a beat later: the climber's client clones its
-	-- body for the push-in shot first)
-	local my = gen
-	task.delay(Config.CutHide, function()
-		if my ~= gen or not aboard[player] or player.Character ~= char or not heli then
-			return
-		end
-		local seat = hover * marker(heli :: Model, "DoorR") * CFrame.new(-2.4, 3, 0)
-		for _, d in char:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.Transparency = 1
-			elseif d:IsA("Decal") then
-				d.Transparency = 1
-			end
-		end
-		char:PivotTo(seat)
-	end)
 end
 
 local function makeFoot()
@@ -299,11 +329,10 @@ local function ladderDown(my: number)
 	end
 	task.delay(Config.BoardWait, function()
 		if my == gen and stage == "ladder" and not (RunService:IsStudio() and workspace:GetAttribute("DevNoSafety")) then
-			if next(aboard) then
-				leave("board wait over")
-			else
+			if Climb.safety(climb) == "win" then
+				promptOff()
 				win("nobody boarded within " .. Config.BoardWait .. " s (safety)")
-			end
+			end -- (a climb under way leaves at its own end)
 		end
 	end)
 end
@@ -326,7 +355,7 @@ local function run(my: number, startAt: number)
 			froze = Freeze.set(true) ~= false
 		end
 		task.delay(math.max(endAt - now(), 0), function()
-			if my == gen then
+			if my == gen and Climb.canBoard(climb) then -- (a climb started on its last beat keeps the freeze)
 				unfreeze()
 				print("[EvacHeli] arrival over: the round runs again")
 			end
@@ -446,20 +475,24 @@ local function dev(cmd: string)
 	end
 end
 
--- DevCutscene: play | skip (the real boarding path: heli to the hover first if needed) | preview (cutscene only)
+-- DevCutscene: play | skip (the real boarding path: heli to the hover first if needed) | preview | viewer (cutscene only)
 local function devCut(cmd: string)
 	local p = firstPlayer()
 	if not p then
 		return
 	end
-	if cmd == "preview" then
+	if cmd == "preview" or cmd == "viewer" then
 		if stage == "" then
 			dev("here")
 		end
-		p:SetAttribute("EvacCutSkip", true)
+		-- viewer = the climb as a NON-climber sees it (another player's climb: their glove, no skip)
+		local viewer = cmd == "viewer"
+		p:SetAttribute("EvacCutSkip", not viewer)
 		p:SetAttribute("EvacCutPreview", true)
+		p:SetAttribute("EvacCutBy", if viewer then "DevClimber" else p.DisplayName)
+		p:SetAttribute("EvacCutGlove", if viewer then "HazardOrange" else p:GetAttribute("Gloves"))
 		p:SetAttribute("EvacCut", now() + 0.3)
-		print("[EvacHeli] DevCutscene preview for " .. p.Name)
+		print("[EvacHeli] DevCutscene " .. cmd .. " for " .. p.Name)
 		return
 	end
 	if cmd == "skip" then
@@ -515,17 +548,12 @@ function EvacHeli.start()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)
-		aboard[p] = nil
-		climbing[p] = nil
-		if stage == "ladder" and allAboard() then
-			leave("the last one left behind quit")
-		end
+		aboard[p] = nil -- (the climber leaving mid-climb: the climb still ends on its timer and the win stands)
 	end)
-	-- the climber's client: its boarding cutscene ended early (skipped)
+	-- the climber's client: the climb skipped (seen before). Nobody else's "CutDone" counts
 	Remotes.get("EvacHeli").OnServerEvent:Connect(function(p, what)
-		local at = climbing[p]
-		if what == "CutDone" and at and now() - at >= Config.CutMinSkip then
-			cutDone(p, "skipped")
+		if what == "CutDone" and Climb.canSkip(climb, p, now(), Config.CutMinSkip) then
+			cutDone("skipped by " .. p.Name)
 		end
 	end)
 	if RunService:IsStudio() then

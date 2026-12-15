@@ -1,8 +1,11 @@
 -- Last Stop (Map 1) END: the first-person CLIMB onto the evac helicopter (user 2026-12-15; the arrival before it is
--- World/EvacArrival, for everyone; shots + beats: assets/design/EvacCutscene/SHOTLIST.md). Server Services/EvacHeli sets
--- the climber's player attr EvacCut (server start time) when they use the ladder prompt; only THAT player plays it
--- (local), letterboxed, HUD + the live viewmodel off (CamOverride), prompts off; SPACE skips to the end card once seen
--- (attr EvacCutSkip) and tells the server ("CutDone"). The climber is safe (server: ForceField, Aboard).
+-- World/EvacArrival, for everyone; shots + beats: assets/design/EvacCutscene/SHOTLIST.md). ONE climb a match (user
+-- 2026-12-15: "just have the single cutscene when 1 player gets on helicopter and its just 1 players pov"): when the
+-- FIRST player uses the ladder prompt, Services/EvacHeli sets EVERY match player's attr EvacCut (server start time) +
+-- EvacCutBy (the climber's name) + EvacCutGlove (the climber's glove) and everyone plays this same climb from the
+-- climber's POV (the arms wear the climber's glove), letterboxed, HUD + the live viewmodel off (CamOverride), prompts
+-- off. Only the climber may skip: SPACE jumps to the end card once seen (attr EvacCutSkip, the climber's only) and tells
+-- the server ("CutDone": everyone boards). Everyone is safe + still meanwhile (server: Freeze, ForceField, Aboard).
 -- The heli + ladder are the REAL ones' client drawing (World/EvacHeli), steered through EvacHeli.cine: the pose (a small
 -- climb, then the lift-off), the ladder's sway (a 2-mode spring: a slow side-to-side pendulum + a quick shudder, kicked
 -- by the catch, the zombie's struggle and the shot), the wash feel. The camera, the arms, the zombie all ride that
@@ -15,7 +18,8 @@
 -- downwash grit + streaks past the eye, a vignette, a blur + grade pulse with each breath; the end card.
 -- Timeline (s from the press): reach 0.35 | pulls 1.2 2.15 3.1 | leap 3.2, catch 4.0 (slow-mo 3.6-4.15) | look down
 -- 3.3 | release 5.35, draw 5.45, SHOT 6.35 | look up 7.75, lift-off 7.95 | black 9.95, card 10.35 | stop 11.75.
--- Studio: workspace DevCutscene = "play" | "skip" | "preview" (Services/EvacHeli); DevCutT = s seeks the running one;
+-- Studio: workspace DevCutscene = "play" | "skip" | "preview" | "viewer" (as preview, seen as a non-climber: another
+-- glove, no skip; Services/EvacHeli); DevCutT = s seeks the running one;
 -- DevCutHold = s holds it there (stills).
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
@@ -165,7 +169,12 @@ end
 -- A copy of the live Combat/Viewmodel arms (the player's sleeves, the glove they wear: GloveKit's pieces are children of
 -- their hosts), its two forearm assemblies only, at world size. Each arm is placed by its grip attachment (RightGrip /
 -- LeftGrip: the pistol's handle line through the fist).
-local function copyArms(folder: Instance)
+-- a colour match within a step or two of 255 (GloveKit's tones are exact lerps of the glove colour)
+local function sameColor(a: Color3, b: Color3): boolean
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.02
+end
+
+local function copyArms(folder: Instance, glove: string?)
 	local ok, Viewmodel = pcall(require, script.Parent.Parent.Combat.Viewmodel)
 	local src = (ok and Viewmodel and Viewmodel.arms) or Models.arms()
 	local holder = Instance.new("Model")
@@ -211,6 +220,28 @@ local function copyArms(folder: Instance)
 			d.Enabled = true
 		end
 	end
+	-- the climber's glove on the copy (the live arms wear OURS: a viewer of another player's climb): GloveKit's base
+	-- and panel tones re-tinted to theirs (Config/Market; a toned glove skin keeps its pattern colours)
+	pcall(function()
+		local Market = require(ReplicatedStorage.Shared.Config.Market)
+		local mine = Market.GloveByKey[player:GetAttribute("Gloves") or ""] or Market.GloveByKey[Market.DefaultGlove]
+		local theirs = Market.GloveByKey[glove or ""]
+		if not theirs or theirs == mine then
+			return
+		end
+		local black = Color3.new(0, 0, 0)
+		local mBase, mPanel = mine.Color, mine.Color:Lerp(black, 0.45)
+		local tPanel = theirs.Color:Lerp(black, 0.45)
+		for _, d in holder:GetDescendants() do
+			if d:IsA("BasePart") then
+				if sameColor(d.Color, mBase) then
+					d.Color, d.Material = theirs.Color, theirs.Material or d.Material
+				elseif sameColor(d.Color, mPanel) then
+					d.Color = tPanel
+				end
+			end
+		end
+	end)
 	pcall(function()
 		holder:ScaleTo(ARM_SCALE)
 	end)
@@ -351,7 +382,7 @@ local function clipPlayer(z)
 end
 
 -- ---------------------------------------------------------------- the climb
-local function play(startServer: number, skippable: boolean, preview: boolean)
+local function play(startServer: number, skippable: boolean, preview: boolean, glove: string?, by: string?)
 	if running then
 		return
 	end
@@ -447,7 +478,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	end
 
 	-- ---- the arms (the game's own) + upper-arm sleeves (the viewmodel arms are forearms only)
-	local arms, armsModel = copyArms(folder)
+	print(("[EvacCut] climb from %s's POV (glove %s, %s)"):format(by or player.DisplayName, glove or "own",
+		if skippable then "skippable" else "no skip"))
+	local arms, armsModel = copyArms(folder, glove)
 	local sleeveCol, sleeveMat = Color3.fromRGB(75, 80, 62), Enum.Material.SmoothPlastic
 	if arms.RightArm then
 		sleeveCol, sleeveMat = arms.RightArm.color, arms.RightArm.material
@@ -478,7 +511,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	local gloveCol, gloveMat = Color3.fromRGB(96, 92, 70), Enum.Material.Leather
 	pcall(function()
 		local Market = require(ReplicatedStorage.Shared.Config.Market)
-		local g = Market.GloveByKey[player:GetAttribute("Gloves") or ""] or Market.GloveByKey[Market.DefaultGlove]
+		-- (the climber's glove: everyone watches their climb)
+		local g = Market.GloveByKey[glove or player:GetAttribute("Gloves") or ""] or Market.GloveByKey[Market.DefaultGlove]
 		gloveCol, gloveMat = g.Color, g.Material or Enum.Material.Leather
 	end)
 	local clothCol, clothMat = sleeveCol, sleeveMat
@@ -1504,10 +1538,12 @@ function EvacCutscene.start()
 		if late > 3 or player:GetAttribute("InMenu") then
 			return
 		end
-		local skippable = player:GetAttribute("EvacCutSkip") == true
+		local skippable = player:GetAttribute("EvacCutSkip") == true -- (the climber only, seen it before)
 		local preview = player:GetAttribute("EvacCutPreview") == true
+		local glove = player:GetAttribute("EvacCutGlove")
+		local by = player:GetAttribute("EvacCutBy")
 		task.spawn(function()
-			play(at, skippable, preview)
+			play(at, skippable, preview, if type(glove) == "string" then glove else nil, if type(by) == "string" then by else nil)
 		end)
 	end
 	player:GetAttributeChangedSignal("EvacCut"):Connect(onCut)

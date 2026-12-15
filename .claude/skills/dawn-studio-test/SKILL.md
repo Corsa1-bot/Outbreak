@@ -58,7 +58,8 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   the lever) -> `install` (x4, the 4th goes live) -> the activation runs (World/RadioTower; DevFxFreeze = s holds it for stills) and the choice opens 5 s later (PlayerGui.EndChoice) -> `endless` |
   `escape` (win ~32 s later) | `reset`; `live` / `choice` skip steps. Any map: `DevChoice = "open" | "escape" | "endless"`.
 - Last Stop boarding cutscene (World/EvacCutscene): `DevHeli = "ladder"`, then `DevCutscene = "play"` (boards you: the real flow,
-  win at the end) | `"preview"` (no boarding, repeatable) | `"skip"`. Stills: client `DevCutHold = s` holds the timeline (particles run on),
+  win at the end; boards EVERY match player: one shared climb) | `"preview"` (no boarding, repeatable) | `"viewer"` (preview
+  as a non-climber watching another's climb: their glove HazardOrange, no skip; the solo stand-in for a 2-player test) | `"skip"`. Stills: client `DevCutHold = s` holds the timeline (particles run on),
   `DevCutT = s` seeks; `DevNoSafety = true` stops the 90 s nobody-boarded win while you capture; `DevArmTwist = deg` tunes the rung grip.
 - Last Stop ARRIVAL cinematic (World/EvacArrival, all players): server `DevHeli = "here"` calls the heli and runs the whole
   arrival (14.6 s, frozen + invulnerable, horde at 12.9); `DevHeli = "call 9.3"` starts it 9.3 s in (the ladder drop shot).

@@ -482,7 +482,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			clothCol, clothMat = cloth.Color, cloth.Material
 		end
 	end
-	local R6W, R6END, R6LEN = 0.46, 0.56, 4.2
+	local R6W, R6END, R6LEN = 0.36, 0.44, 4.2
 	local blocks = {}
 	for _, side in { "RightArm", "LeftArm" } do
 		local function blk(name: string, size: Vector3, col: Color3, mat: Enum.Material): BasePart
@@ -843,7 +843,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		local list = GRABS[side]
 		local sz = if side == "RightArm" then -1 else 1 -- (our right = ladder -z)
 		local function rungAt(i: number): Vector3
-			return ladderCf * Vector3.new(0, rungY(i), sz * 0.62)
+			return ladderCf * Vector3.new(0, rungY(i), sz * 0.4)
 		end
 		local below = cam * Vector3.new(-sz * 0.6, -2.6, -0.6)
 		local pos, prev = below, nil

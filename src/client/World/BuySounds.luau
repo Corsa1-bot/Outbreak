@@ -7,10 +7,11 @@ local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 
 local player = Players.LocalPlayer
 local StartPoints = require(game:GetService("ReplicatedStorage").Shared.Config.Points).Start
+-- (names: Last Stop "Door_Diner", Blackwell "Door3_Z4": no underscore right after the word, which kept Blackwell silent)
 local OPEN = {
-	{ "^Door_", { "DoorUnlock", "DoorSwing" } },
-	{ "^Shutter_", { "DoorUnlock", "ShutterRoll" } },
-	{ "^Debris_", { "ChainDrop", "DebrisFall" } },
+	{ "^Door", { "DoorUnlock", "DoorSwing" } },
+	{ "^Shutter", { "DoorUnlock", "ShutterRoll" } },
+	{ "^Debris", { "ChainDrop", "DebrisFall" } },
 }
 
 local BuySounds = {}
@@ -26,7 +27,7 @@ local function dust(target: string, fallback: Vector3)
 		local cf, size = m:GetBoundingBox()
 		at = cf.Position - Vector3.new(0, size.Y / 2 - 0.6, 0)
 	end
-	DustPuff.at(at, Vector3.yAxis, if target:match("^Debris_") then "large" else "medium")
+	DustPuff.at(at, Vector3.yAxis, if target:match("^Debris") then "large" else "medium")
 end
 
 function BuySounds.start()

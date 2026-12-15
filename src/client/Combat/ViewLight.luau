@@ -8,6 +8,9 @@ local LIGHTS = {
 	{ "Rim", CFrame.new(-0.6, 0.3, 1), Color3.fromRGB(170, 200, 255), 1.2, 4 },
 }
 
+-- Realistic lighting adds a highlight on top: at full strength the glove's cream stitching burnt out white
+local REAL = 0.6
+
 local ViewLight = {}
 
 local function lamp(name, color, brightness, range)
@@ -58,7 +61,7 @@ end
 function ViewLight.start(arms)
 	local parts = {}
 	for _, l in LIGHTS do
-		local p, light = lamp(l[1], l[3], l[4], l[5])
+		local p, light = lamp(l[1], l[3], l[4] * (if game:GetService("Lighting").LightingStyle == Enum.LightingStyle.Realistic then REAL else 1), l[5])
 		parts[p] = { light, l[2] }
 	end
 	RunService:BindToRenderStep("ViewLight", Enum.RenderPriority.Camera.Value + 3, function()

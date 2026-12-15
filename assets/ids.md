@@ -163,4 +163,5 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - 2026-12-15 evac heli rotor blur (tools/fx/heli_tex.py, RGBA white, tinted; World/EvacHeli): rotor_disc 75317683379443, rotor_tip 135831607958388
 - 2026-12-15 zombie body shapes (group 64639297, Approved; mesh numbers in assets/design/ZombieMesh/ids.json): CharacterMeshKit1-11 83166628915786, 102997501072695, 104713747101508, 84669731653186, 132732207598583, 80825152787983, 137392777310581, 128793833160266, 85487912220999, 74312465467261, 76660320264733
 
-- LastStopBunkerDress (Model, 2026-12-15, bunker room dressing, KIT=bunkerdress): 98180605286428
+- LastStopBunkerDress (Model, bunker room dressing, KIT=bunkerdress): 112388764811131 (2026-12-19 detail pass; before: 137503621935826, 98180605286428)
+- ArmSleeves (Model, 2026-12-19, first-person cloth sleeves SleeveLong / SleeveMid / SleeveFore with baked maps, tools/arms, Build/ArmSleeves): 138272720541903 (before: 140555281343189)

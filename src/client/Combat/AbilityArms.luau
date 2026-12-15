@@ -101,6 +101,10 @@ local function show(on: boolean)
 	model.Parent = on and workspace.CurrentCamera or nil
 end
 
+for _, a in arms do
+	require(script.Parent.SleeveKit).block(a.sleeve, -1)
+end
+
 -- weight 0..1 slides the arms in from below the screen; left / right: camera-space fist CFrames
 function AbilityArms.pose(weight: number, left: CFrame, right: CFrame)
 	if weight <= 0.001 then

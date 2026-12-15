@@ -261,6 +261,10 @@ local function cleanSleeves()
 	end
 end
 task.defer(cleanSleeves)
+local dressSleeves -- (below, once every arm block exists)
+task.defer(function()
+	dressSleeves()
+end)
 task.defer(wearGloves) -- (after the module has built the melee fist below)
 Players.LocalPlayer:GetAttributeChangedSignal("Gloves"):Connect(wearGloves)
 
@@ -730,6 +734,25 @@ do
 			local a2 = CFrame.fromMatrix(Vector3.zero, x2, z2:Cross(x2), z2)
 			r6RightEnd:FindFirstChildOfClass("Motor6D").C0 = inHand * a2
 			r6Right:FindFirstChildOfClass("Motor6D").C0 = inHand * a2 * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2)
+		end
+	end
+end
+-- the army-green cloth sleeves over the blocks (Combat/SleeveKit)
+function dressSleeves()
+	local kit = require(script.Parent.SleeveKit)
+	kit.load()
+	kit.block(leftR6, 1)
+	kit.block(leftSleeve, 1)
+	kit.block(boltArm, -1)
+	kit.block(r6Right, -1)
+	if rightSleeve then
+		local grip = arms.model:FindFirstChild("RightGrip", true)
+		kit.block(rightSleeve, if grip and rightSleeve.CFrame:PointToObjectSpace(grip.WorldPosition).Z > 0 then 1 else -1)
+	end
+	for _, side in { "LeftArm", "RightArm" } do
+		local main = arms[side] and arms[side].Part1
+		if main then
+			kit.forearm(main)
 		end
 	end
 end
@@ -2433,7 +2456,9 @@ local function update(dt)
 		gunNow.hold.C1 = c1
 	end
 	-- the inspect opens the hand (GRIPS <name>Open) while the knife is out on the fingertip
-	if gunNow.ring and GRIPS[gunNow.name .. "Open"] then
+	-- (only while it is still the weapon out: a quick-knife's end swaps the gun back inside this very update, and this put the
+	-- Karambit's closed fingers back on the pistol for good, user 2026-12-19 "after pressing V ... the hand on gun glitches")
+	if gunNow.ring and weapons[current] == gunNow and GRIPS[gunNow.name .. "Open"] then
 		handGripBlend(gunNow.name, gunNow.name .. "Open", spinBlendNow * spinBlendNow * (3 - 2 * spinBlendNow))
 	end
 

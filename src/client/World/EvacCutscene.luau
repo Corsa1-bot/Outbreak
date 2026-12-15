@@ -41,6 +41,7 @@ local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Blood = require(script.Parent.Parent.FX.Blood)
 local GloveKit = require(script.Parent.Parent.Combat.GloveKit)
+local SleeveKit = require(script.Parent.Parent.Combat.SleeveKit)
 local Models = require(script.Parent.Parent.Combat.Models)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local new = require(script.Parent.Parent.UI.New)
@@ -516,6 +517,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 		GloveKit.wear(fist, gloveOf(glove or player:GetAttribute("Gloves")))
 		local sleeve = blk(side .. "R6Sleeve", Vector3.new(R6W, R6W, ARM_REACH - R6END / 2))
 		sleeve.Parent = folder
+		SleeveKit.block(sleeve, -1) -- (the hand's at its -Z end)
 		local parts, offs = { fist, sleeve }, { CFrame.identity, CFrame.new(0, 0, R6END / 2 + sleeve.Size.Z / 2 - 0.02) }
 		for _, d in fist:GetDescendants() do
 			if d:IsA("BasePart") then

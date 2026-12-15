@@ -364,21 +364,26 @@ def duct(a, pts, r):
 
 
 def spawn_ceiling():
-    """the air duct: a round main over the fridges with a square branch up the east aisle, straps, vents"""
+    """the air duct (user: "fix the vents so they actually connect up"): a round main from the west wall over the fridges into a
+    junction box, a square branch from the box up the east aisle into the front wall; a flanged collar at every joint"""
     P = Prop('SpawnDressCeiling'); a = At(P, 0, 0, 0, 0); y, z = 9.95, 46.2
-    n = 16; x0, x1 = -23.8, 10.2
+    n = 16; x0, x1 = -24.5, 8.45; bx = 9.4
     a.add(at(lathe([(0, 0), (.62, 0), (.62, x1 - x0), (0, x1 - x0)], n), (x0, y, z), (0, 0, -90)), ST(.58), True)
     k = x0 + .6
     while k < x1: a.add(at(lathe([(.62, 0), (.67, .02), (.67, .1), (.62, .12)], n), (k, y, z), (0, 0, -90)), ST(.7), True); k += 1.7
+    for x, h in ((x0 + .02, .16), (x1 - .2, .2)): a.add(at(lathe([(.62, 0), (.84, 0), (.84, h), (.62, h)], n), (x, y, z), (0, 0, -90)), ST(.5), True)     # wall collar, box collar
+    a.b((1.9, 1.72, 1.9), (bx, 9.98, z), ST(.56), .04)                       # the junction box and its seams
+    for e in (-1, 1):
+        a.b((2.0, .12, 2.0), (bx, 9.98 + e * .84, z), ST(.68), .02); [a.b((.12, 1.8, .12), (bx + e * .95, 9.98, z + q * .95), ST(.68), .02) for q in (-1, 1)]
     for x in (-20, -13, -6, 1, 7): a.b((.12, .9, .02), (x, 10.6, z - .64), ST(.45), 0); a.b((.12, .9, .02), (x, 10.6, z + .64), ST(.45), 0); a.add(at(lathe([(.63, 0), (.66, 0), (.66, .14), (.63, .14)], n), (x - .07, y, z), (0, 0, -90)), ST(.42), True)
     for x in (-21.6, -9.5, 4.2): a.b((1.5, .5, .5), (x, y - .05, z - .75), ST(.5), .03); a.b((1.3, .36, .03), (x, y - .05, z - 1.01), RB(.12), 0); [a.b((1.3, .05, .05), (x, y - .2 + j * .1, z - 1.03), ST(.66), 0) for j in range(4)]
-    bx, z0, z1 = 9.4, 13.0, 45.7                                             # the branch
+    z0, z1 = 8.5, 45.3                                             # the branch
     a.b((1.5, .95, z1 - z0), (bx, 10.3, (z0 + z1) / 2), ST(.54), .04)
-    k = z0 + .1
-    while k < z1: a.b((1.64, 1.07, .1), (bx, 10.3, k), ST(.68), .015); k += 2.9
-    for zz in (16, 23, 30, 37, 43): a.b((1.9, .1, .16), (bx, 9.72, zz), ST(.42), .01); [a.c(.03, 1.2, (bx + e * .9, 9.72, zz), ST(.7), 5) for e in (-1, 1)]
+    for zz, h in ((z0 + .1, .2), (z1 - .06, .16)): a.b((1.9, 1.3, h), (bx, 10.28, zz), ST(.46), .03)
+    k = z0 + 2.4
+    while k < z1 - 1: a.b((1.64, 1.07, .1), (bx, 10.3, k), ST(.68), .015); k += 2.9
+    for zz in (11.8, 17, 23, 30, 37, 43): a.b((1.9, .1, .16), (bx, 9.72, zz), ST(.42), .01); [a.c(.03, 1.2, (bx + e * .9, 9.72, zz), ST(.7), 5) for e in (-1, 1)]
     for zz in (19.5, 33.5): a.b((1.1, .08, 1.1), (bx, 9.79, zz), CR(.6), .02); [a.b((.9, .03, .05), (bx, 9.74, zz - .4 + j * .16), BLK(.15), 0) for j in range(6)]
-    a.b((1.1, .9, .06), (bx, 10.3, z0 - .04), RB(.12), 0); a.b((1.5, .9, .05), (bx + .3, 9.75, z0 - .5), ST(.5), 0, (58, 0, 12))          # the end plate hanging by a screw
     return P
 
 

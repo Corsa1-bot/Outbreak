@@ -813,6 +813,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 	end
 	local hitHead: Vector3? = nil
 	local shotKick = 0
+	local sideYaw, sidePitch = SIDE_YAW, SIDE_PITCH
 	local casingPos, casingVel, casingRot = Vector3.zero, Vector3.zero, CFrame.identity
 	local fall = nil :: any -- the fall's numbers, set at the shot
 	local breathNext, breathK = 0.15, 0 -- the next breath (s) + how laboured (0..1)
@@ -1071,9 +1072,18 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 		local zHead = if jumper and jumper.head and t >= T.leap then jumper.head.Position else ladderCf * Vector3.new(0.6, rungY(HOLD_RUNG) - 1.2, -1.2)
 		-- the look as yaw + pitch off the ladder (both eased: the view turns, it never flips over)
 		local wFall = ease(span(t, T.shot + 0.15, T.shot + 0.85))
-		local yaw = (SIDE_YAW + (FALL_YAW - SIDE_YAW) * wFall) * wDown + 2.2 * math.sin(t * 1.4) * (1 - wDown)
+		-- (while it hangs the look keeps its head in frame as the ladder swings, inside narrow limits)
+		local hl = ladderCf:VectorToObjectSpace(zHead - eye)
+		local wantYaw = math.clamp(math.deg(math.atan2(-hl.Z, math.max(-hl.X, 0.1))), 24, 42)
+		local wantPitch = math.clamp(math.deg(math.atan2(hl.Y, Vector2.new(hl.X, hl.Z).Magnitude)) + 11, -57, -45)
+		local k = math.min(dt * 5, 1)
+		if t < T.shot then
+			sideYaw += (wantYaw - sideYaw) * k
+			sidePitch += (wantPitch - sidePitch) * k
+		end
+		local yaw = (sideYaw + (FALL_YAW - sideYaw) * wFall) * wDown + 2.2 * math.sin(t * 1.4) * (1 - wDown)
 		local climbPitch = CLIMB_PITCH + 4 * math.sin(t * 2.3) + 16 * ease(span(t, T.lift, T.lift + 1.6)) -- (up to the heli as it lifts)
-		local pitch = climbPitch + (SIDE_PITCH + (FALL_PITCH - SIDE_PITCH) * wFall - climbPitch) * wDown
+		local pitch = climbPitch + (sidePitch + (FALL_PITCH - sidePitch) * wFall - climbPitch) * wDown
 		local cp = math.cos(rad(pitch))
 		local look = eye + (outX * -math.cos(rad(yaw)) - alongZ * math.sin(rad(yaw))) * cp + Vector3.yAxis * math.sin(rad(pitch))
 		local roll = 0
@@ -1158,21 +1168,15 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 			handPose("LeftArm", t, eye, ladderCf, wDown)
 			local rightFree = t >= T.release and t < GRABS.RightArm[#GRABS.RightArm][1]
 			if rightFree then
-				-- the pistol: off the rung, down to the holster, drawn up into the aim, the shot, lowered
+				-- the pistol: the arm comes up from the holster under the view (never from the rung across the lens), into the aim, the shot, lowered
 				local aimAt = if hitHead and t < T.shot + 0.12 then hitHead :: Vector3 else zHead
-				local hip = camCf * CFrame.new(Vector3.new(0.34, -0.27, -0.9) * ARM_SCALE)
+				local hip = camCf * CFrame.new(Vector3.new(0.42, -0.3, -0.95) * ARM_SCALE)
 				local aim = CFrame.lookAt(hip.Position, aimAt) * CFrame.Angles(rad(2), rad(4), rad(-2))
 				local low = camCf * CFrame.new(1.0, -2.3, -0.2) * CFrame.Angles(rad(-70), rad(20), 0)
 				local u = backOut(span(t, T.draw, T.draw + 0.5), 1.2)
 				local away = ease(span(t, T.lookUp - 0.1, T.lookUp + 0.35))
 				local gripCf = low:Lerp(aim, u):Lerp(low, away)
 				gripCf *= CFrame.new(0, 0, 0.18 * shotKick) * CFrame.Angles(rad(14) * shotKick, 0, rad(-3) * shotKick) -- recoil
-				if t < T.draw then
-					-- off the rung: the hand drops away from it
-					local fromRung = ladderCf * Vector3.new(0, rungY(9), -0.48)
-					local k = ease(span(t, T.release, T.draw))
-					gripCf = CFrame.new(fromRung:Lerp(low.Position, k)) * low.Rotation
-				end
 				placeArm("RightArm", gripCf, eye)
 				placeBlocks("RightArm", nil, nil)
 				placePistol(if t >= T.draw then gripCf else nil)

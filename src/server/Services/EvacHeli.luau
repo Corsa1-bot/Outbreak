@@ -280,7 +280,7 @@ local function ladderDown(my: number)
 		Radio.say("LsHeli3")
 	end
 	task.delay(Config.BoardWait, function()
-		if my == gen and stage == "ladder" then
+		if my == gen and stage == "ladder" and not (RunService:IsStudio() and workspace:GetAttribute("DevNoSafety")) then
 			if next(aboard) then
 				leave("board wait over")
 			else

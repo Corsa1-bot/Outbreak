@@ -72,19 +72,20 @@ local DUST = Color3.fromRGB(104, 98, 90)
 -- the flight (hover-local, Yaw 0 = nose -Z, ladder on +X; y from the hover Root, the lot ~23.4 below): a low pass over
 -- the flyby camera, a banked left turn over the lot (inside the drive-in screen at z 38+), the flare into the hover
 local KEYS = {
-	{ -1.05, Vector3.new(36, 16, -360) },
-	{ 0.0, Vector3.new(34, 10, -250) },
-	{ 1.05, Vector3.new(32, 0, -140) },
-	{ 2.1, Vector3.new(30, -8, -30) },
-	{ 2.95, Vector3.new(32, -5, 8) },
-	{ 3.75, Vector3.new(20, -2, 25) },
-	{ 4.7, Vector3.new(4, 0, 24) },
-	{ 5.75, Vector3.new(-4, 1, 12) },
-	{ 6.8, Vector3.new(-2.5, 0.4, 3.5) },
+	{ -1.05, Vector3.new(14, 28, -370) },
+	{ 0.0, Vector3.new(14, 22, -260) },
+	{ 1.05, Vector3.new(14, 13, -112) },
+	{ 1.6, Vector3.new(13, 9, -48) }, -- (crests the motel roof, world y ~22 at z -36..-84)
+	{ 2.1, Vector3.new(12, -6, -8) }, -- dives into the lot past the camera
+	{ 2.95, Vector3.new(8, -5, 18) },
+	{ 3.75, Vector3.new(-10, -2, 28) },
+	{ 4.7, Vector3.new(-22, 0, 18) },
+	{ 5.75, Vector3.new(-14, 1, 10) },
+	{ 6.8, Vector3.new(-4, 0.4, 4) },
 	{ 7.6, Vector3.new(0, 0, 0) },
 	{ 8.4, Vector3.new(0, 0, 0) },
 }
-local FLYBY_EYE = Vector3.new(16, 0, -38) -- (the open lot: the motel courtyard's fences sat in front of x < 14) -- (y from the ground under it + 1.6)
+local FLYBY_EYE = Vector3.new(-6, 0, -18) -- (the lot by a parked car; swept clear in Studio: open ground, sight to the roof line)
 
 local EvacCutscene = {}
 local running = false
@@ -1190,8 +1191,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			end)
 		elseif t < T.hoverAt then
 			-- 2 SHOULDER: a spring off the right shoulder of the cabin roof, looking ahead + down over the nose
-			local want = heliRoot * Vector3.new(5.5, 6.2, 9.5)
-			local lookW = heliRoot * Vector3.new(-3, -15, -42)
+			local want = heliRoot * Vector3.new(9, 7.5, 14)
+			local lookW = heliRoot * Vector3.new(-2, -13, -40)
 			if not followPos or t < T.shot2 + dt * 1.5 then
 				followPos = want
 				lookSm = lookW

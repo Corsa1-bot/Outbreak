@@ -1157,6 +1157,11 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 				placeArm("RightArm", gripCf, shoulderOf("RightArm", camCf))
 				placeBlocks("RightArm", nil, nil)
 				placePistol(if t >= T.draw then gripCf else nil)
+			elseif wDown > 0.35 and t < T.lookUp then
+				-- (looking down past the shoulder: the right fist on its rung sat at the frame edge as a big slab)
+				placeArm("RightArm", nil, nil)
+				placeBlocks("RightArm", nil, nil)
+				placePistol(nil)
 			else
 				handPose("RightArm", t, camCf, ladderCf)
 				placePistol(nil)

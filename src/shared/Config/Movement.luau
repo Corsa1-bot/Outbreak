@@ -5,6 +5,7 @@ return {
 	DownedMult = 0.25,
 	AimMult = 0.7, -- walking while fully aimed down sights
 
+	EyeRaise = 0.45, -- camera studs above the avatar's own eyes (user 2026-12-19: "we look smaller than the zombies")
 	CrouchDrop = 1.6, -- camera studs lower when crouched
 	DownedDrop = 2.6, -- camera studs lower when downed (near the floor)
 

@@ -83,10 +83,44 @@ end
 --   anything else in a Door: sinks into the floor; Debris: thrown aside and fades.
 -- Every part stops colliding and stops eating bullets; reset() puts them all back.
 
+-- An open leaf is solid to players (user 2026-12-19: "make it so player cant run in them"): one clean invisible slab in
+-- the PlayerWall group (zombies, shots and loose parts pass as before; PassThrough keeps their paths the same), added
+-- once the leaf stands open so the swing never shoves anyone. reset() clears them.
+local slabs = {}
+local function block(leaf: Model, hinge: CFrame, open: CFrame)
+	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, p in leaf:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 1 then
+			local cf, h = hinge:ToObjectSpace(p.CFrame), p.Size / 2
+			local e = Vector3.new(
+				math.abs(cf.XVector.X) * h.X + math.abs(cf.YVector.X) * h.Y + math.abs(cf.ZVector.X) * h.Z,
+				math.abs(cf.XVector.Y) * h.X + math.abs(cf.YVector.Y) * h.Y + math.abs(cf.ZVector.Y) * h.Z,
+				math.abs(cf.XVector.Z) * h.X + math.abs(cf.YVector.Z) * h.Y + math.abs(cf.ZVector.Z) * h.Z
+			)
+			lo, hi = lo:Min(cf.Position - e), hi:Max(cf.Position + e)
+		end
+	end
+	if lo.X > hi.X then
+		return
+	end
+	local s = Instance.new("Part")
+	s.Name = "OpenLeafWall"
+	s.Anchored, s.CanQuery, s.CanTouch, s.CastShadow, s.Transparency = true, false, false, false, 1
+	s.CollisionGroup = "PlayerWall"
+	s.Size = hi - lo
+	s.CFrame = open * CFrame.new((lo + hi) / 2)
+	local mod = Instance.new("PathfindingModifier")
+	mod.PassThrough = true
+	mod.Parent = s
+	s.Parent = level.PlayerWalls
+	table.insert(slabs, s)
+end
+
 local function swing(leaf: Model, dir: number)
 	local my = gen
 	local hinge = leaf:GetPivot()
 	local parts = {}
+	local opened = hinge * CFrame.Angles(0, math.rad(leaf:GetAttribute("SwingAngle") or 100) * dir, 0)
 	for _, p in leaf:GetDescendants() do
 		if p:IsA("BasePart") then
 			table.insert(parts, { p, hinge:ToObjectSpace(p.CFrame) })
@@ -102,6 +136,7 @@ local function swing(leaf: Model, dir: number)
 				it[1].CFrame = cf * it[2]
 			end
 			if a >= 1 then
+				block(leaf, hinge, opened)
 				break
 			end
 			task.wait()
@@ -289,6 +324,10 @@ function Unlocks.reset()
 		tw:Cancel()
 	end
 	table.clear(active)
+	for _, s in slabs do
+		s:Destroy()
+	end
+	table.clear(slabs)
 	for p, s in saved do
 		p.Size, p.CFrame, p.Transparency, p.CanCollide, p.CanQuery = s[5] or p.Size, s[1], s[2], s[3], s[4]
 	end

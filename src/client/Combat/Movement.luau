@@ -193,7 +193,7 @@ RunService.RenderStepped:Connect(function(dt)
 	dropSpring.target = downed and cfg.DownedDrop or Movement.crouched() and cfg.CrouchDrop or 0
 	Movement.sprint = math.clamp(sprintSpring:update(dt), 0, 1)
 	Movement.crouch = math.clamp(crouchSpring:update(dt), 0, 1)
-	hum.CameraOffset = Vector3.new(0, -dropSpring:update(dt) - Movement.extraDrop, 0)
+	hum.CameraOffset = Vector3.new(0, (cfg.EyeRaise or 0) - dropSpring:update(dt) - Movement.extraDrop, 0)
 end)
 
 return Movement

@@ -86,8 +86,8 @@ local SHOULDER = Vector3.new(0, -1.45, 1.15) -- off the eye, ladder space (x out
 local FOV = 70
 -- the look over the shoulder (user 2026-12-15 "the camera flips like 180 degrees its too drastic, just a look over
 -- shoulder to side and back"): degrees off the ladder, to the right + down; it follows the fall a little
-local CLIMB_PITCH, SIDE_YAW, SIDE_PITCH = 17, 38, -45
-local FALL_YAW, FALL_PITCH = 44, -50
+local CLIMB_PITCH, SIDE_YAW, SIDE_PITCH = 17, 38, -50
+local FALL_YAW, FALL_PITCH = 44, -54
 local DUST = Color3.fromRGB(104, 98, 90)
 local CLIP_IDS = { Leap = 91364639979299, Hang = 104694615667270, Fall = 120201286620589 } -- (assets/ids.md)
 local PIN = Vector3.new(Clips.pin[1], Clips.pin[2], Clips.pin[3]) -- the rung hand's palm, HRP space, in the Hang
@@ -1056,8 +1056,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 		-- ---- the camera: on the ladder, first person
 		local y = eyeY(t)
 		local wDown = ease(span(t, T.look, T.look + 0.9)) * (1 - ease(span(t, T.lookUp, T.lookUp + 1.3)))
-		-- (leaning back off the ladder at arm's length to see past the shoulder)
-		local eye = ladderCf * Vector3.new(EYE_OUT + 1.5 * wDown, y - 0.2 * wDown, 0.4 * wDown)
+		-- (it never leaves the ladder: the look down turns from where the climber's head is, user 2026-12-15 "camera is too
+		-- far out from the ladder")
+		local eye = ladderCf * Vector3.new(EYE_OUT, y, 0)
 		-- hand-over-hand: the head dips as a hand lets go, rises with the pull
 		local bob = 0
 		for k, p in T.pulls do

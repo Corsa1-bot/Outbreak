@@ -12,6 +12,7 @@ local NAMES = {
 	"Revive", -- paid REVIVE (Services/Revive): client "buy"; server replies { ok, text }
 	"RadioTower", -- Map 1 radio tower news (Services/RadioTower -> World/RadioTower)
 	"EndChoice", -- the global escape / endless vote (Services/EndChoice <-> UI/EndChoice)
+	"EvacHeli", -- Last Stop evac helicopter news (Services/EvacHeli -> World/EvacHeli): { kind = "Board", name }
 	"ClientReady", -- the join loader finished (ReplicatedFirst.Loader -> Services/GameServer starts the round)
 }
 -- cosmetic per-shot / per-hit traffic goes unreliable (2026-12-03 co-op desync): a dropped one is a missing tracer or

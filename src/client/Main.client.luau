@@ -88,6 +88,7 @@ task.spawn(require(World.RadioTower).start) -- Map 1: tower part pickups, toasts
 task.spawn(require(Client.UI.EndChoice).start) -- every map: the ESCAPE / ENDLESS vote screen
 require(World.Landmarks).start() -- Vault Cell bulb + beacon colour (tools/map/landmarks.luau)
 require(World.GunsmithGuide).start() -- "GUNSMITH UNLOCKED" news when the Garage opens + a marker over the bench until used
+task.spawn(require(World.EvacHeli).start) -- Last Stop: the evac helicopter (fly-in, downwash, searchlight, ladder)
 require(World.Fountain).start() -- Blackwell garden fountain: running water, splashes, ripples, water loop (always on)
 require(Client.UI.VaultCards).start() -- its element / path card pop-up
 require(Client.UI.VaultBanner).start() -- a tier III made: banner for everyone + camera shake; a lost gun: toast

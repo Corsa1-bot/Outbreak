@@ -141,7 +141,8 @@ return {
 		-- ---- Map 1 (Last Stop) radio tower ending (Services/RadioTower, Services/EndChoice; Config/RadioTower). Voiced
 		-- 2026-12-15 (radio.py, GuyNeural +0% -8Hz MAX_PAUSE 0.42; Heron One = RyanNeural): Words / VoiceEnd from its print.
 		-- Queue (UI/RoundIntro.radio): MaxWait 6 (dropped if it waited longer: out of date); Must = never dropped and
-		-- cuts in ahead of waiting calls; Group = a newer call of the group replaces one still waiting.
+		-- cuts in ahead of waiting calls; Group = a newer call of the group replaces one still waiting; StaleAfter = dropped
+		-- once one of those calls has come in (a later step already happened).
 		-- round 5 boss (the Behemoth) dropped the Power Coil
 		LsCoil = {
 			Sound = "RadioLsCoil",
@@ -218,6 +219,7 @@ return {
 		-- all four installed: the tower goes live (the activation sequence plays under it)
 		LsLive = {
 			Sound = "RadioLsLive",
+			StaleAfter = { "LsChoice", "LsHeli1", "LsEndless" }, -- (the choice is already out: too late for "live")
 			Delay = 0.6,
 			Group = "LsIn",
 			MaxWait = 6,
@@ -228,6 +230,7 @@ return {
 		-- the escape / endless choice opens (Services/EndChoice). Must: never dropped, cuts in after the current call
 		LsChoice = {
 			Sound = "RadioLsChoice",
+			StaleAfter = { "LsHeli1", "LsEndless" }, -- (the vote is already done)
 			Delay = 0.3,
 			Must = true,
 			Chunks = { { 0.22, "Evac Command. I can send a bird for you now..." }, { 3.38, "or you hold that ground. Your call." } },

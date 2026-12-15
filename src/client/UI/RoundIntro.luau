@@ -460,10 +460,12 @@ local function radioComm(stop, line)
 end
 
 local RoundIntro = {}
+local arrived = {} -- keys that came in this match (StaleAfter); cleared by the round-1 intro
 local introOn = false -- the round-1 intro is playing (a mid-match call waits for it)
 
 -- Yields for the whole intro (UI/RoundFlow runs it in its queue). data = the round-1 Start event.
 function RoundIntro.play(data)
+	table.clear(arrived) -- a new match: StaleAfter starts over
 	-- after the fly-in has handed back (it may still be starting: the menu fades first)
 	local deadline = os.clock() + 12
 	while (SpawnCam.running or player:GetAttribute("CamOverride") or player:GetAttribute("InMenu")) and os.clock() < deadline do
@@ -569,12 +571,25 @@ end
 --   SkipIf = { workspace attr = value }: dropped if it holds when its turn comes;
 --   MaxWait = s it may wait before it's out of date and dropped (default Config/Radio MaxWait; Last Stop's calls 6);
 --   Group = a newer call of the same group replaces one still waiting (the tower installs -> the next install / LsLive);
---   Must = never dropped, and cuts in ahead of every waiting call that isn't Must (after the one playing ends): the
+--   StaleAfter = { key, ... }: dropped once one of those calls has come in this match (a later step happened: LsChoice
+--   after the vote's LsHeli1 / LsEndless);
+--   Must = never dropped (but by StaleAfter), and cuts in ahead of every waiting call that isn't Must (after the one playing ends): the
 --   escape choice + helicopter calls (2026-12-15 fast run: they played ~15 s late behind install + bunker calls).
 -- key = a name for the Studio [RadioQ] log (start/end/skip/drop, lag = s since the call arrived).
 local queue, calling = {}, false
+local function after(l): boolean
+	for _, k in l.StaleAfter or {} do
+		if arrived[k] then
+			return true
+		end
+	end
+	return false
+end
 local function stale(item): boolean
 	local l = item.line
+	if after(l) then
+		return true
+	end
 	if not l.Must and os.clock() - item.at > (l.MaxWait or RadioConfig.MaxWait) then
 		return true
 	end
@@ -587,6 +602,17 @@ local function stale(item): boolean
 end
 function RoundIntro.radio(line, key)
 	local item = { line = line, key = key or line.Sound, at = os.clock() }
+	arrived[item.key] = true
+	for i = #queue, 1, -1 do
+		if after(queue[i].line) then
+			logCall("drop", queue[i].key, queue[i].line, queue[i].at)
+			table.remove(queue, i)
+		end
+	end
+	if after(line) then
+		logCall("drop", item.key, line, item.at)
+		return
+	end
 	if line.Group then
 		for i = #queue, 1, -1 do
 			if queue[i].line.Group == line.Group then

@@ -85,6 +85,7 @@ task.spawn(require(World.WardenKey).start) -- Map 2: key pickups turning + hummi
 task.spawn(require(World.VaultCutscene).start) -- Map 2: the vault door opening with the whole key, TO BE CONTINUED card
 task.spawn(require(Client.UI.KeyTracker).start) -- the Warden's Key (Map 2) / TOWER PARTS (Map 1) checklist under the round counter
 task.spawn(require(World.RadioTower).start) -- Map 1: tower part pickups, toasts, the tower's activation lights
+task.spawn(require(World.TowerGuide).start) -- Map 1: the fuse box glows and shows which socket while the team carries a tower part
 task.spawn(require(Client.UI.EndChoice).start) -- every map: the ESCAPE / ENDLESS vote screen
 require(World.Landmarks).start() -- Vault Cell bulb + beacon colour (tools/map/landmarks.luau)
 require(World.GunsmithGuide).start() -- "GUNSMITH UNLOCKED" news when the Garage opens + a marker over the bench until used

@@ -1227,6 +1227,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 
 	-- a climbing hand: on its rung (fingers shut over the bar), opening as it lets go, travelling up off the bars, and
 	-- shutting on the next one; before its first grab it comes up from under the view
+	local downW = 0 -- (the look-down weight, set by the camera each frame)
 	local function handPose(side: string, t: number, cam: CFrame, ladderCf: CFrame)
 		local list = GRABS[side]
 		local sz = if side == "RightArm" then -1 else 1 -- ladder z of this hand (our right = -z)
@@ -1247,10 +1248,11 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		-- the hand frame: x along the bar, y up the ladder, z back toward us; the wrist tips while it travels
 		local tip = rad(18) * math.sin(math.pi * clamp01(curl < 1 and (1 - curl) or 0))
 		local hf = CFrame.fromMatrix(pos, -ladderCf.ZVector, ladderCf.YVector, ladderCf.XVector) * CFrame.Angles(tip, 0, 0)
-		-- the shoulders hang off the body (upright, facing the rungs), not the view: looking down must not swing them in
-		local p0 = cam.Position
-		local body = CFrame.lookAt(p0, p0 - ladderCf.XVector, ladderCf.YVector)
-		poseClimb(side, hf, curl, body)
+		if downW > 0.2 then
+			hideClimb(side) -- (looking down: the arms are up over the head, out of this view)
+			return
+		end
+		poseClimb(side, hf, curl, cam)
 	end
 
 	local function fistShut(side: string, shut: boolean)
@@ -1554,6 +1556,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			local downLook = zHead + Vector3.new(0, 0.2, 0)
 			local upLook = heliRoot * Vector3.new(3, 0.5, -1.6)
 			local wDown = backOut(span(t, T.look, T.look + 0.75), 1.1) * (1 - ease(span(t, T.lookUp, T.lookUp + 0.8)))
+			downW = wDown
 			local wUp = ease(span(t, T.lookUp, T.lookUp + 0.8))
 			look = climbLook:Lerp(downLook, wDown)
 			look = look:Lerp(upLook, wUp)

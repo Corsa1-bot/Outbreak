@@ -60,6 +60,10 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 - Last Stop boarding cutscene (World/EvacCutscene): `DevHeli = "ladder"`, then `DevCutscene = "play"` (boards you: the real flow,
   win at the end) | `"preview"` (no boarding, repeatable) | `"skip"`. Stills: client `DevCutHold = s` holds the timeline (particles run on),
   `DevCutT = s` seeks; `DevNoSafety = true` stops the 90 s nobody-boarded win while you capture; `DevArmTwist = deg` tunes the rung grip.
+- Last Stop ARRIVAL cinematic (World/EvacArrival, all players): server `DevHeli = "here"` calls the heli and runs the whole
+  arrival (14.6 s, frozen + invulnerable, horde at 12.9); `DevHeli = "call 9.3"` starts it 9.3 s in (the ladder drop shot).
+  Logs `[EvacCut] arrival <shot>` lines with sound states. The climb then needs the arrival over (board() refuses before
+  ArriveEnd - 0.3); `DevCutscene = "preview"` waits for it itself.
 - END GAME (settings red box, UI/EndGame -> Services/Match.endEarly): Client `Remotes.get("EndGame"):FireServer()` ends
   your run now (log `[Match] <name> ended the game at round N: +$X banked`); read player Money/RunMoney/RunRounds/RunEnded
   before/after (expected = Config/EndGame.terms on Points, RunGain, workspace Round, Cleared). The confirm box: open the

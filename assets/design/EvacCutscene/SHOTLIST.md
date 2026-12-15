@@ -1,3 +1,27 @@
+# Last Stop evac: v2 (2026-12-15, user rework of #666)
+
+**A. ARRIVAL (World/EvacArrival, every player at once, server Services/EvacHeli run())**: the heli's arrival IS the
+cinematic; there is no free-roam fly-in anymore. Radio LsHeli1-3 play over it (Config RadioAt). Players are frozen +
+invulnerable (Services/Freeze until ArrivalTime 14.6). The ladder drop + its VFX are unchanged. Shots: FLYBY 0-4.6
+(FOV 34->74, closest pass ~17 studs, whoosh + shake) | SHOULDER 4.6-9.2 | LADDER 9.2-12.9 (look up at the unroll,
+eye ray-checked) | HORDE 12.9-14.6 (the boarding horde, Zombies.extra(6 + 4/player), spawned at HordeAt 12.9 and
+shown running in) -> SealThud, the camera cuts back to each player's own view (controls restored).
+
+**B-D. CLIMB (World/EvacCutscene, local, from the ladder prompt; CutTime 12.6 incl. a 0.4x slow-mo 3.6-4.15)**:
+- 0-3.4 first-person climb, R6-style block arms (one sleeve + one glove block per arm, the player's sleeve + glove
+  colours; user: "use our arm hand models r6 not r15") reaching up alternately to the rung over the eye; LowBreath ->
+  ClimbBreath, ClimbGrunt + LadderCreak per pull, rope + wind; vignette rings, blur/grade pulse, roll + bob.
+- 3.2 LEAP: a Blender clip (EvacZombieLeap) on Walker1 from the heap onto the rung under our boots (slow-mo).
+- 4.0 GRAB: EvacZombieHang, one arm on the rung, legs kicking; the ladder springs (3 modes) kick left/right on the
+  catch and every 0.5 s while it hangs; heart + breath. Dark outline (Highlight) keeps it off the heap.
+- 5.45 DRAW: the viewmodel right arm + pistol up from low right; 6.35 ONE HEAD SHOT (PistolFire, flash, tracer,
+  casing, the stock Blood.hit, no gore).
+- 6.4 FALL: EvacZombieFall, ballistic, lands back-first (thud). 7.95 lift-off, 9.95 black, 10.35 ESCAPED card.
+
+---
+
+(v1 #666 shot list below, kept for history)
+
 # Last Stop end cutscene: shot list (client World/EvacCutscene, server Services/EvacHeli)
 
 Trigger: the player uses the ladder prompt (CLIMB TO ESCAPE). Local to that player, letterboxed, HUD + viewmodel off

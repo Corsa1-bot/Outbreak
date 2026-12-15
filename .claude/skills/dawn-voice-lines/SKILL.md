@@ -37,7 +37,11 @@ Files: `tools/vo/raw/` (TTS, gitignored), `tools/vo/out/*.ogg` (processed, commi
 4. Line table: `{ Sound, Chunks = { {start, text} }, Words, VoiceEnd, Delay?, SkipIf? }`; a chunk starts on a Words
    start, 1-2 chunks per call. Play with `UI/RoundIntro.radio(line, key)` (queued, never overlapping; stale = dropped).
    Map 2's calls: Config/Radio (server Services/Radio picks them from the run's state), maps/Blackwell/RADIO_SCRIPT.md.
-5. Test: workspace `DevRadio = "<key>"` plays one; the client prints `[RadioQ] start/end/skip <key> t= voice=` in Studio.
+   Queue fields (event-current, user 2026-12-15): `MaxWait` (s; Last Stop 6), `Group` (newer replaces a waiting one),
+   `StaleAfter = {keys}` (dropped once a later step's call came in), `Priority` (1 beats older rank 0), `Must` (rank 2,
+   never dropped, cuts in after the current call). A second speaker (pilot Heron One): same radio.py, en-GB-RyanNeural -4Hz.
+5. Test: Map 1 ending order = DevTower drop:1..4, take x4, power, install x4, escape; read `lag=` in `[RadioQ]`.
+   workspace `DevRadio = "<key>"` plays one; the client prints `[RadioQ] start/end/skip <key> t= voice=` in Studio.
 
 ## Tape logs / found recordings (easter eggs, lore)
 - `python tools/vo/tape.py <Key> "<text>" [voice] [rate] [pitch]` (env `VO_DIR` = the approved folder, `MAX_PAUSE`

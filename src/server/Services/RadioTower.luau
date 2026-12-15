@@ -12,9 +12,8 @@
 --     a small copy of the part on Socket<n> and lights SocketLamp<n>.
 --   The 4th install: Stage = "live" + LiveAt (server time), news "Live" (the client's activation sequence, ~6 s:
 --     World/RadioTower), radio LsLive; Config.ChoiceDelay s later the global choice opens (Services/EndChoice).
---     ESCAPE = the helicopter: radio LsHeli1-5 (Config/Radio, the link into Map 2), state EscapeAt for the client,
---     EndChoice.win() after Config.EscapeHold s (the run ends as a WIN; the helicopter model + cutscene come later:
---     they hang off EscapeAt / ServerStorage.Signals.EscapeCalled). ENDLESS = the match goes on (x1.25 pass XP).
+--     ESCAPE = the helicopter (Services/EvacHeli: fly-in, ladder, radio LsHeli1-5; the run is won when the team
+--     climbs aboard), state EscapeAt for the client. ENDLESS = the match goes on (x1.25 pass XP).
 --   Round 20 reached on Last Stop (start of the round) = saved flag Config.UnlockFlag for every player in the match, dead
 --     or alive (user: counts for the Blackwell unlock even if they die later).
 -- THE TOWER MODEL (imported on lead/radio-tower; lead's convention 2026-12-14): a Model named "RadioTower" under
@@ -479,20 +478,12 @@ local function escape()
 	if not on or not playing() then
 		return
 	end
-	local my = gen
 	state:SetAttribute("EscapeAt", now())
 	news({ kind = "Escape" })
-	for _, key in RadioConfig.Heli do
-		Radio.say(key)
-	end
-	print(("[RadioTower] ESCAPE: the helicopter is inbound (%d s)"):format(Config.EscapeHold))
-	-- TODO(heli): the helicopter model flies in on EscapeAt, hovers, ladder down, the end cutscene; until then the run
-	-- is won when the hold runs out
-	task.delay(Config.EscapeHold, function()
-		if my == gen and playing() then
-			EndChoice.win()
-		end
-	end)
+	-- the helicopter flies in, hovers, drops its ladder; the run is won when the team climbs it (Services/EvacHeli: its
+	-- own radio LsHeli1-5 timed to its stages, a safety win if nobody boards)
+	require(script.Parent.EvacHeli).call()
+	print("[RadioTower] ESCAPE: the helicopter is called")
 end
 
 local function openChoice()

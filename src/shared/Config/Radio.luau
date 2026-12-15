@@ -227,10 +227,10 @@ return {
 			Words = { { 0.22, 1.63 }, { 2.03, 5.29 } },
 			VoiceEnd = 5.29,
 		},
-		-- ESCAPE won the vote: HELICOPTER INBOUND, 1/5 (Delays chain the five back to back, ~31 s = Config/RadioTower EscapeHold)
+		-- ESCAPE won the vote: HELICOPTER INBOUND, 1/5 (Services/EvacHeli says each at its stage: Config/EvacHeli RadioAt; Delay 0)
 		LsHeli1 = {
 			Sound = "RadioLsHeli1",
-			Delay = 0.6,
+			Delay = 0,
 			Chunks = { { 0.22, "Copy, Last Stop. The bird is in the air." }, { 4.55, "Hold that lot till she's down." } },
 			Words = { { 0.22, 4.15 }, { 4.55, 6.78 } },
 			VoiceEnd = 6.78,
@@ -238,7 +238,7 @@ return {
 		-- 2/5: the pilot sees the beacon (Heron One = the helicopter's callsign)
 		LsHeli2 = {
 			Sound = "RadioLsHeli2",
-			Delay = 8.5,
+			Delay = 0,
 			Chunks = { { 0.22, "Heron One. I have your beacon," }, { 3.14, "coming in over the drive-in screen." } },
 			Words = { { 0.22, 2.74 }, { 3.14, 5.36 } },
 			VoiceEnd = 5.36,
@@ -246,7 +246,7 @@ return {
 		-- 3/5: hovering over the lot, the ladder drops
 		LsHeli3 = {
 			Sound = "RadioLsHeli3",
-			Delay = 14.6,
+			Delay = 0,
 			Chunks = { { 0.22, "On station. Ladder's down. Climb, climb!" } },
 			Words = { { 0.22, 3.34 } },
 			VoiceEnd = 3.34,
@@ -254,7 +254,7 @@ return {
 		-- 4/5: aboard, the link into Map 2: where they are being taken (Blackwell's round-1 call picks it up)
 		LsHeli4 = {
 			Sound = "RadioLsHeli4",
-			Delay = 18.6,
+			Delay = 0,
 			Chunks = { { 0.22, "Evac Command. The city's gone, so we're taking you north," }, { 4.92, "to the quarantine station at Blackwell Asylum." } },
 			Words = { { 0.22, 4.52 }, { 4.92, 7.52 } },
 			VoiceEnd = 7.52,
@@ -262,7 +262,7 @@ return {
 		-- 5/5: the hook (Map 2 opens with Blackwell's power dead)
 		LsHeli5 = {
 			Sound = "RadioLsHeli5",
-			Delay = 26.6,
+			Delay = 0,
 			Chunks = { { 0.22, "Blackwell was still holding, last we heard." }, { 3.51, "Hang on back there." } },
 			Words = { { 0.22, 3.11 }, { 3.51, 4.99 } },
 			VoiceEnd = 4.99,

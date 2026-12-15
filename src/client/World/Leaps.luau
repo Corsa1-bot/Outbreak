@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local LeapPath = require(ReplicatedStorage.Shared.Modules.LeapPath)
+local VaultPath = require(ReplicatedStorage.Shared.Modules.VaultPath)
 
 local Leaps = {}
 
@@ -26,10 +27,7 @@ local function watch(zombie: Instance)
 	end
 	local rest -- each joint's C0 at spawn (before any pose)
 	task.defer(function()
-		rest = {}
-		for name, m in motorsOf(zombie) do
-			rest[name] = m.C0
-		end
+		rest = VaultPath.rig(zombie) -- (joints can arrive after the model)
 	end)
 	zombie:GetAttributeChangedSignal("LeapAt"):Connect(function()
 		local root = zombie:FindFirstChild("HumanoidRootPart")
@@ -65,7 +63,7 @@ function Leaps.start()
 			if not l.root.Parent or not hum or hum.Health <= 0 or t > length + 0.1 then
 				for name, m in l.motors do
 					if m.Parent and l.rest[name] then
-						m.C0 = l.rest[name]
+						m.C0 = l.rest[name].c0
 					end
 				end
 				live[zombie] = nil
@@ -78,7 +76,7 @@ function Leaps.start()
 				for name, offset in LeapPath.joints(l.air, t) do
 					local m = l.motors[name]
 					if m and m.Parent and l.rest[name] then
-						m.C0 = l.rest[name] * CFrame.identity:Lerp(offset, w)
+						m.C0 = l.rest[name].c0 * CFrame.identity:Lerp(offset, w)
 					end
 				end
 			end

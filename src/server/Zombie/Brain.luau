@@ -35,7 +35,7 @@ local function nearest(from: Vector3, stand: number?, reach: number?)
 	local best, bestRoot, bestDist = nil, nil, math.huge
 	for _, p in Survivors.list() do
 		local _, root = Survivors.standing(p) -- downed players are left alone
-		if root then
+		if root and not p:GetAttribute("Aboard") then -- (nor the evac heli's climbers: Services/EvacHeli)
 			local d = Reach.dist(from, root.Position, st, r)
 			if d < bestDist then
 				best, bestRoot, bestDist = p, root, d

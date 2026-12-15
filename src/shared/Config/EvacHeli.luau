@@ -19,6 +19,11 @@ return {
 	BoardWait = 90, -- s after the ladder is down: nobody aboard yet = the run is won anyway (safety)
 	LeaveTime = 12, -- the climb-out after the last player is aboard, then the win
 	PromptReach = 9,
+	-- the boarding cutscene (client World/EvacCutscene, shots assets/design/EvacCutscene/SHOTLIST.md): the climber is safe
+	-- from the press and counts as aboard (for the leave) when it ends or is skipped
+	CutTime = 22.4, -- s: the cutscene's length (its end card starts at ~21)
+	CutHide = 0.9, -- s after the press the body goes into the cabin (the client clones a stand-in for the push-in first)
+	CutMinSkip = 1, -- s: a skip earlier than this is ignored
 	-- radio (Config/Radio LsHeli1-5) at s from the call: inbound, over the screen, ladder down, then the Blackwell link
 	RadioAt = { LsHeli1 = 0, LsHeli2 = 9, LsHeli3 = -1, LsHeli4 = 34, LsHeli5 = 43 }, -- -1 = when the ladder is down
 	-- downwash (client)

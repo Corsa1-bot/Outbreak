@@ -57,6 +57,9 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   logs `[RadioTower]` `[EndChoice]`). Workspace `DevTower` = `drop:1..4` -> `take` (x4) -> `power` (or DevFuse collect x3 +
   the lever) -> `install` (x4, the 4th goes live) -> the activation runs (World/RadioTower; DevFxFreeze = s holds it for stills) and the choice opens 5 s later (PlayerGui.EndChoice) -> `endless` |
   `escape` (win ~32 s later) | `reset`; `live` / `choice` skip steps. Any map: `DevChoice = "open" | "escape" | "endless"`.
+- Last Stop boarding cutscene (World/EvacCutscene): `DevHeli = "ladder"`, then `DevCutscene = "play"` (boards you: the real flow,
+  win at the end) | `"preview"` (no boarding, repeatable) | `"skip"`. Stills: client `DevCutHold = s` holds the timeline (particles run on),
+  `DevCutT = s` seeks; `DevNoSafety = true` stops the 90 s nobody-boarded win while you capture; `DevArmTwist = deg` tunes the rung grip.
 - END GAME (settings red box, UI/EndGame -> Services/Match.endEarly): Client `Remotes.get("EndGame"):FireServer()` ends
   your run now (log `[Match] <name> ended the game at round N: +$X banked`); read player Money/RunMoney/RunRounds/RunEnded
   before/after (expected = Config/EndGame.terms on Points, RunGain, workspace Round, Cleared). The confirm box: open the

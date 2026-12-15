@@ -311,6 +311,7 @@ local function posable(src: Model, name: string): any
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			quiet(d, d == root)
+			d.LocalTransparencyModifier = 0 -- (a first-person body is hidden locally: its clone would be too)
 			if d.Name == "Blocker" then
 				d:Destroy()
 			end

@@ -182,15 +182,19 @@ function VaultPath.root(v, t: number): CFrame
 	return v.Frame * CFrame.new(side, height(v, r[3], r[4]), -along(v, r[2])) * CFrame.Angles(-rad(r[5]), 0, rad(v.Mirror and -r[6] or r[6]))
 end
 
--- the body's joints as they rest: call once per zombie, before anything poses it
+-- the body's joints as they rest: call once per zombie, before anything poses it. A fresh zombie's joints can reach a
+-- client after its model does (arms left hanging on 1 climb in 4, measured 2026-12-16), so late ones are added as they come.
 function VaultPath.rig(zombie: Model)
 	local joints = {}
 	local tied = zombie.Name == "StraitjacketZombie" -- its arms stay strapped: legs and body only
-	for _, m in zombie:GetDescendants() do
-		local arm = m.Name:find("Shoulder") or m.Name:find("Elbow") or m.Name:find("Wrist")
-		if m:IsA("Motor6D") and m.Part0 and m.Part1 and not (tied and arm) then
+	local function add(m: Instance)
+		if m:IsA("Motor6D") and not (tied and (m.Name:find("Shoulder") or m.Name:find("Elbow") or m.Name:find("Wrist"))) then
 			joints[m.Name] = { motor = m, c0 = m.C0, c1 = m.C1 }
 		end
+	end
+	zombie.DescendantAdded:Connect(add)
+	for _, m in zombie:GetDescendants() do
+		add(m)
 	end
 	return joints
 end

@@ -2,8 +2,8 @@
 
 **A. ARRIVAL (World/EvacArrival, every player at once, server Services/EvacHeli run())**: the heli's arrival IS the
 cinematic; there is no free-roam fly-in anymore. Radio LsHeli1-3 play over it (Config RadioAt). Players are frozen +
-invulnerable (Services/Freeze until ArrivalTime 14.6). The ladder drop + its VFX are unchanged. Shots: FLYBY 0-4.6
-(FOV 34->74, closest pass ~17 studs, whoosh + shake) | SHOULDER 4.6-9.2 | LADDER 9.2-12.9 (look up at the unroll,
+invulnerable (Services/Freeze until ArrivalTime 14.6). The ladder drop + its VFX are unchanged. Shots: FLYBY 0-5.1
+(FOV 34->66, closest pass ~23 studs, whoosh + shake) | SHOULDER 5.1-9.2 | LADDER 9.2-12.9 (look up at the unroll,
 eye ray-checked) | HORDE 12.9-14.6 (the boarding horde, Zombies.extra(6 + 4/player), spawned at HordeAt 12.9 and
 shown running in) -> SealThud, the camera cuts back to each player's own view (controls restored).
 
@@ -11,7 +11,8 @@ shown running in) -> SealThud, the camera cuts back to each player's own view (c
 - 0-3.4 first-person climb, R6-style block arms (one sleeve + one glove block per arm, the player's sleeve + glove
   colours; user: "use our arm hand models r6 not r15") reaching up alternately to the rung over the eye; LowBreath ->
   ClimbBreath, ClimbGrunt + LadderCreak per pull, rope + wind; vignette rings, blur/grade pulse, roll + bob.
-- 3.2 LEAP: a Blender clip (EvacZombieLeap) on Walker1 from the heap onto the rung under our boots (slow-mo).
+- 3.2 LEAP: a Blender clip (EvacZombieLeap) on Walker1 from the heap onto the right end of the rung at our boots (slow-mo); the look
+  eases over the right shoulder + down (24-42 / 45-57 deg) with the eye still at the ladder, and back from 7.75.
 - 4.0 GRAB: EvacZombieHang, one arm on the rung, legs kicking; the ladder springs (3 modes) kick left/right on the
   catch and every 0.5 s while it hangs; heart + breath. Dark outline (Highlight) keeps it off the heap.
 - 5.45 DRAW: the viewmodel right arm + pistol up from low right; 6.35 ONE HEAD SHOT (PistolFire, flash, tracer,

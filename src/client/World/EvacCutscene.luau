@@ -16,8 +16,8 @@
 -- loop, Fall = the head shot + falling back, landing on its back; the uploaded Animation assets, or World/
 -- EvacZombieClips as a fallback); a small heap reaching up under the ladder; breathing + grunts + creaks + wind;
 -- downwash grit + streaks past the eye, a vignette, a blur + grade pulse with each breath; the end card.
--- Timeline (s from the press): reach 0.35 | pulls 1.2 2.15 3.1 | leap 3.2, catch 4.0 (slow-mo 3.6-4.15) | look down
--- 3.3 | release 5.35, draw 5.45, SHOT 6.35 | look up 7.75, lift-off 7.95 | black 9.95, card 10.35 | stop 11.75.
+-- Timeline (s from the press): reach 0.35 | pulls 1.2 2.15 3.1 | leap 3.2, catch 4.0 (slow-mo 3.6-4.15) | look over
+-- the right shoulder 3.3 | release 5.35, draw 5.45, SHOT 6.35 | look up 7.75, lift-off 7.95 | black 9.95, card 10.35 | stop 11.75.
 -- Studio: workspace DevCutscene = "play" | "skip" | "preview" | "viewer" (as preview, seen as a non-climber: another
 -- glove, no skip; Services/EvacHeli); DevCutT = s seeks the running one;
 -- DevCutHold = s holds it there (stills).

@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector
 import ls_bunker as K
+import ls_bunker_dress as D
 from pro_lib import clean, r2b
 A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['shaft', 'room', 'front']
 OUT = os.path.abspath('studio'); os.makedirs(OUT, exist_ok=True)
@@ -17,6 +18,12 @@ def scene():
     sc.render.resolution_x, sc.render.resolution_y = 1280, 720
     for fn in (K.bunker_head, K.bunker_shaft, K.bunker_room, K.bunker_apron) + (() if 'nomound' in os.environ.get('PV', '') else (K.bunker_mound, K.bunker_rocks)):
         K.G.to_kit(fn(), sc.collection)
+    if 'nodress' not in os.environ.get('PV', ''):
+        for fn, a, _ in D.JOBS:
+            P = fn(*a); print('DRESS', P.name, P.tris); K.G.to_kit(P, sc.collection)
+        for x in (-6.4, 4.2):
+            for z in (38.2, 54.4): light(sc, (x, K.FLOOR + 9, z), 160)
+        P = K.Prop('VaultStandIn'); K.B(P, (8, 8, 7.1), (.35, K.FLOOR + 4, 44.3), 'steel', .1); K.G.to_kit(P, sc.collection)
     for s in (-1, 1):
         P = K.Prop('B%d' % s); x = s * K.BEACON_X; K.beacon(P, x, K.arch_y(x) + .85, .4); K.G.to_kit(P, sc.collection)
     if any(a.startswith('front') or a == 'open' for a in A):          # a moonlit key + a fill for the outside shots
@@ -44,5 +51,8 @@ sc = scene()
 F = K.FLOOR
 SHOTS = {'shaft': ((0, K.SY + 5.2, 3.6), (0, F + 2, K.ZE)), 'room': ((0, F + 5.2, K.ZE + 1.5), (0, F + 2.5, K.ZE + K.ROOM_D)),
          'front': ((0, 6.0, -30), (0, 6.2, 2)), 'open': ((1.5, 6.0, -3.5), (0, -5, 18)), 'front3q': ((-17, 7.0, -24), (0, 5.5, 2)),
+         'left': ((8, F + 6.5, 40), (-14, F + 3, 46)), 'right': ((-8, F + 6.5, 38), (14, F + 3, 44)), 'backwall': ((5.5, F + 6, 50.5), (-1, F + 4, 62)),
+         'backl': ((-6, F + 5.5, 50), (-12, F + 4, 62)), 'backr': ((6, F + 5.5, 50), (12, F + 3.5, 62)),
+         'portal': ((6, F + 5.5, 39.5), (-1.5, F + 4.5, 30.3)), 'corner': ((11.2, F + 6, 59), (-6, F + 3, 38)),
          'roomback': ((-10, F + 5.2, K.ZE + K.ROOM_D - 2), (6, F + 2, K.ZE + 2)), 'up': ((1.5, F + 5.2, K.ZE + 2), (0, K.SY + 4, 2))}
 for a in A: shot(sc, a, *SHOTS[a])

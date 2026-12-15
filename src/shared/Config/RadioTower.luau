@@ -15,7 +15,8 @@ return {
 	-- fallback (any boss kind): the LAST boss of a tier's fight drops that tier's part
 	Tiers = { [1] = "Coil", [2] = "Battery", [3] = "Valve", [4] = "Card" },
 	PickupScale = { Coil = 1.6, Battery = 1.6, Valve = 1.7, Card = 1.7 },
-	SeatScale = 0.55, -- the copy seated in its socket (x the part's own size at scale 1)
+	-- the copy seated in its socket (x the part's own size at scale 1): each plug fills its own hole (Modules/TowerParts)
+	SeatScale = { Coil = 0.83, Battery = 0.79, Valve = 0.82, Card = 0.78 },
 	PickupHeight = 2.3,
 	PickupReach = 8,
 	BoxReach = 9,

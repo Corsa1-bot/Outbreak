@@ -68,7 +68,6 @@ local tower: Model? -- the real model, or the placeholder
 local seated: Folder? -- tower.Installed: the seated copies
 local pickups = {} -- [piece] = Model lying in the world
 local boxPrompt: ProximityPrompt?
-local highlight: Highlight?
 local lampLook = {} -- [lamp part] = { Material, Color } before it was lit
 local stage = "parts"
 local gen = 0 -- a new match / reset cancels the pending choice + escape
@@ -312,12 +311,9 @@ local function refreshBox()
 	-- (the info line first, then the Label whose change redraws it: UI/ActionPrompt)
 	boxPrompt.ActionText = label
 	boxPrompt:SetAttribute("Label", label)
-	if highlight then
-		highlight.Enabled = not live and powered() and held ~= nil and playing()
-	end
 end
 
--- seat a small copy of the part on its socket (its plug down on the marker)
+-- seat a copy of the part in its socket
 local function seat(piece: string)
 	local at = marker("Socket" .. Config.Socket[piece])
 	if not at or not tower then
@@ -329,8 +325,10 @@ local function seat(piece: string)
 		seated.Name = "Installed"
 		seated.Parent = tower
 	end
-	local m = TowerParts.build(piece, Config.SeatScale)
-	m:PivotTo(at * CFrame.new(0, m:GetAttribute("Half") or 0, 0))
+	local m = TowerParts.build(piece, Config.SeatScale[piece])
+	local half = m:GetAttribute("Half") or 0
+	-- the real box: pushed into its hole; the placeholder's sockets are plates on a shelf, so it stands on them
+	m:PivotTo(if tower:GetAttribute("Placeholder") then at * CFrame.new(0, half, 0) else TowerParts.seatCFrame(piece, half, at))
 	m.Parent = seated
 end
 
@@ -364,23 +362,7 @@ local function install(player: Player)
 	refreshBox()
 end
 
--- the visible part nearest a point (the fuse box, for the Highlight)
-local function nearestPart(pos: Vector3): BasePart?
-	local best, bestD = nil, math.huge
-	for _, d in tower and tower:GetDescendants() or {} do
-		if d:IsA("BasePart") and d.Transparency < 1 and d.Size.Magnitude < 20 then
-			local rel = d.CFrame:PointToObjectSpace(pos)
-			local h = d.Size / 2
-			local out = Vector3.new(math.max(math.abs(rel.X) - h.X, 0), math.max(math.abs(rel.Y) - h.Y, 0), math.max(math.abs(rel.Z) - h.Z, 0))
-			local dist = out.Magnitude - d.Size.Magnitude * 0.01 -- ties: the bigger part (the box, not a lamp on it)
-			if dist < bestD then
-				best, bestD = d, dist
-			end
-		end
-	end
-	return best
-end
-
+-- (the glow on the box while the team carries a part = client World/TowerGuide)
 local function setupBox()
 	local root = tower and (tower.PrimaryPart or tower:FindFirstChild("Root"))
 	local spot = root and root:FindFirstChild("RepairPanel")
@@ -401,17 +383,6 @@ local function setupBox()
 	pr.Triggered:Connect(install)
 	DevPrompt.register(pr, install)
 	boxPrompt = pr
-	local hl = Instance.new("Highlight")
-	hl.Name = "TowerHighlight"
-	hl.Adornee = nearestPart(spot.WorldPosition) or tower
-	hl.FillColor = GLOW
-	hl.FillTransparency = 0.8
-	hl.OutlineColor = GLOW
-	hl.OutlineTransparency = 0.1
-	hl.DepthMode = Enum.HighlightDepthMode.Occluded
-	hl.Enabled = false
-	hl.Parent = tower
-	highlight = hl
 	refreshBox()
 end
 

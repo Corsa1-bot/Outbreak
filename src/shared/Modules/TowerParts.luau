@@ -6,7 +6,11 @@
 --   Valve   = a transmitter valve (vacuum tube): glass envelope with a glowing filament on a hex base with pins
 --   Card    = a tall frequency card: green board, black chips, a red LED, gold contacts along its bottom edge
 -- TowerParts.build(piece, scale) -> Model centred on its middle (PrimaryPart "Root" there, WorldPivot = identity);
---   attr Half = half its height (seat it with its bottom on a socket: socketCF * CFrame.new(0, Half, 0)).
+--   attr Half = half its height. TowerParts.seat(piece, scale, socketCF, out) = the same model pushed plug-first into
+--   the fuse box (the holes face the player, so the part lies on its side with its plug in the hole).
+-- The plugs are cut to the holes of assets/design/RadioTower/tower_props.py fusebox() (2026-12-15 "the slots dont match the
+--   part"): hole sizes round 0.46 across, square 0.37, hex 0.415 flat to flat, card slot 0.13 x 0.445; plug x SeatScale
+--   fills each one, and the body behind it keeps the same outline.
 -- Every part anchored, no collision / query / touch, no shadow.
 local TowerParts = {}
 
@@ -32,7 +36,7 @@ local SPECS = {}
 
 do -- POWER COIL (round socket): 1.0 tall
 	local S = {}
-	table.insert(S, { "Plug", "Cyl", Vector3.new(0.16, 0.44, 0.44), CFrame.new(0, -0.42, 0) * UP, DARK })
+	table.insert(S, { "Plug", "Cyl", Vector3.new(0.22, 0.54, 0.54), CFrame.new(0, -0.42, 0) * UP, DARK })
 	table.insert(S, { "CapLow", "Cyl", Vector3.new(0.07, 0.62, 0.62), CFrame.new(0, -0.31, 0) * UP, DARK })
 	table.insert(S, { "Core", "Cyl", Vector3.new(0.66, 0.34, 0.34), CFrame.new(0, 0.04, 0) * UP, STEEL })
 	for k = 0, 6 do
@@ -45,33 +49,34 @@ do -- POWER COIL (round socket): 1.0 tall
 	SPECS.Coil = S
 end
 
-do -- BATTERY PACK (square socket): 1.0 tall
+do -- BATTERY PACK (square socket): 1.0 tall, square all the way up
 	local S = {}
-	table.insert(S, { "Plug", "Block", Vector3.new(0.42, 0.14, 0.42), CFrame.new(0, -0.43, 0), DARK })
-	table.insert(S, { "Body", "Block", Vector3.new(0.72, 0.64, 0.5), CFrame.new(0, -0.04, 0), OLIVE, Enum.Material.SmoothPlastic })
-	table.insert(S, { "Band", "Block", Vector3.new(0.74, 0.16, 0.52), CFrame.new(0, -0.08, 0), LABEL, Enum.Material.SmoothPlastic })
-	table.insert(S, { "Lid", "Block", Vector3.new(0.76, 0.06, 0.54), CFrame.new(0, 0.3, 0), DARK })
-	table.insert(S, { "Plus", "Cyl", Vector3.new(0.1, 0.12, 0.12), CFrame.new(-0.22, 0.38, 0) * UP, RED })
-	table.insert(S, { "Minus", "Cyl", Vector3.new(0.1, 0.12, 0.12), CFrame.new(0.22, 0.38, 0) * UP, DARK })
+	table.insert(S, { "Plug", "Block", Vector3.new(0.46, 0.24, 0.46), CFrame.new(0, -0.41, 0), DARK })
+	table.insert(S, { "Body", "Block", Vector3.new(0.6, 0.56, 0.6), CFrame.new(0, -0.02, 0), OLIVE, Enum.Material.SmoothPlastic })
+	table.insert(S, { "Foot", "Block", Vector3.new(0.64, 0.06, 0.64), CFrame.new(0, -0.3, 0), DARK })
+	table.insert(S, { "Band", "Block", Vector3.new(0.62, 0.16, 0.62), CFrame.new(0, -0.04, 0), LABEL, Enum.Material.SmoothPlastic })
+	table.insert(S, { "Lid", "Block", Vector3.new(0.64, 0.06, 0.64), CFrame.new(0, 0.28, 0), DARK })
+	table.insert(S, { "Plus", "Cyl", Vector3.new(0.1, 0.12, 0.12), CFrame.new(-0.2, 0.36, 0) * UP, RED })
+	table.insert(S, { "Minus", "Cyl", Vector3.new(0.1, 0.12, 0.12), CFrame.new(0.2, 0.36, 0) * UP, STEEL })
 	for _, x in { -0.1, 0.1 } do
-		table.insert(S, { "BarPost", "Block", Vector3.new(0.04, 0.12, 0.04), CFrame.new(x, 0.39, 0), STEEL })
+		table.insert(S, { "BarPost", "Block", Vector3.new(0.04, 0.12, 0.04), CFrame.new(x, 0.37, 0), STEEL })
 	end
-	table.insert(S, { "Bar", "Block", Vector3.new(0.26, 0.04, 0.05), CFrame.new(0, 0.46, 0), STEEL })
+	table.insert(S, { "Bar", "Block", Vector3.new(0.26, 0.04, 0.05), CFrame.new(0, 0.44, 0), STEEL })
 	SPECS.Battery = S
 end
 
-do -- TRANSMITTER VALVE (hex socket): 1.1 tall; the hex = three slabs turned 60 deg apart (flat-to-flat 0.5)
+do -- TRANSMITTER VALVE (hex socket): 1.1 tall; a hex = three slabs turned 60 deg apart: the plug (0.5 flat to flat) and a wider hex skirt over it
 	local S = {}
-	local a = 0.25
-	local side = 2 * a / math.sqrt(3)
-	for k = 0, 2 do
-		table.insert(S, { "Hex", "Block", Vector3.new(side, 0.22, 2 * a), CFrame.new(0, -0.38, 0) * CFrame.Angles(0, k * math.pi / 3, 0), DARK })
+	for _, h in { { 0.25, 0.24, -0.38, DARK }, { 0.32, 0.1, -0.22, STEEL } } do
+		for k = 0, 2 do
+			table.insert(S, { "Hex", "Block", Vector3.new(2 * h[1] / math.sqrt(3), h[2], 2 * h[1]), CFrame.new(0, h[3], 0) * CFrame.Angles(0, k * math.pi / 3, 0), h[4] })
+		end
 	end
 	for k = 0, 3 do
 		local ang = k * math.pi / 2 + math.pi / 4
 		table.insert(S, { "Pin", "Cyl", Vector3.new(0.12, 0.04, 0.04), CFrame.new(math.cos(ang) * 0.12, -0.5, math.sin(ang) * 0.12) * UP, STEEL })
 	end
-	table.insert(S, { "Collar", "Cyl", Vector3.new(0.06, 0.44, 0.44), CFrame.new(0, -0.25, 0) * UP, BRASS })
+	table.insert(S, { "Collar", "Cyl", Vector3.new(0.06, 0.44, 0.44), CFrame.new(0, -0.15, 0) * UP, BRASS })
 	table.insert(S, { "Plate", "Block", Vector3.new(0.22, 0.4, 0.06), CFrame.new(0, 0.02, 0), STEEL })
 	table.insert(S, { "Filament", "Block", Vector3.new(0.05, 0.34, 0.05), CFrame.new(0, 0.02, -0.06), TowerParts.GLOW, Enum.Material.Neon })
 	table.insert(S, { "Glass", "Cyl", Vector3.new(0.56, 0.42, 0.42), CFrame.new(0, 0.02, 0) * UP, GLASS, Enum.Material.Glass, { Transparency = 0.55 } })
@@ -83,8 +88,9 @@ end
 do -- FREQUENCY CARD (tall card slot): 1.1 tall, thin on Z
 	local S = {}
 	table.insert(S, { "Board", "Block", Vector3.new(0.56, 0.9, 0.05), CFrame.new(0, 0, 0), BOARD, Enum.Material.SmoothPlastic })
+	table.insert(S, { "Plug", "Block", Vector3.new(0.56, 0.24, 0.16), CFrame.new(0, -0.43, 0), DARK }) -- the edge connector that fills the slot
 	for k = 0, 6 do
-		table.insert(S, { "Contact", "Block", Vector3.new(0.05, 0.12, 0.06), CFrame.new(-0.21 + k * 0.07, -0.42, 0), GOLD, Enum.Material.Metal, { Reflectance = 0.25 } })
+		table.insert(S, { "Contact", "Block", Vector3.new(0.05, 0.16, 0.175), CFrame.new(-0.21 + k * 0.07, -0.43, 0), GOLD, Enum.Material.Metal, { Reflectance = 0.25 } })
 	end
 	table.insert(S, { "ChipA", "Block", Vector3.new(0.22, 0.16, 0.05), CFrame.new(-0.08, 0.12, -0.04), CHIP, Enum.Material.SmoothPlastic })
 	table.insert(S, { "ChipB", "Block", Vector3.new(0.14, 0.12, 0.05), CFrame.new(0.14, -0.12, -0.04), CHIP, Enum.Material.SmoothPlastic })
@@ -149,6 +155,14 @@ function TowerParts.build(piece: string, scale: number?): Model
 	m:SetAttribute("Half", (hi - lo) / 2)
 	m.WorldPivot = CFrame.identity
 	return m
+end
+
+-- how a part sits in a fuse-box hole: socketCF = a Socket marker (mid hole, -Z out to the player), plug in, top out
+-- towards the player, labels up; the card on edge like its slot. out = studs pulled back out of the hole
+local LIE = CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, math.pi, 0)
+function TowerParts.seatCFrame(piece: string, half: number, socketCF: CFrame, out: number?): CFrame
+	local turn = if piece == "Card" then CFrame.Angles(0, math.pi / 2, 0) else CFrame.identity
+	return socketCF * CFrame.new(0, 0, 0.1 - (out or 0)) * LIE * turn * CFrame.new(0, half, 0)
 end
 
 return TowerParts

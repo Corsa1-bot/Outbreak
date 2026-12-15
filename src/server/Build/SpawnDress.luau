@@ -14,6 +14,7 @@ local SpawnDress = {}
 
 local CEIL = 11
 local WALL = Color3.fromRGB(112, 140, 112) -- the shop's plaster (Static_Walls)
+local BRICK = Color3.fromRGB(150, 112, 90)
 
 -- name, x0, x1, height, z0, z1 on the floor
 local BOXES = {
@@ -31,7 +32,9 @@ local LAMPS = {
 	{ Vector3.new(15.5, 8, 17), 110, 1.1, 13, WARM }, { Vector3.new(15.5, 8, 22), 110, 1.1, 13, WARM },
 	{ Vector3.new(21.4, 8.2, 28.5), nil, 0.55, 11, WARM }, { Vector3.new(-21.4, 8, 33.4), nil, 0.5, 11, WARM },
 	{ Vector3.new(-21, 6, 11), nil, 0.5, 10, Color3.fromRGB(196, 224, 255) }, { Vector3.new(8.6, 8, 12.6), nil, 0.4, 10, WARM }, { Vector3.new(-20.8, 8, 45), nil, 0.35, 9, WARM },
-	{ Vector3.new(-22.4, 10.2, 6.1), 120, 1.6, 20, WARM }, { Vector3.new(0, 10.2, 6.1), 120, 1.6, 20, WARM }, { Vector3.new(22.4, 10.2, 6.1), 120, 1.6, 20, WARM },
+{ Vector3.new(10.4, 7.6, 19.5), nil, 0.5, 11, WARM }, { Vector3.new(20.6, 8, 11.6), nil, 0.5, 10, WARM }, { Vector3.new(9, 8.2, 43.4), nil, 0.45, 11, WARM },
+	-- the road side: out in front of the wall, so the light lies on the boards and not only on the ground
+	{ Vector3.new(-21, 9.4, 3.6), nil, 1.1, 17, WARM }, { Vector3.new(-9, 9.4, 3.2), nil, 0.9, 16, WARM }, { Vector3.new(9, 9.4, 3.2), nil, 0.9, 16, WARM }, { Vector3.new(21, 9.4, 3.6), nil, 1.1, 17, WARM },
 }
 
 local CREAM, INK, RED = Color3.fromRGB(232, 222, 192), Color3.fromRGB(30, 30, 28), Color3.fromRGB(176, 44, 36)
@@ -158,6 +161,14 @@ function SpawnDress.apply(level: Instance): string
 			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false -- the boxes do the colliding
 			if p.Material == Enum.Material.Plaster then -- flakes of the wall's own paint
 				p.Color, p.MaterialVariant = WALL:Lerp(Color3.new(), 0.1), "LK_WallPlaster"
+			end
+			local hue, sat, v = p.Color:ToHSV()
+			if p.Material == Enum.Material.Concrete and sat > 0.3 then -- bricks: dusty brown; the palette's red read as blood behind the plaster
+				p.Color = BRICK:Lerp(Color3.new(), math.clamp(0.55 - v, 0, 0.3))
+			elseif p.Material == Enum.Material.SmoothPlastic and v > 0.2 then -- paint lies in the room's corners: lift it
+				p.Color = Color3.fromHSV(hue, sat * 0.9, math.min(1, v * 1.35))
+			elseif p.Material == Enum.Material.WoodPlanks then
+				p.Color = Color3.fromHSV(hue, sat * 0.85, math.min(1, v * 1.4))
 			end
 		end
 	end

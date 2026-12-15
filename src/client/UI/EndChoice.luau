@@ -508,8 +508,10 @@ end)
 endless.button.Activated:Connect(function()
 	vote("endless")
 end)
+local openedAt = 0 -- os.clock() the vote opened: keys/pad within KEY_GUARD s are ignored (1/2 also swap guns: a
+local KEY_GUARD = 0.8 -- swap pressed as it opened cast a vote by accident in a 2026-12-15 test)
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not gui.Enabled then
+	if not gui.Enabled or os.clock() - openedAt < KEY_GUARD then
 		return
 	end
 	local k = input.KeyCode
@@ -679,6 +681,9 @@ local function show()
 	end
 	token += 1
 	local first = not gui.Enabled
+	if first then
+		openedAt = os.clock()
+	end
 	gui.Enabled = true
 	player:SetAttribute("InVote", true) -- the cursor free + shown, fire held (Camera/FirstPerson, Combat/Loadout)
 	modal.Visible = true

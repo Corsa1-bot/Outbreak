@@ -1555,8 +1555,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			end
 			local root = fr.root :: CFrame
 			local t = os.clock()
-			local eye = root * Vector3.new(2.6, 1.9, -0.6)
-			local look = root * Vector3.new(16, -18, -10)
+			local eye = root * Vector3.new(5.2, 1.4, 2.2) -- (just outside the door plane, x 4.05: from inside, the floor filled the frame)
+			local look = root * Vector3.new(26, -24, -16)
 			camera.CameraType = Enum.CameraType.Scriptable
 			camera.FieldOfView = 68
 			camera.CFrame = CFrame.lookAt(eye, look, root.UpVector:Lerp(Vector3.yAxis, 0.6))
@@ -1595,19 +1595,31 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	for _, b in bars do
 		b.Size = UDim2.new(1, 0, 0, 0)
 	end
-	camera.CameraType = Enum.CameraType.Custom
-	camera.FieldOfView = 70
-	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if hum then
-		camera.CameraSubject = hum
+	-- the results (UI/DeathScreen) may own the camera + CamOverride already: leave both to it then
+	local resultsUp = not preview and (player:GetAttribute("InResults") == true or workspace:GetAttribute("GameState") ~= "Playing")
+	if not resultsUp then
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = 70
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			camera.CameraSubject = hum
+		end
 	end
-	player:SetAttribute("CamOverride", nil)
-	ProximityPromptService.Enabled = true
+	-- (the guis first, then CamOverride off: the attr-driven ones, e.g. UI/Hud under the results, re-sync to their state)
 	for g in heldGuis do
 		if g.Parent then
 			g.Enabled = true
 		end
 	end
+	if not resultsUp then
+		player:SetAttribute("CamOverride", nil)
+	else
+		local hud = player.PlayerGui:FindFirstChild("Hud")
+		if hud and hud:IsA("ScreenGui") then
+			hud.Enabled = false -- (UI/Hud re-syncs off CamOverride, which the results hold)
+		end
+	end
+	ProximityPromptService.Enabled = true
 	TweenService:Create(black, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
 	waitText.TextTransparency = 1
 	skipHint.Visible = false

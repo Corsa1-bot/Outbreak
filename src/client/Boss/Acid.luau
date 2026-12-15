@@ -75,6 +75,10 @@ local function emitters(t)
 		-- droplets: many, small, fanned wider
 		drop = Fx.emitter(with(blob, {
 			Size = seq({ 0, 0.45 }, { 1, 0.28 }), Squash = seq({ 0, 0.6 }, { 1, 1.3 }), Transparency = seq({ 0, 0 }, { 0.9, 0.05 }, { 1, 1 }),
+			-- (user 2026-12-15: "mesh looking stuff flies in the air" when the spit lands: with no Lifetime / Speed /
+			-- Acceleration the splat bursts took the defaults, 5-10 s rising at 5 studs/s = blobs floating up forever)
+			Lifetime = NumberRange.new(0.3, 0.55), Speed = NumberRange.new(4, 9), SpreadAngle = Vector2.new(55, 55),
+			Acceleration = Vector3.new(0, -70, 0),
 		})),
 		mist = Fx.emitter({
 			Texture = MIST_TEX, Color = ColorSequence.new(t.hot, t.mid), LightEmission = 0.4, LightInfluence = 0.5,

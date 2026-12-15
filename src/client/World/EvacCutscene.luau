@@ -232,7 +232,7 @@ local function copyArms(folder: Instance)
 			local back = -axis * (main.Size.Z / 2) -- the forearm's elbow end (main space)
 			local toElbow = gl:PointToObjectSpace(back) -- in grip space
 			arms[side] = {
-				main = main, parts = parts, offs = offs, grip = gl, back = back,
+				main = main, parts = parts, offs = offs, grip = gl, back = back, axis = axis,
 				-- the grip-space basis for the rung fit: the handle line (grip Y) + the forearm (off it)
 				hy = Vector3.yAxis,
 				hf = (toElbow - Vector3.yAxis * toElbow.Y).Unit,

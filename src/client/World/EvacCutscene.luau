@@ -86,8 +86,8 @@ local SHOULDER = Vector3.new(0, -1.45, 1.15) -- off the eye, ladder space (x out
 local FOV = 70
 -- the look over the shoulder (user 2026-12-15 "the camera flips like 180 degrees its too drastic, just a look over
 -- shoulder to side and back"): degrees off the ladder, to the right + down; it follows the fall a little
-local CLIMB_PITCH, SIDE_YAW, SIDE_PITCH = 17, 38, -40
-local FALL_YAW, FALL_PITCH = 48, -50
+local CLIMB_PITCH, SIDE_YAW, SIDE_PITCH = 17, 38, -45
+local FALL_YAW, FALL_PITCH = 48, -53
 local DUST = Color3.fromRGB(104, 98, 90)
 local CLIP_IDS = { Leap = 91364639979299, Hang = 104694615667270, Fall = 120201286620589 } -- (assets/ids.md)
 local PIN = Vector3.new(Clips.pin[1], Clips.pin[2], Clips.pin[3]) -- the rung hand's palm, HRP space, in the Hang
@@ -252,12 +252,8 @@ local function copyArms(folder: Instance, glove: string?)
 			local gl = main.CFrame:ToObjectSpace(grip.WorldCFrame) -- (the grip in main space)
 			local axis = Vector3.new(0, 0, if gl.Position.Z >= 0 then 1 else -1) -- main local: toward the hand
 			local back = -axis * (main.Size.Z / 2) -- the forearm's elbow end (main space)
-			local toElbow = gl:PointToObjectSpace(back) -- in grip space
 			arms[side] = {
 				main = main, parts = parts, offs = offs, grip = gl, back = back, axis = axis,
-				-- the grip-space basis for the rung fit: the handle line (grip Y) + the forearm (off it)
-				hy = Vector3.yAxis,
-				hf = (toElbow - Vector3.yAxis * toElbow.Y).Unit,
 				cfs = table.create(#parts),
 				color = main.Color, material = main.Material,
 			}
@@ -865,7 +861,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 	end
 	-- a climbing hand: the fist round its rung, off the bars up to the next one, shut on it again; before its first grab
 	-- it comes up from under the view. The arm turns about its shoulder, the reach clamped to the arm (never stretched)
-	local function handPose(side: string, t: number, eye: Vector3, ladderCf: CFrame)
+	local function handPose(side: string, t: number, eye: Vector3, ladderCf: CFrame, away: number)
 		local list = GRABS[side]
 		local sz = if side == "RightArm" then -1 else 1 -- (our right = ladder -z)
 		local function rungAt(i: number): Vector3
@@ -885,7 +881,11 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 			prev = g[2]
 		end
 		pos += ladderCf.XVector * 0.12 -- (the fist's centre in front of its bar)
-		local shoulder = shoulderOf(side, eye, ladderCf)
+		-- (the head turned down past the shoulder, `away` 0..1: the whole arm rides up out of the top of the view; left on its
+		-- rung it stood across the frame as a slab)
+		local up = ladderCf.YVector * 3.2 * ease(span(away, 0.15, 0.8))
+		pos += up
+		local shoulder = shoulderOf(side, eye, ladderCf) + up
 		local arm = pos - shoulder
 		if arm.Magnitude > ARM_REACH then
 			pos = shoulder + arm.Unit * ARM_REACH
@@ -1057,7 +1057,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 		local y = eyeY(t)
 		local wDown = ease(span(t, T.look, T.look + 0.9)) * (1 - ease(span(t, T.lookUp, T.lookUp + 0.9)))
 		-- (leaning back off the ladder at arm's length to see past the shoulder)
-		local eye = ladderCf * Vector3.new(EYE_OUT + 1.1 * wDown, y + 0.2 * wDown, 0.4 * wDown)
+		local eye = ladderCf * Vector3.new(EYE_OUT + 1.5 * wDown, y - 0.2 * wDown, 0.4 * wDown)
 		-- hand-over-hand: the head dips as a hand lets go, rises with the pull
 		local bob = 0
 		for k, p in T.pulls do
@@ -1154,12 +1154,12 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 			end
 		end
 		if t < T.black then
-			handPose("LeftArm", t, eye, ladderCf) -- (holds its rung all through: it leaves the view by itself as the head turns)
+			handPose("LeftArm", t, eye, ladderCf, wDown)
 			local rightFree = t >= T.release and t < GRABS.RightArm[#GRABS.RightArm][1]
 			if rightFree then
 				-- the pistol: off the rung, down to the holster, drawn up into the aim, the shot, lowered
 				local aimAt = if hitHead and t < T.shot + 0.12 then hitHead :: Vector3 else zHead
-				local hip = camCf * CFrame.new(Vector3.new(0.3, -0.34, -0.85) * ARM_SCALE)
+				local hip = camCf * CFrame.new(Vector3.new(0.34, -0.27, -0.9) * ARM_SCALE)
 				local aim = CFrame.lookAt(hip.Position, aimAt) * CFrame.Angles(rad(2), rad(4), rad(-2))
 				local low = camCf * CFrame.new(1.0, -2.3, -0.2) * CFrame.Angles(rad(-70), rad(20), 0)
 				local u = backOut(span(t, T.draw, T.draw + 0.5), 1.2)
@@ -1176,7 +1176,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 				placeBlocks("RightArm", nil, nil)
 				placePistol(if t >= T.draw then gripCf else nil)
 			else
-				handPose("RightArm", t, eye, ladderCf)
+				handPose("RightArm", t, eye, ladderCf, wDown)
 				placePistol(nil)
 			end
 		else

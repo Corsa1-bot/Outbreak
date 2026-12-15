@@ -14,6 +14,7 @@ local Maps = require(script.Parent.Maps)
 local PartyPage = require(script.Parent.Party)
 local Invite = require(script.Parent.Invite)
 local Arrival = require(script.Parent.Arrival)
+local Unlocked = require(script.Parent.Unlocked)
 
 local party = nil
 local picking = nil -- "Solo" or "Party" while on the map page
@@ -50,8 +51,36 @@ local function showPlay()
 	Menu.show(if party then PartyPage.page else Modes.page)
 end
 
+-- the map cards' lock state: solo = my MapsLocked, party = anyone's (Services/MapLocks; the server checks again)
+local function has(list: string?, id: string): boolean
+	return table.find(string.split(list or "", ","), id) ~= nil
+end
+local function refreshLocks()
+	local me = Players.LocalPlayer
+	local info = {}
+	for _, m in Play.Maps do
+		if m.Unlock and not m.Locked then
+			local mine = has(me:GetAttribute("MapsLocked"), m.Id)
+			local who = {}
+			if picking == "Party" and party then
+				for _, mem in party.members do
+					if mem.userId ~= me.UserId and has(mem.locked, m.Id) then
+						table.insert(who, string.upper(mem.name))
+					end
+				end
+			end
+			if mine or #who > 0 then
+				info[m.Id] = { line = m.Unlock.Text, sub = if #who > 0 then "NOT UNLOCKED BY " .. table.concat(who, ", ") else nil }
+			end
+		end
+	end
+	Maps.refresh(info)
+end
+Players.LocalPlayer:GetAttributeChangedSignal("MapsLocked"):Connect(refreshLocks)
+
 local function pickMap(kind)
 	picking = kind
+	refreshLocks()
 	Maps.setSubtitle(if kind == "Solo" then "SOLO" elseif #party.members == 1 then "1 PLAYER" else ("%d PLAYERS"):format(#party.members))
 	Menu.show(Maps.page)
 end
@@ -86,11 +115,16 @@ end, function()
 	showPlay()
 end)
 
+refreshLocks() -- (MapsLocked may have landed before this script ran)
+
 Invite.build(Menu.gui, function(code)
 	Net.fire("Party", "Join", code)
 end)
 
 Menu.on("PLAY", showPlay)
+Unlocked.start(function()
+	showPlay()
+end)
 
 local handlers = {}
 
@@ -98,6 +132,7 @@ function handlers.State(data)
 	local had = party
 	party = data.party
 	PartyPage.render(party)
+	refreshLocks()
 	if not party then
 		if PartyPage.page.Visible or (Maps.page.Visible and picking == "Party") then
 			picking = nil

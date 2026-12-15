@@ -385,6 +385,24 @@ function PlayerData.setFlag(player, name: string)
 	end
 end
 
+-- every saved flag name the player holds (Services/MapLocks' grandfather check)
+function PlayerData.flagNames(player): { string }
+	local out = {}
+	for name, on in flags[player] or {} do
+		if on == true then
+			table.insert(out, name)
+		end
+	end
+	return out
+end
+
+-- Studio dev hooks only (MapLocks DevUnlock "clear"): a save merges flags as a union, so a stored flag comes back
+function PlayerData.clearFlag(player, name: string)
+	if flags[player] then
+		flags[player][name] = nil
+	end
+end
+
 function PlayerData.addMoney(player, amount: number)
 	player:SetAttribute("Money", (player:GetAttribute("Money") or 0) + amount)
 end

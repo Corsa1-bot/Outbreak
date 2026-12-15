@@ -46,7 +46,7 @@ def num(x): return ('%.4f' % x).rstrip('0').rstrip('.').replace('-0', '-0') if a
 def kit():
     k = json.load(open(D + 'kit.json')); L = []
     for name in k:
-        m = k[name]; L.append('\t\t%s = {' % name); L.append('\t\t\tarmIn = %s,' % num(m['armIn'])); L.append('\t\t\tmeshes = {')
+        m = k[name]; L.append('\t\t%s = {' % name); L.append('\t\t\tarmIn = %s,' % num(m['armIn'])); m.get('neck') and L.append('\t\t\tneck = { %s },' % ', '.join(num(v) for v in m['neck'])); L.append('\t\t\tmeshes = {')
         for e in m['meshes']:
             L.append('\t\t\t\t{ "%s", "%s", %s, { %s }, { %s }, "%s", "%s", %s },' % (e['limb'], e['name'], ids[key(geo[e['id']])], ', '.join(map(num, e['size'])), ', '.join(map(num, e['at'])), e['color'].lower(), e['mat'], num(e['fill'])))
         L.append('\t\t\t},'); L.append('\t\t\tkeeps = {')
@@ -58,7 +58,7 @@ def kit():
         '-- GENERATED (tools/design/zombie_meshes.luau + zombie_glb.py): the upgraded regular zombies (user 2026-12-15).\n'
         '-- meshes: body part, name, mesh id, size, centre in the body part, colour, material, fill (share of its box it takes)\n'
         '-- keeps: kit parts that stay as they are: body part, name, nth of that name, size, CFrame in the body part, colour\n'
-        '-- armIn: studs the arms (hit boxes and shoulder joints too) sit closer to the body. Applied by Build/ZombieMesh.\n'
+        '-- armIn: studs the arms (hit boxes and shoulder joints too) sit closer to the body; neck: how far the head moves. Applied by Build/ZombieMesh.\n'
         'return {\n\tVersion = "z%s",\n\tModels = {\n%s\n\t},\n}\n' % (ver, body))
     print('kit', ver, len(L), 'lines')
 def learn(path):  # 'name number' lines from Studio (AssetService:LoadAssetAsync on the upload, MeshId per MeshPart)

@@ -11,7 +11,8 @@ local DIR = "assets/design/ZombieMesh/"
 local CF, V3 = rb.CFrame, rb.Vector3
 
 -- arms whose hit box + joint move in with the look (studs towards the body)
-local ARM_IN = { Runner = 0.2, Armoured = 0.24, SleeperZombie = 0.16, Feral = 0.16, Bloater = 0.14 }
+local ARM_IN = { Runner = 0.2, Armoured = 0.24, SleeperZombie = 0.16, Feral = 0.16, Bloater = 0.14, Brute = 0.305 }
+local NECK = { Brute = { 0, -0.24, -0.1 } } -- head, its hit box and the neck joint move by this
 local PLAIN = { Walker2 = true, Walker3 = true, Runner = true, Brute = true }
 local ORDER = { "Walker1", "Walker2", "Walker3", "Runner", "Brute", "Feral", "Armoured", "Bloater", "Skeleton", "VentCrawlerZombie", "SleeperZombie", "NurseZombie", "StraitjacketZombie" }
 
@@ -130,9 +131,10 @@ for _, name in ORDER do
 	local function bodyCf(limb)
 		local b = assert(bodies[limb], name .. " has no body part " .. limb)
 		local k = (limb:find("Arm") or limb:find("Hand")) and (limb:find("^Left") and 1 or -1) or 0
-		return CF.new(k * dx, 0, 0) * b.cf
+		local n = limb == "Head" and NECK[name] or { 0, 0, 0 }
+		return CF.new(k * dx + n[1], n[2], n[3]) * b.cf
 	end
-	local row = { armIn = dx, meshes = {}, keeps = {} }
+	local row = { armIn = dx, neck = NECK[name], meshes = {}, keeps = {} }
 	table.sort(out.meshes, function(a, b) return a.p.Name < b.p.Name end)
 	for i, m in out.meshes do
 		local e, p = m.e, m.p

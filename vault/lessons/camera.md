@@ -8,3 +8,4 @@
 - Clear-view raycasts recast from the ORIGIN with the skipped part excluded (recasting from its surface starts inside roof meshes).
 - Spawn fly-in: controls off and the root held until the hand-back (join + 2.4 s); re-measure hand-back after any SpawnCam change (RoundIntro + Rounds.FirstDelay are timed off it).
 - Abilities: the player Scream stays a MONSTER roar ("humanise" = pitch it up a little).
+- Cutscene rigs: steer the REAL prop through a pose hook (EvacHeli.cine) so every VFX/SFX layer stays locked to it; scout camera spots with a ground-height + overlap grid (a roof reads as "open"); hands on bars by a two-vector fit (forearm -> elbow-hand, grip line -> bar), not a guessed roll; clone a first-person body with LocalTransparencyModifier 0; on hand-back leave CamOverride + camera to a results screen that already took them.

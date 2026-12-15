@@ -5,7 +5,7 @@ local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ArmSleeves = {}
-ArmSleeves.ASSET = 140555281343189
+ArmSleeves.ASSET = 138272720541903
 
 function ArmSleeves.apply(): string
 	local models = ReplicatedStorage:FindFirstChild("Models")

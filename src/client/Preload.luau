@@ -117,6 +117,10 @@ local function stageModels()
 	if arms and collect(arms) then
 		table.insert(list, arms)
 	end
+	local sleeves = models and models:FindFirstChild("ArmSleeves")
+	if sleeves and collect(sleeves) then
+		table.insert(list, sleeves)
+	end
 	local names = table.clone(CORE)
 	for _, w in equipped() do
 		local m = models and models:FindFirstChild("Weapons") and models.Weapons:FindFirstChild(w)

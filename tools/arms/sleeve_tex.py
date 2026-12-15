@@ -61,18 +61,18 @@ def main():
     seam = np.clip(1 - np.abs(u - .75) * W / 15, 0, 1); fine += np.minimum(seam * 3, 1) * 2.0; dark += line(.75 + 17 / W, 4, 'u', .4) + line(.75 - 17 / W, 4, 'u', .25)
     for p in (.75 - 9 / W, .75 + 9 / W): stitch = np.maximum(stitch, sew(p, 'u'))
     pucker = (np.exp(-np.abs(u - .75) * 26) * np.sin(TAU * Y / 48) + np.exp(-np.abs(v - .035) * 55) * np.sin(TAU * X / 42))        # cloth gathered by the thread
-    fine += stitch * 2.2 + pucker * .9 + tw * .32 + rip * .45
+    fine += stitch * 2.2 + pucker * .9 + tw * .1 + rip * .4
     hgt = big * 34 + fine                                                          # in pixels
     cav = np.clip((big - blur(big, 26)) * 2.2, -1, 1) + np.clip((big - blur(big, 70)) * 1.1, -1, 1)
     n1 = noise((16, 8), (H, W), 3) * .5 + noise((48, 24), (H, W), 4) * .3 + noise((160, 80), (H, W), 5) * .2
-    val = 1 + .20 * cav - .34 * np.clip(-cav, 0, 1) + .05 * tw + .05 * rip - dark * .5 + .16 * (n1 - .5)
+    val = 1 + .28 * cav - .42 * np.clip(-cav, 0, 1) + .015 * tw + .045 * rip - dark * .5 + .16 * (n1 - .5)
     wear = np.clip(cav - .42, 0, 1) * (noise((90, 45), (H, W), 6) > .42) * .5 + hem * .12                            # rubbed pale on the fold tops
     grime = np.clip(noise((10, 5), (H, W), 7) * 1.5 - .75, 0, 1) * .34
     base = np.array([92, 100, 62.]); pale = np.array([146, 148, 112.]); dirt = np.array([62, 56, 40.]); thread = np.array([128, 130, 92.])
     c = base[None, None] * val[..., None]; c += (pale - c) * np.clip(wear, 0, .5)[..., None]; c += (dirt - c) * grime[..., None]
     c = c * (1 - stitch[..., None]) + thread * (.75 + .25 * stitch[..., None]) * stitch[..., None]
     os.makedirs('out', exist_ok=True); Image.fromarray(np.clip(c, 0, 255).astype('uint8')).save('out/sleeve_color.png')
-    s = big * 10 + fine * .85                                                       # the mesh carries the big folds: the map adds to them
+    s = big * 17 + fine * .85                                                       # the mesh carries the big folds: the map adds to them
     dx = (np.roll(s, -1, 1) - np.roll(s, 1, 1)) / 2; dy = (np.roll(s, -1, 0) - np.roll(s, 1, 0)) / 2; dy[0] = dy[-1] = 0
     # image rows run from the hem (v 0) down; the mesh maps v so that the top row is the hem (GL green = up the image)
     n = np.stack([-dx, dy, np.ones_like(dx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)

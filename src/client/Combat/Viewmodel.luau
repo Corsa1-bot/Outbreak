@@ -740,6 +740,7 @@ end
 -- the army-green cloth sleeves over the blocks (Combat/SleeveKit)
 function dressSleeves()
 	local kit = require(script.Parent.SleeveKit)
+	kit.load()
 	kit.block(leftR6, 1)
 	kit.block(leftSleeve, 1)
 	kit.block(boltArm, -1)

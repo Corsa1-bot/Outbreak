@@ -6,6 +6,7 @@
 -- Transparency and LocalTransparencyModifier for all the code that poses and hides them, only their own box is scaled
 -- away, and the sleeve copies them each frame. A place without the meshes keeps the blocks.
 -- The sleeve is exactly the block's width under the watch and its folds start behind it, so nothing covers the watch.
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -21,6 +22,17 @@ local function template(name)
 	local models = ReplicatedStorage:FindFirstChild("Models")
 	local set = models and models:FindFirstChild("ArmSleeves")
 	return set and set:FindFirstChild(name)
+end
+
+-- yields until the meshes are in (the plain blocks show until then, never a missing arm)
+function SleeveKit.load()
+	local models = ReplicatedStorage:FindFirstChild("Models")
+	local set = models and models:FindFirstChild("ArmSleeves")
+	if set then
+		pcall(function()
+			ContentProvider:PreloadAsync({ set })
+		end)
+	end
 end
 
 -- the block itself stops drawing (its properties stay as they are)
@@ -77,7 +89,8 @@ function SleeveKit.block(host, hand)
 end
 
 -- a posed (R15) forearm: one sleeve from the wrist to the elbow over its Sleeve + cuff blocks
-local COVERED = { "Sleeve", "FoldBand1", "FoldBand2", "SleeveSeam", "SleeveRoll", "SleeveRollLip", "GloveCuff", "CuffTrim" }
+local COVERED = { "Sleeve", "FoldBand1", "FoldBand2", "SleeveSeam", "SleeveRoll", "SleeveRollLip", "GloveCuff", "CuffTrim",
+	"TacStrap", "TacBuckle" } -- (the strap round the sleeve: user 2026-12-19 "remove this band")
 function SleeveKit.forearm(main)
 	local t = template("SleeveFore")
 	local function part(name)

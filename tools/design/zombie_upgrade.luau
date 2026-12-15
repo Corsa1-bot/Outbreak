@@ -61,19 +61,21 @@ local function arms(dx) for _,d in list do local k=armside(d) if k then d.cf-=V(
 local N=src.Name
 -- joints that only open when the limb swings (seen in Play 2026-12-15): the piece moves with the limb and stays inside the body
 local function joint(limb,size,at,c) add(limb,size,at,c) extras[#extras].tag="Joint" end
-if N=="Brute" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."UpperArm",V(0.95,0.72,1.0),V(k*1.12,0.66,0),find("LeftUpperArm","Arm").c) end
+if N=="Brute" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."UpperArm",V(0.9,0.8,1.0),V(k*1.25,0.74,0),find("LeftUpperArm","Arm").c) end
 elseif N=="VentCrawlerZombie" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."LowerLeg",V(0.30,0.40,0.30),V(k*0.4,-3.10,0),find("LeftLowerLeg","Shin").c) end
 elseif N=="StraitjacketZombie" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."LowerLeg",V(0.50,0.42,0.50),V(k*0.5,-2.62,0.062),find("LeftLowerLeg","Shin").c) end end
-if N=="Brute" then
-	for _,d in list do local k=armside(d) local y=d.cf.Y
-		if k then if d.n=="Arm" then d.s,d.cf,d.low=V(1.2,1.16,1.2),CFrame.new(k*1.66,0.50,0),1 elseif d.n=="Forearm" then d.s,d.cf,d.low=V(1.2,0.92,1.2),CFrame.new(k*1.66,-0.28,0),2
-			elseif d.n=="Bandage" then d.s,d.cf=V(1.27,0.3,1.27),CFrame.new(k*1.66,0.28,0) elseif d.n=="Wound" or d.n=="ExposedBone" then d.cf+=V(k*0.17,-0.05,0) if d.n=="Wound" then d.s=V(0.04,0.66,0.62) else d.s=V(0.72,0.24,0.24) end
-			elseif d.n=="BloodSmear" then d.s,d.cf=V(0.6,0.4,0.03),CFrame.new(k*1.66,-0.24,-0.615) elseif d.limb:find("Hand") then d.s=V(d.n=="Knuckles" and 1.28 or 1.2,d.s.Y,d.s.Z) d.cf=CFrame.new(k*1.66,d.cf.Y,d.cf.Z+0.04) else d.cf+=V(k*0.14,0,0) end
-		elseif d.n=="Chest" then d.s,d.cf=V(2.5,1.16,1.2),CFrame.new(-0.02,0.46,0.01) elseif d.n:find("Strap") then d.s,d.cf=V(0.29,0.5,1.25),d.cf-V(0,0.18,0) elseif d.n:find("Buckle") and d.limb=="UpperTorso" then d.cf-=V(0,0.1,0) elseif d.n=="SideGash" then drop(function(q) return q==d end) end end
+if N=="Brute" then -- numbers in the pose his joints give him in game (the stored model is squashed: user 2026-12-15 "arms too wide, too much neck")
+	local X,NECK=1.87,V(0,-0.24,-0.10) -- arm centre = hit box after ARM_IN; NECK = the same in zombie_meshes.luau
+	for _,d in list do local k=armside(d) local y,z=d.cf.Y,d.cf.Z
+		if k then if d.n=="Arm" then d.s,d.cf,d.low=V(1.25,1.5,1.25),CFrame.new(k*X,0.46,0),1 elseif d.n=="Forearm" then d.s,d.cf,d.low=V(1.25,1.15,1.25),CFrame.new(k*X,-0.36,0),2
+			elseif d.n=="Bandage" then d.s,d.cf=V(1.32,0.32,1.32),CFrame.new(k*X,0.2,0) elseif d.n=="Wound" then d.s,d.cf=V(0.04,0.8,0.68),CFrame.new(k*(X+0.62),-0.36,0) elseif d.n=="ExposedBone" then d.s,d.cf=V(0.86,0.25,0.25),CFrame.new(k*(X+0.625),-0.36,0)*d.cf.Rotation
+			elseif d.n=="BloodSmear" then d.s,d.cf=V(0.6,0.45,0.03),CFrame.new(k*X,-0.3,-0.64) elseif d.limb:find("Hand") then d.s=V(d.n=="Knuckles" and 1.33 or 1.25,d.s.Y,d.s.Z) d.cf=CFrame.new(k*X,y,z+0.04) else d.cf-=V(k*0.305,0,0) end
+		elseif d.n=="Chest" then d.s,d.cf=V(2.7,1.34,1.22),CFrame.new(-0.015,0.60,0.01) elseif d.n:find("Strap") then d.s=V(0.29,0.49,1.28) end end
+	drop(function(d) return d.n=="SideGash" end)
 	for _,d in list do if d.limb=="Head" then local skin=find("Head","Skull").c
-		if d.n=="Jaw" then d.s,d.cf,d.c,d.re=V(1.08,0.30,0.98),CFrame.new(0,1.15,-0.10),d.c:Lerp(skin,0.45),true elseif d.n=="Mouth" then d.s,d.cf=V(0.88,0.15,0.04),CFrame.new(0,1.36,-0.53) elseif d.n=="TeethRow" then d.s,d.cf=V(0.5,0.08,0.05),CFrame.new(0,1.33,-0.56)
-		elseif d.n:find("Tusk") then d.s,d.cf,d.re=V(0.12,0.24,0.12),CFrame.new(math.sign(d.cf.X)*0.36,1.37,-0.565),true end end end
-	add("Head",V(0.9,0.12,0.06),V(0,1.22,-0.60),find("Head","Jaw").c)
+		if d.n=="Jaw" then d.s,d.cf,d.c,d.re=V(1.08,0.30,0.98),CFrame.new(0,1.454,-0.10),d.c:Lerp(skin,0.45),true elseif d.n=="Mouth" then d.s,d.cf=V(0.88,0.15,0.04),CFrame.new(0,1.664,-0.53) elseif d.n=="TeethRow" then d.s,d.cf=V(0.5,0.08,0.05),CFrame.new(0,1.634,-0.56)
+		elseif d.n:find("Tusk") then d.s,d.cf,d.re=V(0.12,0.24,0.12),CFrame.new(math.sign(d.cf.X)*0.36,1.674,-0.565),true end d.cf+=NECK end end
+	add("Head",V(0.9,0.12,0.06),V(0,1.524,-0.60)+NECK,find("Head","Jaw").c)
 elseif N=="Runner" then arms(0.2)
 	for _,d in list do local k=armside(d) if k and d.n=="Arm" then d.s,d.cf,d.low=V(0.8,1.05,0.84),CFrame.new(k*1.3,0.44,0),1 elseif k and d.n=="Forearm" then d.s,d.cf,d.low=V(0.8,0.86,0.82),CFrame.new(k*1.3,-0.32,0),2 elseif k and d.limb:find("Arm") then if d.n=="Wound" or d.n=="ExposedBone" then d.cf=CFrame.new(k*1.71,-0.3,0)*d.cf.Rotation d.s=d.n=="Wound" and V(0.03,0.6,0.47) or V(0.66,0.17,0.2) elseif d.n=="Gash" then d.cf=CFrame.new(k*1.71,0.47,0) end end end
 	local c=find("UpperTorso","Chest").c for _,k in {-1,1} do add("UpperTorso",V(0.36,0.42,0.7),V(k*0.86,0.72,0),c,SP,0.05) end

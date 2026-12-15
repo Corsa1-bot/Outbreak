@@ -103,6 +103,17 @@ function ZombieMesh.apply(model: Model, name: string): (boolean, string?)
 		shiftArm(model, "Left", row.armIn)
 		shiftArm(model, "Right", -row.armIn)
 	end
+	if row.neck then -- the head, its hit box and its joint (a head that sat too high)
+		local by = CFrame.new(table.unpack(row.neck))
+		local head, torso = model:FindFirstChild("Head") :: BasePart, model:FindFirstChild("UpperTorso") :: BasePart
+		local motor = head:FindFirstChild("Neck") :: Motor6D
+		head.CFrame = by * head.CFrame
+		motor.C0 = by * motor.C0
+		local att = torso:FindFirstChild("NeckRigAttachment")
+		if att then
+			(att :: Attachment).CFrame = by * (att :: Attachment).CFrame
+		end
+	end
 	for _, k in row.keeps do
 		local key = ("%s/%s/%d"):format(k[1], k[2], k[3])
 		local p, body = old[key], model:FindFirstChild(k[1]) :: BasePart

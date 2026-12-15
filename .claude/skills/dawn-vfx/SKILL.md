@@ -132,6 +132,13 @@ Capture far + close (the join) for the screenshot-first check; the reviewer judg
   MaxHealth, MaxHit = 1 / hits, Armed) around a Ghost-group CanQuery box in workspace.BossProps; Shootables.damage sets
   attr HitAt so the client sparks where it was hit.
 
+## Flying props (worked example: Last Stop evac heli, Services/EvacHeli + World/EvacHeli + Modules/HeliPath)
+- Research the real thing first (assets/design/<Prop>/research.md): what it looks / sounds like, how game VFX fake it.
+- Server builds the anchored, no-collide model (ModelStreamingMode Persistent, attr Parts = count) and pivots it only
+  at stage keys; stage + T0 + the end CFrame as attrs; ONE shared pose(t) both sides use (offline Lune bench: speed,
+  pitch, jumps per 0.1 s). Client: BulkMoveTo the body off precomputed offsets, moving groups by their anchored Pivot.
+- Prompts / ground parts live OUTSIDE the model. Bench the stages through a Dev hook (DevHeli call | ladder | board).
+
 ## Looping ambient prop effects (fountain, fire, steam; worked example World/Fountain)
 - No timeline: one persistent build per map, found by model name (gate on Level1 attr Map, re-find after a rebuild).
 - Measure the prop first: Edit execute_luau, `AssetService:CreateEditableMeshAsync(Content.fromUri(MeshId))`, scale

@@ -17,7 +17,7 @@ M.Parts = {
 	["GarageDressBench_C6"] = { "SmoothPlastic", 110, 110, 132, -26.5175, 6.0750, 3.7050 },
 	["GarageDressBench_C7"] = { "SmoothPlastic", 44, 88, 132, -26.6959, 6.5125, 3.4875 },
 	["GarageDressBench_C8"] = { "SmoothPlastic", 220, 198, 176, -26.5454, 4.4800, 10.8178 },
-	["GarageDressBench_C9"] = { "SmoothPlastic", 22, 88, 88, -26.5625, 5.7050, 11.9000 },
+	["GarageDressBench_C9"] = { "SmoothPlastic", 22, 88, 88, -26.5625, 5.7050, 11.6825 },
 	["GarageDressCorners_C0"] = { "SmoothPlastic", 176, 132, 22, -48.1342, 4.3307, 8.1378 },
 	["GarageDressCorners_C1"] = { "SmoothPlastic", 132, 22, 44, -52.3256, 4.6000, -2.0450 },
 	["GarageDressCorners_C2"] = { "SmoothPlastic", 132, 154, 154, -48.2208, 2.3616, 15.8706 },
@@ -35,11 +35,11 @@ M.Parts = {
 	["GarageDressHoist_C13"] = { "SmoothPlastic", 198, 176, 154, -51.7204, 3.9000, 24.3632 },
 	["GarageDressHoist_C14"] = { "SmoothPlastic", 154, 154, 110, -51.7204, 3.1000, 24.3632 },
 	["GarageDressHoist_C2"] = { "SmoothPlastic", 176, 132, 22, -51.5000, 3.5366, 26.6110 },
-	["GarageDressHoist_C3"] = { "SmoothPlastic", 132, 154, 154, -51.5000, 4.8220, 25.9619 },
-	["GarageDressHoist_C4"] = { "SmoothPlastic", 132, 132, 154, -51.5000, 4.0607, 25.1714 },
-	["GarageDressHoist_C5"] = { "SmoothPlastic", 110, 110, 132, -51.5000, 3.4049, 25.3617 },
-	["GarageDressHoist_C6"] = { "SmoothPlastic", 154, 154, 154, -51.5000, 5.2750, 26.2029 },
-	["GarageDressHoist_C7"] = { "SmoothPlastic", 88, 110, 110, -51.5000, 3.1840, 25.3656 },
+	["GarageDressHoist_C3"] = { "SmoothPlastic", 132, 154, 154, -51.5000, 4.7750, 25.9588 },
+	["GarageDressHoist_C4"] = { "SmoothPlastic", 154, 154, 154, -51.5000, 5.2750, 26.2029 },
+	["GarageDressHoist_C5"] = { "SmoothPlastic", 132, 132, 132, -51.5000, 4.0510, 25.3417 },
+	["GarageDressHoist_C6"] = { "SmoothPlastic", 110, 110, 132, -51.5000, 3.4049, 25.3700 },
+	["GarageDressHoist_C7"] = { "SmoothPlastic", 88, 110, 110, -51.5000, 3.1840, 25.3770 },
 	["GarageDressHoist_C8"] = { "SmoothPlastic", 132, 22, 44, -51.5000, 3.9719, 25.4000 },
 	["GarageDressHoist_C9"] = { "SmoothPlastic", 110, 22, 22, -51.5000, 3.9143, 25.3930 },
 	["GarageDressOutside_C0"] = { "SmoothPlastic", 22, 22, 22, -43.5000, 6.5750, 9.2843 },
@@ -77,10 +77,10 @@ M.Parts = {
 	["GarageDressRoof_C0"] = { "SmoothPlastic", 132, 132, 132, -43.1550, 9.4607, 5.2850 },
 	["GarageDressRoof_C1"] = { "SmoothPlastic", 176, 132, 22, -37.4752, 12.3494, -10.2500 },
 	["GarageDressRoof_C10"] = { "SmoothPlastic", 44, 66, 110, -30.2000, 11.6100, 20.0000 },
-	["GarageDressRoof_C11"] = { "SmoothPlastic", 198, 154, 44, -37.4925, 12.3879, -10.2333 },
-	["GarageDressRoof_C12"] = { "SmoothPlastic", 22, 66, 66, -37.6000, 11.2000, -11.2000 },
-	["GarageDressRoof_C2"] = { "SmoothPlastic", 44, 88, 88, -43.4500, 12.4400, 4.9000 },
-	["GarageDressRoof_C3"] = { "SmoothPlastic", 110, 110, 132, -43.1550, 9.5897, 5.3150 },
+	["GarageDressRoof_C11"] = { "SmoothPlastic", 44, 88, 132, -30.2000, 12.6600, 20.0000 },
+	["GarageDressRoof_C12"] = { "SmoothPlastic", 198, 154, 44, -37.4925, 12.3879, -10.2333 },
+	["GarageDressRoof_C2"] = { "SmoothPlastic", 110, 110, 132, -43.1550, 9.5897, 5.3150 },
+	["GarageDressRoof_C3"] = { "SmoothPlastic", 44, 88, 88, -43.5000, 12.4400, 2.0250 },
 	["GarageDressRoof_C4"] = { "SmoothPlastic", 154, 132, 110, -44.0000, 12.3500, -10.2715 },
 	["GarageDressRoof_C5"] = { "SmoothPlastic", 176, 154, 132, -44.0000, 12.3542, -10.2715 },
 	["GarageDressRoof_C6"] = { "SmoothPlastic", 22, 22, 22, -30.1800, 11.6500, 20.0000 },
@@ -104,5 +104,5 @@ M.Tips = {
 }
 M.Markers = {
 }
-M.Tris = { ["GarageDressWalls"] = 8804, ["GarageDressRoof"] = 2332, ["GarageDressBench"] = 5224, ["GarageDressRack"] = 13408, ["GarageDressHoist"] = 1458, ["GarageDressCorners"] = 4090, ["GarageDressOutside"] = 23454 }
+M.Tris = { ["GarageDressWalls"] = 8228, ["GarageDressRoof"] = 2340, ["GarageDressBench"] = 5224, ["GarageDressRack"] = 13408, ["GarageDressHoist"] = 1458, ["GarageDressCorners"] = 4090, ["GarageDressOutside"] = 23454 }
 return M

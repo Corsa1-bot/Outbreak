@@ -14,7 +14,7 @@
 --   Bottom: a segmented timer bar (one block per second, red in the last 5 with a tick), the squad's name chips (who
 --     voted what, like the team bar), the rule + how to vote for the input in use.
 --   Result: the winner pops + flashes + the CHOSEN stamp slams, the other dims + shrinks, a sting; then it fades.
--- Click / tap a card (the mouse is freed while it's up), press 1 / 2 (Q / E are taken), pad X / Y or select + A; a vote
+-- Click / tap a card (the whole card is a button; player attr InVote frees + shows the cursor while it's up), press 1 / 2 (Q / E are taken), pad X / Y or select + A; a vote
 -- can change until it closes.
 -- Studio: player attrs UIInput = "touch" | "gamepad" | "keyboard" (hint chips) and UIDevice = "phone" (scaled as on an
 -- 844x390 phone; capture the centred 844:390 box); rigs in workspace.DevMates (attrs DisplayName, SquadSlot, EndVote)
@@ -508,8 +508,10 @@ end)
 endless.button.Activated:Connect(function()
 	vote("endless")
 end)
+local openedAt = 0 -- os.clock() the vote opened: keys/pad within KEY_GUARD s are ignored (1/2 also swap guns: a
+local KEY_GUARD = 0.8 -- swap pressed as it opened cast a vote by accident in a 2026-12-15 test)
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not gui.Enabled then
+	if not gui.Enabled or os.clock() - openedAt < KEY_GUARD then
 		return
 	end
 	local k = input.KeyCode
@@ -654,6 +656,7 @@ local function hide(fade: boolean)
 			return
 		end
 		gui.Enabled = false
+		player:SetAttribute("InVote", nil) -- (the mouse back to the camera: Camera/FirstPerson)
 		blur.Size = 0
 		if stepConn then
 			stepConn:Disconnect()
@@ -678,7 +681,11 @@ local function show()
 	end
 	token += 1
 	local first = not gui.Enabled
+	if first then
+		openedAt = os.clock()
+	end
 	gui.Enabled = true
+	player:SetAttribute("InVote", true) -- the cursor free + shown, fire held (Camera/FirstPerson, Combat/Loadout)
 	modal.Visible = true
 	frozen = false
 	lastSec = -1

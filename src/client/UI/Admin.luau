@@ -306,6 +306,33 @@ local function menu()
 	button(g, "OPEN ALL DOORS", function()
 		send("open")
 	end, 4)
+	-- Last Stop's ending at once (user 2026-12-15): power + every tower part in -> the tower goes live, the vote opens
+	-- when the round ends (server /tower: Services/RadioTower.installAll). Only shown where the map has the tower.
+	local towerRow = section(pRound, "LAST STOP ENDING")
+	towerRow:FindFirstChildOfClass("UIGridLayout").CellSize = UDim2.fromOffset(240, 36)
+	local towerBtn = button(towerRow, "TOWER: INSTALL ALL PARTS", function()
+		send("tower")
+	end, 1)
+	task.spawn(function()
+		local tower = ReplicatedStorage:WaitForChild("RadioTower", 30)
+		local function towerState()
+			local shown = tower ~= nil and tower:GetAttribute("On") == true
+			towerRow.Visible = shown
+			for _, c in pRound:GetChildren() do
+				if c:IsA("TextLabel") and c.LayoutOrder == towerRow.LayoutOrder - 1 then
+					c.Visible = shown -- (the section's title)
+				end
+			end
+			local live = shown and tower:GetAttribute("Stage") == "live"
+			towerBtn.Text = if live then "TOWER IS LIVE" else "TOWER: INSTALL ALL PARTS"
+			lit(towerBtn, live)
+		end
+		if tower then
+			tower:GetAttributeChangedSignal("On"):Connect(towerState)
+			tower:GetAttributeChangedSignal("Stage"):Connect(towerState)
+		end
+		towerState()
+	end)
 	local tag = new("TextLabel", {
 		Text = "ROUND FROZEN",
 		FontFace = Theme.Font,

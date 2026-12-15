@@ -10,6 +10,9 @@ local EndChoice = {}
 
 EndChoice.VoteTime = 20
 EndChoice.EndlessXPMult = 1.25
+-- ESCAPE won at a round break: the next round waits at most this long for the escape sequence to win the run
+-- (Last Stop's heli has its own safety win well inside this; a dev "open" on another map has no sequence)
+EndChoice.EscapeHoldMax = 240
 EndChoice.Defaults = {
 	Title = "THE WAY OUT IS OPEN",
 	EscapeLabel = "ESCAPE",

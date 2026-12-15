@@ -171,6 +171,11 @@ local function runGame()
 		if WardenKey.won() or EndChoice.won() then
 			break -- the key opened the vault (or the team escaped) between rounds
 		end
+		-- a way out queued during the last break (after its upgrade pick): the vote opens now, before the next round
+		if round > 0 and EndChoice.atBreak() == "escape" then
+			EndChoice.holdEscape() -- the escape sequence plays out; no next round
+			continue
+		end
 		round = (workspace:GetAttribute("DevRound") or round + 1)
 		workspace:SetAttribute("DevRound", nil)
 		Zombies.resetSkip()
@@ -252,6 +257,12 @@ local function runGame()
 		end
 		Daily.roundEnd(Survivors.list(), round)
 		Freeze.wait(Rounds.SurvivedTime)
+		-- the round is over: a queued escape / endless vote opens now, never mid-round (user 2026-12-15). ESCAPE = no
+		-- upgrade cards and no next round (the heli takes over); ENDLESS = the cards as usual.
+		if EndChoice.atBreak() == "escape" then
+			EndChoice.holdEscape()
+			continue
+		end
 		Upgrades.offerAll(Survivors.list(), round)
 		Freeze.wait(Rounds.ChosenTime)
 	end

@@ -261,6 +261,10 @@ local function cleanSleeves()
 	end
 end
 task.defer(cleanSleeves)
+local dressSleeves -- (below, once every arm block exists)
+task.defer(function()
+	dressSleeves()
+end)
 task.defer(wearGloves) -- (after the module has built the melee fist below)
 Players.LocalPlayer:GetAttributeChangedSignal("Gloves"):Connect(wearGloves)
 
@@ -730,6 +734,24 @@ do
 			local a2 = CFrame.fromMatrix(Vector3.zero, x2, z2:Cross(x2), z2)
 			r6RightEnd:FindFirstChildOfClass("Motor6D").C0 = inHand * a2
 			r6Right:FindFirstChildOfClass("Motor6D").C0 = inHand * a2 * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2)
+		end
+	end
+end
+-- the army-green cloth sleeves over the blocks (Combat/SleeveKit)
+function dressSleeves()
+	local kit = require(script.Parent.SleeveKit)
+	kit.block(leftR6, 1)
+	kit.block(leftSleeve, 1)
+	kit.block(boltArm, -1)
+	kit.block(r6Right, -1)
+	if rightSleeve then
+		local grip = arms.model:FindFirstChild("RightGrip", true)
+		kit.block(rightSleeve, if grip and rightSleeve.CFrame:PointToObjectSpace(grip.WorldPosition).Z > 0 then 1 else -1)
+	end
+	for _, side in { "LeftArm", "RightArm" } do
+		local main = arms[side] and arms[side].Part1
+		if main then
+			kit.forearm(main)
 		end
 	end
 end

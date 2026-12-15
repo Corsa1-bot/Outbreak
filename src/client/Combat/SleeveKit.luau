@@ -1,5 +1,5 @@
 --!nonstrict
--- The army-green cloth sleeve on the first-person arms (user 2026-12-19: "add mesh like we did with the zombies to make
+-- The army-green cloth sleeve on the first-person arms (user 2026-12-15: "add mesh like we did with the zombies to make
 -- actual clothing for the arms ... goes up to where the glove starts, make sure watch is always visible ... just 1 piece").
 -- One mesh per arm (tools/arms: folds, hem, sewn seam; ReplicatedStorage.Models.ArmSleeves, put there by
 -- Build/ArmSleeves) drawn in place of the plain blocks. The blocks stay the source of truth: they keep their Size,
@@ -91,7 +91,7 @@ end
 
 -- a posed (R15) forearm: one sleeve from the wrist to the elbow over its Sleeve + cuff blocks
 local COVERED = { "Sleeve", "FoldBand1", "FoldBand2", "SleeveSeam", "SleeveRoll", "SleeveRollLip", "GloveCuff", "CuffTrim",
-	"TacStrap", "TacBuckle" } -- (the strap round the sleeve: user 2026-12-19 "remove this band")
+	"TacStrap", "TacBuckle" } -- (the strap round the sleeve: user 2026-12-15 "remove this band")
 function SleeveKit.forearm(main)
 	local t = template("SleeveFore")
 	local function part(name)

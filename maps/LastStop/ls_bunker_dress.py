@@ -7,7 +7,7 @@
 from ls_bunker import *
 from ls_bunker import _fan
 import random
-import ls_bunker_detail as det                       # the detailed small props, cloth and wear (user 2026-12-19)
+import ls_bunker_detail as det                       # the detailed small props, cloth and wear (user 2026-12-15)
 
 F, C = FLOOR, FLOOR + ROOM_H
 X, Z0R, Z1R = ROOM_W / 2, ZE, ZE + ROOM_D

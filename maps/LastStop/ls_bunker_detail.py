@@ -1,4 +1,4 @@
-# Detail pass for the bunker dressing (user 2026-12-19: "the boxes dont look good enough same as smaller props not enough
+# Detail pass for the bunker dressing (user 2026-12-15: "the boxes dont look good enough same as smaller props not enough
 # detail ... textures, depth on mostly everything", "it looks too clean", "the hazmat suits need full remake").
 # Small props built the way the real thing is made: planked crates with gaps and nails, pressed jerry cans, rimmed tins,
 # cartons with flaps and tape, ammo tins with clasps, lofted cloth with folds. Plus wear that IS geometry: paint chips

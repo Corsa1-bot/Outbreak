@@ -83,7 +83,7 @@ end
 --   anything else in a Door: sinks into the floor; Debris: thrown aside and fades.
 -- Every part stops colliding and stops eating bullets; reset() puts them all back.
 
--- An open leaf is solid to players (user 2026-12-19: "make it so player cant run in them"): one clean invisible slab in
+-- An open leaf is solid to players (user 2026-12-15: "make it so player cant run in them"): one clean invisible slab in
 -- the PlayerWall group (zombies, shots and loose parts pass as before; PassThrough keeps their paths the same), added
 -- once the leaf stands open so the swing never shoves anyone. reset() clears them.
 local slabs = {}
@@ -124,7 +124,7 @@ local function block(leaf: Model, open: CFrame)
 end
 
 -- Blackwell's leaves hang off the face of the wall, so open ones stood clear of the frame with daylight down the hinge
--- side (and the grand gate cut through the corner of its reveal), user 2026-12-19 "have no gaps in the door when they
+-- side (and the grand gate cut through the corner of its reveal), user 2026-12-15 "have no gaps in the door when they
 -- are open": square to the wall, back against the jamb, the hinge edge SEAT studs off the wall's middle (inside the reveal).
 local SEAT = 0.3
 local function seated(leaf: Model, hinge: CFrame, open: CFrame, seal: BasePart): Vector3

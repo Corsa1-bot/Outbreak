@@ -61,6 +61,9 @@ local function look(m: Model)
 				p.Color = p.Color:Lerp(Color3.new(), 0.12)
 			end
 			p.MaterialVariant = (if math.max(s.X, s.Y, s.Z) > 6 then BIG else SMALL)[p.Material.Name] or ""
+			if p.Material == Enum.Material.Fabric and not p.Name:find("Suits") then
+				p.MaterialVariant = "" -- bedding is plain cloth; only the rubbered suits take the creased hide
+			end
 		end
 	end
 end

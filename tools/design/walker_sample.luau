@@ -57,24 +57,15 @@ local FAB,LEA,SKM=Enum.Material.Fabric,Enum.Material.Leather,Enum.Material[works
 local s=mesh("Head","Skull",SKIN,SKM) local hx=-0.02 local fr=-0.52
 local low=function(p) return 0.78+0.22*math.clamp((p.Y-1.15)/0.5,0,1) end
 box(s,V(1.17,0.98,1.0),V(hx,1.62,0.10),0.07,low)
--- front plates, flush with each other so only the sockets, nose and mouth read as cut in
-box(s,V(1.13,0.31,0.16),V(hx,1.945,fr+0.07),0.05)
-box(s,V(0.21,0.24,0.14),V(hx,1.70,fr+0.06),0.012)
-for _,q in {-1,1} do box(s,V(0.165,0.5,0.14),V(hx+q*0.4825,1.66,fr+0.06),0.012) end
-box(s,V(1.13,0.27,0.14),V(hx,1.465,fr+0.06),0.02)
-for _,q in {-1,1} do box(s,V(0.30,0.07,0.05),CFrame.new(hx+q*0.34,1.555,fr-0.005)*CFrame.Angles(0,0,q*0.06),0.02,0.97) box(s,V(0.19,0.36,0.6),V(hx+q*0.47,1.27,fr+0.31),0.03,0.9) end
-box(s,V(0.11,0.17,0.06),V(hx,1.60,fr-0.015),0.02,0.97)
+-- front plates, flush with each other: the old eye and mouth shapes are openings, so they sit in the face
+box(s,V(1.13,0.33,0.16),V(hx,1.955,fr+0.07),0.05)
+box(s,V(0.21,0.22,0.14),V(hx+0.005,1.69,fr+0.06),0.008)
+for _,q in {-1,1} do box(s,V(0.165,0.22,0.14),V(hx+q*0.4825,1.69,fr+0.06),0.008) end
+box(s,V(1.13,0.27,0.14),V(hx,1.465,fr+0.06),0.012)
+for _,q in {-1,1} do box(s,V(0.215,0.24,0.14),V(hx+q*0.4575,1.22,fr+0.06),0.012) box(s,V(0.20,0.24,0.5),V(hx+q*0.465,1.22,fr+0.36),0.03,0.9) end
+box(s,V(0.13,0.20,0.07),V(hx+0.005,1.55,fr-0.02),0.025,0.96) -- nose
 box(s,V(0.07,0.22,0.24),V(hx-0.61,1.58,0.10),0.03,0.85) box(s,V(0.07,0.13,0.22),V(hx+0.61,1.49,0.10),0.03,0.8) -- ears, one torn
-local d=mesh("Head","Dark",DRY,SP)
-for _,q in {-1,1} do box(d,V(0.30,0.21,0.03),V(hx+q*0.255,1.69,-0.405),0.01,0.6) box(d,V(0.045,0.08,0.03),V(hx+q*0.035,1.50,fr-0.012),0.005,0.6) end
-box(d,V(0.74,0.26,0.5),V(hx,1.21,-0.2),0.02,0.7)
-local br=mesh("Head","Brow",DARK,SKM) box(br,V(0.96,0.10,0.13),V(hx,1.835,fr-0.005),0.025)
-local jaw=CFrame.new(hx,1.11,-0.06)*CFrame.Angles(math.rad(-5),0,math.rad(2)) local j=mesh("Head","Jaw",DARK,SKM)
-box(j,V(0.91,0.22,0.88),jaw*CFrame.new(0,-0.04,0),0.05) box(j,V(0.5,0.10,0.08),jaw*CFrame.new(0,-0.07,-0.45),0.03)
-for _,q in {-1,1} do box(j,V(0.12,0.30,0.4),jaw*CFrame.new(q*0.40,0.08,0.1),0.03,0.9) end
-local t=mesh("Head","Teeth",hex"a29977",SP)
-for i,h in {0.10,0.13,0.10,0,0.12,0.09} do if h>0 then box(t,V(0.085,h,0.06),CFrame.new(hx-0.25+(i-1)*0.1,1.325-h/2,fr+0.035)*CFrame.Angles(0,0,rng:NextNumber(-0.08,0.08)),0.015,rng:NextNumber(0.75,1)) end end
-for i,h in {0.09,0.12,0,0.10,0.11} do if h>0 then box(t,V(0.085,h,0.06),jaw*CFrame.new(-0.2+(i-1)*0.1,0.06+h/2,-0.40)*CFrame.Angles(0,0,rng:NextNumber(-0.1,0.1)),0.015,rng:NextNumber(0.7,0.95)) end end
+local d=mesh("Head","Dark",DRY,SP) for _,q in {-1,1} do box(d,V(0.035,0.04,0.03),V(hx+0.005+q*0.032,1.463,fr-0.02),0.005,0.7) end
 local ha=mesh("Head","Hair",hex"1c1a16",FAB)
 for i=1,9 do box(ha,V(rng:NextNumber(0.14,0.24),rng:NextNumber(0.07,0.13),rng:NextNumber(0.3,0.5)),CFrame.new(-0.22+rng:NextNumber(-0.25,0.25),2.12,0.12+rng:NextNumber(-0.2,0.22))*CFrame.Angles(rng:NextNumber(-0.08,0.08),rng:NextNumber(-0.3,0.3),rng:NextNumber(-0.1,0.1)),0.03,rng:NextNumber(0.75,1)) end
 for i=1,3 do box(ha,V(0.12,0.09,0.32),CFrame.new(0.22+i*0.07,2.11,0.31)*CFrame.Angles(0,rng:NextNumber(-0.3,0.3),0),0.03,0.9) end
@@ -86,11 +77,6 @@ for _,q in {-1,1} do local L=q<0 and "Left" or "Right" local x=q*1.5
 	tube(sk,x,0,0.88,0.88,0.55,-0.22,{rows=4,dirt=0.08,tone=function(v) return 0.75+0.25*math.min(v*2,1) end})
 	tube(sk,x,0,0.96,0.97,0.28-0.02,-0.74,{rows=5,dirt=0.1,w=function(v) return 1-0.06*v end})
 	box(sk,V(0.5,0.22,0.10),V(x,0.24,0.46),0.04,0.9) -- elbow
-	local h=mesh(L.."Hand","Palm",SKIN,SKM) box(h,V(0.94,0.28,0.80),V(x,-0.86,0.08),0.06,0.92)
-	local f=mesh(L.."Hand","Fingers",DARK,SKM) local nl=mesh(L.."Hand","Nails",hex"23291f",SP)
-	for i=1,4 do local ln=({0.28,0.36,0.34,0.26})[i] if q<0 and i==4 then ln=0.12 end local fx=x+q*(-0.35+(i-1)*0.235) local c=CFrame.new(fx,-0.85,-0.29)*CFrame.Angles(math.rad(-14-i*3),0,0)
-		box(f,V(0.19,0.19,ln),c*CFrame.new(0,0,-ln/2),0.04) if ln>0.2 then box(f,V(0.17,0.17,0.2),c*CFrame.new(0,0,-ln+0.02)*CFrame.Angles(math.rad(-38),0,0)*CFrame.new(0,0,-0.07),0.04,0.9) box(nl,V(0.11,0.03,0.12),c*CFrame.new(0,0,-ln+0.02)*CFrame.Angles(math.rad(-38),0,0)*CFrame.new(0,0.085,-0.13),0.01) end end
-	box(f,V(0.18,0.18,0.34),CFrame.new(x-q*0.47,-0.90,-0.12)*CFrame.Angles(math.rad(-12),q*0.25,0),0.04)
 end
 box(mesh("RightArm","Flap",SHIRT,FAB),V(0.42,0.40,0.04),CFrame.new(1.60,0.27,-0.505)*CFrame.Angles(0.1,0,0.3),0.015,0.85,function(p,h) return V(p.X*(1-0.45*(0.5-p.Y/h.Y/2)),p.Y,p.Z) end)
 box(mesh("LeftArm","Dry",DRY,SP),V(0.03,0.53,0.16),V(-1.985,-0.40,-0.06),0.01) box(mesh("LeftArm","Dry",DRY,SP),V(0.03,0.30,0.12),V(-1.985,-0.30,0.09),0.01)
@@ -106,8 +92,10 @@ box(sh,V(0.40,0.34,0.03),V(0.5,-0.33,-0.47),0.012,0.9) -- pocket
 box(mesh("Torso","Skin",SKIN,SKM),V(0.80,0.07,0.46),V(0,0.985,-0.03),0.02,0.85) box(mesh("Torso","Skin",SKIN,SKM),V(0.66,0.48,0.03),V(-0.47,0.45,-0.47),0.01,0.95)
 box(mesh("Torso","Wound",WOUND,SP),V(0.55,0.47,0.03),V(0.42,0.17+0.04,-0.47),0.012)
 for i,y in {0.33,0.21,0.09} do box(mesh("Torso","Bone",BONE,SP),V(0.46-i*0.03,0.06,0.05),CFrame.new(0.42,y,-0.49)*CFrame.Angles(0,0,-0.06),0.02,1-i*0.05) end
-for _,h in {{-0.47,0.45,0.66,0.48},{0.42,0.21,0.55,0.47}} do for k=1,9 do local side=k%4 local u=rng:NextNumber(-0.42,0.42) local p=side==0 and V(h[1]+u*h[3],h[2]+h[4]/2,-0.49) or side==1 and V(h[1]+u*h[3],h[2]-h[4]/2,-0.49) or side==2 and V(h[1]+h[3]/2,h[2]+u*h[4],-0.49) or V(h[1]-h[3]/2,h[2]+u*h[4],-0.49)
-	box(sh,V(rng:NextNumber(0.1,0.2),rng:NextNumber(0.08,0.14),0.03),CFrame.new(p)*CFrame.Angles(0.1,0,rng:NextNumber(-0.7,0.7)),0.01,rng:NextNumber(0.75,0.95)) end end -- torn edges
+for _,h in {{-0.47,0.45,0.66,0.48},{0.42,0.21,0.55,0.47}} do for side=0,3 do local long=side%2==0 and h[3] or h[4] local out=side%2==0 and h[4]/2 or h[3]/2 local at=-0.5
+	while at<0.5 do local w=math.min(rng:NextNumber(0.14,0.42),0.52-at) local u=at+w/2 at+=w local len=rng:NextNumber()<0.3 and 0.03 or rng:NextNumber(0.05,0.15)
+		local lean=rng:NextNumber(-0.5,0.5) local tip=rng:NextNumber(0.25,0.75) local c=CFrame.new(h[1],h[2],-0.492)*CFrame.Angles(0,0,side*math.pi/2)*CFrame.new(u*long,out+0.02-len/2,0)
+		box(sh,V(long*w+0.02,len+0.04,0.02),c,0.005,rng:NextNumber(0.9,0.98),function(p,b) local t=(p.Y/b.Y+1)/2 return V(p.X*(tip+(1-tip)*t)+lean*b.X*(1-t)*(1-tip),p.Y,p.Z) end) end end end
 box(sh,V(0.50,0.52,0.04),CFrame.new(-0.55,-0.36,-0.49)*CFrame.Angles(0.15,0,0.2),0.015,0.9,function(p,h) return V(p.X*(1-0.3*(0.5-p.Y/h.Y/2)),p.Y,p.Z) end)
 box(mesh("Torso","Stain",DRY,SP),V(0.9,0.6,0.02),V(0.25,0.31,0.50),0.008)
 -- HIPS + LEGS
@@ -129,6 +117,10 @@ for _,m in G do local lo,hi=V(1,1,1)*1e9,V(1,1,1)*-1e9 for _,id in m.e:GetVertic
 	for _,id in m.e:GetVertices() do m.e:SetPosition(id,m.e:GetPosition(id)-(lo+hi)/2) end
 	local p=AS:CreateMeshPartAsync(Content.fromObject(m.e),{CollisionFidelity=Enum.CollisionFidelity.Box}) p.Name=m.limb..m.name p.Anchored=true p.CanCollide=false p.Color=m.col p.Material=m.mat
 	p.Size=hi-lo p.CFrame=AT*CFrame.new((lo+hi)/2) p.Parent=new tris+=m.n parts+=1 end
-for _,q in {-0.275,0.235} do local e=Instance.new("Part") e.Name="Eye" e.Shape=Enum.PartType.Ball e.Size=V(0.12,0.12,0.12) e.Material=Enum.Material.Neon e.Color=hex"d6cd78" e.Anchored=true e.CanCollide=false e.CFrame=AT*CFrame.new(q,1.69,-0.45) e.Parent=new parts+=1 end
+-- the originals, untouched: hands, jaw, brow, eyes, sockets, mouth, teeth (the sunk ones only move back)
+local back={LeftEyeSocket=0.07,RightEyeSocket=0.07,LeftEye=0.045,RightEye=0.045,Mouth=0.005,TeethUpper=0,TeethLower=0}
+local root=src:FindFirstChild("HumanoidRootPart",true)
+for _,p in src:GetDescendants() do local up=p.Parent.Name if p:IsA("BasePart") and p.Transparency<1 and (up=="LeftHand" or up=="RightHand" or up=="Head" and (back[p.Name] or p.Name=="Jaw" or p.Name=="Brow")) then
+	local e=p:Clone() for _,c in e:GetChildren() do if not c:IsA("DataModelMesh") then c:Destroy() end end e.Anchored=true e.CanCollide=false e.CFrame=AT*root.CFrame:ToObjectSpace(p.CFrame)+AT:VectorToWorldSpace(V(0,0,back[p.Name] or 0)) e.Parent=new parts+=1 end end
 return "parts "..parts.." tris "..tris
 end

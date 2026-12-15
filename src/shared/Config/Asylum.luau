@@ -89,13 +89,18 @@ A.Flashlight = {
 	-- is the Gear one and works on every round.
 	-- Last Stop has the Basic one too until its power is on (user 2026-12-16 "we need the flashlight for map1 aswell now
 	-- until power is on", "not so large radius and more smooth": Angle was 46 / 40, one hard-edged cone).
-	-- Two lights: a faint cone from the eye (Basic / Gear; cones under ~30 deg vanish in this place's lighting, measured)
+	-- While it's dark the client runs Roblox's Realistic lighting (World/LightsOut setReal; user 2026-12-16 "sloppy a bit
+	-- laggy, a bit too bright and doesnt seem much like an actual flashlight": the place's Soft lighting draws lights in
+	-- 4-stud blocks, updated late). There: Real.Wide, a cone that casts shadows, + Real.Hot, its bright middle, both at the
+	-- gun's muzzle (Out studs ahead), locked to the view. Low quality devices keep Soft and the two lights below.
+	Real = { Out = 2.2, Range = 50, Color = Color3.fromRGB(255, 244, 226), Wide = { Brightness = 0.85, Angle = 54 }, Hot = { Brightness = 1.3, Angle = 28 }, ViewLight = 0.4 },
+	-- Soft lighting: a faint cone from the eye (Basic / Gear; cones under ~30 deg vanish in this place's lighting, measured)
 	-- and the bright pool, a light that rides Back studs short of whatever you aim at (at most Far x Range out), so the
-	-- pool stays about the same small size near and far. Follow = how fast they catch up with the view (1/s), Fade = s on / off.
+	-- pool stays about the same small size near and far. Fade = s on / off.
 	Basic = { Brightness = 3.5, Range = 42, Angle = 34, Color = Color3.fromRGB(226, 232, 255) },
 	Gear = { Brightness = 4.5, Range = 60, Angle = 34, Color = Color3.fromRGB(236, 240, 255) },
-	Pool = { Back = 8, Far = 0.8, Angle = 38, Range = 24, Gain = 3.2 }, -- Gain x Brightness
-	Follow = 14, Fade = 0.25,
+	Pool = { Back = 8, Far = 0.8, Angle = 38, Range = 24, Gain = 2.4 }, -- Gain x Brightness
+	Fade = 0.12,
 }
 
 return A

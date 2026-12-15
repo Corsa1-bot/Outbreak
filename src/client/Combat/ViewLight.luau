@@ -1,6 +1,9 @@
 -- Lights for the first-person arms + gun. Lights inside the Camera light nothing, so a key, a
 -- faint cool rim and the muzzle flash ride on invisible parts in Workspace.
+local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
+
+local REAL = require(game:GetService("ReplicatedStorage").Shared.Config.Asylum).Flashlight.Real.ViewLight
 
 local LIGHTS = {
 	-- name, offset from the camera, colour, brightness, range
@@ -59,13 +62,15 @@ function ViewLight.start(arms)
 	local parts = {}
 	for _, l in LIGHTS do
 		local p, light = lamp(l[1], l[3], l[4], l[5])
-		parts[p] = { light, l[2] }
+		parts[p] = { light, l[2], l[4] }
 	end
 	RunService:BindToRenderStep("ViewLight", Enum.RenderPriority.Camera.Value + 3, function()
 		local cam = workspace.CurrentCamera.CFrame
 		local shown = arms.Parent ~= nil
+		local k = Lighting:GetAttribute("RealLight") and REAL or 1 -- (per-pixel light is far stronger this close)
 		for p, l in parts do
 			l[1].Enabled = shown
+			l[1].Brightness = l[3] * k
 			if shown then
 				p.CFrame = cam * l[2]
 			end

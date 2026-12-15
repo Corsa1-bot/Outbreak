@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Cfg = require(ReplicatedStorage.Shared.Config.Asylum)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Quality = require(script.Parent.Parent.FX.Quality)
 local Notice = require(script.Parent.Parent.UI.Notice)
 local Settings = require(script.Parent.Parent.Settings)
 
@@ -28,7 +29,7 @@ local saved = nil -- { Ambient, OutdoorAmbient, Brightness }
 local beamOn = false
 local beamPart, beam -- the cone from the eye
 local poolPart, pool -- the bright spot where you aim
-local reach = 20 -- how far out the pool sits, eased
+local real = false -- Realistic lighting is on (setReal)
 local aim = RaycastParams.new()
 aim.FilterType = Enum.RaycastFilterType.Exclude
 aim.CollisionGroup = "Shot"
@@ -58,6 +59,26 @@ local function cfgBeam()
 	return if player:GetAttribute("FlashlightGear") then Cfg.Flashlight.Gear else Cfg.Flashlight.Basic
 end
 
+-- Realistic lighting while a flashlight is what you see by, the place's own style (Soft) otherwise: the lit maps were all
+-- tuned in Soft. Lighting attr RealLight tells Combat/ViewLight.
+local ownStyle
+local function setReal()
+	local want = (dark or unpowered) and not Quality.low()
+	if want == real then
+		return
+	end
+	ownStyle = ownStyle or Lighting.LightingStyle
+	local ok, err = pcall(function()
+		Lighting.LightingStyle = want and Enum.LightingStyle.Realistic or ownStyle
+	end)
+	if not ok then
+		warn("[LightsOut] lighting style", err)
+		return
+	end
+	real = want
+	Lighting:SetAttribute("RealLight", want or nil)
+end
+
 local function makeBeam()
 	if beamPart then
 		return
@@ -69,7 +90,7 @@ local function makeBeam()
 	beamPart.Size = Vector3.one * 0.1
 	beam = Instance.new("SpotLight")
 	beam.Face = Enum.NormalId.Front
-	-- no shadows: the beam starts inside the viewmodel gun, which shadowed the whole pool (2026-12-13 Play capture)
+	-- (shadows only from the muzzle, setBeam: from the eye the viewmodel gun shadowed the whole pool, 2026-12-13)
 	beam.Shadows = false
 	beam.Enabled = false
 	beam.Parent = beamPart
@@ -84,29 +105,47 @@ local function makeBeam()
 		if not want and level == 0 then
 			return
 		end
-		local fresh = level == 0
 		level = math.clamp(level + (want and dt or -dt) / F.Fade, 0, 1)
 		local k = level * level * (3 - 2 * level)
-		beam.Brightness, pool.Brightness = c.Brightness * k, c.Brightness * F.Pool.Gain * k
+		if real then
+			local gear = c.Brightness / F.Basic.Brightness
+			beam.Brightness, pool.Brightness = F.Real.Wide.Brightness * gear * k, F.Real.Hot.Brightness * gear * k
+		else
+			beam.Brightness, pool.Brightness = c.Brightness * k, c.Brightness * F.Pool.Gain * k
+		end
 		beam.Enabled, pool.Enabled = level > 0, level > 0
-		-- low and right of the eye, like a light on the gun: the pool sits under the crosshair, and swings after the view
+		-- low and right of the eye, like a light on the gun, locked to the view
 		local to = workspace.CurrentCamera.CFrame * CFrame.new(0.35, -0.3, -0.4)
-		local s = 1 - math.exp(-F.Follow * dt)
-		beamPart.CFrame = (fresh and to or beamPart.CFrame:Lerp(to, s)).Rotation + to.Position
 		aim.FilterDescendantsInstances = { workspace.CurrentCamera, player.Character }
+		if real then
+			-- at the muzzle, so the gun itself is neither lit nor in the way; pulled back when a wall is that close
+			local wall = workspace:Raycast(to.Position, to.LookVector * (F.Real.Out + 0.6), aim)
+			beamPart.CFrame = to * CFrame.new(0, 0, -(wall and math.max(wall.Distance - 0.6, 0) or F.Real.Out))
+			poolPart.CFrame = beamPart.CFrame
+			return
+		end
+		beamPart.CFrame = to
 		local far = c.Range * F.Pool.Far
 		local hit = workspace:Raycast(to.Position, beamPart.CFrame.LookVector * far, aim)
-		reach += ((hit and hit.Distance or far) - reach) * (fresh and 1 or s)
-		poolPart.CFrame = beamPart.CFrame * CFrame.new(0, 0, -math.max(reach - F.Pool.Back, 0))
+		poolPart.CFrame = beamPart.CFrame * CFrame.new(0, 0, -math.max((hit and hit.Distance or far) - F.Pool.Back, 0))
 	end)
 end
 
 local function setBeam(on: boolean)
+	setReal()
 	makeBeam()
 	beamOn = on
 	local c = cfgBeam()
-	beam.Range, beam.Angle, beam.Color = c.Range, c.Angle, c.Color
-	pool.Range, pool.Angle, pool.Color = Cfg.Flashlight.Pool.Range, Cfg.Flashlight.Pool.Angle, c.Color
+	local R, P = Cfg.Flashlight.Real, Cfg.Flashlight.Pool
+	beam.Shadows = real
+	if real then
+		local far = R.Range * c.Range / Cfg.Flashlight.Basic.Range
+		beam.Range, beam.Angle, beam.Color = far, R.Wide.Angle, R.Color
+		pool.Range, pool.Angle, pool.Color = far, R.Hot.Angle, R.Color
+	else
+		beam.Range, beam.Angle, beam.Color = c.Range, c.Angle, c.Color
+		pool.Range, pool.Angle, pool.Color = P.Range, P.Angle, c.Color
+	end
 end
 
 -- map lights only: the items' own faint glows (Level1.Pickups: files, syringes, defibs) stay findable in the dark
@@ -178,6 +217,7 @@ local function goLight(fresh: boolean)
 		end
 	end
 	table.clear(killed)
+	setReal()
 	if saved then
 		TweenService:Create(Lighting, TweenInfo.new(fresh and 0.8 or 0), saved):Play()
 		saved = nil

@@ -74,7 +74,7 @@ local PULL = 0.5
 local RUNG = 2.238 -- rung spacing (Config/HeliKit Ladder)
 local EYE_OUT = 1.6 -- eye off the ladder plane (ladder space: x out from the rungs, y up, z along the rungs)
 local EYE0 = -30.3 + 4.6 -- standing on the lot (the bottom rung at -29.7, the lot 0.6 under it)
-local HOLD_RUNG = 13 -- the jumper's rung (two under our boots after three pulls)
+local HOLD_RUNG = 12 -- the jumper's rung (right under our boots after three pulls: its head by our feet)
 local ARM_SCALE = 1.6 -- the viewmodel arms at world size for hands on real rungs
 local FOV = 70
 local DUST = Color3.fromRGB(104, 98, 90)
@@ -113,7 +113,7 @@ local gui = new("ScreenGui", {
 -- vignette: stacked round holes (a huge stroke round a circle darkens everything outside it), each a bit bigger and
 -- fainter, so the edge is soft (as Camera/SpawnCam)
 local rings = {}
-for i = 1, 6 do
+for i = 1, 12 do
 	local f = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 1, Parent = gui })
 	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = f })
 	local s = new("UIStroke", { Color = Color3.fromRGB(6, 4, 4), Thickness = 2500, Transparency = 1, Parent = f })
@@ -122,9 +122,9 @@ end
 local function vignette(radius: number, strength: number)
 	local half = (gui.AbsoluteSize / 2).Magnitude
 	for i, r in rings do
-		local d = 2 * half * radius * (1 + (i - 1) * 0.11)
+		local d = 2 * half * radius * (1 + (i - 1) * 0.045)
 		r.f.Size = UDim2.fromOffset(d, d)
-		r.s.Transparency = 1 - strength * 0.3
+		r.s.Transparency = 1 - strength * 0.13
 	end
 end
 local black = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2, Parent = gui })
@@ -391,9 +391,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	local templates = C.zombieTemplates()
 	local heap = {}
 	local SLOTS = { -- r, angle (deg from out), crouch, lean, arm up, pitch in, arrive (s)
-		{ 3.2, 130, 40, 30, 125, 26, 0.9 }, { 3.4, 200, 36, 28, 120, 24, 1.1 }, { 3.3, 250, 44, 32, 130, 28, 1.3 },
-		{ 4.2, 95, 0, 14, 160, 14, 1.4 }, { 4.4, 285, 0, 12, 165, 12, 1.6 }, { 4.8, 165, 0, 10, 150, 10, 1.8 },
-		{ 5.0, 60, 0, 12, 158, 12, 2.0 },
+		{ 3.4, 135, 40, 30, 125, 26, 0.9 }, { 3.6, 190, 36, 28, 120, 24, 1.1 }, { 3.5, 235, 44, 32, 130, 28, 1.3 },
+		{ 4.4, 160, 0, 14, 160, 14, 1.4 }, { 4.6, 215, 0, 12, 165, 12, 1.6 }, { 5.4, 125, 0, 10, 150, 10, 1.8 },
+		{ 5.6, 245, 0, 12, 158, 12, 2.0 },
 	}
 	for i, s in SLOTS do
 		local tpl = templates[(i - 1) % math.max(#templates, 1) + 1]
@@ -491,8 +491,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		-- the lens and filled the frame: first-person games show forearms)
 		local back = mainCf * a.back
 		local along = mainCf:VectorToWorldSpace(-a.axis)
-		local tip = back + along * 0.7
-		u.part.Size = Vector3.new(0.9, u.part.Size.Y, u.part.Size.Z)
+		local tip = back + along * 0.45
+		u.part.Size = Vector3.new(0.6, u.part.Size.Y, u.part.Size.Z)
 		u.part.CFrame = CFrame.lookAt((back + tip) / 2, tip) * CFrame.Angles(0, math.pi / 2, 0)
 		u.ball.CFrame = HIDE
 	end
@@ -755,7 +755,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 
 	local function heliPose(t: number): CFrame
 		local real = HeliPath.pose(hover, workspace:GetServerTimeNow() - T0)
-		local lift = 6 * ease(span(t, T.liftA, T.liftB)) + 3.5 * ease(span(t, T.climbA, T.climbB)) + 40 * easeIn(span(t, T.lift, T.lift + 3.2)) ^ 0.75
+		local lift = 8.5 * ease(span(t, T.liftA, T.liftB)) + 3.5 * ease(span(t, T.climbA, T.climbB)) + 40 * easeIn(span(t, T.lift, T.lift + 3.2)) ^ 0.75
 		local dip = rad(-9) * ease(span(t, T.lift + 0.4, T.lift + 2.4))
 		return real * CFrame.new(0, 0, -6 * easeIn(span(t, T.lift, T.lift + 3))) * CFrame.Angles(dip, 0, 0) + Vector3.new(0, lift, 0)
 	end
@@ -782,8 +782,10 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	end
 	-- each hand's grabs: { time it starts moving, rung } (moves MOVE s, then holds): hand over hand, one rung each pull
 	local GRABS = {
-		LeftArm = { { T.reachL, 11 }, { 1.45, 10 }, { 2.33, 9 }, { 3.3, 8 } },
-		RightArm = { { T.reachR, 11 }, { 1.77, 10 }, { 2.67, 9 }, { 3.6, 8 }, { 8.8, 7 } },
+		-- (the rung just over the eye: hands at head height, forearms running down out of frame; a rung higher put the
+		-- forearms across the lens)
+		LeftArm = { { T.reachL, 12 }, { 1.45, 11 }, { 2.33, 10 }, { 3.3, 9 } },
+		RightArm = { { T.reachR, 12 }, { 1.77, 11 }, { 2.67, 10 }, { 3.6, 9 }, { 8.8, 8 } },
 	}
 	local MOVE = 0.42
 	local function shoulderOf(side: string, cam: CFrame): Vector3
@@ -985,7 +987,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		local wDown = backOut(span(t, T.look, T.look + 0.7), 1.1) * (1 - ease(span(t, T.lookUp, T.lookUp + 0.8)))
 		local wUp = ease(span(t, T.lookUp, T.lookUp + 0.8))
 		-- (leaning out + to the right to look down over the shoulder)
-		local eye = ladderCf * Vector3.new(EYE_OUT + 0.9 * wDown, y + 0.2 * wDown, -0.45 * wDown)
+		local eye = ladderCf * Vector3.new(EYE_OUT + 1.6 * wDown, y + 0.2 * wDown, -0.7 * wDown)
 		-- hand-over-hand: the head dips as a hand lets go, rises with the pull
 		local bob = 0
 		for k, p in T.pulls do
@@ -995,7 +997,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		eye += ladderCf.ZVector * bob * 0.6
 		-- the wash buffets the climber: a heavy slow swing + a shudder
 		eye += ladderCf.ZVector * (math.sin(t * 0.8) * 0.12) + ladderCf.XVector * (math.sin(t * 1.15 + 2) * 0.07)
-		local climbLook = ladderCf * Vector3.new(-1.6, y + 1.7 + 0.25 * math.sin(t * 2.3), 0.12 * math.sin(t * 1.4))
+		local climbLook = ladderCf * Vector3.new(-1.6, y + 1.0 + 0.25 * math.sin(t * 2.3), 0.12 * math.sin(t * 1.4))
 		local zHead = if jumper and jumper.head and t >= T.leap then jumper.head.Position else ladderCf * Vector3.new(0.6, rungY(HOLD_RUNG) - 1.2, -0.2)
 		if hitHead and t >= T.shot and t < T.shot + 0.5 then
 			zHead = (hitHead :: Vector3):Lerp(zHead, ease(span(t, T.shot + 0.1, T.shot + 0.5))) -- (the eye follows it off, a beat late)
@@ -1075,7 +1077,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			dof.FarIntensity = math.max(dof.FarIntensity - dt * 0.6, 0.06)
 			dof.FocusDistance, dof.InFocusRadius = 6, 10
 		end
-		vignette(0.95 - 0.12 * tense - 0.05 * breathPulse * breathK, (0.55 + 0.3 * tense + 0.15 * breathPulse) * (1 - ease(span(t, T.black - 0.2, T.black + 0.3))))
+		vignette(0.98 - 0.1 * tense - 0.05 * breathPulse * breathK, (0.55 + 0.3 * tense + 0.15 * breathPulse) * (1 - ease(span(t, T.black - 0.2, T.black + 0.3))))
 
 		-- ---- arms + pistol
 		if preview and char then
@@ -1107,7 +1109,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 				gripCf *= CFrame.new(0, 0, 0.18 * shotKick) * CFrame.Angles(rad(14) * shotKick, 0, rad(-3) * shotKick) -- recoil
 				if t < T.draw then
 					-- off the rung: the hand drops away from it
-					local fromRung = ladderCf * Vector3.new(0, rungY(8), -0.48)
+					local fromRung = ladderCf * Vector3.new(0, rungY(9), -0.48)
 					local k = ease(span(t, T.release, T.draw))
 					gripCf = CFrame.new(fromRung:Lerp(low.Position, k)) * low.Rotation
 				end

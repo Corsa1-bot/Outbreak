@@ -149,6 +149,8 @@ refresh = function()
 	-- (hidden the moment SKIP is pressed; the server's attr takes over within 0.2 s)
 	local skipping = player:GetAttribute("ReviveSkipped") == true or os.clock() - skippedAt < 1.5
 	local on = inRun and not skipping and (type(offer) == "number" or held)
+	-- the mouse is free while there is a button to press (Camera/FirstPerson)
+	player:SetAttribute("InRevive", on and type(offer) == "number" or nil)
 	if not on then
 		if shown then
 			shown = false

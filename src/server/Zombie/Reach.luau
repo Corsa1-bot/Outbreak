@@ -7,6 +7,8 @@
 -- crate / counter / bed you stand on (at most UP higher). Rays never see Blackwell's CanQuery-false props, so both lines
 -- are tested against the boxes of every colliding map part (any CanQuery, invisible colliders included), from an
 -- 8-stud grid built once and again after the map changes (doors opening, debris cleared).
+local PhysicsService = game:GetService("PhysicsService")
+
 local Reach = {}
 
 Reach.OVER = 2.2 -- extra flat reach over something low: a desk is ~2.5-3.5 deep, a body radius ~1 each side
@@ -103,6 +105,26 @@ local function crosses(p: BasePart, a: Vector3, b: Vector3, pad: number): boolea
 	return true
 end
 
+-- A mesh's box is not its shape: Last Stop's floor is ONE mesh 201 x 10 x 78 with everybody inside its box, so every
+-- zombie there read "a wall between" (+8 studs) and only hit from inside you (user 2026-12-16 "zombies really dont
+-- attack"). Meshes a ray can see are asked for real, after the cheap box test.
+local one = RaycastParams.new()
+one.FilterType = Enum.RaycastFilterType.Include
+one.RespectCanCollide = true
+local function meets(p: BasePart, a: Vector3, b: Vector3): boolean
+	if not crosses(p, a, b, 0.05) then
+		return false
+	elseif p:IsA("Part") or not p.CanQuery then
+		return true
+	end
+	one.CollisionGroup = p.CollisionGroup
+	if not PhysicsService:CollisionGroupsAreCollidable(p.CollisionGroup, p.CollisionGroup) then
+		return true
+	end
+	one.FilterDescendantsInstances = { p }
+	return workspace:Raycast(a, b - a, one) ~= nil
+end
+
 -- any colliding map part across the segment a -> b (not counting `ignore`'s parts)? `overFills`: the zombie-only
 -- fillers (Zombie/RowFill, knee-high between pew rows) don't count: the claws go over them
 function Reach.blocked(a: Vector3, b: Vector3, ignore: Instance?, overFills: boolean?): boolean
@@ -117,7 +139,7 @@ function Reach.blocked(a: Vector3, b: Vector3, ignore: Instance?, overFills: boo
 		end
 		seen[p] = true
 		return p.Parent ~= nil and p.CanCollide and not (ignore and p:IsDescendantOf(ignore))
-			and not (overFills and p.CollisionGroup == "ZombieOnly") and crosses(p, a, b, 0.05)
+			and not (overFills and p.CollisionGroup == "ZombieOnly") and meets(p, a, b)
 	end
 	for cx = math.floor(math.min(a.X, b.X) / CELL), math.floor(math.max(a.X, b.X) / CELL) do
 		for cz = math.floor(math.min(a.Z, b.Z) / CELL), math.floor(math.max(a.Z, b.Z) / CELL) do

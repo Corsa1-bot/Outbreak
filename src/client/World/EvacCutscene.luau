@@ -52,7 +52,7 @@ local T = {
 	liftB = 14.0,
 	leap = 14.05, -- the jumper leaves the heap
 	grab = 14.45, -- ... and catches the bottom rung: the jolt
-	look = 14.6, -- look down at it
+	look = 14.1, -- look down at it (on its scream: we see the leap land in the slow-mo)
 	release = 16.0, -- the right hand lets go of its rung
 	draw = 16.1,
 	shot = 17.0,
@@ -1198,8 +1198,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	local GRABS = {
 		-- (reach ~1.9 over the eye: each hand goes up during a pull, the next rung coming into reach)
 		-- (each hand rides the rung just over the eye: after every pull one hand, then the other, goes up one)
-		LeftArm = { { T.reachL, 12 }, { 12.15, 11 }, { 13.1, 10 }, { 14.05, 9 } },
-		RightArm = { { T.reachR, 12 }, { 12.45, 11 }, { 13.4, 10 }, { 14.25, 9 }, { 19.45, 8 } },
+		LeftArm = { { T.reachL, 12 }, { 12.1, 11 }, { 12.98, 10 }, { 13.95, 9 } },
+		RightArm = { { T.reachR, 12 }, { 12.42, 11 }, { 13.32, 10 }, { 14.25, 9 }, { 19.45, 8 } },
 	}
 	local MOVE = 0.42
 

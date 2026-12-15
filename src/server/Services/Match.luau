@@ -22,6 +22,8 @@ local Bunker = require(script.Parent.Bunker)
 local VaultCell = require(script.Parent.VaultCell)
 local Progress = require(script.Parent.Progress)
 local WardenKey = require(script.Parent.WardenKey)
+local EndChoice = require(script.Parent.EndChoice) -- every map: the escape / endless vote (an escape = a won run)
+local RadioTower = require(script.Parent.RadioTower) -- Map 1: the radio tower parts
 local Pickups = require(script.Parent.Pickups) -- Map 2 items (bw-items)
 local LightsOut = require(script.Parent.LightsOut) -- Map 2 lights-out rounds (bw-items)
 local WardenEgg = require(script.Parent.WardenEgg)
@@ -109,7 +111,7 @@ local function payInterest(player)
 	end
 end
 
--- won = Map 2's vault door opened (Services/WardenKey): the run counts its last round and the results say ESCAPED
+-- won = Map 2's vault door opened (Services/WardenKey) or an ESCAPE (Services/EndChoice): the run counts its last round and the results say ESCAPED
 local function gameOver(won: boolean?)
 	-- run results (the client's death screen reads these attrs when GameState turns GameOver)
 	local survived = math.max((workspace:GetAttribute("Round") or 1) - (if won then 0 else 1), 0)
@@ -149,6 +151,8 @@ local function runGame()
 	VaultCell.reset()
 	Progress.reset() -- Map 2: fresh fuse picks, Sub-Level B sealed (after Unlocks.reset)
 	WardenKey.reset() -- Map 2: no key parts, the Warden's Seal back on his desk
+	RadioTower.reset() -- Map 1: no tower parts, empty sockets
+	EndChoice.reset() -- no vote, no endless XP
 	Pickups.reset() -- Map 2: patient files out, fresh syringe spots, nobody carrying items
 	LightsOut.reset()
 	WardenEgg.reset() -- Map 2 easter egg: tapes from the start, the bookcase shut, the Lullaby on its pedestal
@@ -164,8 +168,8 @@ local function runGame()
 	local again = false -- Map 2: everyone fell on the final round, which starts over (WardenKey.retry)
 	while Survivors.anyStanding() or again do
 		again = false
-		if WardenKey.won() then
-			break -- the key opened the vault between rounds
+		if WardenKey.won() or EndChoice.won() then
+			break -- the key opened the vault (or the team escaped) between rounds
 		end
 		round = (workspace:GetAttribute("DevRound") or round + 1)
 		workspace:SetAttribute("DevRound", nil)
@@ -205,8 +209,8 @@ local function runGame()
 		end
 		Zombies.runRound(round, #Survivors.list(), alive, if round == 1 then Rounds.FirstSpawnGap else Rounds.SpawnGap)
 		LightsOut.roundEnd() -- before the win check: the vault cutscene never plays in a lights-out dark
-		if WardenKey.won() then
-			break -- the vault door: the cutscene, then the win
+		if WardenKey.won() or EndChoice.won() then
+			break -- the vault door: the cutscene, then the win (or the escape: Services/EndChoice)
 		end
 		-- (a REVIVE hold still running when the round's last zombie fell: wait it out; a revive carries on as a survived round)
 		if not Survivors.anyStanding() and (abandoned or not Revive.waitHold()) then
@@ -244,16 +248,18 @@ local function runGame()
 		roundEvent({ kind = "Survived", round = round, boss = tier ~= nil })
 		workspace:SetAttribute("Cleared", round)
 		for _, p in Survivors.list() do
-			PlayerData.addPassXP(p, Market.Pass.XP.Round)
+			PlayerData.addPassXP(p, Market.Pass.XP.Round * EndChoice.xpMult()) -- (ENDLESS rounds pay more: Config/EndChoice)
 		end
 		Daily.roundEnd(Survivors.list(), round)
 		Freeze.wait(Rounds.SurvivedTime)
 		Upgrades.offerAll(Survivors.list(), round)
 		Freeze.wait(Rounds.ChosenTime)
 	end
-	local won = WardenKey.won()
-	if won then
+	local won = WardenKey.won() or EndChoice.won()
+	if WardenKey.won() then
 		WardenKey.finish() -- the vault cutscene + TO BE CONTINUED card play out first
+	elseif won then
+		EndChoice.finish()
 	end
 	gameOver(won)
 end
@@ -287,7 +293,7 @@ end
 -- plays on. Player attr RunEnded = true puts up their results (UI/DeathScreen). Returns ok, others still playing.
 function Match.endEarly(player): (boolean, boolean)
 	if not running or workspace:GetAttribute("GameState") ~= "Playing" or not Survivors.isPlaying(player)
-		or WardenKey.won() then -- (the vault cutscene: the run is already won)
+		or WardenKey.won() or EndChoice.won() then -- (the vault cutscene / the escape: the run is already won)
 		return false, false
 	end
 	local t = EndGame.terms(player:GetAttribute("Points") or 0, player:GetAttribute("RunGain") or 0,

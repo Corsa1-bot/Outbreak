@@ -1,64 +1,26 @@
 -- Map 2 Warden's Key, client side (server Services/WardenKey, Config/WardenKey; HUD UI/KeyTracker; door World/VaultCutscene):
---   pickups in Level1.KeyParts turn slowly and bob over their spot (local only: the server never moves them) and hum;
+--   pickups in Level1.KeyParts turn slowly, bob and hum (World/PickupSpin, shared with Map 1's tower parts);
 --   remote WardenKey news: a part ticked off = a toast + chime for everyone (the HUD checklist pulses its row:
 --     UI/KeyTracker); a boss drop = a toast (the radio calls: server Services/Radio); the final-round retry = a banner
 --     (UI/VaultBanner).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.WardenKey)
-local KeyParts = require(ReplicatedStorage.Shared.Modules.KeyParts)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Notice = require(script.Parent.Parent.UI.Notice)
 local VaultBanner = require(script.Parent.Parent.UI.VaultBanner)
 local Net = require(script.Parent.Parent.Net)
+local PickupSpin = require(script.Parent.PickupSpin)
 
 local player = Players.LocalPlayer
-local GLOW = KeyParts.GLOW
 local RED = Color3.fromRGB(198, 36, 32)
 
 local WardenKey = {}
 local state: Folder?
-local spinning = {} -- [model] = { base = CFrame, phase = number, hum = Sound? }
 
 local function inMatch(): boolean
 	return not player:GetAttribute("InMenu")
-end
-
--- ---------------------------------------------------------------- pickups
-
-local function addPickup(m: Instance)
-	if not m:IsA("Model") or spinning[m] then
-		return
-	end
-	local root = m:WaitForChild("Root", 5)
-	if not root or not m.Parent then
-		return
-	end
-	spinning[m] = { base = m:GetPivot(), phase = math.random() * 6, hum = Sfx.loop("KeyHum", root) }
-	m.AncestryChanged:Connect(function()
-		if not m:IsDescendantOf(workspace) then
-			local s = spinning[m]
-			spinning[m] = nil
-			if s and s.hum then
-				s.hum:Destroy()
-			end
-		end
-	end)
-end
-
-local function stepPickups()
-	local cam = workspace.CurrentCamera
-	local t = os.clock()
-	for m, s in spinning do
-		if not m.Parent then
-			spinning[m] = nil
-		elseif (s.base.Position - cam.CFrame.Position).Magnitude < 110 then
-			local bob = math.sin(t * 1.6 + s.phase) * 0.18
-			m:PivotTo(s.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, t * 0.9 + s.phase, 0))
-		end
-	end
 end
 
 -- ---------------------------------------------------------------- news
@@ -98,15 +60,9 @@ function WardenKey.start()
 		if not parts then
 			return
 		end
-		for _, m in parts:GetChildren() do
-			task.spawn(addPickup, m)
-		end
-		parts.ChildAdded:Connect(addPickup)
+		PickupSpin.watch(parts) -- turning + humming (shared with Map 1's tower parts)
 	end)
 	Net.on("WardenKey", onNews)
-	RunService.Heartbeat:Connect(function()
-		stepPickups()
-	end)
 end
 
 return WardenKey

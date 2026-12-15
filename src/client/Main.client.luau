@@ -83,7 +83,9 @@ require(World.WardenEgg).start() -- Map 2 easter egg: tape logs + subtitles, the
 require(World.ItemGlow).start() -- every map: outlines on the nearest fuses, syringes, defibs, unread files, unplayed tapes
 task.spawn(require(World.WardenKey).start) -- Map 2: key pickups turning + humming, part toasts
 task.spawn(require(World.VaultCutscene).start) -- Map 2: the vault door opening with the whole key, TO BE CONTINUED card
-task.spawn(require(Client.UI.KeyTracker).start) -- Map 2: the Warden's Key checklist under the round counter
+task.spawn(require(Client.UI.KeyTracker).start) -- the Warden's Key (Map 2) / TOWER PARTS (Map 1) checklist under the round counter
+task.spawn(require(World.RadioTower).start) -- Map 1: tower part pickups, toasts, the tower's activation lights
+task.spawn(require(Client.UI.EndChoice).start) -- every map: the ESCAPE / ENDLESS vote screen
 require(World.Landmarks).start() -- Vault Cell bulb + beacon colour (tools/map/landmarks.luau)
 require(World.GunsmithGuide).start() -- "GUNSMITH UNLOCKED" news when the Garage opens + a marker over the bench until used
 require(World.Fountain).start() -- Blackwell garden fountain: running water, splashes, ripples, water loop (always on)

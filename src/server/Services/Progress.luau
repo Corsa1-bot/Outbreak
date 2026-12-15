@@ -485,6 +485,30 @@ local function dev(attr: string, fn)
 	end)
 end
 
+local function devFuse()
+	dev("DevFuse", function(cmd)
+		local list = anchors()
+		if cmd == "spawn" then
+			markPowerDoors(list)
+			spawnFuses(fuseList(list))
+		elseif cmd == "collect" then
+			local p = firstPlayer()
+			local m = next(fuses)
+			if p and m then
+				pickup(p, m)
+			else
+				warn("[Progress] DevFuse collect: no player or no fuse left")
+			end
+		elseif cmd == "reset" then
+			clearFuses()
+			workspace:SetAttribute("FusesFound", 0)
+			Unlocks.resetPower()
+			refreshGenerator()
+			print("[Progress] fuses reset, power off")
+		end
+	end)
+end
+
 function Progress.start()
 	level = workspace.Map.Level1
 	blackwell = level:GetAttribute("Map") == "Blackwell"
@@ -493,6 +517,9 @@ function Progress.start()
 	folder = level:FindFirstChild("Fuses") or Instance.new("Folder")
 	folder.Name = "Fuses"
 	folder.Parent = level
+	if RunService:IsStudio() then
+		devFuse() -- (every map with fuses: Last Stop's 3 too)
+	end
 	if not blackwell then
 		Progress.reset()
 		return -- Last Stop: fuses only (no seal, no power doors, no dev seal hooks needed)
@@ -512,27 +539,6 @@ function Progress.start()
 	end)
 	Progress.reset()
 	if RunService:IsStudio() then
-		dev("DevFuse", function(cmd)
-			local list = anchors()
-			if cmd == "spawn" then
-				markPowerDoors(list)
-				spawnFuses(fuseList(list))
-			elseif cmd == "collect" then
-				local p = firstPlayer()
-				local m = next(fuses)
-				if p and m then
-					pickup(p, m)
-				else
-					warn("[Progress] DevFuse collect: no player or no fuse left")
-				end
-			elseif cmd == "reset" then
-				clearFuses()
-				workspace:SetAttribute("FusesFound", 0)
-				Unlocks.resetPower()
-				refreshGenerator()
-				print("[Progress] fuses reset, power off")
-			end
-		end)
 		dev("DevSeal", function(cmd)
 			if cmd == "open" then
 				openSeal("DevSeal")

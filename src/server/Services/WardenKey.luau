@@ -25,7 +25,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.WardenKey)
 local KeyParts = require(ReplicatedStorage.Shared.Modules.KeyParts)
@@ -36,9 +35,7 @@ local Zombies = require(script.Parent.Zombies)
 local Progress = require(script.Parent.Progress)
 local PlayerData = require(script.Parent.PlayerData)
 local DevPrompt = require(script.Parent.DevPrompt)
-
-local SHAFT = "rbxassetid://80374982610574" -- library light shaft (lessons/vfx)
-local MOTE = "rbxasset://textures/particles/sparkles_main.dds"
+local BossLoot = require(script.Parent.BossLoot)
 
 local WardenKey = {}
 local on = false
@@ -50,7 +47,6 @@ local doorPrompt: ProximityPrompt? -- on the vault door: what it needs
 local stage = "parts"
 local won = false
 local endsAt = 0
-local rng = Random.new()
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -104,101 +100,24 @@ local function anchor(name: string): CFrame?
 	return nil
 end
 
--- the floor (or desk) under a point; characters, zombies and pickups are skipped
-local function floorUnder(pos: Vector3): Vector3?
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Include
-	rp.FilterDescendantsInstances = { level.Structure }
-	rp.RespectCanCollide = true
-	local hit = workspace:Raycast(pos + Vector3.new(0, 2.5, 0), Vector3.new(0, -40, 0), rp)
-	return hit and hit.Position
-end
-
 local pickUp -- (below; prompts call it)
 local refreshDoor
 
 -- a glowing pickup: the piece turning over the spot (client spins it + hums), a light pillar, motes, a warm light pool
+-- (the look + placement are shared with Map 1's tower parts: Services/BossLoot)
 local function makePickup(piece: string, pos: Vector3, height: number?)
 	if pickups[piece] then
 		pickups[piece]:Destroy()
 		pickups[piece] = nil
 	end
-	local spawnAt = level:FindFirstChild("PlayerSpawn")
-	if pos.Y < -70 and spawnAt then -- fell out of the world: back at the spawn
-		pos = spawnAt.Position
-	end
 	local h = height or Config.PickupHeight
 	local m = KeyParts.build(piece, Config.PickupScale[piece])
-	-- keep its turning sweep out of walls (a boss can fall against one): push off whatever is within reach, then floor it
-	local _, box = m:GetBoundingBox()
-	local reach = math.sqrt(box.X * box.X + box.Z * box.Z) / 2 + 0.3
-	local first = floorUnder(pos) or pos
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Include
-	rp.FilterDescendantsInstances = { level.Structure }
-	rp.RespectCanCollide = true
-	local mid = first + Vector3.new(0, h, 0)
-	local push = Vector3.zero
-	for k = 0, 7 do
-		local d = Vector3.new(math.cos(k * math.pi / 4), 0, math.sin(k * math.pi / 4))
-		local hit = workspace:Raycast(mid, d * reach, rp)
-		if hit then
-			push -= d * (reach - hit.Distance)
-		end
-	end
-	local ground = if push.Magnitude > 0.01 then floorUnder(first + push) or first else first
 	m.Name = "Key" .. piece
 	m:SetAttribute("Piece", piece)
-	m:SetAttribute("Ground", ground)
-	m:PivotTo(CFrame.new(ground + Vector3.new(0, h, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
-	local r = m.PrimaryPart :: BasePart
-	local a0 = Instance.new("Attachment")
-	a0.Name = "Foot"
-	a0.Position = Vector3.new(0, -h + 0.1, 0)
-	a0.Parent = r
-	local a1 = Instance.new("Attachment")
-	a1.Name = "Top"
-	a1.Position = Vector3.new(0, 10, 0)
-	a1.Parent = r
-	for _, b in { { 1.6, 0.7, 0.62 }, { 0.45, 0.2, 0.35 } } do -- wide soft shaft + a thin hot core
-		local beam = Instance.new("Beam")
-		beam.Attachment0, beam.Attachment1 = a0, a1
-		beam.Texture = SHAFT
-		beam.TextureMode = Enum.TextureMode.Stretch
-		beam.Width0, beam.Width1 = b[1], b[2]
-		beam.FaceCamera = true
-		beam.LightEmission, beam.LightInfluence = 1, 0
-		beam.Color = ColorSequence.new(KeyParts.GLOW)
-		beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, b[3]), NumberSequenceKeypoint.new(0.6, 0.85), NumberSequenceKeypoint.new(1, 1) })
-		beam.Segments = 1
-		beam.Parent = r
-	end
-	local motes = Instance.new("ParticleEmitter")
-	motes.Texture = MOTE
-	motes.Rate = 5
-	motes.Lifetime = NumberRange.new(1.4, 2.4)
-	motes.Speed = NumberRange.new(0.5, 1.2)
-	motes.SpreadAngle = Vector2.new(25, 25)
-	motes.EmissionDirection = Enum.NormalId.Top
-	motes.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 0) })
-	motes.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
-	motes.Color = ColorSequence.new(KeyParts.GLOW)
-	motes.LightEmission, motes.LightInfluence = 1, 0
-	motes.Parent = a0
-	local light = Instance.new("PointLight")
-	light.Color, light.Brightness, light.Range, light.Shadows = KeyParts.GLOW, 1.3, 11, false
-	light.Parent = r
-	local pr = Instance.new("ProximityPrompt")
-	pr.Style = Enum.ProximityPromptStyle.Custom
-	pr.ActionText = "PICK UP " .. Config.Names[piece]
-	pr.ObjectText = "WARDEN'S KEY"
-	pr.HoldDuration = 0
-	pr.MaxActivationDistance = Config.PickupReach
-	pr.RequiresLineOfSight = false
-	pr.KeyboardKeyCode = Enum.KeyCode.E
-	pr:SetAttribute("Kind", "KeyPart")
-	pr:SetAttribute("Label", "PICK UP " .. Config.Names[piece])
-	pr.Parent = r
+	local ground = BossLoot.place(level, m, pos, h)
+	local pr = BossLoot.dress(m, h, KeyParts.GLOW, {
+		action = "PICK UP " .. Config.Names[piece], object = "WARDEN'S KEY", kind = "KeyPart", reach = Config.PickupReach,
+	})
 	pr.Triggered:Connect(function(player)
 		pickUp(player, piece)
 	end)
@@ -466,13 +385,7 @@ function WardenKey.start()
 	setupDoor()
 
 	-- the boss code's signal (whichever side starts first makes it)
-	local signals = ServerStorage:FindFirstChild("Signals") or Instance.new("Folder")
-	signals.Name = "Signals"
-	signals.Parent = ServerStorage
-	local defeated = signals:FindFirstChild("BossDefeated") or Instance.new("BindableEvent")
-	defeated.Name = "BossDefeated"
-	defeated.Parent = signals
-	defeated.Event:Connect(function(variant, deathCFrame, round)
+	BossLoot.defeated().Event:Connect(function(variant, deathCFrame, round)
 		local key = tostring(variant):lower():gsub("[%s_%-']", "")
 		local pos = if typeof(deathCFrame) == "CFrame" then deathCFrame.Position elseif typeof(deathCFrame) == "Vector3" then deathCFrame else nil
 		if key == "patient" then

@@ -8,19 +8,24 @@
 --   ticked = full colour, amber box with a tick, "FOUND BY <NAME>"; the row pulses once when it ticks (the toast +
 --   chime come from World/WardenKey's Found news).
 -- 4/4 = "THE KEY IS WHOLE" (the vault cutscene follows). Only on Map 2 (state attr On).
+-- The same checklist serves Map 1's radio tower (user 2026-12-14): "TOWER PARTS n/4" from ReplicatedStorage.RadioTower
+-- (server Services/RadioTower, Config/RadioTower, models Shared/Modules/TowerParts); a part there is ticked when picked
+-- up ("Have": FOUND BY <NAME>) and stays ticked once installed ("In": IN THE TOWER). mount(cfg, state) draws either.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config.WardenKey)
 local KeyParts = require(ReplicatedStorage.Shared.Modules.KeyParts)
+local TowerConfig = require(ReplicatedStorage.Shared.Config.RadioTower)
+local TowerParts = require(ReplicatedStorage.Shared.Modules.TowerParts)
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local W = require(script.Parent.Widgets)
 local hud = require(script.Parent.Hud)
 
 local KeyTracker = {}
-local GLOW = KeyParts.GLOW
+local GLOW = KeyParts.GLOW -- (= TowerParts.GLOW)
 local WIDTH = 300
 local ROW, GAP = 46, 5
 local ICON = ROW - 4
@@ -35,15 +40,13 @@ local POSE = CFrame.Angles(0.32, -0.55, 0.12) -- a three-quarter turn so the pie
 local MISSING_TINT = Color3.fromRGB(205, 205, 210) -- a missing piece: grey (colours desaturated) and a touch dimmed
 local LYING_TINT = Color3.fromRGB(255, 190, 140)
 
-local rows = {}
-
 local function grey(c: Color3): Color3
 	local l = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B
 	l = 0.22 + l * 0.85 -- lifted so the darkest iron still separates from the well
 	return Color3.new(l, l, l)
 end
 
-local function viewport(piece: string, parent: Instance)
+local function viewport(build: (string) -> Model, piece: string, parent: Instance)
 	-- the well: a soft top-lit gradient (fill white: UIGradient Color multiplies it)
 	local well = new("Frame", {
 		Position = UDim2.fromOffset(2, 2),
@@ -70,7 +73,7 @@ local function viewport(piece: string, parent: Instance)
 		LightDirection = Vector3.new(-0.35, -0.8, -1), -- travels from the camera's upper right into the scene
 		Parent = well,
 	})
-	local m = KeyParts.build(piece, 1)
+	local m = build(piece)
 	local colours = {}
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -124,13 +127,11 @@ local function pulse(r)
 	TweenService:Create(r.flash, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
 end
 
-function KeyTracker.start()
-	local state = ReplicatedStorage:WaitForChild("WardenKey", 30) :: Folder?
-	if not state or not state:GetAttribute("On") then
-		return
-	end
+-- cfg: { title, list, names, from, build(piece) -> Model, have(where) -> bool, sub(piece, where, by)?, footer(got, n)? }
+local function mount(cfg, state: Folder)
+	local rows = {}
 	local round = hud:WaitForChild("Round", 10)
-	local n = #Config.List
+	local n = #cfg.list
 	local box = new("Frame", {
 		Name = "KeyTracker",
 		Position = if round then UDim2.fromOffset(4, 166) else UDim2.new(0.03, 0, 0.25, 0),
@@ -139,14 +140,14 @@ function KeyTracker.start()
 		Parent = round or hud,
 	})
 	W.text({
-		Text = "THE WARDEN'S KEY", TextSize = 18, TextColor3 = Theme.Khaki, TextXAlignment = Enum.TextXAlignment.Left,
+		Text = cfg.title, TextSize = 18, TextColor3 = Theme.Khaki, TextXAlignment = Enum.TextXAlignment.Left,
 		Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(WIDTH, 22), Parent = box,
 	})
 	local count = W.text({
 		Text = "0/4", TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Right,
 		Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(WIDTH, 22), Parent = box,
 	})
-	for i, piece in Config.List do
+	for i, piece in cfg.list do
 		local row = new("Frame", {
 			Name = piece,
 			Position = UDim2.fromOffset(0, HEAD + (i - 1) * (ROW + GAP)),
@@ -161,9 +162,9 @@ function KeyTracker.start()
 		local flash = new("Frame", {
 			Size = UDim2.fromScale(1, 1), BackgroundColor3 = GLOW, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3, Parent = row,
 		})
-		local vp, setFound = viewport(piece, row)
+		local vp, setFound = viewport(cfg.build, piece, row)
 		local name = W.text({
-			Text = Config.Names[piece], TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
+			Text = cfg.names[piece], TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 			Position = UDim2.fromOffset(ICON + 10, 5), Size = UDim2.fromOffset(WIDTH - ICON - BOX - 26, 20), Parent = row,
 		})
 		local sub = W.text({
@@ -197,10 +198,10 @@ function KeyTracker.start()
 
 	local function draw()
 		local got = 0
-		for _, piece in Config.List do
+		for _, piece in cfg.list do
 			local r = rows[piece]
 			local where = state:GetAttribute(piece) or ""
-			local have = where == "Have"
+			local have = cfg.have(where)
 			if have then
 				got += 1
 			end
@@ -212,9 +213,10 @@ function KeyTracker.start()
 			r.stroke.Color = if have then GLOW else Theme.Dim
 			r.stroke.Transparency = if have then 0.15 else 0.5
 			r.name.TextColor3 = if have then Theme.Text else Theme.Dim
-			r.sub.Text = if have then "FOUND BY " .. tostring(state:GetAttribute(piece .. "By") or ""):upper()
-				elseif where == "World" then (Config.From[piece] or "") .. "  ·  PICK IT UP"
-				else Config.From[piece] or ""
+			local by = tostring(state:GetAttribute(piece .. "By") or ""):upper()
+			r.sub.Text = (cfg.sub and cfg.sub(piece, where, by)) or (if have then "FOUND BY " .. by
+				elseif where == "World" then (cfg.from[piece] or "") .. "  ·  PICK IT UP"
+				else cfg.from[piece] or "")
 			r.sub.TextColor3 = if have then Theme.Khaki elseif where == "World" then GLOW else Theme.Dim
 			r.tick.BackgroundTransparency = if have then 0 else 1
 			r.tickStroke.Color = if have then GLOW else Theme.Dim
@@ -224,11 +226,11 @@ function KeyTracker.start()
 			end
 			r.had = have
 		end
-		count.Text = ("%d/%d"):format(got, #Config.List)
-		count.TextColor3 = if got == #Config.List then GLOW else Theme.Dim
-		footer.Text = if got == #Config.List then "THE KEY IS WHOLE" else ""
+		count.Text = ("%d/%d"):format(got, n)
+		count.TextColor3 = if got == n then GLOW else Theme.Dim
+		footer.Text = if cfg.footer then cfg.footer(got, n) elseif got == n then "THE KEY IS WHOLE" else ""
 	end
-	for _, piece in Config.List do
+	for _, piece in cfg.list do
 		state:GetAttributeChangedSignal(piece):Connect(draw)
 		state:GetAttributeChangedSignal(piece .. "By"):Connect(draw)
 	end
@@ -239,12 +241,71 @@ function KeyTracker.start()
 			return
 		end
 		local k = 0.5 + 0.5 * math.sin(os.clock() * 3.2)
-		for _, piece in Config.List do
+		for _, piece in cfg.list do
 			if state:GetAttribute(piece) == "World" then
 				rows[piece].vp.ImageColor3 = MISSING_TINT:Lerp(LYING_TINT, k)
 			end
 		end
 	end)
+	if cfg.watch then
+		for _, attr in cfg.watch do
+			state:GetAttributeChangedSignal(attr):Connect(draw)
+		end
+	end
+end
+
+function KeyTracker.start()
+	-- Map 1 (Last Stop): the radio tower's parts
+	task.spawn(function()
+		local tower = ReplicatedStorage:WaitForChild("RadioTower", 30) :: Folder?
+		if not tower or not tower:GetAttribute("On") then
+			return
+		end
+		mount({
+			title = "TOWER PARTS",
+			list = TowerConfig.List,
+			names = TowerConfig.Names,
+			from = TowerConfig.From,
+			build = function(piece)
+				return TowerParts.build(piece, 1)
+			end,
+			have = function(where)
+				return where == "Have" or where == "In"
+			end,
+			sub = function(_, where, by)
+				if where == "In" then
+					return "IN THE TOWER"
+				elseif where == "Have" then
+					return "FOUND BY " .. by .. "  ·  TO THE TOWER"
+				end
+				return nil
+			end,
+			footer = function(got, n)
+				if tower:GetAttribute("Stage") == "live" then
+					return "THE TOWER IS LIVE"
+				end
+				return if got == n then "INSTALL THEM IN THE TOWER" else ""
+			end,
+			watch = { "Stage" },
+		}, tower)
+	end)
+	-- Map 2 (Blackwell): the Warden's Key
+	local state = ReplicatedStorage:WaitForChild("WardenKey", 30) :: Folder?
+	if not state or not state:GetAttribute("On") then
+		return
+	end
+	mount({
+		title = "THE WARDEN'S KEY",
+		list = Config.List,
+		names = Config.Names,
+		from = Config.From,
+		build = function(piece)
+			return KeyParts.build(piece, 1)
+		end,
+		have = function(where)
+			return where == "Have"
+		end,
+	}, state)
 end
 
 return KeyTracker

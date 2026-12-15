@@ -65,6 +65,8 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   arrival (14.6 s, frozen + invulnerable, horde at 12.9); `DevHeli = "call 9.3"` starts it 9.3 s in (the ladder drop shot).
   Logs `[EvacCut] arrival <shot>` lines with sound states. The climb then needs the arrival over (board() refuses before
   ArriveEnd - 0.3); `DevCutscene = "preview"` waits for it itself.
+  Changed the fly-in Keys? Run `tools/review/heli_clearance.luau` in Edit (min gap to the map, >= 4). Fly-in still: client, pin EvacHeli T0 =
+  now - s and LadderAt = nil each Heartbeat with `DevCutHold = s`; let it finish before a climb (its hand-back clears CamOverride).
 - END GAME (settings red box, UI/EndGame -> Services/Match.endEarly): Client `Remotes.get("EndGame"):FireServer()` ends
   your run now (log `[Match] <name> ended the game at round N: +$X banked`); read player Money/RunMoney/RunRounds/RunEnded
   before/after (expected = Config/EndGame.terms on Points, RunGain, workspace Round, Cleared). The confirm box: open the

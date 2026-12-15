@@ -10,23 +10,26 @@ return {
 	-- the ARRIVAL (user 2026-12-15: "when helicopter is coming in thats when the cinematic should play"): ESCAPE = the
 	-- fly-in IS the cinematic, for everyone at once (client World/EvacArrival, shots assets/design/EvacCutscene/SHOTLIST.md).
 	-- The flight: hover-local keys { s from the call, position } (Yaw 0 = nose -Z, ladder on +X; y from the hover Root,
-	-- the lot ~23.4 below), a Hermite through them (Modules/HeliPath): a long low run in over the motel roof, a pass over
-	-- the flyby camera at ~3.7, a banked left turn over the lot, the flare into the hover. First and last keys only shape
+	-- the lot ~23.4 below), a Hermite through them (Modules/HeliPath): a long run in over the motel roof, a pass over
+	-- the flyby camera at ~4, a banked turn over the lot, the flare into the hover. First and last keys only shape
 	-- the ends (the last mirrors the one before it: zero speed into the hover).
+	-- Clearance (user 2026-12-15 "make sure ... it doesnt clip into the building"): hull, tail, fin + rotor disc stay
+	-- >= 5 studs off everything (tools/review/heli_clearance.luau; re-run it after ANY key change). The tail trails 33
+	-- behind: high over the motel roof (top 21) until it swings off it, the turn well short of the screen (z 113).
 	Keys = {
-		{ -1.0, Vector3.new(16, 34, -560) },
-		{ 0.0, Vector3.new(15, 27, -430) },
-		{ 1.6, Vector3.new(14, 22, -260) },
-		{ 2.65, Vector3.new(14, 13, -112) },
-		{ 3.2, Vector3.new(13, 9, -48) }, -- (crests the motel roof, world y ~22 at z -36..-84)
-		{ 3.7, Vector3.new(12, -6, -8) }, -- dives into the lot past the flyby camera
-		{ 4.55, Vector3.new(8, -5, 18) },
-		{ 5.35, Vector3.new(-10, -2, 28) },
-		{ 6.3, Vector3.new(-22, 0, 18) },
-		{ 7.35, Vector3.new(-14, 1, 10) },
-		{ 8.4, Vector3.new(-4, 0.4, 4) },
+		{ -1.0, Vector3.new(16, 40, -540) },
+		{ 0.0, Vector3.new(15, 34, -420) },
+		{ 1.6, Vector3.new(13, 28, -215) },
+		{ 2.6, Vector3.new(11, 22, -105) },
+		{ 3.3, Vector3.new(8, 17.5, -45) }, -- (over the motel roof, flaring)
+		{ 3.9, Vector3.new(4, 13.5, -13) }, -- out over the lot, past the flyby camera
+		{ 4.7, Vector3.new(-5, 10, 2) },
+		{ 5.5, Vector3.new(-12.5, 7.5, -0.5) },
+		{ 6.4, Vector3.new(-13.5, 4.5, -4) },
+		{ 7.35, Vector3.new(-8.5, 2, -5) },
+		{ 8.4, Vector3.new(-2, 0.5, -1.6) },
 		{ 9.2, Vector3.new(0, 0, 0) },
-		{ 10.0, Vector3.new(-4, 0.4, 4) },
+		{ 10.0, Vector3.new(-2, 0.5, -1.6) },
 	},
 	FlyTime = 9.2, -- s: the hover (the last real key)
 	ArrivalTime = 14.6, -- s: the cinematic hands back to play (the horde is already on its way)

@@ -5,8 +5,8 @@
 -- rotor blur, downwash, searchlight, ladder unroll + every rotor sound stay locked to it; this module films it.
 -- Server Services/EvacHeli freezes the round meanwhile (nobody hurt or targeted), plays radio LsHeli1-3 over it (the
 -- radio box stays up: UI/RoundIntro is not held), and spawns the boarding horde at Config.HordeAt.
--- Shots (s from the call; assets/design/EvacCutscene/SHOTLIST.md): 1 FLYBY 0-4.6 (telephoto -> wide as it passes
--- over) | 2 SHOULDER 4.6-9.2 (a spring off the cabin roof through the turn + flare) | 3 LADDER 9.2-12.9 (low at the
+-- Shots (s from the call; assets/design/EvacCutscene/SHOTLIST.md): 1 FLYBY 0-5.1 (telephoto -> wide as it passes
+-- over) | 2 SHOULDER 5.1-9.2 (a spring off the cabin roof through the turn + flare) | 3 LADDER 9.2-12.9 (low at the
 -- ladder foot, the ladder unrolling down into the lens: #666's push-in, kept) | 4 HORDE 12.9-14.6 (a crane up toward
 -- where the horde comes from, runners in the distance) | black dip, then the player's own view.
 -- Studio: workspace DevHeli = "call" (the real call; "call 9" starts it 9 s in), DevCutHold = s holds the camera.
@@ -31,8 +31,8 @@ local rad = math.rad
 local ease, span, clamp01 = C.ease, C.span, C.clamp01
 
 local T = {
-	pass = 3.7, -- the heli right over the flyby camera (Config.Keys)
-	shot2 = 4.6,
+	pass = 4.0, -- the heli right over the flyby camera (Config.Keys)
+	shot2 = 5.1, -- (the tail has swung round by then: the shoulder camera never whips with it)
 	hover = Config.FlyTime, -- 9.2
 	ladder = Config.FlyTime + Config.LadderAt, -- 9.4: the unroll (World/EvacHeli, off state LadderAt)
 	shot4 = 12.9,
@@ -41,7 +41,7 @@ local T = {
 }
 local EYE_OUT = 1.6 -- eye off the ladder plane (ladder space: x out from the rungs, y down the ladder, z along them)
 local EYE0 = -30.3 + 4.6 -- standing on the lot (the bottom rung at -29.7, the lot 0.6 under it)
-local FLYBY_EYE = Vector3.new(3, 0, 6) -- hover-local (scanned in Studio for #666: open lot, 17 off the pass)
+local FLYBY_EYE = Vector3.new(3, 0, 6) -- hover-local (scanned in Studio for #666: open lot, 23 off the pass)
 local DUST = Color3.fromRGB(104, 98, 90)
 
 local EvacArrival = {}
@@ -258,7 +258,7 @@ local function play(T0: number, hover: CFrame)
 			lookSm = if lookSm then lookSm:Lerp(target, math.min(dt * 7.5, 1)) else target
 			look = lookSm :: Vector3
 			roll = rad(6) + rad(4) * math.exp(-((camT - T.pass) / 0.4) ^ 2)
-			fov = 34 + 40 * ease(span(camT, 0.5, 3.4))
+			fov = 34 + 32 * ease(span(camT, 0.5, 3.7)) -- (66: the pass is ~23 up)
 			local dNow = (heliRoot.Position - flyEyeW).Magnitude
 			if dNow > lastDist and lastDist < 45 and not fired.closest then
 				fired.closest = true

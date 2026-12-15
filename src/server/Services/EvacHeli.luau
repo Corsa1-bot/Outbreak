@@ -226,7 +226,8 @@ local function makeFoot()
 	pr.Parent = p
 	pr.Triggered:Connect(board)
 	DevPrompt.register(pr, board)
-	p.Parent = heli
+	-- (its own part in the workspace, never in the heli model: a PivotTo of the model carried it 550 studs off the lot)
+	p.Parent = workspace
 	foot = p
 end
 
@@ -306,7 +307,7 @@ function EvacHeli.call(skip: number?): boolean
 			n += 1
 		end
 	end
-	m:SetAttribute("Parts", n + 1) -- (+ the ladder foot)
+	m:SetAttribute("Parts", n)
 	makeFoot()
 	m.Parent = workspace
 	state:SetAttribute("Hover", hover)

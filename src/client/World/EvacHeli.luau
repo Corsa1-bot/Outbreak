@@ -255,6 +255,9 @@ local function setup(model: Model)
 				local c = r:Clone()
 				c:ClearAllChildren()
 				c.Anchored = true
+				c.Transparency = 0 -- (cloned after the kit rope was hidden)
+				c.Size = Vector3.new(c.Size.X, 0.2, 0.2)
+				c.Color = Color3.fromRGB(58, 56, 50)
 				c.Parent = folder
 				table.insert(L.ropes, { part = c, off = lp.CFrame:ToObjectSpace(r.CFrame).Position })
 			end
@@ -266,14 +269,16 @@ local function setup(model: Model)
 		return root:FindFirstChild(name) :: Attachment?
 	end
 	local navL, navR, strobe = markAtt("NavL"), markAtt("NavR"), markAtt("Strobe")
+	L.flares = {}
 	if navL then
-		flareGui("NavFlare", navL, Color3.fromRGB(255, 176, 60), 2.6)
+		table.insert(L.flares, { gui = (flareGui("NavFlare", navL, Color3.fromRGB(255, 176, 60), 2.6)), size = 2.6 })
 	end
 	if navR then
-		flareGui("NavFlare", navR, Color3.fromRGB(90, 255, 140), 2.6)
+		table.insert(L.flares, { gui = (flareGui("NavFlare", navR, Color3.fromRGB(90, 255, 140), 2.6)), size = 2.6 })
 	end
 	if strobe then
 		local b, img = flareGui("StrobeFlare", strobe, Color3.new(1, 1, 1), 5)
+		table.insert(L.flares, { gui = b, size = 5 })
 		L.strobeGui, L.strobeImg = b, img
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Shadows = Color3.new(1, 1, 1), 26, 0, false
@@ -711,6 +716,10 @@ local function step(dt: number)
 	-- lights: strobe double flash every 1.3 s
 	local ph = tNow % 1.3
 	local flash = (ph < 0.05 or (ph > 0.16 and ph < 0.21))
+	local grow = 1 + 2.2 * smooth((dist - 80) / 420)
+	for _, g in L.flares do
+		g.gui.Size = UDim2.fromScale(g.size * grow, g.size * grow)
+	end
 	if L.strobeImg then
 		L.strobeImg.ImageTransparency = if flash then 0 else 1
 		L.strobeLight.Brightness = if flash then 2.4 else 0
@@ -927,7 +936,7 @@ function EvacHeli.start()
 	end)
 	Remotes.get("EvacHeli").OnClientEvent:Connect(function(data)
 		if type(data) == "table" and data.kind == "Board" and live then
-			local foot = live.model:FindFirstChild("EvacLadder") :: BasePart?
+			local foot = workspace:FindFirstChild("EvacLadder") :: BasePart?
 			Sfx.play("HeliLadder", if foot then foot.Position else nil)
 		end
 	end)

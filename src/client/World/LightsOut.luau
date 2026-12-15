@@ -16,7 +16,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local Cfg = require(ReplicatedStorage.Shared.Config.Asylum)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
-local Quality = require(script.Parent.Parent.FX.Quality)
 local Notice = require(script.Parent.Parent.UI.Notice)
 local Settings = require(script.Parent.Parent.Settings)
 
@@ -29,7 +28,9 @@ local saved = nil -- { Ambient, OutdoorAmbient, Brightness }
 local beamOn = false
 local beamPart, beam -- the cone from the eye
 local poolPart, pool -- the bright spot where you aim
-local real = false -- Realistic lighting is on (setReal)
+-- the place's lighting style (Studio only: a game script can read it, not write it). Realistic draws a true cone with
+-- shadows; Soft draws lights in 4-stud blocks, so it gets the cone + pool pair
+local real = Lighting.LightingStyle == Enum.LightingStyle.Realistic
 local aim = RaycastParams.new()
 aim.FilterType = Enum.RaycastFilterType.Exclude
 aim.CollisionGroup = "Shot"
@@ -57,26 +58,6 @@ end
 
 local function cfgBeam()
 	return if player:GetAttribute("FlashlightGear") then Cfg.Flashlight.Gear else Cfg.Flashlight.Basic
-end
-
--- Realistic lighting while a flashlight is what you see by, the place's own style (Soft) otherwise: the lit maps were all
--- tuned in Soft. Lighting attr RealLight tells Combat/ViewLight.
-local ownStyle
-local function setReal()
-	local want = (dark or unpowered) and not Quality.low()
-	if want == real then
-		return
-	end
-	ownStyle = ownStyle or Lighting.LightingStyle
-	local ok, err = pcall(function()
-		Lighting.LightingStyle = want and Enum.LightingStyle.Realistic or ownStyle
-	end)
-	if not ok then
-		warn("[LightsOut] lighting style", err)
-		return
-	end
-	real = want
-	Lighting:SetAttribute("RealLight", want or nil)
 end
 
 local function makeBeam()
@@ -132,8 +113,8 @@ local function makeBeam()
 end
 
 local function setBeam(on: boolean)
-	setReal()
 	makeBeam()
+	real = Lighting.LightingStyle == Enum.LightingStyle.Realistic
 	beamOn = on
 	local c = cfgBeam()
 	local R, P = Cfg.Flashlight.Real, Cfg.Flashlight.Pool
@@ -217,7 +198,6 @@ local function goLight(fresh: boolean)
 		end
 	end
 	table.clear(killed)
-	setReal()
 	if saved then
 		TweenService:Create(Lighting, TweenInfo.new(fresh and 0.8 or 0), saved):Play()
 		saved = nil

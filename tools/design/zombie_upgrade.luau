@@ -53,6 +53,40 @@ local root=src:FindFirstChild("HumanoidRootPart",true)
 local list,count={},0
 for _,p in src:GetDescendants() do if p:IsA("BasePart") and p.Transparency<1 then table.insert(list,{p=p,n=p.Name,limb=p.Parent.Name,s=p.Size,cf=root.CFrame:ToObjectSpace(p.CFrame),c=p.Color,m=p.Material}) end end
 local function find(limb,name) for _,d in list do if d.limb==limb and d.n==name then return d end end end
+-- BODY FIXES (user 2026-12-15): no ball joints, no gaps between arm and body, Brute's arms and jaw, Skeleton's bones joined
+local extras={} local function add(limb,size,cf,c,mat,b,cl) table.insert(extras,{limb=limb,s=size,cf=typeof(cf)=="Vector3" and CFrame.new(cf) or cf,c=c,m=mat or SP,b=b or 0.04,cl=cl}) end
+local function drop(f) for i=#list,1,-1 do if f(list[i]) then table.remove(list,i) end end end
+local function armside(d) return (d.limb:find("Arm") or d.limb:find("Hand")) and (d.limb:find("^Left") and -1 or 1) or nil end
+local function arms(dx) for _,d in list do local k=armside(d) if k then d.cf-=V(k*dx,0,0) end end end
+local N=src.Name
+if N=="Brute" then
+	for _,d in list do local k=armside(d) local y=d.cf.Y
+		if k then if d.n=="Arm" then d.s,d.cf,d.low=V(1.2,1.16,1.2),CFrame.new(k*1.66,0.50,0),1 elseif d.n=="Forearm" then d.s,d.cf,d.low=V(1.2,0.92,1.2),CFrame.new(k*1.66,-0.28,0),2
+			elseif d.n=="Bandage" then d.s,d.cf=V(1.27,0.3,1.27),CFrame.new(k*1.66,0.28,0) elseif d.n=="Wound" or d.n=="ExposedBone" then d.cf+=V(k*0.17,-0.05,0) if d.n=="Wound" then d.s=V(0.04,0.66,0.62) else d.s=V(0.72,0.24,0.24) end
+			elseif d.n=="BloodSmear" then d.s,d.cf=V(0.6,0.4,0.03),CFrame.new(k*1.66,-0.24,-0.615) elseif d.limb:find("Hand") then d.s=V(d.n=="Knuckles" and 1.28 or 1.2,d.s.Y,d.s.Z) d.cf=CFrame.new(k*1.66,d.cf.Y,d.cf.Z+0.04) else d.cf+=V(k*0.14,0,0) end
+		elseif d.n=="Chest" then d.s,d.cf=V(2.5,1.16,1.2),CFrame.new(-0.02,0.46,0.01) elseif d.n:find("Strap") then d.s,d.cf=V(0.29,0.5,1.25),d.cf-V(0,0.18,0) elseif d.n:find("Buckle") and d.limb=="UpperTorso" then d.cf-=V(0,0.1,0) elseif d.n=="SideGash" then drop(function(q) return q==d end) end end
+	for _,d in list do if d.limb=="Head" then local skin=find("Head","Skull").c
+		if d.n=="Jaw" then d.s,d.cf,d.c,d.re=V(1.08,0.30,0.98),CFrame.new(0,1.15,-0.10),d.c:Lerp(skin,0.45),true elseif d.n=="Mouth" then d.s,d.cf=V(0.88,0.15,0.04),CFrame.new(0,1.36,-0.53) elseif d.n=="TeethRow" then d.s,d.cf=V(0.5,0.08,0.05),CFrame.new(0,1.33,-0.56)
+		elseif d.n:find("Tusk") then d.s,d.cf,d.re=V(0.12,0.24,0.12),CFrame.new(math.sign(d.cf.X)*0.36,1.37,-0.565),true end end end
+	add("Head",V(0.9,0.12,0.06),V(0,1.22,-0.60),find("Head","Jaw").c)
+elseif N=="Runner" then arms(0.2)
+	for _,d in list do local k=armside(d) if k and d.n=="Arm" then d.s,d.cf,d.low=V(0.8,1.05,0.84),CFrame.new(k*1.3,0.44,0),1 elseif k and d.n=="Forearm" then d.s,d.cf,d.low=V(0.8,0.86,0.82),CFrame.new(k*1.3,-0.32,0),2 elseif k and d.limb:find("Arm") then if d.n=="Wound" or d.n=="ExposedBone" then d.cf=CFrame.new(k*1.71,-0.3,0)*d.cf.Rotation d.s=d.n=="Wound" and V(0.03,0.6,0.47) or V(0.66,0.17,0.2) elseif d.n=="Gash" then d.cf=CFrame.new(k*1.71,0.47,0) end end end
+	local c=find("UpperTorso","Chest").c for _,k in {-1,1} do add("UpperTorso",V(0.36,0.42,0.7),V(k*0.86,0.72,0),c,SP,0.05) end
+elseif N=="Armoured" then arms(0.24) local c=find("LeftUpperArm","Sleeve") for _,k in {-1,1} do add("UpperTorso",V(0.6,0.62,0.78),CFrame.new(k*1.16,1.44,0)*CFrame.Angles(0,0,k*0.2),c.c,c.m,0.08) end
+elseif N=="SleeperZombie" or N=="Feral" then arms(0.16) elseif N=="Bloater" then arms(0.14)
+elseif N=="Skeleton" then
+	local bone,dark,rag=find("LeftUpperArm","Humerus").c,find("LeftLowerArm","ElbowKnob").c,find("LeftUpperArm","SleeveRag")
+	drop(function(d) local ball=d.p:IsA("Part") and d.p.Shape==Enum.PartType.Ball return d.n=="SleeveRag" or d.n=="Sinew" or ball and d.limb~="Head" end)
+	for _,d in list do if d.n:find("ShirtShoulder") then d.cf-=V(0,0.04,0) end end
+	add("UpperTorso",V(0.15,1.75,0.17),V(0,0.90,0.37),dark) -- one spine behind the vertebrae, down into the pelvis
+	for _,k in {-1,1} do local L=k<0 and "Left" or "Right" local R=CFrame.Angles(0,0,k*math.rad(16.1)) local function at(x,y,z) return CFrame.new(k*x,y,z)*R end
+		add("UpperTorso",V(0.44,0.15,0.26),CFrame.new(k*1.06,1.68,-0.02),bone) add("UpperTorso",V(0.30,0.34,0.26),CFrame.new(k*0.98,1.50,0.16),dark) -- shoulder socket
+		add(L.."UpperArm",V(0.42,0.36,0.40),at(1.36,1.53,0),bone,SP,0.07) add(L.."UpperArm",V(0.5,0.22,0.30),at(1.69,0.72,0.02),bone,SP,0.05)
+		add(L.."UpperArm",V(0.56,0.56,0.54),at(1.42,1.42,0.01),rag.c,rag.m,0.05,0.15)
+		add(L.."LowerArm",V(0.48,0.24,0.27),at(1.76,0.53,0.02),dark,SP,0.05)
+		add(L.."UpperLeg",V(0.34,0.30,0.32),CFrame.new(k*0.55,-0.26,0),dark,SP,0.05) add(L.."UpperLeg",V(0.56,0.30,0.34),CFrame.new(k*0.5,-1.29,0.01),bone,SP,0.05) end
+end
+if N~="Bloater" then for _,d in list do if d.limb~="Head" and d.p:IsA("Part") and d.p.Shape==Enum.PartType.Ball and d.m~=Enum.Material.Neon then local e=d.s.X d.box=true d.s=d.n:find("Shoulder") and V(0.5,0.40,0.44) or V(e*1.04,e*0.8,e*0.9) end end end
 local CLOTH={"Shirt","Gown","Sleeve","Trouser","Pants","Jacket","Cape","Stocking","Jeans","Slacks","Cargo","Overall","Hoodie","Tank","Cuff","Apron","Dress","Skirt","Bib"}
 local function cloth(d) if d.n:find("Blood") or d.n:find("Stain") or d.n:find("Grime") or d.n:find("Buckle") or d.n:find("Hole") or d.n:find("Shoe") or d.n:find("Sneaker") or d.n:find("Hair") or d.n=="Combover" or d.n=="BuzzCut" or d.limb:find("Foot") then return false end
 	if d.m==FAB then return true end if d.m~=SP then return false end for _,w in CLOTH do if d.n:find(w) then return not d.n:find("Rip") and not d.n:find("Tear") and not d.n:find("Pin") and not d.n:find("Seam") end end return false end
@@ -61,7 +95,7 @@ local function sameCol(a,b) return math.abs(a.R-b.R)+math.abs(a.G-b.G)+math.abs(
 -- nothing of the same cloth goes on below: this end hangs free
 local function free(d) local bot=d.cf*V(0,-d.s.Y/2,0) for _,o in list do if o~=d and cloth(o) and sameCol(o.c,d.c) then local q=o.cf:PointToObjectSpace(bot+d.cf:VectorToWorldSpace(V(0,-0.12,0))) if math.abs(q.X)<o.s.X/2+0.06 and math.abs(q.Y)<o.s.Y/2+0.05 and math.abs(q.Z)<o.s.Z/2+0.1 then return false end end end return true end
 local function M(d,tag) return mesh(d.limb,(tag or "")..d.c:ToHex()..d.m.Name,d.c,d.m) end
-local function keep(d,back) local e=d.p:Clone() for _,c in e:GetChildren() do if not c:IsA("DataModelMesh") then c:Destroy() end end e.Anchored=true e.CanCollide=false e.CFrame=AT*d.cf*CFrame.new(0,0,back or 0) e.Parent=new count+=1 end
+local function keep(d,back) local e=d.p:Clone() for _,c in e:GetChildren() do if not c:IsA("DataModelMesh") then c:Destroy() end end e.Anchored=true e.CanCollide=false e.Size=d.s e.Color=d.c e.CFrame=AT*d.cf*CFrame.new(0,0,back or 0) e.Parent=new count+=1 end
 -- hanging cloth: a thin sheet with ripples and a ragged lower edge. thin = its thin axis
 local function sheet(m,s,thin,rag,amp)
 	local w=thin=="X" and s.Z or s.X local th=math.max(thin=="X" and s.X or s.Z,0.03) local nx=math.max(3,math.ceil(w/0.16)) local ny=math.max(2,math.ceil(s.Y/0.28)) local g={} local ph=rng:NextNumber()*9
@@ -82,7 +116,8 @@ local function skull(d) local m=M(d) T=CFrame.identity local c,s=d.cf.Position,d
 	box(m,V(s.X,s.Y,s.Z-0.12),V(c.X,c.Y,c.Z+0.06),0.07,low) local w=s.X-0.04 local z=zf+0.06
 	local function plate(x0,x1,y0,y1,b) if x1-x0>0.02 and y1-y0>0.02 then box(m,V(x1-x0,y1-y0,0.14),V((x0+x1)/2,(y0+y1)/2,z),b or 0.01) end end
 	local L,R=c.X-w/2,c.X+w/2 local a,b=l.cf.Position,r.cf.Position local et,eb=a.Y+l.s.Y/2,a.Y-l.s.Y/2 local p,q=mo.cf.Position,mo.s local mt,mb=p.Y+q.Y/2,p.Y-q.Y/2
-	plate(L,R,et,top-0.01,0.045) plate(L,a.X-l.s.X/2,eb,et) plate(a.X+l.s.X/2,b.X-r.s.X/2,eb,et) plate(b.X+r.s.X/2,R,eb,et) plate(L,R,mt,eb,0.012) plate(L,p.X-q.X/2,bot,mt,0.012) plate(p.X+q.X/2,R,bot,mt,0.012) if mb>bot+0.03 then plate(p.X-q.X/2,p.X+q.X/2,bot,mb) end
+	mt=math.max(mt,eb-0.4)
+	plate(L,R,et,top-0.03,0) plate(L,a.X-l.s.X/2,eb,et,0) plate(a.X+l.s.X/2,b.X-r.s.X/2,eb,et,0) plate(b.X+r.s.X/2,R,eb,et,0) plate(L,R,mt,eb,0) plate(L,p.X-q.X/2,bot,mt,0) plate(p.X+q.X/2,R,bot,mt,0) if mb>bot+0.03 then plate(p.X-q.X/2,p.X+q.X/2,bot,mb,0) end
 	for _,k in {-1,1} do local busy=false for _,o in list do if o.limb=="Head" and o~=d and o.s.X<0.1 and math.sign(o.cf.X-c.X)==k and math.abs(o.cf.Y-(c.Y-0.08))<o.s.Y/2+0.1 and math.abs(o.cf.Z-0.1)<o.s.Z/2+0.1 then busy=true end end if not busy then box(m,V(0.07,0.21,0.23),V(c.X+k*(s.X/2+0.02),c.Y-0.08,0.14),0.03,0.85) end end
 end
 -- flat pieces lying on cloth sit a little further out, so the folds do not swallow them
@@ -91,7 +126,8 @@ for _,d in list do if plain and d.limb~="Head" and math.min(d.s.X,d.s.Y,d.s.Z)<0
 local HOLE={"Wound","Tear","Torn","Rip","Hole","Gash","Scrape","Bite"}
 for _,d in list do T=d.cf local s=d.s local head=d.limb=="Head" local least=math.min(s.X,s.Y,s.Z) local block=d.p:IsA("Part") and d.p.Shape==Enum.PartType.Block and not d.p:FindFirstChildWhichIsA("DataModelMesh")
 	local hair=d.n:find("Hair") or d.n=="Combover" or d.n=="BuzzCut"
-	if not block or d.limb:find("Hand") or d.m==Enum.Material.Neon or d.m==Enum.Material.Glass or head and not hair and not (plain and d.n=="Skull") then keep(d,plain and head and (d.n:find("EyeSocket") and 0.07 or d.n:find("Eye") and 0.045) or 0)
+	if d.box or d.re then box(M(d),s,CFrame.identity,math.min(0.06,least*0.22))
+	elseif not block or d.limb:find("Hand") or d.m==Enum.Material.Neon or d.m==Enum.Material.Glass or head and not hair and not (plain and d.n=="Skull") then keep(d,plain and head and (d.n:find("EyeSocket") and 0.07 or d.n:find("Eye") and 0.045) or 0)
 	elseif head and d.n=="Skull" then skull(d)
 	elseif hair then local m=M(d) if s.Y<0.13 and plain then local n=math.max(3,math.ceil(s.X*s.Z/0.055)) for i=1,n do box(m,V(math.min(rng:NextNumber(0.14,0.24),s.X),rng:NextNumber(0.07,0.12),math.min(rng:NextNumber(0.28,0.46),s.Z)),CFrame.new(rng:NextNumber(-0.5,0.5)*math.max(s.X-0.2,0),0,rng:NextNumber(-0.5,0.5)*math.max(s.Z-0.36,0))*CFrame.Angles(0,rng:NextNumber(-0.3,0.3),rng:NextNumber(-0.08,0.08)),0.025,rng:NextNumber(0.75,1)) end else box(m,s,CFrame.identity,0.025) end
 	elseif cloth(d) and math.min(s.X,s.Z)>=0.36 and s.Y>=0.3 then local lower=d.limb:find("Lower") and d.limb~="LowerTorso" local f=free(d) local k=lower and 0.985 or 1 local big=math.max(s.X,s.Z)>1.3
@@ -100,11 +136,12 @@ for _,d in list do T=d.cf local s=d.s local head=d.limb=="Head" local least=math
 	elseif cloth(d) and s.Y>=0.18 and least<0.12 and math.max(s.X,s.Z)>=0.25 and not d.n:find("Patch") and not d.n:find("Pocket") and not d.n:find("Strap") and not d.n:find("Tie") and d.n~="Bib" and d.n~="BibBack" then local thin=s.X<s.Z and "X" or "Z" sheet(M(d),s,thin,free(d) and math.min(0.12,s.Y*0.22) or nil,free(d) and 0.022 or 0.008)
 	elseif (d.n=="Shoe" or d.n=="Boot" or d.n=="Sneaker") and s.Y>0.2 then local m=M(d) box(m,V(s.X,s.Y+0.02,s.Z*0.64),V(0,0.01,s.Z*0.18),0.05) box(m,V(s.X*0.98,s.Y,s.Z*0.66),V(0,0,-s.Z*0.17),0.06,0.95,function(p,h) return V(p.X,p.Y>0 and p.Y-0.08*math.clamp(0.5-p.Z/h.Z/2,0,1) or p.Y,p.Z) end) for k=0,2 do box(m,V(s.X*0.38,0.03,0.05),CFrame.new(0,s.Y/2+0.018-k*0.012,s.Z*0.02-k*0.1)*CFrame.Angles(0,(k%2-0.5)*0.4,0),0.01,0.5) end
 	elseif d.n=="Sole" then box(M(d),s+V(0,0.015,0.05),V(0,0,-0.02),0.025)
-	elseif not cloth(d) and d.m==SP and math.min(s.X,s.Z)>=0.5 and s.Y>=0.45 and not d.limb:find("Foot") then tube(M(d),0,0,s.X,s.Z,s.Y/2,-s.Y/2,{rows=4,dirt=0.1,bevel=0.05,w=function(v) return (d.limb:find("LowerArm") and 1-0.05*v or 1)*(d.n=="Chest" and 0.95 or 0.995) end,tone=function(v) return 0.86+0.14*math.min(v*3,1) end})
+	elseif not cloth(d) and d.m==SP and math.min(s.X,s.Z)>=0.5 and s.Y>=0.45 and not d.limb:find("Foot") then tube(M(d),0,0,s.X,s.Z,s.Y/2,-s.Y/2,{rows=4,dirt=d.low and 0.05 or 0.1,bevel=d.low and 0.09 or 0.05,w=function(v) if d.low==1 then return 1-0.03*v elseif d.low==2 then return 0.93+0.05*math.sin(math.min(v*1.4,1)*math.pi)-0.04*v end return (d.limb:find("LowerArm") and 1-0.05*v or 1)*(d.n=="Chest" and 0.95 or 0.995) end,tone=function(v) return d.low==2 and 0.95 or 0.86+0.14*math.min(v*3,1) end})
 	else box(M(d),s,CFrame.identity,math.min(0.03,least*0.28)) end
 	-- a hole in cloth: torn edges in the colour of the cloth under it
 	if least<0.06 and d.limb~="Head" and (s.X<0.06 or s.Z<0.06) then for _,w in HOLE do if d.n:find(w) then for _,k in list do if k~=d and k.limb==d.limb and cloth(k) and math.min(k.s.X,k.s.Z)>0.4 then local q=k.cf:PointToObjectSpace(d.cf.Position) if math.abs(q.Y)<k.s.Y/2 and math.abs(q.X)<k.s.X/2+0.06 and math.abs(q.Z)<k.s.Z/2+0.06 then tear(d,k) break end end end break end end end
 end
+for _,d in extras do T=d.cf local m=mesh(d.limb,d.c:ToHex()..d.m.Name,d.c,d.m) if d.cl then tube(m,0,0,d.s.X,d.s.Z,d.s.Y/2,-d.s.Y/2,{folds=0.02,hem=d.cl,rows=4,dirt=0.12}) else box(m,d.s,CFrame.identity,d.b) end end
 -- clothing additions, per outfit
 T=CFrame.identity
 for _,d in list do local s,c=d.s,d.cf.Position

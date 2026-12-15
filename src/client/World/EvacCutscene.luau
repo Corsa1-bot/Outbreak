@@ -64,7 +64,7 @@ local T = {
 }
 local PULL = 0.5
 local RUNG = 2.238 -- rung spacing (Config/HeliKit Ladder)
-local EYE_OUT = 1.35 -- eye off the ladder plane
+local EYE_OUT = 1.6 -- eye off the ladder plane
 local ARM_SCALE = 1.6 -- the viewmodel arms at world size for hands on real rungs
 local FOV = 70
 local DUST = Color3.fromRGB(104, 98, 90)
@@ -725,16 +725,17 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		return q
 	end
 	local CYL = Enum.PartType.Cylinder
-	local cuffCol = Color3.fromRGB(34, 34, 32)
+	local sleeveC = shirtCol:Lerp(Color3.new(0, 0, 0), 0.15) -- (the shirt, a touch down for the night; smooth: fabric noise crawls this close)
+	local cuffCol = Color3.fromRGB(54, 54, 50)
 	local padCol = gloveCol:Lerp(Color3.new(0, 0, 0), 0.35)
 	local climb = {}
 	for _, side in { "RightArm", "LeftArm" } do
 		local r = {
 			-- (rounded: cylinders + joint balls; blocks read as boxes this close to the lens)
-			upper = cPart("CUpper", shirtCol, Enum.Material.Fabric, CYL),
-			elbow = cPart("CElbow", shirtCol, Enum.Material.Fabric, Enum.PartType.Ball),
-			fore = cPart("CFore", shirtCol, Enum.Material.Fabric, CYL),
-			roll = cPart("CRoll", shirtCol:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Fabric, CYL),
+			upper = cPart("CUpper", sleeveC, Enum.Material.SmoothPlastic, CYL),
+			elbow = cPart("CElbow", sleeveC, Enum.Material.SmoothPlastic, Enum.PartType.Ball),
+			fore = cPart("CFore", sleeveC, Enum.Material.SmoothPlastic, CYL),
+			roll = cPart("CRoll", sleeveC:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.SmoothPlastic, CYL),
 			cuff = cPart("CCuff", cuffCol, Enum.Material.Leather, CYL),
 			back = cPart("CBack", gloveCol, Enum.Material.Leather),
 			heel = cPart("CHeel", gloveCol, Enum.Material.Leather, Enum.PartType.Ball),
@@ -815,9 +816,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		local foreDir = (Ww - E).Unit
 		put(seg(r.upper, S, E, 0.46, 0.46, outW))
 		put(CFrame.new(E))
-		put(seg(r.fore, E, Ww - foreDir * 0.22, 0.4, 0.38, outW))
-		put(seg(r.roll, Ww - foreDir * 0.5, Ww - foreDir * 0.34, 0.46, 0.44, outW))
-		put(seg(r.cuff, Ww - foreDir * 0.26, Ww + foreDir * 0.02, 0.36, 0.34, outW))
+		put(seg(r.fore, E, Ww - foreDir * 0.2, 0.34, 0.34, outW))
+		put(seg(r.roll, Ww - foreDir * 0.42, Ww - foreDir * 0.28, 0.38, 0.38, outW))
+		put(seg(r.cuff, Ww - foreDir * 0.22, Ww + foreDir * 0.03, 0.28, 0.28, outW))
 		-- the back of the hand: wrist -> knuckles, its face out (up + back)
 		put(wcf(seg(r.back, W + Vector3.new(0, 0.02, 0), K, 0.34, 0.09, Vector3.new(0, 0.7, 0.7))))
 		put(hf * CFrame.new(xi * 0.07, -0.09, 0.27)) -- (the heel of the palm, rounding the wrist)

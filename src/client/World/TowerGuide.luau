@@ -20,6 +20,7 @@ local TowerGuide = {}
 local player = Players.LocalPlayer
 local GLOW = TowerParts.GLOW
 local HOT = Color3.fromRGB(255, 190, 120)
+local CORE = Color3.fromRGB(255, 132, 48)
 local HALO = "rbxassetid://16171607099" -- soft line glow (World/RadioTower)
 local NEAR = 10 -- studs: the box's own prompt takes over from the chevron
 local DRAW = 260 -- studs: the glow is not animated further away
@@ -41,17 +42,26 @@ local function bar(parent: Instance, a: CFrame, size: Vector3, color: Color3): P
 	})
 end
 
+-- a halo's transparency: a in the middle, nothing left at its ends (a flat end reads as a cut-off block)
+local function soft(a: number): NumberSequence
+	a = math.clamp(a, 0, 1)
+	return NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, a), NumberSequenceKeypoint.new(0.75, a),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+end
+
 -- a lit stroke from a to b (points in cf's frame): a thin neon core + a soft halo facing the camera
 local function stroke(parent: Instance, halos: { Beam }, cf: CFrame, a: Vector3, b: Vector3, thick: number, halo: number): BasePart
 	local p0, p1 = cf:PointToWorldSpace(a), cf:PointToWorldSpace(b)
 	local mid = (p0 + p1) / 2
-	local core = bar(parent, CFrame.lookAt(mid, p1, cf.LookVector), Vector3.new(thick, thick, (p1 - p0).Magnitude + thick), HOT)
+	local core = bar(parent, CFrame.lookAt(mid, p1, cf.LookVector), Vector3.new(thick, thick, (p1 - p0).Magnitude + thick), CORE)
 	local a0, a1 = new("Attachment", { Parent = core }), new("Attachment", { Parent = core })
-	a0.WorldPosition, a1.WorldPosition = p0 - (p1 - p0).Unit * halo * 0.3, p1 + (p1 - p0).Unit * halo * 0.3
+	a0.WorldPosition, a1.WorldPosition = p0 - (p1 - p0).Unit * halo * 0.25, p1 + (p1 - p0).Unit * halo * 0.25
 	table.insert(halos, new("Beam", {
 		Attachment0 = a0, Attachment1 = a1, Width0 = halo, Width1 = halo, FaceCamera = true, Segments = 1,
 		Texture = HALO, TextureMode = Enum.TextureMode.Stretch, LightEmission = 1, LightInfluence = 0, Brightness = 2,
-		Color = ColorSequence.new(GLOW), Transparency = NumberSequence.new(0.4), Parent = core,
+		Color = ColorSequence.new(GLOW), Transparency = soft(0.4), Parent = core,
 	}))
 	return core
 end
@@ -116,7 +126,7 @@ local function socket(g: Guide, root: Instance, piece: string)
 	local ring, halo = {}, {}
 	local pts = outline(piece)
 	for k, p in pts do
-		table.insert(ring, stroke(m, halo, at * CFrame.new(0, 0, 0.1), p, pts[k % #pts + 1], 0.045, 0.3))
+		table.insert(ring, stroke(m, halo, at * CFrame.new(0, 0, 0.1), p, pts[k % #pts + 1], 0.04, 0.55))
 	end
 	local ghost = TowerParts.build(piece, Config.SeatScale[piece])
 	ghost.Name = "Ghost"
@@ -149,8 +159,8 @@ local function refresh()
 		for _, sx in { -1, 1 } do
 			for _, sy in { -1, 1 } do
 				local c = Vector3.new(sx * W / 2, sy * H / 2, 0)
-				stroke(box, halos, cf, c, c - Vector3.new(sx * ARM, 0, 0), 0.08, 0.8)
-				stroke(box, halos, cf, c, c - Vector3.new(0, sy * ARM, 0), 0.08, 0.8)
+				stroke(box, halos, cf, c, c - Vector3.new(sx * ARM, 0, 0), 0.07, 1.7)
+				stroke(box, halos, cf, c, c - Vector3.new(0, sy * ARM, 0), 0.07, 1.7)
 			end
 		end
 		local host = bar(box, spot * CFrame.new(0, 0.9, -1), Vector3.one * 0.05, HOT)
@@ -237,7 +247,7 @@ local function step()
 	local breathe = 0.5 + 0.5 * math.sin(now * 3.2)
 	g.light.Brightness = 1.2 + 1.6 * breathe
 	for _, b in g.halos do
-		b.Transparency = NumberSequence.new(0.62 - 0.45 * breathe)
+		b.Transparency = soft(0.6 - 0.45 * breathe)
 	end
 	-- the ghost: waits out in front, slides in, rests in the hole, fades
 	local t = (now % 2.2) / 2.2
@@ -253,7 +263,7 @@ local function step()
 			end
 		end
 		for _, b in s.halo do
-			b.Transparency = NumberSequence.new(0.5 - 0.2 * breathe - 0.3 * hit)
+			b.Transparency = soft(0.5 - 0.2 * breathe - 0.3 * hit)
 		end
 	end
 end

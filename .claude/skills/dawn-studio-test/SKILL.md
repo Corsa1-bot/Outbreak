@@ -55,7 +55,7 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 - Last Stop radio tower + the global choice (Services/RadioTower, Services/EndChoice; state ReplicatedStorage.RadioTower
   Coil/Battery/Valve/Card "" | World | Have | In, Stage parts | live; ReplicatedStorage.EndChoice Open/Escape/Endless/Result;
   logs `[RadioTower]` `[EndChoice]`). Workspace `DevTower` = `drop:1..4` -> `take` (x4) -> `power` (or DevFuse collect x3 +
-  the lever) -> `install` (x4, the 4th goes live) -> the choice opens 3 s later (PlayerGui.EndChoice) -> `endless` |
+  the lever) -> `install` (x4, the 4th goes live) -> the activation runs (World/RadioTower; DevFxFreeze = s holds it for stills) and the choice opens 5 s later (PlayerGui.EndChoice) -> `endless` |
   `escape` (win ~32 s later) | `reset`; `live` / `choice` skip steps. Any map: `DevChoice = "open" | "escape" | "endless"`.
 - END GAME (settings red box, UI/EndGame -> Services/Match.endEarly): Client `Remotes.get("EndGame"):FireServer()` ends
   your run now (log `[Match] <name> ended the game at round N: +$X banked`); read player Money/RunMoney/RunRounds/RunEnded

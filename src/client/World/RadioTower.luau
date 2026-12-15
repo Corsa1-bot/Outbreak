@@ -48,8 +48,8 @@ local PANEL = Color3.fromRGB(255, 217, 160)
 local TEX = {
 	flare = Kit.TEX.flare,
 	energy = Kit.TEX.energy,
-	glow = "rbxassetid://102261162149236", -- box_beam3 (soft across)
-	haze = "rbxassetid://121447205943455", -- box_haze5 (wide soft skirt)
+	-- soft line glow (FX/Lightning's), Stretch per leg: the box beam textures wrapped on 9-stud legs drew stripes (Play check)
+	glow = "rbxassetid://16171607099",
 }
 local T_CLIMB, T_TOP, T_ON, T_END = 0.6, 3.5, 4.5, 5.2
 local ZC = 1.5 -- the tower axis sits ZC studs behind Root (prop space)
@@ -338,7 +338,10 @@ local function play(t: Model, offset: number)
 		b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, 2
 		b.Transparency = NumberSequence.new(1)
 		if tex then
-			b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = tex, Enum.TextureMode.Wrap, 5, speed
+			local wrap = tex == TEX.energy -- only the energy body scrolls; the glow + haze are one soft stretch per leg
+			b.Texture, b.TextureSpeed = tex, speed
+			b.TextureMode = if wrap then Enum.TextureMode.Wrap else Enum.TextureMode.Stretch
+			b.TextureLength = if wrap then 5 else 1
 		end
 		b.ZOffset = z
 		b.Enabled = false
@@ -351,8 +354,8 @@ local function play(t: Model, offset: number)
 			e = 0,
 			core = beam(nodeAtt[i], nodeAtt[i + 1], 0.2, HOT, nil, 0, 0.06),
 			body = beam(nodeAtt[i], nodeAtt[i + 1], 0.9, BOLT, TEX.energy, -3.5, 0.04),
-			glow = beam(nodeAtt[i], nodeAtt[i + 1], 2.6, BOLT, TEX.glow, -1.2, 0.02),
-			haze = beam(nodeAtt[i], nodeAtt[i + 1], 6, BOLT, TEX.haze, -0.5, 0),
+			glow = beam(nodeAtt[i], nodeAtt[i + 1], 2.6, BOLT, TEX.glow, 0, 0.02),
+			haze = beam(nodeAtt[i], nodeAtt[i + 1], 6, BOLT, TEX.glow, 0, 0),
 		}
 	end
 

@@ -255,9 +255,9 @@ local function setup(model: Model)
 	local HAZARD = Color3.fromRGB(232, 185, 35)
 	local D = R * 2
 	L.disc, L.discSpin = blurDisc("RotorDisc", Vector3.new(D, 0.05, D), { Enum.NormalId.Top, Enum.NormalId.Bottom }, {
-		{ image = TEX.disc, color = GREY, t = 0.55, scale = 1, spin = true },
-		{ image = TEX.disc, color = GREY, t = 0.72, scale = 0.86, spin = true },
-		{ image = TEX.tip, color = HAZARD, t = 0.62, scale = 1 },
+		{ image = TEX.disc, color = GREY, t = 0.3, scale = 1, spin = true },
+		{ image = TEX.disc, color = GREY, t = 0.5, scale = 0.86, spin = true },
+		{ image = TEX.tip, color = HAZARD, t = 0.68, scale = 1 },
 	})
 	L.tailDisc, L.tailSpin = blurDisc("TailDisc", Vector3.new(0.05, 7, 7), { Enum.NormalId.Left, Enum.NormalId.Right }, {
 		{ image = TEX.disc, color = GREY, t = 0.5, scale = 1, spin = true },
@@ -767,12 +767,13 @@ local function step(dt: number)
 	local ph = tNow % 1.3
 	local flash = (ph < 0.05 or (ph > 0.16 and ph < 0.21))
 	-- spottable as it comes in (lead review): bigger + brighter with range, never under a few pixels
-	local far = smooth((dist - 80) / 420)
-	local grow = 1 + 2.5 * far
+	-- (Last Stop's Atmosphere, density 0.6 / haze 3.1, swallows a 2-stud flare past ~150 studs: 2026-12-15 capture)
+	local far = smooth((dist - 60) / 300)
+	local grow = 1 + 4 * far
 	for _, g in L.flares do
-		local px = if g.size > 3 then 18 else 10
+		local px = if g.size > 3 then 26 else 14
 		g.gui.Size = UDim2.new(g.size * grow, px * far, g.size * grow, px * far)
-		g.gui.Brightness = 2 + 6 * far
+		g.gui.Brightness = 2 + 12 * far
 	end
 	if L.strobeImg then
 		L.strobeImg.ImageTransparency = if flash then 0 else 1

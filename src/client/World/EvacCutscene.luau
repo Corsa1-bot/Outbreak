@@ -1354,7 +1354,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		if not z or t < T.leap then
 			return
 		end
-		local holdRung = if t < 15.4 then 14 else 13
+		local holdRung = if t < 15.4 then 12 else 11 -- (the leap lands high: two rungs over the heap, big under our boots)
 		local reachUp = z.reach * 0.97
 		local swing = math.sin(t * 3.1) * 0.06 * (1 - span(t, T.grab, T.grab + 2.5)) + math.sin(t * 1.9 + 1) * 0.03
 		local holdCf = ladderCf * CFrame.new(0.75, rungY(holdRung) + 0.1, 0.05) * CFrame.Angles(0, 0, swing) * CFrame.new(0, -reachUp, 0)
@@ -1372,9 +1372,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			key(z, "Neck", 62)
 			key(z, "Waist", 16)
 		elseif t < T.shot + 0.12 then
-			-- hanging; the climb to rung 13 (15.4) is a quick lunge up
+			-- hanging; the climb to rung 11 (15.4) is a quick lunge up
 			local lunge = ease(span(t, 15.4, 15.75))
-			local cfA = ladderCf * CFrame.new(0.75, rungY(14) + 0.1, 0.05) * CFrame.Angles(0, 0, swing) * CFrame.new(0, -reachUp, 0)
+			local cfA = ladderCf * CFrame.new(0.75, rungY(12) + 0.1, 0.05) * CFrame.Angles(0, 0, swing) * CFrame.new(0, -reachUp, 0)
 			local p = cfA.Position:Lerp(holdCf.Position, lunge)
 			local snap = if t > T.shot then ease(span(t, T.shot, T.shot + 0.1)) else 0
 			-- hanging by both hands from the rung, its face up at us (back to the rungs)
@@ -1590,7 +1590,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		cc.Contrast = 0.12
 		cc.Saturation = -0.12
 		cc.TintColor = Color3.fromRGB(255, 246, 232)
-		cc.Brightness = 0.02 + 0.18 * mLight.Brightness / 4
+		cc.Brightness = 0.02 + 0.07 * math.min(mLight.Brightness, 4) / 4 -- (a lift, not a white-out)
 		if t >= T.hoverAt and t < T.pov and stand then
 			dof.FarIntensity, dof.FocusDistance, dof.InFocusRadius = 0.35, math.max((eye - stand.root.Position).Magnitude, 2), 8
 		elseif t >= T.look and t < T.lookUp then
@@ -1708,7 +1708,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		mBill.Enabled = flashOn
 		mBill.Size = UDim2.fromScale(2.4 + since * 20, 2.4 + since * 20)
 		mImg.Rotation = 37
-		mLight.Brightness = if flashOn then 6 * (1 - since / 0.05) else 0
+		mLight.Brightness = if flashOn then 4 * (1 - 0.5 * since / 0.05) else 0
 		-- the wind
 		if wind then
 			wind.Volume = windBase * (if firstPerson and t < T.black then 2.5 + 3 * span(t, T.lift, T.lift + 1.5) else 0.6 * feel)

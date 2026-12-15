@@ -14,7 +14,7 @@
 --   Bottom: a segmented timer bar (one block per second, red in the last 5 with a tick), the squad's name chips (who
 --     voted what, like the team bar), the rule + how to vote for the input in use.
 --   Result: the winner pops + flashes + the CHOSEN stamp slams, the other dims + shrinks, a sting; then it fades.
--- Click / tap a card (the mouse is freed while it's up), press 1 / 2 (Q / E are taken), pad X / Y or select + A; a vote
+-- Click / tap a card (the whole card is a button; player attr InVote frees + shows the cursor while it's up), press 1 / 2 (Q / E are taken), pad X / Y or select + A; a vote
 -- can change until it closes.
 -- Studio: player attrs UIInput = "touch" | "gamepad" | "keyboard" (hint chips) and UIDevice = "phone" (scaled as on an
 -- 844x390 phone; capture the centred 844:390 box); rigs in workspace.DevMates (attrs DisplayName, SquadSlot, EndVote)
@@ -654,6 +654,7 @@ local function hide(fade: boolean)
 			return
 		end
 		gui.Enabled = false
+		player:SetAttribute("InVote", nil) -- (the mouse back to the camera: Camera/FirstPerson)
 		blur.Size = 0
 		if stepConn then
 			stepConn:Disconnect()
@@ -679,6 +680,7 @@ local function show()
 	token += 1
 	local first = not gui.Enabled
 	gui.Enabled = true
+	player:SetAttribute("InVote", true) -- the cursor free + shown, fire held (Camera/FirstPerson, Combat/Loadout)
 	modal.Visible = true
 	frozen = false
 	lastSec = -1

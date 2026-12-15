@@ -11,7 +11,9 @@
 --     "NEEDS TOWER PARTS n/4" (n = installed). A Highlight sits on the box while a held part can go in. Installing seats
 --     a small copy of the part on Socket<n> and lights SocketLamp<n>.
 --   The 4th install: Stage = "live" + LiveAt (server time), news "Live" (the client's activation sequence, ~6 s:
---     World/RadioTower), radio LsLive; Config.ChoiceDelay s later the global choice opens (Services/EndChoice).
+--     World/RadioTower), radio LsLive; the global choice (Services/EndChoice) is QUEUED: it opens at the round break
+--     (Match -> EndChoice.atBreak, never mid-round), no sooner than Config.ChoiceDelay s after going live. Meanwhile
+--     state ChoiceWait = true (the HUD checklist: TOWER LIVE: HOLD OUT TILL THE ROUND ENDS).
 --     ESCAPE = the helicopter (Services/EvacHeli: fly-in, ladder, radio LsHeli1-5; the run is won when the team
 --     climbs aboard), state EscapeAt for the client. ENDLESS = the match goes on (x1.25 pass XP).
 --   (Round 20 on Last Stop unlocking Blackwell for the whole match: Services/MapLocks, rule in Config/Play.)
@@ -31,12 +33,13 @@
 --   LIGHTS = MeshParts (any BasePart in the placeholder) named exactly, dark by default; lit = Neon + a PointLight:
 --     SocketLamp1..4 (server, as each socket fills), PanelLamp, Beacon, Lens1..8 (client, once live).
 -- State: ReplicatedStorage.RadioTower attrs On, <Piece> = "" | "World" | "Have" | "In", <Piece>By, <Piece>Id,
---   Installed (n), Stage = "parts" | "live", LiveAt, EscapeAt. News: remote RadioTower { kind = "Loot" | "Found" |
+--   Installed (n), Stage = "parts" | "live", LiveAt, EscapeAt, ChoiceWait. News: remote RadioTower { kind = "Loot" | "Found" |
 --   "Installed" | "Live" | "Locked" | "Escape", piece?, by?, n?, text? }.
 -- Studio hook: workspace attr DevTower = "drop:<n|name>" (part n dropped 8 studs in front of player 1, the boss-drop
 --   path) | "take" (player 1 picks up the nearest lying part, the real path) | "power" (workspace Power on) | "install"
---   (player 1 installs the next held part, the real path) | "live" (every part in, the tower goes live) | "choice" (open
---   the escape / endless choice now) | "escape" | "endless" (everyone votes that, the choice closes) | "reset".
+--   (player 1 installs the next held part, the real path) | "live" (every part in, the tower goes live = the admin
+--   panel's TOWER: INSTALL ALL PARTS, RadioTower.installAll) | "choice" (open the escape / endless choice now, mid-round
+--   too: a dev shortcut) | "escape" | "endless" (everyone votes that, the choice closes) | "reset".
 --   Prompts: DevPrompt = "TowerCoil" (etc, a lying part) | "RepairPanel" (the fuse box: its prompt sits on that attachment).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -484,15 +487,22 @@ local function escape()
 	print("[RadioTower] ESCAPE: the helicopter is called")
 end
 
-local function openChoice()
-	EndChoice.open({
+local function choiceOpts()
+	return {
 		map = "LastStop",
 		title = "THE TOWER IS LIVE",
 		escapeDesc = "CALL THE HELICOPTER AND END THE RUN",
 		endlessDesc = "KEEP FIGHTING FOR MORE XP",
 		lines = { open = "LsChoice", endless = "LsEndless" },
 		onEscape = escape,
-	})
+		onOpen = function()
+			state:SetAttribute("ChoiceWait", nil)
+		end,
+	}
+end
+
+local function openChoice()
+	EndChoice.open(choiceOpts())
 end
 
 function goLive(why: string)
@@ -507,11 +517,38 @@ function goLive(why: string)
 	Radio.say("LsLive")
 	refreshBox()
 	print("[RadioTower] the tower is live: " .. why)
-	task.delay(Config.ChoiceDelay, function()
-		if my == gen and playing() then
-			openChoice()
+	-- the vote waits for the round to end (user 2026-12-15: "should only appear after the round ends"): queued here,
+	-- Match opens it at the round break (EndChoice.atBreak), no sooner than ChoiceDelay s from now (the activation).
+	-- ChoiceWait = queued, not open yet (the HUD checklist: HOLD OUT TILL THE ROUND ENDS)
+	if my == gen and EndChoice.queue(choiceOpts(), Config.ChoiceDelay) then
+		state:SetAttribute("ChoiceWait", true)
+	end
+end
+
+-- every part in the tower now (power on first): the tower goes live, the vote queues for the round break.
+-- Admin panel "TOWER: INSTALL ALL PARTS" (Services/Admin) + DevTower "live". False: no tower here / no match.
+function RadioTower.installAll(by: Player?): boolean
+	if not on or not playing() then
+		return false
+	end
+	if not powered() then
+		workspace:SetAttribute("Power", true)
+	end
+	for _, k in Config.Parts do
+		if pickups[k] then
+			pickups[k]:Destroy()
+			pickups[k] = nil
 		end
-	end)
+		if where(k) ~= "In" then
+			setPiece(k, "In", by)
+			seat(k)
+			setLamp("SocketLamp" .. Config.Socket[k], true)
+		end
+	end
+	state:SetAttribute("Installed", installed())
+	goLive("every part installed" .. (if by then " by " .. by.Name else ""))
+	refreshBox()
+	return true
 end
 
 -- ---------------------------------------------------------------- match
@@ -541,6 +578,7 @@ function RadioTower.reset()
 	state:SetAttribute("Stage", stage)
 	state:SetAttribute("LiveAt", nil)
 	state:SetAttribute("EscapeAt", nil)
+	state:SetAttribute("ChoiceWait", nil)
 	refreshBox()
 end
 
@@ -600,19 +638,7 @@ local function devTower(cmd: string)
 			install(p)
 		end
 	elseif cmd == "live" then
-		for _, k in Config.Parts do
-			if pickups[k] then
-				pickups[k]:Destroy()
-				pickups[k] = nil
-			end
-			if where(k) ~= "In" then
-				setPiece(k, "In", p)
-				seat(k)
-				setLamp("SocketLamp" .. Config.Socket[k], true)
-			end
-		end
-		state:SetAttribute("Installed", installed())
-		goLive("DevTower live")
+		RadioTower.installAll(p)
 	elseif cmd == "choice" then
 		if not EndChoice.isOpen() then
 			EndChoice.reset()

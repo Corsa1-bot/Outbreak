@@ -10,11 +10,18 @@
 -- The horde holds still while the screen is up (Services/Freeze; an admin freeze already on is left alone).
 -- State (late joiners, the UI): ReplicatedStorage.EndChoice attrs Open, EndsAt (server time), Map, Title, EscapeLabel,
 --   EscapeDesc, EndlessLabel, EndlessDesc, Escape / Endless (vote counts), Voters, Result ("" | "escape" | "endless"),
---   EndlessFrom (the round the choice was made on). Player attr EndVote = "escape" | "endless" while open.
+--   EndlessFrom (the round the choice was made on), Pending (queued for the round break). Player attr EndVote = "escape" | "endless" while open.
 -- Remote EndChoice: client -> { vote = "escape" | "endless" }; server -> { kind = "Open" | "Result", result? }.
 -- Blackwell (Map 2) still ends on its own vault cutscene (Services/WardenKey). To adopt this: in WardenKey.completeKey
 --   call EndChoice.open({ map = "Blackwell", escapeDesc = "OPEN THE VAULT AND END THE RUN", onEscape = beginEnding })
 --   instead of beginEnding(), and let Match stop on EndChoice.won() as it does for Last Stop.
+-- WHEN (user 2026-12-15: "should only appear after the round ends"): a map QUEUES the choice (EndChoice.queue, e.g.
+--   the radio tower going live mid-round); it opens only at a round break, when Match's loop reaches
+--   EndChoice.atBreak() (the round's last zombie down, before the upgrade cards; or before the next round starts if
+--   it was queued during a break). The loop waits for the vote. ESCAPE = no upgrade cards that break and the next
+--   round never starts (Match holds on EndChoice.holdEscape until the escape sequence wins, everyone falls or
+--   Config.EscapeHoldMax runs out); ENDLESS = the upgrade cards as usual, then the next round. State attr Pending =
+--   queued, not open yet (the client's tower checklist says HOLD OUT TILL THE ROUND ENDS).
 -- Studio: driven through workspace DevTower "choice" | "escape" | "endless" (Services/RadioTower) on Last Stop, or
 --   workspace attr DevChoice = "open" | "escape" | "endless" on any map (open = a test screen, no escape sequence).
 local Players = game:GetService("Players")
@@ -35,6 +42,7 @@ local gen = 0
 local froze = false -- we turned the freeze on (so we turn it off)
 local won = false
 local endlessFrom: number? = nil
+local pending: { opts: any, readyAt: number }? = nil -- queued, waiting for the round break (Match: EndChoice.atBreak)
 
 local function playing(): boolean
 	return workspace:GetAttribute("GameState") == "Playing"
@@ -130,6 +138,8 @@ function EndChoice.open(opts): boolean
 		return false
 	end
 	current = opts
+	pending = nil -- (a dev open over a queued one)
+	state:SetAttribute("Pending", nil)
 	gen += 1
 	local my = gen
 	local d = Config.Defaults
@@ -151,9 +161,66 @@ function EndChoice.open(opts): boolean
 	if opts.lines and opts.lines.open then
 		Radio.say(opts.lines.open)
 	end
+	if opts.onOpen then
+		task.spawn(opts.onOpen)
+	end
 	print(("[EndChoice] open (%s): %d s to vote"):format(tostring(opts.map), Config.VoteTime))
 	task.delay(Config.VoteTime, close, my)
 	return true
+end
+
+-- queue the choice for the next round break (opens no sooner than `delay` s from now): Match's loop opens it at
+-- EndChoice.atBreak, never mid-round. False if it can't be offered (not playing, already open / queued / decided).
+function EndChoice.queue(opts, delay: number?): boolean
+	if not playing() or current or pending or won or (state:GetAttribute("Result") or "") ~= "" then
+		return false
+	end
+	pending = { opts = opts, readyAt = os.clock() + (delay or 0) }
+	state:SetAttribute("Pending", true)
+	print(("[EndChoice] queued (%s): opens at the round break"):format(tostring(opts.map)))
+	return true
+end
+
+function EndChoice.pending(): boolean
+	return pending ~= nil
+end
+
+-- Match, at a round break (no zombies left): open a queued choice and wait for its result.
+-- Returns "escape" | "endless", or nil when nothing was queued (or it couldn't open).
+function EndChoice.atBreak(): string?
+	local p = pending
+	if not p then
+		return nil
+	end
+	while os.clock() < p.readyAt and pending == p and playing() do
+		task.wait(0.1)
+	end
+	if pending ~= p or not playing() then
+		return nil
+	end
+	pending = nil
+	state:SetAttribute("Pending", nil)
+	if not EndChoice.open(p.opts) then
+		return nil
+	end
+	while current and playing() do
+		task.wait(0.1)
+	end
+	local r = state:GetAttribute("Result")
+	return if r == "escape" or r == "endless" then r else nil
+end
+
+-- Match, after ESCAPE won at a break: the next round waits while the escape sequence runs (it ends in EndChoice.win);
+-- gives up when everyone falls, the match ends, or after Config.EscapeHoldMax s (then the rounds go on).
+function EndChoice.holdEscape()
+	local t = os.clock()
+	while not won and playing() and Survivors.anyStanding() do
+		if os.clock() - t > Config.EscapeHoldMax then
+			warn("[EndChoice] the escape sequence never won: the rounds go on")
+			return
+		end
+		task.wait(0.2)
+	end
 end
 
 function EndChoice.isOpen(): boolean
@@ -214,6 +281,7 @@ end
 function EndChoice.reset()
 	gen += 1
 	current = nil
+	pending = nil
 	won = false
 	endlessFrom = nil
 	unfreeze()
@@ -222,6 +290,7 @@ function EndChoice.reset()
 	state:SetAttribute("Result", "")
 	state:SetAttribute("EndlessFrom", nil)
 	state:SetAttribute("EndsAt", nil)
+	state:SetAttribute("Pending", nil)
 end
 
 function EndChoice.start()
@@ -245,6 +314,10 @@ function EndChoice.start()
 		end
 	end)
 	workspace:GetAttributeChangedSignal("GameState"):Connect(function()
+		if not playing() and pending then
+			pending = nil
+			state:SetAttribute("Pending", nil)
+		end
 		if not playing() and current then
 			gen += 1
 			current = nil

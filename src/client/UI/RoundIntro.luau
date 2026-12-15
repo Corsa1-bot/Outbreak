@@ -394,9 +394,9 @@ local function introLine()
 end
 
 -- Studio: one line per call start / end, for the queue check (no overlaps, lengths)
-local function logCall(what, key, line)
+local function logCall(what, key, line, at: number?)
 	if RunService:IsStudio() then
-		print(("[RadioQ] %s %s t=%.2f voice=%.2f"):format(what, tostring(key), os.clock(), line.VoiceEnd))
+		print(("[RadioQ] %s %s t=%.2f voice=%.2f lag=%.2f"):format(what, tostring(key), os.clock(), line.VoiceEnd, os.clock() - (at or os.clock())))
 	end
 end
 
@@ -460,10 +460,12 @@ local function radioComm(stop, line)
 end
 
 local RoundIntro = {}
+local arrived = {} -- keys that came in this match (StaleAfter); cleared by the round-1 intro
 local introOn = false -- the round-1 intro is playing (a mid-match call waits for it)
 
 -- Yields for the whole intro (UI/RoundFlow runs it in its queue). data = the round-1 Start event.
 function RoundIntro.play(data)
+	table.clear(arrived) -- a new match: StaleAfter starts over
 	-- after the fly-in has handed back (it may still be starting: the menu fades first)
 	local deadline = os.clock() + 12
 	while (SpawnCam.running or player:GetAttribute("CamOverride") or player:GetAttribute("InMenu")) and os.clock() < deadline do
@@ -563,16 +565,36 @@ function RoundIntro.play(data)
 	player:SetAttribute("FlowBusy", false)
 end
 
--- A mid-match radio call (World/Bunker: the bunker calls; World/Radio: the Blackwell calls), same panel + subtitle as
--- the intro's; queued, one at a time, after the intro if it's playing. line = { Sound, Chunks, Words, VoiceEnd } (see
--- INTRO), optional SkipIf = { workspace attr = value } (dropped if it holds when its turn comes); a call that waited
--- over Config/Radio MaxWait is dropped too (out of date). key = a name for the Studio log.
+-- A mid-match radio call (World/Bunker: the bunker calls; World/Radio: the Blackwell + Last Stop tower calls), same
+-- panel + subtitle as the intro's; queued, one at a time (never two at once), after the intro if it's playing.
+-- line = { Sound, Chunks, Words, VoiceEnd } (see INTRO) + optional queue fields (Config/Radio):
+--   SkipIf = { workspace attr = value }: dropped if it holds when its turn comes;
+--   MaxWait = s it may wait before it's out of date and dropped (default Config/Radio MaxWait; Last Stop's calls 6);
+--   Group = a newer call of the same group replaces one still waiting (the tower installs -> the next install / LsLive);
+--   StaleAfter = { key, ... }: dropped once one of those calls has come in this match (a later step happened: LsChoice
+--   after the vote's LsHeli1 / LsEndless);
+--   Priority = rank among waiting calls (default 0; Last Stop's tower calls 1, so an older bunker call can't hold them up);
+--   Must = rank 2 and never dropped (but by StaleAfter): cuts in ahead of every waiting call once the one playing
+--   ends: the escape choice + helicopter calls (2026-12-15 fast run: ~15 s late behind install + bunker calls).
+-- key = a name for the Studio [RadioQ] log (start/end/skip/drop, lag = s since the call arrived).
 local queue, calling = {}, false
+local function after(l): boolean
+	for _, k in l.StaleAfter or {} do
+		if arrived[k] then
+			return true
+		end
+	end
+	return false
+end
 local function stale(item): boolean
-	if os.clock() - item.at > RadioConfig.MaxWait then
+	local l = item.line
+	if after(l) then
 		return true
 	end
-	for attr, value in item.line.SkipIf or {} do
+	if not l.Must and os.clock() - item.at > (l.MaxWait or RadioConfig.MaxWait) then
+		return true
+	end
+	for attr, value in l.SkipIf or {} do
 		if workspace:GetAttribute(attr) == value then
 			return true
 		end
@@ -580,28 +602,58 @@ local function stale(item): boolean
 	return false
 end
 function RoundIntro.radio(line, key)
-	table.insert(queue, { line = line, key = key or line.Sound, at = os.clock() })
+	local item = { line = line, key = key or line.Sound, at = os.clock() }
+	arrived[item.key] = true
+	for i = #queue, 1, -1 do
+		if after(queue[i].line) then
+			logCall("drop", queue[i].key, queue[i].line, queue[i].at)
+			table.remove(queue, i)
+		end
+	end
+	if after(line) then
+		logCall("drop", item.key, line, item.at)
+		return
+	end
+	if line.Group then
+		for i = #queue, 1, -1 do
+			if queue[i].line.Group == line.Group then
+				logCall("drop", queue[i].key, queue[i].line, queue[i].at)
+				table.remove(queue, i)
+			end
+		end
+	end
+	table.insert(queue, item)
 	if calling then
 		return
 	end
 	calling = true
 	task.spawn(function()
 		while #queue > 0 do
-			local item = table.remove(queue, 1)
-			local l = item.line
 			while introOn do
-				item.at = os.clock() -- (the intro's wait doesn't count towards MaxWait)
+				for _, q in queue do
+					q.at = os.clock() -- (the intro's wait doesn't count towards MaxWait)
+				end
 				task.wait(0.2)
 			end
+			-- the next call: the highest rank waiting (Must 2, else Priority or 0), oldest first within a rank
+			local best, bestRank = 1, -1
+			for i, q in queue do
+				local r = if q.line.Must then 2 else q.line.Priority or 0
+				if r > bestRank then
+					best, bestRank = i, r
+				end
+			end
+			local item = table.remove(queue, best)
+			local l = item.line
 			if stale(item) then
-				logCall("skip", item.key, l)
+				logCall("skip", item.key, l, item.at)
 			elseif not player:GetAttribute("InMenu") then
 				gui.Enabled = true
 				local stop = { now = false }
 				task.delay(l.VoiceEnd + 0.45, function()
 					stop.now = true
 				end)
-				logCall("start", item.key, l)
+				logCall("start", item.key, l, item.at)
 				radioComm(stop, l)
 				logCall("end", item.key, l)
 				if not introOn then

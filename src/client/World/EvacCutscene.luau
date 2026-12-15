@@ -602,6 +602,16 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 				rest = armsRoot.CFrame:ToObjectSpace(main.CFrame), -- (the viewmodel's two-handed pistol hold, root = camera space)
 				fore = (gl.Position - back).Magnitude,
 				cfs = table.create(#parts),
+				-- the trigger finger + thumb stick out of a fist on a rung: folded away (hidden) while climbing
+				point = (function()
+					local list = {}
+					for _, q in parts do
+						if q.Name:match("^Index") or q.Name:match("^Thumb") then
+							table.insert(list, q)
+						end
+					end
+					return list
+				end)(),
 			}
 		end
 	end
@@ -623,7 +633,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	for _, side in { "RightArm", "LeftArm" } do
 		local u = Instance.new("Part")
 		u.Name = side .. "Upper"
-		u.Size = Vector3.new(0.36, 0.36, 1) * ARM_SCALE
+		u.Size = Vector3.new(0.3, 0.3, 1) * ARM_SCALE
 		u.Color, u.Material = sleeveCol, sleeveMat
 		quiet(u, true)
 		u.CastShadow = false
@@ -631,7 +641,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		local e = Instance.new("Part")
 		e.Name = side .. "Elbow"
 		e.Shape = Enum.PartType.Ball
-		e.Size = Vector3.one * 0.36 * ARM_SCALE
+		e.Size = Vector3.one * 0.31 * ARM_SCALE
 		e.Color, e.Material = sleeveCol, sleeveMat
 		quiet(e, true)
 		e.CastShadow = false
@@ -923,7 +933,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			return
 		end
 		local sx = if side == "RightArm" then 1 else -1
-		local shoulder = cam * Vector3.new(0.85 * sx, -1.15, 0.55)
+		local shoulder = cam * Vector3.new(0.95 * sx, -1.3, 0.75) -- (back + out: the upper arm stays at the frame edge)
 		local pole = cam:VectorToWorldSpace(Vector3.new(0.9 * sx, -1, 0.3))
 		local E = elbowAt(shoulder, H, L1, a.fore, pole)
 		local D = (H - E).Unit
@@ -974,6 +984,15 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		handOnPoint(side, pos, cam, ladderCf, 0)
 	end
 
+	local function fistShut(side: string, shut: boolean)
+		local a = arms[side]
+		if a and a.shut ~= shut then
+			a.shut = shut
+			for _, q in a.point do
+				q.LocalTransparencyModifier = if shut then 1 else 0
+			end
+		end
+	end
 	local function hideArms()
 		for _, a in arms do
 			for i in a.offs do
@@ -1226,7 +1245,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			local startEye = eyeL + ladderCf.XVector * 4.2 - Vector3.new(0, 0.5, 0) - ladderCf.ZVector * 1.6
 			eye = startEye:Lerp(eyeL, u)
 			local lookA = eyeL - ladderCf.XVector * 1.5 + Vector3.new(0, 2, 0) -- (~22 deg up: the head low, the rungs drop in from the top)
-			local lookB = ladderCf * Vector3.new(0, EYE0 + 2.6, 0)
+			local lookB = ladderCf * Vector3.new(-1.6, EYE0 + 1.7, 0) -- (= the climb's first look: no pop at the cut to the eye)
 			look = lookA:Lerp(lookB, ease(span(t, T.hoverAt + 1.2, T.pov)))
 			fov = 66 + 4 * u
 			standInFade((eye - eyeL).Magnitude)
@@ -1309,6 +1328,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		-- ---- arms + pistol
 		if firstPerson and t < T.black then
 			handPose("LeftArm", t, camCf, ladderCf)
+			fistShut("LeftArm", true)
 			local rightFree = t >= T.release and t < GRABS.RightArm[4][1]
 			if rightFree then
 				-- the pistol: down out of frame -> drawn up from low right -> aimed at the head -> the shot -> lowered
@@ -1327,11 +1347,13 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 				if t < T.draw then
 					gripCf = low
 				end
-				local shoulder = camCf * Vector3.new(0.85, -1.15, 0.55)
+				local shoulder = camCf * Vector3.new(0.95, -1.3, 0.75)
+				fistShut("RightArm", false)
 				placeArm("RightArm", gripCf, shoulder, camCf:VectorToWorldSpace(Vector3.new(0.9, -1, 0.3)))
 				placePistol(gripCf)
 			else
 				handPose("RightArm", t, camCf, ladderCf)
+				fistShut("RightArm", true)
 				placePistol(nil)
 			end
 		else

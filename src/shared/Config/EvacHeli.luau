@@ -29,6 +29,6 @@ return {
 	Push = 5.5, -- studs/s outward at full wash (raycast-guarded: never into a wall)
 	Shake = 0.55, -- deg (FirstPerson.kick, the player's Shake setting applies)
 	WindVolume = 0.9, -- the wash roar at full depth
-	Spin = 2.3, -- main rotor rev/s drawn (4 blades + blur ghosts; real 5 rev/s strobes at 60 fps)
-	TailSpin = 9,
+	SpinStep = 31, -- main rotor deg per 60 fps frame (~5 rev/s; no multiple of 90 = no strobing still blades)
+	TailStep = 37,
 }

@@ -3,8 +3,8 @@
 -- attrs (Stage, T0, Hover, LadderAt, GoneAt), so a late joiner lands on the right frame.
 --   Flight: the server's anchored model (workspace "EvacHeli") is drawn every frame from HeliPath.pose (BulkMoveTo the
 --     body, the three group pivots on their own).
---   Rotors: main rotor at Config.Spin rev/s, the real blades see-through + 3 trailing ghost blades each + a faint disc
---     (the motion blur), tail rotor fast + its disc.
+--   Rotors: blades faded (0.75) + 2 faint ghosts, a smooth textured blur disc (2 layers) + one continuous tip ring,
+--     stepped 31 / 37 deg a frame (never a multiple of 90: no strobing boxes); the tail the same.
 --   Downwash (ray from RotorHub to the ground, k = ground effect by height, Config.WashTop -> WashFull): scour
 --     streaks + grit off an inner ring, dust puffs rolling out off the main ring, the tip-vortex curl rising at ~1.7 R, a
 --     wide haze, expanding dust rings + a dark pressure patch on the floor, tumbling debris chips (leaves over trees),
@@ -41,6 +41,8 @@ local TEX = {
 	ring = "rbxassetid://139032865080266", -- RGBA soft ragged ring (floor SurfaceGui)
 	soot = "rbxassetid://80410532247285", -- RGBA soft stain (Build/LookStains soot)
 	shaft = "rbxassetid://80374982610574", -- soft light shaft
+	disc = "rbxassetid://75317683379443", -- rotor_disc.png (tools/fx/heli_tex.py): RGBA rotor blur disc
+	tip = "rbxassetid://135831607958388", -- rotor_tip.png: RGBA thin continuous tip-path ring
 	smoke = "rbxasset://textures/particles/smoke_main.dds",
 	speck = "rbxasset://textures/particles/sparkles_main.dds",
 }
@@ -196,37 +198,77 @@ local function setup(model: Model)
 	table.insert(L.body, root)
 	table.insert(L.bodyOff, CFrame.new())
 
-	-- main rotor: see-through blades + trailing ghosts + a faint disc
+	-- main rotor at speed (lead review 2026-12-15: discrete tip boxes + a fan of blade copies "fails the bar"): the
+	-- kit blades fade to 0.75 (tips 0.9), two faint blur ghosts trail each blade, and a SMOOTH blur disc takes over:
+	-- 2 stacked flat discs (tools/fx/heli_tex.py rotor_disc: clear hub -> denser tips, concentric streaks, soft edge)
+	-- + ONE continuous hazard-yellow tip-path ring (rotor_tip), drawn on both faces (seen from below and above)
 	local main = model:FindFirstChild("MainRotor")
 	local mp = L.pivots.MainRotor
 	if main and mp then
 		for _, b in main:GetChildren() do
-			if b:IsA("BasePart") and (b.Name:match("^Blade%d") or b.Name:match("^BladeTip%d")) then
-				b.Transparency = if b.Name:match("^BladeTip") then 0.25 else 0.4
-				local off = mp.CFrame:ToObjectSpace(b.CFrame)
-				for g = 1, 4 do
-					local ghost = b:Clone()
-					ghost:ClearAllChildren()
-					ghost.Anchored = true
-					ghost.CastShadow = false
-					ghost.Transparency = ({ 0.7, 0.8, 0.88, 0.94 })[g]
-					ghost.Parent = folder
-					table.insert(L.ghosts, ghost)
-					table.insert(L.ghostCf, { off = off, lag = math.rad(8 * g) })
+			if b:IsA("BasePart") and (b.Name:match("^Blade") or b.Name:match("^Cuff")) then
+				b.Transparency = if b.Name:match("^BladeTip") then 0.9 else 0.75
+				if b.Name:match("^Blade%d") then
+					local off = mp.CFrame:ToObjectSpace(b.CFrame)
+					for g = 1, 2 do
+						local ghost = b:Clone()
+						ghost:ClearAllChildren()
+						ghost.Anchored = true
+						ghost.CastShadow = false
+						ghost.Transparency = ({ 0.88, 0.94 })[g]
+						ghost.Parent = folder
+						table.insert(L.ghosts, ghost)
+						table.insert(L.ghostCf, { off = off, lag = math.rad(13 * g) })
+					end
 				end
 			end
 		end
 	end
-	L.disc = part("RotorDisc", Vector3.new(0.06, R * 2 - 1.2, R * 2 - 1.2), folder, {
-		Shape = Enum.PartType.Cylinder,
-		Color = Color3.fromRGB(38, 40, 37),
-		Transparency = 0.84,
+	local function blurDisc(name: string, size: Vector3, faces: { Enum.NormalId }, layers): (BasePart, { ImageLabel })
+		local p = part(name, size, folder, { Transparency = 1 })
+		local spinners = {}
+		for _, face in faces do
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = face
+			gui.LightInfluence = 0.55
+			gui.Brightness = 1
+			gui.CanvasSize = Vector2.new(512, 512)
+			gui.Parent = p
+			for _, layer in layers do
+				local img = Instance.new("ImageLabel")
+				img.BackgroundTransparency = 1
+				img.AnchorPoint = Vector2.new(0.5, 0.5)
+				img.Position = UDim2.fromScale(0.5, 0.5)
+				img.Size = UDim2.fromScale(layer.scale, layer.scale)
+				img.Image = layer.image
+				img.ImageColor3 = layer.color
+				img.ImageTransparency = layer.t
+				img.Parent = gui
+				if layer.spin then
+					table.insert(spinners, img)
+				end
+			end
+		end
+		return p, spinners
+	end
+	local GREY = Color3.fromRGB(46, 48, 44)
+	local HAZARD = Color3.fromRGB(232, 185, 35)
+	local D = R * 2
+	L.disc, L.discSpin = blurDisc("RotorDisc", Vector3.new(D, 0.05, D), { Enum.NormalId.Top, Enum.NormalId.Bottom }, {
+		{ image = TEX.disc, color = GREY, t = 0.55, scale = 1, spin = true },
+		{ image = TEX.disc, color = GREY, t = 0.72, scale = 0.86, spin = true },
+		{ image = TEX.tip, color = HAZARD, t = 0.62, scale = 1 },
 	})
-	L.tailDisc = part("TailDisc", Vector3.new(0.05, 6.8, 6.8), folder, {
-		Shape = Enum.PartType.Cylinder,
-		Color = Color3.fromRGB(38, 40, 37),
-		Transparency = 0.86,
+	L.tailDisc, L.tailSpin = blurDisc("TailDisc", Vector3.new(0.05, 7, 7), { Enum.NormalId.Left, Enum.NormalId.Right }, {
+		{ image = TEX.disc, color = GREY, t = 0.5, scale = 1, spin = true },
+		{ image = TEX.tip, color = Color3.fromRGB(200, 200, 196), t = 0.7, scale = 1 },
 	})
+	local tailRotor = model:FindFirstChild("TailRotor")
+	for _, b in tailRotor and tailRotor:GetChildren() or {} do
+		if b:IsA("BasePart") and b.Name ~= "Pivot" and math.max(b.Size.X, b.Size.Y, b.Size.Z) > 1.6 then
+			b.Transparency = 0.78
+		end
+	end
 
 	-- the ladder: the kit's rungs + ropes hidden, drawn here
 	local ladder = model:FindFirstChild("Ladder")
@@ -643,8 +685,16 @@ local function step(dt: number)
 	workspace:BulkMoveTo(L.body, L.bodyCf, Enum.BulkMoveMode.FireCFrameChanged)
 
 	-- rotors
-	L.spin = (L.spin + dt * Config.Spin * math.pi * 2) % (math.pi * 2)
-	L.tail = (L.tail + dt * Config.TailSpin * math.pi * 2) % (math.pi * 2)
+	-- a fixed step per 60 fps frame that is no multiple of 90 deg (4 blades): 31 / 37 deg never strobes into still boxes
+	local frames = math.clamp(dt * 60, 0.5, 3)
+	L.spin = (L.spin + math.rad(Config.SpinStep) * frames) % (math.pi * 2)
+	L.tail = (L.tail + math.rad(Config.TailStep) * frames) % (math.pi * 2)
+	for _, img in L.discSpin do
+		img.Rotation = -math.deg(L.spin)
+	end
+	for _, img in L.tailSpin do
+		img.Rotation = math.deg(L.tail)
+	end
 	local hub = rootCf * (L.marks.RotorHub or CFrame.new())
 	local mainCf = rootCf * CFrame.new(L.pivotOff.MainRotor.Position) * CFrame.Angles(0, L.spin, 0)
 	L.pivots.MainRotor.CFrame = mainCf
@@ -658,7 +708,7 @@ local function step(dt: number)
 		gcfs[i] = g.cf
 	end
 	workspace:BulkMoveTo(L.ghosts, gcfs, Enum.BulkMoveMode.FireCFrameChanged)
-	L.disc.CFrame = hub * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	L.disc.CFrame = hub * CFrame.new(0, 0.05, 0)
 	L.tailDisc.CFrame = rootCf * (L.marks.TailHub or CFrame.new()) * CFrame.new(-0.25, 0, 0)
 
 	-- the ladder: hangs plumb from the winch, rolled up until LadderAt, then unrolls rung by rung
@@ -716,9 +766,13 @@ local function step(dt: number)
 	-- lights: strobe double flash every 1.3 s
 	local ph = tNow % 1.3
 	local flash = (ph < 0.05 or (ph > 0.16 and ph < 0.21))
-	local grow = 1 + 2.2 * smooth((dist - 80) / 420)
+	-- spottable as it comes in (lead review): bigger + brighter with range, never under a few pixels
+	local far = smooth((dist - 80) / 420)
+	local grow = 1 + 2.5 * far
 	for _, g in L.flares do
-		g.gui.Size = UDim2.fromScale(g.size * grow, g.size * grow)
+		local px = if g.size > 3 then 18 else 10
+		g.gui.Size = UDim2.new(g.size * grow, px * far, g.size * grow, px * far)
+		g.gui.Brightness = 2 + 6 * far
 	end
 	if L.strobeImg then
 		L.strobeImg.ImageTransparency = if flash then 0 else 1

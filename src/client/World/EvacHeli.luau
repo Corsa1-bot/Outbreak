@@ -290,6 +290,10 @@ local function setup(model: Model)
 				c:ClearAllChildren()
 				c.Anchored = true
 				c.Transparency = 1
+				-- a rope ladder's slim worn wooden rung (the kit's 0.24 steel tube read as a fat white pipe up close)
+				c.Size = Vector3.new(c.Size.X, 0.15, 0.15)
+				c.Material = Enum.Material.Wood
+				c.Color = Color3.fromRGB(104, 80, 56)
 				c.Parent = folder
 				L.rungs[i] = c
 				L.rungOff[i] = lp.CFrame:ToObjectSpace(r.CFrame)
@@ -304,8 +308,9 @@ local function setup(model: Model)
 				c:ClearAllChildren()
 				c.Anchored = true
 				c.Transparency = 0 -- (cloned after the kit rope was hidden)
-				c.Size = Vector3.new(c.Size.X, 0.2, 0.2)
-				c.Color = Color3.fromRGB(58, 56, 50)
+				c.Size = Vector3.new(c.Size.X, 0.15, 0.15)
+				c.Color = Color3.fromRGB(44, 40, 34)
+				c.Material = Enum.Material.Fabric
 				c.Parent = folder
 				table.insert(L.ropes, { part = c, off = lp.CFrame:ToObjectSpace(r.CFrame).Position })
 			end
@@ -738,7 +743,7 @@ local function step(dt: number)
 			az += cine.sway.Y
 		end
 		local ladderCf = CFrame.new(top) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(ax, 0, az)
-		EvacHeli.frame = { root = rootCf, ladder = ladderCf, rungs = L.rungs, folder = L.folder }
+		EvacHeli.frame = { root = rootCf, ladder = ladderCf, rungs = L.rungs, ropes = L.ropes, sounds = L.sounds, folder = L.folder }
 		lp.CFrame = ladderCf
 		local lowest = L.rungOff[1] and L.rungOff[1].Position.Y or 0
 		for i, r in L.rungs do

@@ -68,6 +68,22 @@ local EYE_OUT = 1.35 -- eye off the ladder plane
 local ARM_SCALE = 1.6 -- the viewmodel arms at world size for hands on real rungs
 local FOV = 70
 local DUST = Color3.fromRGB(104, 98, 90)
+-- the leap in slow motion: cutscene time SLOW_A..SLOW_B plays at SLOW_K (the raw clock runs SLOW_EXTRA s longer)
+local SLOW_A, SLOW_B, SLOW_K = 14.15, 14.65, 0.4
+local SLOW_EXTRA = (SLOW_B - SLOW_A) * (1 / SLOW_K - 1)
+local function tOf(raw: number): number
+	if raw < SLOW_A then
+		return raw
+	end
+	local r = SLOW_A + (raw - SLOW_A) * SLOW_K
+	return if r <= SLOW_B then r else raw - SLOW_EXTRA
+end
+local function rawOf(t: number): number
+	if t < SLOW_A then
+		return t
+	end
+	return if t <= SLOW_B then SLOW_A + (t - SLOW_A) / SLOW_K else t + SLOW_EXTRA
+end
 
 -- the flight (hover-local, Yaw 0 = nose -Z, ladder on +X; y from the hover Root, the lot ~23.4 below): a low pass over
 -- the flyby camera, a banked left turn over the lot (inside the drive-in screen at z 38+), the flare into the hover
@@ -457,11 +473,11 @@ local function zombieTemplates(): { Model }
 end
 
 -- a zombie voice take (Config/Voices row { id, start, end, gain }) at a spot
-local function voice(set: string, at: Vector3, vol: number, pitch: number?)
+local function voice(set: string, at: Vector3, vol: number, pitch: number?): Sound?
 	local v = Voices.Walker
 	local list = v[set]
 	if not list or #list == 0 then
-		return
+		return nil
 	end
 	local take = list[math.random(#list)]
 	local a = Instance.new("Attachment")
@@ -483,6 +499,15 @@ local function voice(set: string, at: Vector3, vol: number, pitch: number?)
 	task.delay((take[3] - take[2]) / s.PlaybackSpeed + 0.05, function()
 		a:Destroy()
 	end)
+	return s
+end
+
+-- [EvacCut] beat log: every layer that should be sounding, with IsPlaying + Volume (nobody can listen to a Studio run)
+local function sndInfo(s: Sound?): string
+	if not s then
+		return "-"
+	end
+	return ("%s(%s %.2f)"):format(s.Name, if s.IsPlaying then "on" else "OFF", s.Volume)
 end
 
 -- ---------------------------------------------------------------- the run
@@ -540,15 +565,21 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	pileC = Vector3.new(pileC.X, gY, pileC.Z)
 	local zombies = {}
 	local SLOTS = {
-		-- r, angle (deg from +X hover), up (raised on the others), crouch, lean, arrive (s), arm raise
+		-- r, angle (deg from +X hover), up (raised on the others), crouch, lean, arrive (s), arm raise, body pitch in (deg)
 		-- (the outer ring lands first, the inner + the raised ones once we are up the ladder: none in the eye's way)
-		{ 1.6, 20, 0, 40, 30, 12.7, 110 }, { 1.8, 140, 0, 36, 28, 12.9, 112 }, { 1.7, 250, 0, 44, 32, 13.0, 105 },
-		{ 1.5, 320, 0, 30, 26, 13.2, 120 }, { 3.4, 70, 0, 0, 12, 11.7, 160 }, { 3.6, 190, 0, 0, 14, 11.9, 150 },
-		{ 3.8, 290, 0, 0, 10, 12.2, 165 }, { 3.3, 0, 0, 6, 12, 12.4, 158 }, { 4.0, 110, 0, 0, 8, 12.6, 162 },
-		{ 1.0, 80, 1.9, 0, 18, 13.3, 172 }, { 0.8, 230, 2.2, 0, 16, 13.5, 170 }, { 0.6, 340, 2.5, 0, 14, 13.6, 175 },
-		{ 4.8, 230, 0, 0, 10, 12.0, 150 },
+		-- a heap of bodies, not a ring of heads: crouched ones bent over the ladder foot, climbers on their backs tipped
+		-- in, two lying flat over the lot crawling up, the reachers standing round it, the top three on the crown
+		{ 1.3, 20, 0, 50, 34, 12.7, 120, 30 }, { 1.5, 110, 0, 46, 30, 12.8, 115, 28 }, { 1.4, 200, 0, 52, 36, 12.9, 118, 32 },
+		{ 1.3, 290, 0, 44, 30, 13.0, 125, 30 },
+		{ 2.0, 60, 1.0, 10, 22, 13.1, 165, 36 }, { 2.1, 150, 1.2, 8, 20, 13.2, 168, 38 }, { 2.0, 240, 1.1, 12, 24, 13.25, 162, 34 },
+		{ 2.2, 330, 1.0, 10, 22, 13.3, 166, 36 },
+		{ 2.8, 15, 0.55, 0, 10, 12.6, 150, 64 }, { 2.9, 195, 0.6, 0, 10, 12.7, 150, 66 },
+		{ 3.7, 90, 0, 0, 12, 11.7, 160, 12 }, { 3.8, 180, 0, 0, 14, 11.9, 150, 14 }, { 4.0, 270, 0, 0, 10, 12.2, 165, 10 },
+		{ 3.5, 0, 0, 6, 12, 12.4, 158, 12 }, { 4.7, 230, 0, 0, 10, 12.0, 150, 8 },
+		{ 0.9, 80, 2.0, 0, 18, 13.4, 172, 16 }, { 0.7, 260, 2.3, 0, 16, 13.5, 170, 12 },
+		{ 0.5, 340, 2.6, 0, 14, 13.6, 175, 10 }, -- (the jumper)
 	}
-	local JUMPER = 12
+	local JUMPER = #SLOTS
 	for i, s in SLOTS do
 		local tpl = templates[(i - 1) % math.max(#templates, 1) + 1]
 		local z = tpl and posable(tpl, "EvacZombie" .. i)
@@ -559,6 +590,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			z.slot = pileC + dir * s[1]
 			z.up, z.crouch, z.lean, z.arrive = s[7], s[4], s[5], s[6]
 			z.raise = s[3]
+			z.pitch = s[8] or 6
 			z.phase = math.random() * 6
 			z.speed = 5 + math.random() * 3
 			local far = 44 + math.random() * 20 -- (~2.5-3.4 s out: the horde is seen running in during the push-in)
@@ -572,6 +604,12 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		end
 	end
 	local jumper = zombies[JUMPER] or zombies[#zombies]
+	-- the searchlight catching the jumper (a cool rim off the heap: the subject of the grab)
+	local rim = Instance.new("PointLight")
+	rim.Color, rim.Range, rim.Brightness, rim.Shadows = Color3.fromRGB(196, 214, 255), 7, 0, false
+	if jumper then
+		rim.Parent = jumper.model:FindFirstChild("UpperTorso") or jumper.root
+	end
 
 	-- ---- first-person arms (the viewmodel's Arms model, world size) + the pistol
 	local armsSrc = Models.arms()
@@ -650,6 +688,150 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		upper[side] = { part = u, ball = e }
 	end
 	local L1 = 1.0 * ARM_SCALE
+
+	-- the shirt: sleeves in the player's own top colour (the viewmodel's right arm too, for the pistol)
+	local torso = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")) :: BasePart?
+	local shirtCol = if torso then torso.Color else sleeveCol
+	local gloveCol = Color3.fromRGB(46, 42, 36)
+	do
+		local pal = armsSrc:FindFirstChild("Palm", true) :: BasePart?
+		if pal then
+			gloveCol = pal.Color
+		end
+		local ra = armsSrc:FindFirstChild("RightArm") :: BasePart?
+		for _, q in if ra then ra:GetDescendants() else {} do
+			if q:IsA("BasePart") and (q.Name:match("^Sleeve") or q.Name:match("^Fold")) then
+				q.Color = shirtCol
+			end
+		end
+		if ra then
+			ra.Color = shirtCol
+		end
+		upper.RightArm.part.Color, upper.RightArm.ball.Color = shirtCol, shirtCol
+	end
+
+	-- climbing arms, built here: shirt sleeves (upper, elbow, forearm), a glove cuff, a gloved hand whose fingers curl
+	-- over the rung and the thumb under it (the viewmodel hand is a pistol grip: a box on a bar)
+	local FINGER_X = { -0.135, -0.045, 0.045, 0.135 }
+	local FINGER_L = { { 0.1, 0.08, 0.065 }, { 0.115, 0.09, 0.07 }, { 0.11, 0.085, 0.07 }, { 0.09, 0.07, 0.06 } }
+	local FORE = 1.45
+	local function cPart(name: string, col: Color3, mat: Enum.Material, shape: Enum.PartType?): BasePart
+		local q = Instance.new("Part")
+		q.Name = name
+		q.Color, q.Material = col, mat
+		if shape then
+			q.Shape = shape
+		end
+		q.Size = Vector3.one * 0.1
+		quiet(q, true)
+		q.CastShadow = false
+		q.Parent = folder
+		return q
+	end
+	local climb = {}
+	for _, side in { "RightArm", "LeftArm" } do
+		local r = {
+			upper = cPart("CUpper", shirtCol, Enum.Material.Fabric),
+			elbow = cPart("CElbow", shirtCol, Enum.Material.Fabric, Enum.PartType.Ball),
+			fore = cPart("CFore", shirtCol, Enum.Material.Fabric),
+			roll = cPart("CRoll", shirtCol:Lerp(Color3.new(0, 0, 0), 0.18), Enum.Material.Fabric),
+			cuff = cPart("CCuff", gloveCol, Enum.Material.Leather),
+			back = cPart("CBack", gloveCol, Enum.Material.Leather),
+			fingers = {},
+			thumb = { cPart("CThumb1", gloveCol, Enum.Material.Leather), cPart("CThumb2", gloveCol, Enum.Material.Leather) },
+		}
+		r.elbow.Size = Vector3.one * 0.46
+		for f = 1, 4 do
+			r.fingers[f] = {}
+			for k = 1, 3 do
+				r.fingers[f][k] = cPart("CFinger" .. f .. k, gloveCol:Lerp(Color3.new(1, 1, 1), 0.04 * k), Enum.Material.Leather)
+			end
+		end
+		local all = { r.upper, r.elbow, r.fore, r.roll, r.cuff, r.back }
+		for f = 1, 4 do
+			for k = 1, 3 do
+				table.insert(all, r.fingers[f][k])
+			end
+		end
+		table.insert(all, r.thumb[1])
+		table.insert(all, r.thumb[2])
+		r.all, r.cfs = all, table.create(#all)
+		climb[side] = r
+	end
+	local HIDE = CFrame.new(0, -500, 0)
+	-- a block from a to b (width w along the hand's x, thickness th), its face toward `out`
+	local function seg(q: BasePart, a: Vector3, b: Vector3, w: number, th: number, out: Vector3): CFrame
+		local len = math.max((b - a).Magnitude, 0.02)
+		q.Size = Vector3.new(w, th, len)
+		local look = (b - a) / len
+		local n = out - look * out:Dot(look)
+		n = if n.Magnitude > 1e-4 then n.Unit else Vector3.yAxis
+		return CFrame.fromMatrix((a + b) / 2, look:Cross(n), n, -look)
+	end
+	-- y-z plane turn about the hand's x (deg; + curls a finger: up -> away from the climber -> down)
+	local function turn(d: Vector3, deg: number): Vector3
+		local c, s = math.cos(rad(deg)), math.sin(rad(deg))
+		return Vector3.new(d.X, d.Y * c + d.Z * s, -d.Y * s + d.Z * c)
+	end
+	local function hideClimb(side: string)
+		local r = climb[side]
+		for i in r.all do
+			r.cfs[i] = HIDE
+		end
+		workspace:BulkMoveTo(r.all, r.cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	-- hf: the hand frame on the bar (x along it, y up the ladder, z back toward the climber); curl 0 open .. 1 shut
+	local function poseClimb(side: string, hf: CFrame, curl: number, cam: CFrame)
+		local r = climb[side]
+		local sx = if side == "RightArm" then 1 else -1
+		local xi = -sx -- (the thumb's side: inward, toward the other hand)
+		local W = Vector3.new(0, -0.13, 0.34) -- wrist
+		local K = Vector3.new(0, 0.12, 0.08) -- the knuckle line over the near top of the bar (radius 0.075)
+		local cfs, n = r.cfs, 0
+		local function put(cf: CFrame)
+			n += 1
+			cfs[n] = cf
+		end
+		local function wcf(cf: CFrame): CFrame
+			return hf * cf
+		end
+		-- the arm: shoulder -> elbow (IK) -> wrist
+		local Ww = hf * W
+		local S = cam * Vector3.new(0.95 * sx, -1.3, 0.75)
+		local pole = cam:VectorToWorldSpace(Vector3.new(0.9 * sx, -1, 0.3))
+		local E = elbowAt(S, Ww, L1, FORE, pole)
+		local outW = cam.UpVector
+		local foreDir = (Ww - E).Unit
+		put(seg(r.upper, S, E, 0.46, 0.46, outW))
+		put(CFrame.new(E))
+		put(seg(r.fore, E, Ww - foreDir * 0.22, 0.4, 0.38, outW))
+		put(seg(r.roll, Ww - foreDir * 0.5, Ww - foreDir * 0.34, 0.46, 0.44, outW))
+		put(seg(r.cuff, Ww - foreDir * 0.26, Ww + foreDir * 0.02, 0.36, 0.34, outW))
+		-- the back of the hand: wrist -> knuckles, its face out (up + back)
+		put(wcf(seg(r.back, W + Vector3.new(0, 0.02, 0), K, 0.36, 0.12, Vector3.new(0, 0.7, 0.7))))
+		-- the fingers: from the knuckles over the bar and down its far side, each joint bending with curl
+		local d0 = (K - W).Unit
+		for f = 1, 4 do
+			local p = K + Vector3.new(FINGER_X[f], 0, 0)
+			local d = turn(d0, 40 * curl) -- (fitted offline: the segments ride ~0.125 off the bar's axis, tips at its far side)
+			for k = 1, 3 do
+				local q = p + d * FINGER_L[f][k]
+				put(wcf(seg(r.fingers[f][k], p, q, 0.082, 0.078, turn(d, 90))))
+				p = q
+				d = turn(d, ({ 40, 40, 30 })[k] * curl)
+			end
+		end
+		-- the thumb: from the heel of the hand, under the bar
+		local tp = Vector3.new(xi * 0.17, -0.03, 0.22)
+		local td = Vector3.new(xi * 0.25, -0.55, -0.8).Unit
+		for k = 1, 2 do
+			local q = tp + td * ({ 0.11, 0.09 })[k]
+			put(wcf(seg(r.thumb[k], tp, q, 0.088, 0.085, turn(td, -90))))
+			tp = q
+			td = turn(td, -34 * curl)
+		end
+		workspace:BulkMoveTo(r.all, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 
 	local pistol = Models.weapon("Pistol")
 	pcall(function()
@@ -759,6 +941,70 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	rainStreak.Enabled = true
 	rainStreak.Parent = rain
 
+	-- the flyby's rotor wash on the lot: dust kicked up + out under the heli, grit and chips thrown with it
+	local washG = Instance.new("Part")
+	washG.Name = "WashGround"
+	washG.Size = Vector3.new(18, 0.4, 18)
+	washG.Transparency = 1
+	quiet(washG, true)
+	washG.Parent = folder
+	local washDust = Fx.emitter({
+		Texture = "rbxassetid://80766095500800", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random, FlipbookStartRandom = true,
+		Shape = Enum.ParticleEmitterShape.Box, EmissionDirection = Enum.NormalId.Top, Rate = 0,
+		Lifetime = NumberRange.new(1.2, 2.2), Speed = NumberRange.new(14, 30), SpreadAngle = Vector2.new(80, 80), Drag = 1.6,
+		Acceleration = Vector3.new(0, 1.5, 0), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5), NumberSequenceKeypoint.new(1, 9) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+		Color = ColorSequence.new(DUST), LightEmission = 0.05, LightInfluence = 0.85, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60),
+	})
+	washDust.Enabled = true
+	washDust.Parent = washG
+	local washGrit = Fx.emitter({
+		Texture = "rbxassetid://16171607099", Shape = Enum.ParticleEmitterShape.Box, EmissionDirection = Enum.NormalId.Top, Rate = 0,
+		Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90),
+		Lifetime = NumberRange.new(0.4, 0.9), Speed = NumberRange.new(26, 44), SpreadAngle = Vector2.new(70, 70),
+		Acceleration = Vector3.new(0, -40, 0), Size = NumberSequence.new(0.1, 0.03), Transparency = NumberSequence.new(0.2, 1),
+		Color = ColorSequence.new(Color3.fromRGB(150, 140, 122)), LightEmission = 0.1, LightInfluence = 0.8,
+	})
+	washGrit.Enabled = true
+	washGrit.Parent = washG
+
+	-- the heli's door lamp washing down the ladder (warm, overhead in the climb)
+	local lamp = Instance.new("Part")
+	lamp.Name = "DoorLamp"
+	lamp.Size = Vector3.one * 0.2
+	lamp.Transparency = 1
+	quiet(lamp, true)
+	lamp.Parent = folder
+	local lampLight = Instance.new("SpotLight")
+	lampLight.Face = Enum.NormalId.Bottom
+	lampLight.Angle, lampLight.Range, lampLight.Brightness, lampLight.Shadows = 62, 40, 0, true
+	lampLight.Color = Color3.fromRGB(255, 212, 160)
+	lampLight.Parent = lamp
+
+	-- the muzzle flash as a timeline card (on for the 1-2 frames after the shot, so a still or a hitch can't miss it)
+	local mBill = Instance.new("BillboardGui")
+	mBill.Name = "MuzzleCard"
+	mBill.Size = UDim2.fromScale(2.4, 2.4)
+	mBill.LightInfluence = 0
+	mBill.Brightness = 4
+	mBill.Enabled = false
+	mBill.Adornee = mHost
+	mBill.Parent = mHost
+	local mImg = Instance.new("ImageLabel")
+	mImg.BackgroundTransparency = 1
+	mImg.Size = UDim2.fromScale(1, 1)
+	mImg.Image = "rbxassetid://10598374841"
+	mImg.ImageColor3 = Color3.fromRGB(255, 226, 180)
+	mImg.Parent = mBill
+
+	-- the wind on the ladder (louder up the rope and at lift-off)
+	local wind = Sfx.loop("WindLow")
+	local windBase = if wind then wind.Volume else 0
+	if wind then
+		wind.Parent = folder
+		wind.Volume = 0
+	end
+
 	-- grade + depth of field (our own; a map DoF is held off meanwhile)
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "EvacCut"
@@ -812,12 +1058,12 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	skipHint.Visible = skippable
 	local t0 = os.clock() - math.max(workspace:GetServerTimeNow() - startServer, 0)
 	local skipped = false
-	local function jump(to: number)
-		t0 = os.clock() - to
+	local function jump(to: number) -- (to: cutscene time)
+		t0 = os.clock() - rawOf(to)
 	end
 	table.insert(conns, UserInputService.InputBegan:Connect(function(input)
 		if skippable and not skipped and (input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA or input.UserInputType == Enum.UserInputType.Touch) then
-			local t = os.clock() - t0
+			local t = tOf(os.clock() - t0)
 			if t < T.black then
 				skipped = true
 				jump(T.black)
@@ -855,8 +1101,20 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	local lastHeli = hover.Position
 	local heliVel = Vector3.zero
 	local heliSounds = nil :: { Sound }?
+	local function logBeat(name: string, tNow: number, list: { Sound? })
+		local own = {}
+		for _, x in list do
+			table.insert(own, sndInfo(x))
+		end
+		local fr = EvacHeli.frame
+		local hs = fr and fr.sounds or {}
+		print(("[EvacCut] %-11s t=%5.2f | %s | heli far %s rotor %s turbine %s wash %s | wind %s"):format(name, tNow,
+			if #own > 0 then table.concat(own, " ") else "-", sndInfo(hs.HeliFar), sndInfo(hs.HeliRotor), sndInfo(hs.HeliTurbine), sndInfo(hs.HeliWash), sndInfo(wind)))
+	end
+	local minDist, lastDist = math.huge, math.huge
 	local hang = nil :: CFrame? -- the jumper's hold on the ladder (ladder space)
 	local fallPos, fallVel, fallRot = Vector3.zero, Vector3.zero, 0
+	local shotDir = Vector3.new(0, -1, 0)
 	local shotKick = 0
 	local hitHead: Vector3? = nil
 	local casingPos, casingVel, casingRot = Vector3.zero, Vector3.zero, CFrame.identity
@@ -876,7 +1134,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	EvacHeli.cine = {
 		pose = function()
 			-- (computed here, inside World/EvacHeli's step, so the heli and our camera use the same frame)
-			heliRoot = heliPose(os.clock() - t0)
+			heliRoot = heliPose(tOf(os.clock() - t0))
 			return heliRoot
 		end,
 		ladderAt = liveLadderAt,
@@ -900,7 +1158,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	-- each hand's grabs: { time it starts moving, rung } (moves 0.4 s, then holds)
 	local GRABS = {
 		-- (reach ~1.9 over the eye: each hand goes up during a pull, the next rung coming into reach)
-		LeftArm = { { T.reachL, 12 }, { 13.0, 10 } },
+		LeftArm = { { T.reachL, 12 }, { 13.0, 10 }, { 14.3, 9 } }, -- (r9 by the look down: the arm up out of that frame)
 		RightArm = { { T.reachR, 12 }, { 12.05, 11 }, { 13.95, 9 }, { 19.45, 8 } },
 	}
 	local MOVE = 0.42
@@ -927,62 +1185,29 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		u.ball.CFrame = CFrame.new(back)
 	end
 
-	-- a hand on a rung: the fist at the grip point, the forearm along shoulder->elbow IK, knuckles over the bar
-	local function handOnPoint(side: string, H: Vector3, cam: CFrame, ladderCf: CFrame, roll: number)
-		local a = arms[side]
-		if not a then
-			return
-		end
-		local sx = if side == "RightArm" then 1 else -1
-		local shoulder = cam * Vector3.new(0.95 * sx, -1.3, 0.75) -- (back + out: the upper arm stays at the frame edge)
-		local pole = cam:VectorToWorldSpace(Vector3.new(0.9 * sx, -1, 0.3))
-		local E = elbowAt(shoulder, H, L1, a.fore, pole)
-		local D = (H - E).Unit
-		-- two-vector fit: the forearm axis onto D, and the rest hold's grip line (the pistol grip runs camera-up through
-		-- the fist) onto the rung, the thumb side inward: palm over the bar, knuckles up (an overhand rung grip)
-		local e1 = a.axis
-		local g = a.rest.Rotation:VectorToObjectSpace(Vector3.yAxis)
-		local e2 = (g - e1 * g:Dot(e1)).Unit
-		local inward = ladderCf.ZVector * sx -- (our right hand's inside is ladder +z)
-		local f2 = inward - D * inward:Dot(D)
-		f2 = if f2.Magnitude > 1e-3 then f2.Unit else cam.UpVector
-		local twist = roll
-		if RunService:IsStudio() then
-			local dev = workspace:GetAttribute("DevArmTwist")
-			twist += if type(dev) == "number" then rad(dev) * sx else 0
-		end
-		f2 = CFrame.fromAxisAngle(D, twist):VectorToWorldSpace(f2)
-		local localBasis = CFrame.fromMatrix(Vector3.zero, e1, e2, e1:Cross(e2))
-		local worldBasis = CFrame.fromMatrix(Vector3.zero, D, f2, D:Cross(f2))
-		local rot = worldBasis * localBasis:Inverse()
-		local gripCf = CFrame.new(H) * rot * a.grip.Rotation
-		placeArm(side, gripCf, shoulder, ladderCf.YVector)
-	end
-
+	-- a climbing hand: on its rung (fingers shut over the bar), opening as it lets go, travelling up off the bars, and
+	-- shutting on the next one; before its first grab it comes up from under the view
 	local function handPose(side: string, t: number, cam: CFrame, ladderCf: CFrame)
 		local list = GRABS[side]
-		local sx = if side == "RightArm" then -1 else 1 -- ladder z of this hand (our right = -z)
-		local function rungPoint(i: number): Vector3
-			return ladderCf * Vector3.new(0.16, rungY(i) + 0.05, sx * 0.48)
+		local sz = if side == "RightArm" then -1 else 1 -- ladder z of this hand (our right = -z)
+		local function rungAt(i: number): Vector3
+			return ladderCf * Vector3.new(0, rungY(i), sz * 0.48)
 		end
-		local below = cam * Vector3.new(-sx * 0.5, -2.4, -0.3) -- out of frame under the view
-		local pos, prev = nil, nil
-		for k, g in list do
+		local below = cam * Vector3.new(-sz * 0.55, -2.4, -0.3) -- out of frame under the view
+		local pos, prev, curl = below, nil, 0.3
+		for _, g in list do
 			if t >= g[1] then
 				local u = span(t, g[1], g[1] + MOVE)
-				local from = if prev then rungPoint(prev) else below
-				local to = rungPoint(g[2])
-				local p = from:Lerp(to, ease(u))
-				p += ladderCf.XVector * math.sin(math.pi * u) * 0.55 -- off the bars on the way
-				pos = p
+				local from = if prev then rungAt(prev) else below
+				pos = from:Lerp(rungAt(g[2]), ease(u)) + ladderCf.XVector * math.sin(math.pi * u) * 0.45 -- off the bars
+				curl = if prev then 1 - 0.85 * math.sin(math.pi * math.min(u * 1.15, 1)) else 0.3 + 0.7 * ease((u - 0.6) / 0.4)
 			end
 			prev = g[2]
-			local _ = k
 		end
-		if not pos then
-			pos = below
-		end
-		handOnPoint(side, pos, cam, ladderCf, 0)
+		-- the hand frame: x along the bar, y up the ladder, z back toward us; the wrist tips while it travels
+		local tip = rad(18) * math.sin(math.pi * clamp01(curl < 1 and (1 - curl) or 0))
+		local hf = CFrame.fromMatrix(pos, -ladderCf.ZVector, ladderCf.YVector, ladderCf.XVector) * CFrame.Angles(tip, 0, 0)
+		poseClimb(side, hf, curl, cam)
 	end
 
 	local function fistShut(side: string, shut: boolean)
@@ -1014,6 +1239,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		mHost.CFrame = if cf then cf * muzzleOff else CFrame.new(0, -500, 0)
 	end
 	hideArms()
+	hideClimb("RightArm")
+	hideClimb("LeftArm")
 	placePistol(nil)
 
 	local function standInAt(ladderCf: CFrame)
@@ -1078,7 +1305,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 				local bob = math.sin(t * z.speed * 0.7 + z.phase) * 0.15
 				local raise = z.raise * k
 				local p = Vector3.new(z.slot.X, gy + z.lift + raise + bob, z.slot.Z)
-				z.root.CFrame = CFrame.lookAt(p, p + face) * CFrame.Angles(rad(-6 * k), 0, 0)
+				local sway = math.sin(t * 1.3 + z.phase) * 4
+				z.root.CFrame = CFrame.lookAt(p, p + face) * CFrame.Angles(rad(-(z.pitch + sway) * k), 0, rad(math.sin(t * 0.9 + z.phase) * 5 * k))
 				poseReach(z, t, k)
 			end
 		end
@@ -1098,29 +1326,37 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			local from = Vector3.new(z.slot.X, groundY(z.slot, skip0) + z.lift + z.raise, z.slot.Z)
 			local to = holdCf.Position
 			local p = from:Lerp(to, easeOut(u)) + Vector3.new(0, math.sin(math.pi * u) * 2.2, 0)
-			z.root.CFrame = CFrame.lookAt(p, p - ladderCf.XVector) * CFrame.Angles(rad(-20 * (1 - u)), 0, 0)
+			z.root.CFrame = CFrame.lookAt(p, p + ladderCf.XVector) * CFrame.Angles(rad(12 * (1 - u)), 0, 0)
 			poseReach(z, t, 1)
-			key(z, "RightShoulder", 175)
-			key(z, "LeftShoulder", 170)
+			key(z, "RightShoulder", 178, 0, 14)
+			key(z, "LeftShoulder", 176, 0, -14)
+			key(z, "Neck", 62)
+			key(z, "Waist", 16)
 		elseif t < T.shot + 0.12 then
 			-- hanging; the climb to rung 13 (15.4) is a quick lunge up
 			local lunge = ease(span(t, 15.4, 15.75))
 			local cfA = ladderCf * CFrame.new(0.75, rungY(14) + 0.1, 0.05) * CFrame.Angles(0, 0, swing) * CFrame.new(0, -reachUp, 0)
 			local p = cfA.Position:Lerp(holdCf.Position, lunge)
 			local snap = if t > T.shot then ease(span(t, T.shot, T.shot + 0.1)) else 0
-			z.root.CFrame = CFrame.lookAt(p, p - ladderCf.XVector, ladderCf.YVector) * CFrame.Angles(rad(-16 * snap), 0, 0)
+			-- hanging by both hands from the rung, its face up at us (back to the rungs)
+			z.root.CFrame = CFrame.lookAt(p, p + ladderCf.XVector, ladderCf.YVector) * CFrame.Angles(rad(10 + 30 * snap), 0, 0)
 			poseHang(z, t, 1)
-			if snap > 0 then
-				key(z, "Neck", -45 * snap)
-			end
+			key(z, "RightShoulder", 176, 0, 16)
+			key(z, "LeftShoulder", 176, 0, -16)
+			key(z, "Neck", 58 + 6 * math.sin(t * 9) - 100 * snap, 10 * math.sin(t * 5))
+			key(z, "Waist", 14 + 4 * math.sin(t * 6))
 			fallPos = p
 			fallVel = Vector3.zero
 		else
 			-- released: falls back into the heap, tumbling, arms up
 			local dtF = math.min(dt, 1 / 30)
+			if not fired.kick then
+				-- knocked back off the ladder: along the shot, out from under us, a little up first
+				fired.kick = true
+				fallVel = shotDir * 9 + ladderCf.XVector * 7 + Vector3.new(0, 7, 0)
+			end
 			fallVel += Vector3.new(0, -70 * dtF, 0)
-			local outward = (ladderCf.XVector * 0.6 + Vector3.new(0, 0, 0))
-			fallPos += (fallVel + outward * 4) * dtF
+			fallPos += fallVel * dtF
 			local floor = gY + z.lift + 1.6
 			if fallPos.Y <= floor then
 				fallPos = Vector3.new(fallPos.X, floor, fallPos.Z)
@@ -1135,7 +1371,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 				fallRot += dtF * 4.2
 				poseFall(z, t)
 			end
-			z.root.CFrame = CFrame.lookAt(fallPos, fallPos - ladderCf.XVector) * CFrame.Angles(math.min(fallRot, 1.5), 0, 0)
+			z.root.CFrame = CFrame.lookAt(fallPos, fallPos + ladderCf.XVector) * CFrame.Angles(-math.min(fallRot, 1.6), 0, 0)
 		end
 	end
 
@@ -1144,9 +1380,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	local function frame(dtRaw: number)
 		local hold = if RunService:IsStudio() then workspace:GetAttribute("DevCutHold") else nil
 		if type(hold) == "number" then
-			t0 = os.clock() - hold -- (Studio stills: the timeline held, particles + physics run on)
+			t0 = os.clock() - rawOf(hold) -- (Studio stills: the timeline held, particles + physics run on)
 		end
-		local t = os.clock() - t0
+		local t = tOf(os.clock() - t0)
 		local dt = math.clamp(t - lastT, 0, 0.1)
 		if dt <= 0 then
 			dt = dtRaw
@@ -1162,7 +1398,10 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		-- the ladder's jolt spring
 		swayV += (-sway * 60 - swayV * 5.5) * dt
 		sway += swayV * dt
-		EvacHeli.cine.sway = Vector2.new(sway * 0.4, sway)
+		-- the rope ladder never hangs still in the wash: a slow swing + a quicker wobble, the jolt spring on top
+		local wash = if t >= T.ladder then 1 else 0
+		EvacHeli.cine.sway = Vector2.new(sway * 0.4 + wash * (0.03 * math.sin(t * 1.3) + 0.012 * math.sin(t * 3.7)),
+			sway + wash * (0.045 * math.sin(t * 1.05 + 1) + 0.015 * math.sin(t * 4.1)))
 		-- wind / wash feel (the roar)
 		local feel = if t < T.shot2 then 0.3 + 0.7 * math.exp(-((t - T.pass) / 0.5) ^ 2)
 			elseif t < T.hoverAt then 0.55
@@ -1212,6 +1451,17 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			look = lookSm :: Vector3
 			roll = rad(6) + rad(4) * math.exp(-((t - T.pass) / 0.4) ^ 2)
 			fov = 74
+			local dNow = (heliRoot.Position - flyEyeW).Magnitude
+			minDist = math.min(minDist, dNow)
+			if dNow > lastDist and lastDist < 45 and not fired.closest then
+				-- the closest point: a hard shake hit + the downwash slam
+				fired.closest = true
+				shake = 1
+				local h = Sfx.play("CamWhoosh")
+				logBeat("closest", t, { h })
+				print(("[EvacCut] closest pass %.1f studs"):format(lastDist))
+			end
+			lastDist = dNow
 			once("pass", T.pass - 0.35, t, function()
 				local w = Sfx.play("MeleeWhooshHeavy")
 				if w then
@@ -1223,6 +1473,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 					b.PlaybackSpeed = 0.5
 				end
 				shake = 0.55
+				logBeat("flyby", t, { w, b })
 			end)
 		elseif t < T.hoverAt then
 			-- 2 SHOULDER: a spring off the right shoulder of the cabin roof, looking ahead + down over the nose
@@ -1277,6 +1528,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 				roll += rad(3) * math.sin(math.pi * u) * (if k % 2 == 1 then 1 else -1)
 			end
 			roll += math.sin(t * 1.7) * rad(0.6)
+			-- the wash buffets the climber: a heavy slow roll + a shudder, the eye swung on the rope
+			roll += math.sin(t * 0.9) * rad(1.8) + math.noise(t * 3.1, 9) * rad(1.4)
+			eye += ladderCf.ZVector * (math.sin(t * 0.8) * 0.14) + ladderCf.XVector * (math.sin(t * 1.15 + 2) * 0.08)
 			fov = FOV - 4 * wDown * span(t, T.draw, T.shot) -- a slight push as we aim
 			up = ladderCf.YVector
 		end
@@ -1328,8 +1582,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 
 		-- ---- arms + pistol
 		if firstPerson and t < T.black then
+			hideArms() -- (the viewmodel arm only holds the pistol; the climbing arms are built above)
 			handPose("LeftArm", t, camCf, ladderCf)
-			fistShut("LeftArm", true)
 			local rightFree = t >= T.release and t < GRABS.RightArm[4][1]
 			if rightFree then
 				-- the pistol: down out of frame -> drawn up from low right -> aimed at the head -> the shot -> lowered
@@ -1350,15 +1604,17 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 				end
 				local shoulder = camCf * Vector3.new(0.95, -1.3, 0.75)
 				fistShut("RightArm", false)
+				hideClimb("RightArm")
 				placeArm("RightArm", gripCf, shoulder, camCf:VectorToWorldSpace(Vector3.new(0.9, -1, 0.3)))
 				placePistol(gripCf)
 			else
 				handPose("RightArm", t, camCf, ladderCf)
-				fistShut("RightArm", true)
 				placePistol(nil)
 			end
 		else
 			hideArms()
+			hideClimb("RightArm")
+			hideClimb("LeftArm")
 			placePistol(nil)
 		end
 
@@ -1373,7 +1629,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 
 		-- ---- the wash rain past the eye (first person; stronger at lift-off)
 		fill.CFrame = camCf * CFrame.new(0.3, 0.9, 0.6)
-		fillLight.Brightness = if firstPerson and t < T.black then 1.1 else 0
+		fillLight.Brightness = if firstPerson and t < T.black then 0.7 else 0
 		if firstPerson and t < T.black then
 			rain.CFrame = CFrame.new(eye + Vector3.new(0, 7, 0))
 			rainE.Rate = 70 + 90 * span(t, T.lift, T.lift + 1)
@@ -1381,24 +1637,55 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		else
 			rainE.Rate, rainStreak.Rate = 0, 0
 		end
+		-- the flyby wash on the ground under the heli (by its height over the lot)
+		if t < T.shot2 + 0.6 then
+			local under = Vector3.new(heliRoot.Position.X, groundY(heliRoot.Position, skip0), heliRoot.Position.Z)
+			local h = heliRoot.Position.Y - under.Y
+			local k = clamp01((26 - h) / 12) * clamp01(1 - (heliRoot.Position - flyEyeW).Magnitude / 140)
+			washG.CFrame = CFrame.new(under + Vector3.new(0, 0.3, 0))
+			washDust.Rate = 160 * k
+			washGrit.Rate = 220 * k
+		else
+			washDust.Rate, washGrit.Rate = 0, 0
+		end
+		-- the door lamp overhead
+		lamp.CFrame = heliRoot * CFrame.new(4.6, -0.4, -1.6)
+		lampLight.Brightness = if t >= T.hoverAt and t < T.black then 2.4 else 0
+		-- the jumper's rim: on from the leap until it lands
+		rim.Brightness = if t >= T.leap - 0.2 and t < T.shot + 1.2 then 3.2 else 0
+		-- the muzzle: card + light for ~1-2 frames after the shot
+		local since = t - T.shot
+		local flashOn = since >= 0 and since < 0.05
+		mBill.Enabled = flashOn
+		mBill.Size = UDim2.fromScale(2.4 + since * 20, 2.4 + since * 20)
+		mImg.Rotation = 37
+		mLight.Brightness = if flashOn then 6 * (1 - since / 0.05) else 0
+		-- the wind
+		if wind then
+			wind.Volume = windBase * (if firstPerson and t < T.black then 2.5 + 3 * span(t, T.lift, T.lift + 1.5) else 0.6 * feel)
+		end
 
 		-- ---- beats: sound + VFX
 		once("ladderDrop", T.ladder, t, function()
-			Sfx.play("HeliLadder", ladderTop)
+			logBeat("ladder", t, { Sfx.play("HeliLadder", ladderTop) })
+		end)
+		once("shoulder", T.shot2, t, function()
+			logBeat("shoulder", t, {})
 		end)
 		once("horde", 9.2, t, function()
-			voice("alert", pileC + Vector3.new(14, 2, 6), 1.0)
+			logBeat("horde", t, { voice("alert", pileC + Vector3.new(14, 2, 6), 1.0) })
 		end)
 		once("horde2", 10.6, t, function()
 			voice("alert", pileC + Vector3.new(-10, 2, 12), 1.1)
 		end)
 		for k, p in T.pulls do
 			once("pull" .. k, p, t, function()
-				Sfx.play("HeliRope", eye - Vector3.new(0, 1, 0))
+				local rope = Sfx.play("HeliRope", eye - Vector3.new(0, 1, 0))
 				local f = Sfx.play("MeleeWhooshLight")
 				if f then
 					f.Volume *= 0.4
 				end
+				logBeat("pull" .. k, t, { rope, f })
 				shake = math.max(shake, 0.18)
 			end)
 		end
@@ -1406,19 +1693,23 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			Sfx.play("HeliRope", eye)
 		end)
 		once("riser", T.grab - 1.2, t, function()
-			Sfx.play("QuakeDraw")
+			logBeat("riser", t, { Sfx.play("QuakeDraw") })
 		end)
 		once("leapScream", T.leap, t, function()
 			if jumper then
-				voice("alert", jumper.root.Position, 1.4, 1.0)
+				-- the roar on the leap: its own alert scream + an attack snarl layered, pitched down a touch
+				local a = voice("alert", jumper.root.Position, 1.6, 0.95)
+				local b = voice("attack", jumper.root.Position, 1.2, 0.85)
+				logBeat("leap", t, { a, b })
 			end
 		end)
 		once("grab", T.grab, t, function()
 			swayV += 1.6
 			shake = 0.75
-			Sfx.play("HeliRope", eye - Vector3.new(0, 6, 0))
-			Sfx.play("BodyThud", eye - Vector3.new(0, 8, 0))
-			Sfx.play("ChainWinch", eye - Vector3.new(0, 4, 0))
+			local r1 = Sfx.play("HeliRope", eye - Vector3.new(0, 6, 0))
+			local r2 = Sfx.play("BodyThud", eye - Vector3.new(0, 8, 0))
+			local r3 = Sfx.play("ChainWinch", eye - Vector3.new(0, 4, 0))
+			logBeat("grab", t, { r1, r2, r3 })
 		end)
 		once("snarl", 15.3, t, function()
 			if jumper then
@@ -1436,16 +1727,12 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		once("shot", T.shot, t, function()
 			shotKick = 1
 			shake = math.max(shake, 0.35)
-			Sfx.play("PistolFire")
-			Sfx.play("GunTailOut")
+			local fire = Sfx.play("PistolFire")
+			local tail = Sfx.play("GunTailOut")
 			mFlare:Emit(1)
 			mFlame:Emit(2)
 			mSpark:Emit(6)
 			mSmoke:Emit(4)
-			mLight.Brightness = 4
-			task.delay(0.06, function()
-				mLight.Brightness = 0
-			end)
 			local head = if jumper and jumper.head then jumper.head.Position else mHost.Position - Vector3.new(0, 8, 0)
 			hitHead = head
 			trB.WorldPosition = head
@@ -1454,10 +1741,10 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 				tracer.Enabled = false
 			end)
 			local dir = (head - mHost.Position).Unit
+			shotDir = dir
 			Blood.hit(head, -dir, dir, 1)
-			if jumper then
-				voice("death", head, 1.4, Voices.Walker.Low)
-			end
+			local dv = if jumper then voice("death", head, 1.4, Voices.Walker.Low) else nil
+			logBeat("shot", t, { fire, tail, dv })
 			-- the casing: out of the ejection side, up and right, falling past the zombie
 			casingPos = mHost.Position
 			casingVel = camCf:VectorToWorldSpace(Vector3.new(6, 5, 1))
@@ -1468,8 +1755,17 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			swayV -= 0.9
 		end)
 		once("liftoff", T.lift, t, function()
-			Sfx.play("SealThud")
+			local th = Sfx.play("SealThud")
 			shake = math.max(shake, 0.4)
+			logBeat("liftoff", t, { th })
+		end)
+		once("swell", T.black - 1.3, t, function()
+			-- the music swell into the card
+			local sw = Sfx.play("QuakeDraw")
+			if sw then
+				sw.PlaybackSpeed *= 0.8
+			end
+			logBeat("swell", t, { sw })
 		end)
 		once("rope2", T.lift + 0.9, t, function()
 			Sfx.play("HeliRope", eye)
@@ -1490,8 +1786,10 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		once("card", T.card, t, function()
 			card(true)
 			skipHint.Visible = false
-			Sfx.play("BossCleared")
+			local st = Sfx.play("BossCleared")
+			local st2 = Sfx.play("BossSting")
 			Sfx.duck("SFX", 0.35, 1.2)
+			logBeat("card", t, { st, st2 })
 		end)
 	end
 	local warned = false
@@ -1505,7 +1803,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	end)
 
 	-- ---- wait for the end
-	while not aborted and os.clock() - t0 < T.stop and player.Parent do
+	while not aborted and os.clock() - t0 < rawOf(T.stop) and player.Parent do
 		task.wait()
 	end
 	end -- body

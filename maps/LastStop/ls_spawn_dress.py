@@ -38,45 +38,74 @@ def boards(a, u0, u1, top, rng, rail=True):
     n = max(1, round((u1 - u0) / .52)); w = (u1 - u0) / n; gone = -9
     for k in range(n):
         x, r = u0 + (k + .5) * w, rng.random()
-        if r < .06 and gone < k - 5 and 1 < k < n - 2: gone = k; continue
+        if r < .03 and gone < k - 5 and 1 < k < n - 2: gone = k; continue
         sh = CR(rng.uniform(.5, .6), k)
-        if r < .14:                                                          # snapped: a stump, its splintered end
+        if r < .06:                                                          # snapped: a stump, its splintered end
             h = rng.uniform(.9, top - 1.1)
             a.b((w - .035, h - .4, .07), (x, .4 + (h - .4) / 2, -.07), sh, .012)
             a.add(at(_fan([(-w / 2 + .02, 0), (w / 2 - .02, 0), (w / 2 - .02, .1), (w * .16, .36), (0, .12), (-w * .24, .44)], 0), (x, h, -.1)), WD(.66, k))
             continue
         a.b((w - .035, top - .46, .07), (x, .4 + (top - .46) / 2, -.07 - rng.uniform(0, .012)), sh, .012, (0, 0, rng.uniform(-.35, .35) if r > .9 else 0))
-        if r > .8: a.add(at(_fan(_blob(rng, 0, 0, w * .3, rng.uniform(.14, .34), 7), 0), (x, rng.uniform(.7, top - .6), -.112)), WD(.5, k))    # paint off to the wood
+        if r > .94: a.add(at(_fan(_blob(rng, 0, 0, w * .3, rng.uniform(.14, .34), 7), 0), (x, rng.uniform(.7, top - .6), -.112)), WD(.5, k))    # paint off to the wood
     a.b((u1 - u0, .46, .13), ((u0 + u1) / 2, .23, -.065), WD(.3, 2), .02); a.b((u1 - u0, .07, .17), ((u0 + u1) / 2, .47, -.085), WD(.42, 1), .02)   # skirting
     if rail:
         a.b((u1 - u0, .2, .16), ((u0 + u1) / 2, top - .02, -.08), WD(.46, 3), .025); a.b((u1 - u0, .07, .26), ((u0 + u1) / 2, top + .1, -.13), WD(.58, 4), .025)
 
 
+def _clip(poly, x0, y0, x1, y1):
+    """the part of an outline inside a rectangle (Sutherland-Hodgman, the rectangle is the window)"""
+    for ax, lim, sg in ((0, x0, 1), (0, x1, -1), (1, y0, 1), (1, y1, -1)):
+        out = []
+        for k in range(len(poly)):
+            p, q = poly[k - 1], poly[k]; dp, dq = (p[ax] - lim) * sg, (q[ax] - lim) * sg
+            if (dp >= 0) != (dq >= 0): t = dp / (dp - dq); out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+            if dq >= 0: out.append(q)
+        poly = out
+        if len(poly) < 3: return []
+    return poly
+
+
+def _ring(a, p, q, zp, zq, sh):
+    """a closed strip between two outlines at two depths, facing the room"""
+    bm = bmesh.new(); A = [bm.verts.new((x, y, zp)) for x, y in p]; B = [bm.verts.new((x, y, zq)) for x, y in q]; n = len(p)
+    for k in range(n):
+        f = bm.faces.new((A[k], A[(k + 1) % n], B[(k + 1) % n], B[k])); f.normal_update()
+        if f.normal.z > 0: f.normal_flip()
+    a.add(bm, sh, True)
+
+
 def broken(a, x, y, rx, ry, seed):
-    """plaster fallen off: the brick behind it course by course, a thick ragged rim still hanging on"""
-    rng = random.Random(seed); pts = _blob(rng, 0, 0, rx, ry, 15)
-    a.add(at(_fan(pts, 0), (x, y, -.012)), CN(.22))
-    def inside(px, py):
-        t = math.atan2(py / ry, px / rx); return math.hypot(px / rx, py / ry) < .8
-    r = 0; yy = -ry
-    while yy < ry:
-        xx = -rx + (.27 if r % 2 else 0)
-        while xx < rx:
-            if inside(xx, yy) and rng.random() > .05: a.b((.5, .2, .06), (x + xx, y + yy, -.035 - rng.uniform(0, .02)), S('red', base=rng.uniform(.16, .3), up=.06, jit=.02), 0)
-            xx += .55
-        yy += .25; r += 1
-    m = len(pts)
-    for k in range(m):                                                       # the broken edge: thin flakes in the wall's green, grey plaster core, bits lifting
-        (x0, y0), (x1, y1) = pts[k], pts[(k + 1) % m]; L = math.hypot(x1 - x0, y1 - y0); an = math.degrees(math.atan2(y1 - y0, x1 - x0)); q = rng.randint(2, 3)
-        for j in range(q):
-            t = (j + .5) / q; cx, cy = x + x0 + (x1 - x0) * t, y + y0 + (y1 - y0) * t
-            a.b((L / q + .03, rng.uniform(.06, .13), .07), (cx, cy, -.036), CN(rng.uniform(.5, .62), k), 0, (0, 0, an + rng.uniform(-12, 12)))
-            if rng.random() < .55: o = 1 + .1 / max(rx, ry); a.b((L / q * rng.uniform(.7, 1.1), rng.uniform(.14, .3), .03), (x + (cx - x) * o, y + (cy - y) * o, -.055), WALLG(rng.uniform(.6, .72), k), 0, (rng.uniform(-9, 9), rng.uniform(-9, 9), an + rng.uniform(-20, 20)))
-    for k in range(3):                                                       # cracks running off it
-        t = rng.uniform(0, 6.28); px, py = math.cos(t) * rx * .95, math.sin(t) * ry * .95
-        for j in range(5):
-            t += rng.uniform(-.6, .6); qx, qy = px + math.cos(t) * .3, py + math.sin(t) * .24
-            a.b((math.hypot(qx - px, qy - py) + .02, .035 - j * .005, .008), (x + (px + qx) / 2, y + (py + qy) / 2, -.006), CN(.12), 0, (0, 0, math.degrees(math.atan2(qy - py, qx - px)))); px, py = qx, qy
+    """plaster fallen off in one ragged patch. From the room inwards: paint lifting at the rim, the thick pale plaster
+    edge, a band of grey scratch coat, then the brick courses cut by the outline, some bricks set back"""
+    rng = random.Random(seed); n = 46; ph = [rng.uniform(0, 6.28) for _ in range(5)]
+    def outline(k, rough):
+        out = []
+        for i in range(n):
+            t = i * math.tau / n; r = 1 + .16 * math.sin(2 * t + ph[0]) + .12 * math.sin(3 * t + ph[1]) + .07 * math.sin(5 * t + ph[2]) + rough * math.sin(11 * t + ph[3]) + rough * .8 * math.sin(17 * t + ph[4])
+            out.append((x + math.cos(t) * rx * r * k, y + math.sin(t) * ry * r * k))
+        return out
+    paint, edge, lip, coat = outline(1.12, .035), outline(1.022, .03), outline(1.0, .03), outline(.86, .06)
+    _ring(a, paint, edge, -.004, -.075, WALLG(.66)); _ring(a, edge, lip, -.075, -.07, CR(.78)); _ring(a, lip, outline(.985, .03), -.07, -.016, CR(.7)); _ring(a, outline(.99, .03), coat, -.016, -.014, CN(.56))
+    bm = bmesh.new(); bm.faces.new([bm.verts.new((px, py, -.008)) for px, py in coat]); bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update()
+    for f in bm.faces:
+        if f.normal.z > 0: f.normal_flip()
+    a.add(bm, CN(.42))
+    bw, bh, r, yy = .62, .235, 0, y - ry * 1.4
+    while yy < y + ry * 1.4:
+        xx = x - rx * 1.5 + (bw / 2 if r % 2 else 0)
+        while xx < x + rx * 1.5:
+            c = _clip(coat, xx + .018, yy + .018, xx + bw - .018, yy + bh - .018)
+            if c and rng.random() > .04:
+                z = -.05 + rng.uniform(0, .022); bm = bmesh.new(); F_ = [bm.verts.new((px, py, z)) for px, py in c]; K = [bm.verts.new((px, py, -.006)) for px, py in c]; m = len(c)
+                try:
+                    bm.faces.new(F_)
+                    for k in range(m): bm.faces.new((F_[k], F_[(k + 1) % m], K[(k + 1) % m], K[k]))
+                    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.normal_update()
+                    if bm.faces[:][0].normal.z > 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+                    bmesh.ops.triangulate(bm, faces=bm.faces); a.add(bm, S('red', base=rng.choice((.17, .22, .28)), up=.05, jit=.02))
+                except ValueError: pass
+            xx += bw
+        yy += bh; r += 1
 
 
 def pier(a, x, w=.8, d=.3, top=H):
@@ -95,7 +124,7 @@ def spawn_walls():
         for x in PIER[side]: pier(a, a.u(x))
         ends = (-24.5, 24.5) if side in 'NS' else (8.5, 47.5); u0, u1 = a.span(*ends)                     # cornice: three steps right round the room
         for y, h, d in ((H - .14, .28, .46), (H - .36, .18, .32), (H - .52, .14, .2)): a.b((u1 - u0, h, d), ((u0 + u1) / 2, y, -d / 2), CR(.5 + d * .3), .025)
-    for side, x, y, rx, ry, sd in (('W', 34.2, 8.1, 1.4, .62, 9), ('S', 9.6, 8.2, 1.5, .8, 6), ('W', 11.2, 8.2, 1.3, .8, 3), ('N', -22.1, 9.0, 1.2, .6, 8), ('S', -21.2, 6.6, 1.7, 1.3, 12), ('E', 43.4, 7.8, 1.6, 1.0, 15)):
+    for side, x, y, rx, ry, sd in (('S', -21.2, 6.9, 1.5, 1.05, 12), ('E', 43.4, 7.9, 1.35, .9, 15)):
         a = Wall(P, side); broken(a, a.u(x), y, rx, ry, sd)
     return P
 
@@ -123,32 +152,19 @@ def grille(a, x, y, w, h):
     det.bolts(a, [(x + i * (w / 2 - .06), y + j * (h / 2 - .06), -.06) for i in (-1, 1) for j in (-1, 1)], None, .022)
 
 
-def enamel(a, x, y, w, h, sh, seed=3):
-    """a pressed enamel advert plate: rolled edge, screws, enamel knocked off to rust at the corners (text in Build/SpawnDress)"""
-    a.b((w, h, .07), (x, y, -.06), sh, .03); a.b((w - .2, h - .2, .02), (x, y, -.1), CR(.82), 0); a.b((w - .3, h - .3, .02), (x, y, -.112), sh, 0)
-    det.bolts(a, [(x + i * (w / 2 - .1), y + j * (h / 2 - .1), -.1) for i in (-1, 1) for j in (-1, 1)], None, .03); det.chips(a, w, h, x, y, -.124, seed, 11, size=.13); [det.run(a, x + e * (w / 2 - .12), y - h / 2 + .06, -.01, .7, .08, seed + e) for e in (-1, 1)]
-
-
 def clips(a, xs, y, d=.1):
     for x in xs: a.b((.1, .22, d), (x, y, -d / 2), ST(.4), .01)
 
 
 def spawn_services():
-    """the runs over the rail: steel conduit, two water pipes, boxes, switches, the fuse panel left open, vents"""
+    """the runs over the rail: a little steel conduit, boxes, switches, vents, the extinguisher"""
     P = Prop('SpawnDressServices')
     a = Wall(P, 'W')
-    for y, r, sh in ((9.05, .075, ST(.62)), (8.8, .05, S('red', base=.22, up=.1, jit=0))): conduit(a, [(24.2, y, -.42), (29, y, -.42), (34, y, -.42), (38.5, y, -.42)], r, sh)
-    clips(a, (25.6, 27.6, 30.4, 32.6, 34.8, 37), 8.95, .5)
-    a.t([(36.85, 9.05, -.42), (36.85, 8.9, -.3), (36.85, 7.4, -.16)], .06, ST(.6), 7)
-    a.b((1.5, 2.2, .3), (36.85, 6.2, -.15), ST(.46), .04); a.b((1.26, 1.96, .03), (36.85, 6.2, -.3), RB(.14), 0)        # fuse panel, its door hanging open
-    for k in range(5):
-        for e in (-1, 1): a.b((.4, .2, .14), (36.85 + e * .28, 6.85 - k * .3, -.36), BLK(.36), .015); a.b((.1, .08, .08), (36.85 + e * (.16 if k != 2 else .38), 6.85 - k * .3, -.45), CR(.8) if (k + e) % 3 else RE(.5), .01)
-    a.b((1.46, 2.16, .05), (37.6, 6.2, -.92), ST(.56), .02, (0, 64, 0)); a.t([(36.55, 5.35, -.3), (36.45, 5.0, -.5), (36.75, 4.5, -.42), (36.65, 4.1, -.6)], .025, RE(.4), 5); a.t([(36.95, 5.35, -.3), (37.15, 4.9, -.55), (37.05, 4.5, -.6)], .025, YE(.5), 5)
     outlet(a, 24.72, 4.9, True); outlet(a, 33.8, 1.2); grille(a, 12.2, 1.6, 1.8, 1.1)
     a = Wall(P, 'E')
     conduit(a, [(a.u(25.2), 9.2, -.12), (a.u(29), 9.2, -.12), (a.u(32), 9.2, -.12)]); conduit(a, [(a.u(10), 9.2, -.12), (a.u(12), 9.2, -.12), (a.u(14), 9.2, -.12)])
-    jbox(a, a.u(9.9), 9.2); conduit(a, [(a.u(9.9), 8.9, -.12), (a.u(9.9), 7, -.12), (a.u(9.9), 5.4, -.12)]); outlet(a, a.u(9.9), 5.1); enamel(a, a.u(12.2), 7.5, 3.0, 1.5, RE(.42)); outlet(a, a.u(14.9), 5); outlet(a, a.u(41.4), 5.9, True)
-    grille(a, a.u(42.2), 9.1, 2.2, 1.0); clips(a, [a.u(z) for z in (10.6, 13.2, 26.4, 28.2, 30.6)], 9.2, .17)
+    jbox(a, a.u(9.9), 9.2); outlet(a, a.u(14.9), 5); outlet(a, a.u(41.4), 5.9, True)
+    clips(a, [a.u(z) for z in (10.6, 13.2, 26.4, 28.2, 30.6)], 9.2, .17)
     a = Wall(P, 'S')
     conduit(a, [(6.6, 10.1, -.12), (6.6, 7.2, -.12), (6.6, 4.3, -.12)]); outlet(a, 6.6, 4.1, True); jbox(a, 11.7, 9.2, .7, .5)
     # a wall extinguisher on its bracket beside the back door
@@ -343,27 +359,12 @@ def spawn_front():
     return P
 
 
-def spawn_counter():
-    """over the till: an open canopy frame on rods, so the counter reads as its own place (light falls through it)"""
-    P = Prop('SpawnDressCounter'); a = At(P, 15.5, 0, 19.5, 0); y, w, d = 8.75, 4.6, 10.4
-    for e in (-1, 1):
-        a.b((.26, 1.0, d), (e * w / 2, y, 0), S('blue', base=.34, up=.08, jit=.01), .04); a.b((w - .2, 1.0, .26), (0, y, e * d / 2), S('blue', base=.34, up=.08, jit=.01), .04)
-        for q in (-1, 1): a.b((.34, .1, d + .1), (e * w / 2, y + q * .5, 0), CR(.78), .03); a.b((w + .3, .1, .34), (0, y + q * .5, e * d / 2), CR(.78), .03)
-        for q in (-1, 0, 1): a.c(.045, H - y - .4, (e * (w / 2 - .02), y + .5, q * (d / 2 - .5)), ST(.7), 7); a.c(.14, .05, (e * (w / 2 - .02), H - .06, q * (d / 2 - .5)), ST(.6), 10)
-    for k in range(5): a.b((w - .2, .14, .14), (0, y + .3, -4 + k * 2), WD(.46, k), .015)
-    for k in range(9): a.b((.06, .62, .05), (-w / 2 - .15, y, -4.4 + k * 1.1), CR(.7), 0)
-    det.chips(At(P, 15.5 - w / 2 - .13, 0, 19.5, 90), d - .2, .9, 0, y, 0, 7, 22, size=.12)
-    for k in range(3):                                                       # lamps under the rim
-        z = -3 + k * 3; a.c(.02, .7, (0, y - .4, z), BLK(.2), 5); a.add(at(lathe([(.06, .42), (.12, .4), (.4, .06), (.42, 0), (.38, .02), (.1, .34)], 16), (0, y - .8, z)), GRN(.4), True); a.add(at(sphere(.13, 10, 7), (0, y - .68, z)), CR(.9), True)
-    return P
-
-
 def duct(a, pts, r):
     a.t(pts, r, ST(.6), 14)
 
 
 def spawn_ceiling():
-    """the air duct: a round main over the fridges with a square branch up the east aisle, straps, vents, cut wires"""
+    """the air duct: a round main over the fridges with a square branch up the east aisle, straps, vents"""
     P = Prop('SpawnDressCeiling'); a = At(P, 0, 0, 0, 0); y, z = 9.95, 46.2
     n = 16; x0, x1 = -23.8, 10.2
     a.add(at(lathe([(0, 0), (.62, 0), (.62, x1 - x0), (0, x1 - x0)], n), (x0, y, z), (0, 0, -90)), ST(.58), True)
@@ -378,22 +379,17 @@ def spawn_ceiling():
     for zz in (16, 23, 30, 37, 43): a.b((1.9, .1, .16), (bx, 9.72, zz), ST(.42), .01); [a.c(.03, 1.2, (bx + e * .9, 9.72, zz), ST(.7), 5) for e in (-1, 1)]
     for zz in (19.5, 33.5): a.b((1.1, .08, 1.1), (bx, 9.79, zz), CR(.6), .02); [a.b((.9, .03, .05), (bx, 9.74, zz - .4 + j * .16), BLK(.15), 0) for j in range(6)]
     a.b((1.1, .9, .06), (bx, 10.3, z0 - .04), RB(.12), 0); a.b((1.5, .9, .05), (bx + .3, 9.75, z0 - .5), ST(.5), 0, (58, 0, 12))          # the end plate hanging by a screw
-    for k, (x, zz, l, sh) in enumerate(((-5.2, 27.2, 1.5, BLK(.2)), (-4.9, 27.5, 1.1, RE(.4)), (-5.4, 27.7, 1.8, BLK(.2)), (-12.6, 19.4, 1.2, BLK(.2)), (-12.3, 19.7, .9, YE(.5)))):
-        a.t([(x, H, zz), (x + .1, H - l * .4, zz + .06), (x - .08, H - l * .8, zz), (x + .12, H - l, zz + .1)], .028, sh, 5)
     return P
 
 
 def spawn_floor():
     """what people dropped on the way out, kept to the edges and round the gondolas"""
     P = Prop('SpawnDressFloor'); a = At(P, 0, .06, 0, 0); rng = random.Random(12)
-    for k, (x, z) in enumerate(((-21.4, 27.6), (-20.6, 33.8), (6.8, 12.4), (-9.4, 13.2), (11.6, 26.2), (20.4, 33.0), (8.8, 43.6), (-12.8, 24.0))): det.papers(a, x, 0, z, 4, k + 50, .8)
-    for k, (x, z) in enumerate(((-20.9, 30.4), (-13.0, 33.4), (4.6, 41.0), (12.0, 24.8), (20.6, 29.6), (-10.2, 22.6), (-21.8, 25.6))):
+    for k, (x, z) in enumerate(((-21.4, 30.6), (6.8, 12.4), (20.4, 33.4))): det.papers(a, x, 0, z, 4, k + 50, .8)
+    for k, (x, z) in enumerate(((-13.0, 33.4), (20.6, 24.9), (-21.8, 25.6))):
         s = det.Sub(a, x, .17, z, rng.uniform(0, 360), 90); det.tin(s, 0, 0, 0, .17, .4, (RE(.45), YE(.55), GRN(.45), BL(.45))[k % 4], 0, k)
-    for k, (x, z) in enumerate(((5.8, 24.6), (-11.8, 39.6), (21.2, 26.0))): s = det.Sub(a, x, .14, z, k * 70, 90); det.bottle(s, 0, 0, 0, k)
+    for k, (x, z) in enumerate(((21.2, 32.6),)): s = det.Sub(a, x, .14, z, k * 70, 90); det.bottle(s, 0, 0, 0, k)
     det.carton(a, -23.6, 0, 27.9, 1.0, .8, 1.3, 6, 60, True); det.carton(a, 11.9, 0, 46.7, 1.1, .6, .8, 8, 62)            # (against walls: a box in a lane gets walked through)
-    for k in range(22):                                                      # plaster that came off the walls, at their feet
-        x, z = ((24.0, 26 + rng.uniform(0, 5)) if k % 4 == 9 else (9.6 + rng.uniform(-1.6, 1.6), 46.9 - rng.uniform(0, .8))) if k % 2 else (-24 + rng.uniform(0, .9), 11 + rng.uniform(2.8, 4.4) if k % 4 else 29.6 + rng.uniform(0, .3))
-        a.add(at(sphere(rng.uniform(.08, .22), 6, 4), (x, .05, z), (rng.uniform(0, 90), rng.uniform(0, 360), 0)), CR(rng.uniform(.55, .75), k))
     return P
 
 
@@ -470,8 +466,7 @@ def spawn_outside():
             u = x - 1.45 + k * .97
             a.add(at(lathe([(.3, 0), (.32, .08), (.4, .14), (.42, .3), (.42, .86), (.36, 1.04), (.2, 1.12), (0, 1.14)], 14), (u, yy, -d / 2 - .1)), (CR(.75), RE(.4))[(k + (yy > 1)) % 2], True); a.add(at(ring_tube(V(0, 0, 0), .24, .035, 12, 5, 'Y'), (u, yy + 1.3, -d / 2 - .1)), ST(.6), True)
             for q in (0, 2.1, 4.2): a.c(.03, .2, (u + math.cos(q) * .24, yy + 1.08, -d / 2 - .1 + math.sin(q) * .24), ST(.6), 5)
-    enamel(a, x, h + .75, 2.6, .9, RE(.42), 5)
     return P
 
 
-JOBS = [(spawn_walls, (), 12), (spawn_services, (), 13), (spawn_auto, (), 16), (spawn_corners, (), 18), (spawn_front, (), 15), (spawn_counter, (), 8), (spawn_ceiling, (), 9), (spawn_floor, (), 10), (spawn_outside, (), 14)]
+JOBS = [(spawn_walls, (), 12), (spawn_services, (), 13), (spawn_auto, (), 16), (spawn_corners, (), 18), (spawn_front, (), 15), (spawn_ceiling, (), 9), (spawn_floor, (), 10), (spawn_outside, (), 14)]

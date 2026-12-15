@@ -28,7 +28,7 @@ def light(p, e):
 light((-12, 11, -8), 1500); light((12, 11, -8), 1500)
 for x in (-18, -1, 14): [light((x, 9, z), 520) for z in (15, 28, 40)]
 SH = {'nw': ((4, 5.5, 30), (-20, 4, 9)), 'ne': ((-2, 5.5, 30), (20, 4, 10)), 'east': ((8, 5.5, 33), (24, 4.5, 26)), 'auto': ((17.5, 5.2, 29.5), (24.5, 4.2, 28.4)), 'west': ((-13, 6, 22), (-24.5, 4.5, 33)), 'phone': ((-19.5, 5.2, 31.5), (-24.5, 5, 33.4)),
-      'south': ((2, 5.5, 22), (2, 5.5, 47)), 'sw': ((-14, 5.5, 40.5), (-22.5, 3, 47)), 'vend': ((-18, 5, 14), (-24, 3.8, 10)), 'front': ((9, 4.6, 16), (8.4, 2.2, 8.5)), 'out': ((2, 6.5, -17), (0, 5.8, 8)), 'outl': ((-14, 5.5, -3), (-21, 4.5, 8)), 'outr': ((14, 5.5, -3), (21, 4.5, 8)), 'spawn': ((1.5, 5, 27), (3, 4.6, 8)), 'rad': ((-9.5, 4.8, 15), (-9, 2, 8.5))}
+      'south': ((2, 5.5, 22), (2, 5.5, 47)), 'sw': ((-14, 5.5, 40.5), (-22.5, 3, 47)), 'vend': ((-18, 5, 14), (-24, 3.8, 10)), 'front': ((9, 4.6, 16), (8.4, 2.2, 8.5)), 'hole': ((16, 6.8, 41), (24.5, 7.8, 43.4)), 'hole2': ((-20, 6, 40), (-21.2, 6.6, 47.5)), 'out': ((2, 6.5, -17), (0, 5.8, 8)), 'outl': ((-14, 5.5, -3), (-21, 4.5, 8)), 'outr': ((14, 5.5, -3), (21, 4.5, 8)), 'spawn': ((1.5, 5, 27), (3, 4.6, 8)), 'rad': ((-9.5, 4.8, 15), (-9, 2, 8.5))}
 for n in A:
-    loc, tgt = SH[n]; cam = bpy.data.objects.new('C', bpy.data.cameras.new('C')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 19 if n not in ('auto', 'phone', 'vend', 'front', 'rad') else 22
+    loc, tgt = SH[n]; cam = bpy.data.objects.new('C', bpy.data.cameras.new('C')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 19 if n not in ('hole', 'hole2', 'auto', 'phone', 'vend', 'front', 'rad') else 22
     cam.location = r2b(loc); cam.rotation_euler = (r2b(tgt) - r2b(loc)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = os.path.join(OUT, 'Spawn_%s.png' % n); bpy.ops.render.render(write_still=True)

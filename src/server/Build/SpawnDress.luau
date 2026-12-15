@@ -29,7 +29,7 @@ local N, S, W, E = 180, 0, -90, 90 -- which way a card on that wall turns; the o
 local WARM = Color3.fromRGB(255, 222, 176)
 -- pos, spot angle (nil = all round), brightness, range, colour
 local LAMPS = {
-	{ Vector3.new(15.5, 8, 17), 110, 1.1, 13, WARM }, { Vector3.new(15.5, 8, 22), 110, 1.1, 13, WARM },
+	{ Vector3.new(15.5, 9.8, 17), 110, 0.9, 14, WARM }, { Vector3.new(15.5, 9.8, 22), 110, 0.9, 14, WARM },
 	{ Vector3.new(21.4, 8.2, 28.5), nil, 0.55, 11, WARM }, { Vector3.new(-21.4, 8, 33.4), nil, 0.5, 11, WARM },
 	{ Vector3.new(-21, 6, 11), nil, 0.5, 10, Color3.fromRGB(196, 224, 255) }, { Vector3.new(8.6, 8, 12.6), nil, 0.4, 10, WARM }, { Vector3.new(-20.8, 8, 45), nil, 0.35, 9, WARM },
 { Vector3.new(10.4, 7.6, 19.5), nil, 0.5, 11, WARM }, { Vector3.new(20.6, 8, 11.6), nil, 0.5, 10, WARM }, { Vector3.new(9, 8.2, 43.4), nil, 0.45, 11, WARM },
@@ -41,11 +41,7 @@ local CREAM, INK, RED = Color3.fromRGB(232, 222, 192), Color3.fromRGB(30, 30, 28
 -- pos, yaw, w, h, lines { text, colour }
 local TEXT = {
 	{ Vector3.new(24.04, 7.61, 28.5), E, 5.6, 0.72, { { "MOTOR SUPPLIES", CREAM } } },
-	{ Vector3.new(12.97, 8.75, 19.5), E, 7, 0.72, { { "PAY  HERE", CREAM } } },
-	{ Vector3.new(24.36, 7.5, 12.2), E, 2.6, 1.1, { { "LAST STOP", CREAM }, { "MOTOR OIL", CREAM } } },
-	{ Vector3.new(-22.4, 4.45, 7.36), S, 2.2, 0.56, { { "BOTTLED GAS", CREAM } } },
 	{ Vector3.new(-22.42, 5.78, 10), W, 1.9, 0.6, { { "ICE COLD", RED } } },
-	{ Vector3.new(-23.5, 6.8, 35.1), W, 1.6, 0.3, { { "TELEPHONE", CREAM } } },
 	{ Vector3.new(0, 13.8, 6.44), S, 22, 1.4, { { "LAST STOP   FOOD   GAS", CREAM } } },
 }
 
@@ -53,11 +49,11 @@ local IMG = LookStains.IMAGES
 local BROWN, GREEN, SOOT, RUST = Color3.fromRGB(78, 64, 48), Color3.fromRGB(64, 74, 54), Color3.fromRGB(22, 21, 20), Color3.fromRGB(104, 62, 34)
 -- image, x, y, z, yaw (nil = flat on the floor), w, h, colour, transparency: each where that stain would form
 local STAINS = {
-	{ IMG.damp, -24.47, 8.4, 33, W, 4.4, 4, BROWN, 0.2 }, { IMG.mould, -24.47, 9.2, 36.4, W, 3.2, 2.6, GREEN, 0.15 }, { IMG.scuff, -24.35, 1.5, 26.8, W, 4, 2.2, SOOT, 0.3 },
-	{ IMG.fade, -24.47, 6.6, 13.4, W, 3.6, 4.6, BROWN, 0.3 }, { IMG.damp, 24.47, 8.6, 43.2, E, 4.6, 3.8, BROWN, 0.2 }, { IMG.rust, 24.47, 8, 9.9, E, 1.8, 3.4, RUST, 0.3 },
-	{ IMG.damp, 9.2, 8.4, 47.47, S, 4.4, 4, BROWN, 0.2 }, { IMG.mould, -19.8, 8.6, 47.47, S, 3, 3, GREEN, 0.15 }, { IMG.splash, 9.2, 1.7, 47.35, S, 3.6, 2.4, BROWN, 0.3 },
-	{ IMG.soot, -8, 4.4, 8.53, N, 4.6, 3.6, SOOT, 0.35 }, { IMG.scuff, -16, 1.4, 8.65, N, 5, 2, SOOT, 0.3 }, { IMG.mould, -22, 9.4, 8.53, N, 4, 2.4, GREEN, 0.2 }, { IMG.splash, 16, 1.4, 8.65, N, 4, 2, BROWN, 0.3 },
-	{ IMG.fade, 0, 0.17, 13.6, nil, 9, 7, SOOT, 0.35 }, { IMG.scuff, 12.2, 0.18, 19.4, nil, 4, 8, SOOT, 0.35 }, { IMG.splash, -21.6, 0.16, 10.4, nil, 4.4, 4, BROWN, 0.25 }, { IMG.splash, -21.4, 0.16, 44.6, nil, 5, 4, BROWN, 0.3 }, { IMG.splash, 21, 0.16, 28.4, nil, 4, 6, SOOT, 0.2 },
+	{ IMG.damp, -24.47, 8.4, 33, W, 4.4, 4, BROWN, 0.2 }, { IMG.scuff, -24.35, 1.5, 26.8, W, 4, 2.2, SOOT, 0.3 },
+	{ IMG.fade, -24.47, 6.6, 13.4, W, 3.6, 4.6, BROWN, 0.3 }, { IMG.damp, 24.47, 8.6, 43.2, E, 4.6, 3.8, BROWN, 0.2 }, 
+	{ IMG.damp, 9.2, 8.4, 47.47, S, 4.4, 4, BROWN, 0.2 }, 
+	{ IMG.soot, -8, 4.4, 8.53, N, 4.6, 3.6, SOOT, 0.35 }, { IMG.scuff, -16, 1.4, 8.65, N, 5, 2, SOOT, 0.3 }, 
+	{ IMG.fade, 0, 0.17, 13.6, nil, 9, 7, SOOT, 0.35 }, { IMG.scuff, 12.2, 0.18, 19.4, nil, 4, 8, SOOT, 0.35 }, { IMG.splash, -21.6, 0.16, 10.4, nil, 4.4, 4, BROWN, 0.25 }, { IMG.splash, -21.4, 0.16, 44.6, nil, 5, 4, BROWN, 0.3 }, 
 	{ IMG.rust, -11.1, 6, 7.17, S, 1.2, 5, RUST, 0.25 }, { IMG.damp, 22.4, 10.8, 7.4, S, 5, 3, BROWN, 0.25 }, { IMG.mould, -16, 1.2, 7.3, S, 6, 2, GREEN, 0.15 }, { IMG.splash, 8, 1.1, 7.3, S, 5, 2, SOOT, 0.2 }, { IMG.damp, -22.2, 11, 7.4, S, 5, 2.6, BROWN, 0.25 },
 }
 

@@ -85,7 +85,7 @@ local KEYS = {
 	{ 7.6, Vector3.new(0, 0, 0) },
 	{ 8.4, Vector3.new(0, 0, 0) },
 }
-local FLYBY_EYE = Vector3.new(-6, 0, -18) -- (the lot by a parked car; swept clear in Studio: open ground, sight to the roof line)
+local FLYBY_EYE = Vector3.new(-9, 0, -14) -- (the lot by a parked car; swept clear in Studio: open ground, sight to the roof line)
 
 local EvacCutscene = {}
 local running = false
@@ -550,11 +550,12 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	local zombies = {}
 	local SLOTS = {
 		-- r, angle (deg from +X hover), up (raised on the others), crouch, lean, arrive (s), arm raise
-		{ 1.6, 20, 0, 40, 30, 9.0, 110 }, { 1.8, 140, 0, 36, 28, 9.4, 112 }, { 1.7, 250, 0, 44, 32, 9.7, 105 },
-		{ 1.5, 320, 0, 30, 26, 10.4, 120 }, { 3.2, 70, 0, 0, 12, 10.0, 160 }, { 3.4, 190, 0, 0, 14, 10.8, 150 },
-		{ 3.6, 290, 0, 0, 10, 11.4, 165 }, { 3.0, 0, 0, 6, 12, 12.0, 158 }, { 3.9, 110, 0, 0, 8, 12.6, 162 },
-		{ 1.0, 80, 1.9, 0, 18, 11.2, 172 }, { 0.8, 230, 2.2, 0, 16, 12.2, 170 }, { 0.6, 340, 2.5, 0, 14, 12.9, 175 },
-		{ 4.6, 230, 0, 0, 10, 13.2, 150 },
+		-- (the outer ring lands first, the inner + the raised ones once we are up the ladder: none in the eye's way)
+		{ 1.6, 20, 0, 40, 30, 12.7, 110 }, { 1.8, 140, 0, 36, 28, 12.9, 112 }, { 1.7, 250, 0, 44, 32, 13.0, 105 },
+		{ 1.5, 320, 0, 30, 26, 13.2, 120 }, { 3.4, 70, 0, 0, 12, 11.7, 160 }, { 3.6, 190, 0, 0, 14, 11.9, 150 },
+		{ 3.8, 290, 0, 0, 10, 12.2, 165 }, { 3.3, 0, 0, 6, 12, 12.4, 158 }, { 4.0, 110, 0, 0, 8, 12.6, 162 },
+		{ 1.0, 80, 1.9, 0, 18, 13.3, 172 }, { 0.8, 230, 2.2, 0, 16, 13.5, 170 }, { 0.6, 340, 2.5, 0, 14, 13.6, 175 },
+		{ 4.8, 230, 0, 0, 10, 12.0, 150 },
 	}
 	local JUMPER = 12
 	for i, s in SLOTS do
@@ -569,7 +570,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			z.raise = s[3]
 			z.phase = math.random() * 6
 			z.speed = 5 + math.random() * 3
-			local far = 26 + math.random() * 16
+			local far = 44 + math.random() * 20 -- (~2.5-3.4 s out: the horde is seen running in during the push-in)
 			local a2 = a + (math.random() - 0.5) * 0.9
 			z.from = pileC + hover:VectorToWorldSpace(Vector3.new(math.cos(a2), 0, math.sin(a2))) * far
 			z.runFor = far / 19
@@ -721,6 +722,16 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	tracer.Parent = mHost
 
 	-- downwash dust streaming past the eye (first person): a box above the camera raining fine grit down + out
+	-- a soft fill on the arms + rungs (the searchlight + cabin spill; backlit they read as black blocks)
+	local fill = Instance.new("Part")
+	fill.Name = "Fill"
+	fill.Size = Vector3.one * 0.1
+	fill.Transparency = 1
+	quiet(fill, true)
+	fill.Parent = folder
+	local fillLight = Instance.new("PointLight")
+	fillLight.Color, fillLight.Range, fillLight.Brightness, fillLight.Shadows = Color3.fromRGB(255, 226, 196), 9, 0, false
+	fillLight.Parent = fill
 	local rain = Instance.new("Part")
 	rain.Name = "WashRain"
 	rain.Size = Vector3.new(14, 1, 14)
@@ -887,8 +898,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	end
 	-- each hand's grabs: { time it starts moving, rung } (moves 0.4 s, then holds)
 	local GRABS = {
-		LeftArm = { { T.reachL, 11 }, { 13.3, 9 }, { 20.0, 7 } },
-		RightArm = { { T.reachR, 12 }, { 12.35, 10 }, { 14.25, 8 }, { 19.2, 7 } },
+		-- (reach ~1.9 over the eye: each hand goes up during a pull, the next rung coming into reach)
+		LeftArm = { { T.reachL, 12 }, { 13.0, 10 } },
+		RightArm = { { T.reachR, 12 }, { 12.05, 11 }, { 13.95, 9 }, { 19.45, 8 } },
 	}
 	local MOVE = 0.42
 
@@ -1135,6 +1147,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			elseif t < T.black then 0.85 + 0.15 * span(t, T.lift, T.lift + 1)
 			else 1 - span(t, T.black, T.stop)
 		EvacHeli.cine.feel = feel
+		EvacHeli.cine.ladderAt = workspace:GetServerTimeNow() - t + T.ladder -- (follows our clock: a skip / seek moves it too)
 
 		-- doppler on the rotor loops while it flies (closing speed vs the camera)
 		if fr and t < T.hoverAt + 0.5 then
@@ -1207,9 +1220,10 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			-- 3 PUSH-IN: from over the stand-in's shoulder into its head as the ladder drops in front
 			local eyeL = ladderCf * Vector3.new(EYE_OUT, EYE0, 0)
 			local u = ease(span(t, T.hoverAt, T.pov))
-			local startEye = eyeL + ladderCf.XVector * 7 + Vector3.new(0, 3.2, 0) + ladderCf.ZVector * -2.2
+			-- low over the right shoulder (behind = +x ladder): the head low in frame, the heli + the unrolling ladder above
+			local startEye = eyeL + ladderCf.XVector * 4.2 - Vector3.new(0, 0.5, 0) - ladderCf.ZVector * 1.6
 			eye = startEye:Lerp(eyeL, u)
-			local lookA = ladderTop + Vector3.new(0, -2, 0)
+			local lookA = eyeL:Lerp(ladderTop, 0.42)
 			local lookB = ladderCf * Vector3.new(0, EYE0 + 2.6, 0)
 			look = lookA:Lerp(lookB, ease(span(t, T.hoverAt + 1.2, T.pov)))
 			fov = 66 + 4 * u
@@ -1219,7 +1233,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			local y = eyeY(t)
 			eye = ladderCf * Vector3.new(EYE_OUT, y, 0)
 			-- look target: up the rungs (climb), down at the jumper (grab, pistol), up at the heli (lift-off)
-			local climbLook = ladderCf * Vector3.new(-0.2, y + 2.1 + 0.25 * math.sin(t * 2.3), 0.12 * math.sin(t * 1.4))
+			local climbLook = ladderCf * Vector3.new(-1.6, y + 1.7 + 0.25 * math.sin(t * 2.3), 0.12 * math.sin(t * 1.4))
 			local zHead = if jumper and jumper.head then jumper.head.Position else ladderCf * Vector3.new(0.6, rungY(14) - 1, 0)
 			local downLook = zHead + Vector3.new(0, 0.2, 0)
 			local upLook = heliRoot * Vector3.new(3, 0.5, -1.6)
@@ -1333,6 +1347,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		end
 
 		-- ---- the wash rain past the eye (first person; stronger at lift-off)
+		fill.CFrame = camCf * CFrame.new(0.3, 0.9, 0.6)
+		fillLight.Brightness = if firstPerson and t < T.black then 1.1 else 0
 		if firstPerson and t < T.black then
 			rain.CFrame = CFrame.new(eye + Vector3.new(0, 7, 0))
 			rainE.Rate = 70 + 90 * span(t, T.lift, T.lift + 1)

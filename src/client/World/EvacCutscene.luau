@@ -72,19 +72,19 @@ local DUST = Color3.fromRGB(104, 98, 90)
 -- the flight (hover-local, Yaw 0 = nose -Z, ladder on +X; y from the hover Root, the lot ~23.4 below): a low pass over
 -- the flyby camera, a banked left turn over the lot (inside the drive-in screen at z 38+), the flare into the hover
 local KEYS = {
-	{ -1.05, Vector3.new(-49, 13, -360) },
-	{ 0.0, Vector3.new(-46, 6, -250) },
-	{ 1.05, Vector3.new(-43, -1, -140) },
-	{ 2.1, Vector3.new(-40, -8, -30) },
-	{ 2.95, Vector3.new(-34, -5, 16) },
-	{ 3.75, Vector3.new(-14, -2, 27) },
-	{ 4.7, Vector3.new(12, 0, 24) },
-	{ 5.75, Vector3.new(9, 1, 12) },
-	{ 6.8, Vector3.new(2.5, 0.4, 3.5) },
+	{ -1.05, Vector3.new(36, 16, -360) },
+	{ 0.0, Vector3.new(34, 10, -250) },
+	{ 1.05, Vector3.new(32, 0, -140) },
+	{ 2.1, Vector3.new(30, -8, -30) },
+	{ 2.95, Vector3.new(32, -5, 8) },
+	{ 3.75, Vector3.new(20, -2, 25) },
+	{ 4.7, Vector3.new(4, 0, 24) },
+	{ 5.75, Vector3.new(-4, 1, 12) },
+	{ 6.8, Vector3.new(-2.5, 0.4, 3.5) },
 	{ 7.6, Vector3.new(0, 0, 0) },
 	{ 8.4, Vector3.new(0, 0, 0) },
 }
-local FLYBY_EYE = Vector3.new(-28, 0, -34) -- (y from the ground under it + 1.6)
+local FLYBY_EYE = Vector3.new(16, 0, -38) -- (the open lot: the motel courtyard's fences sat in front of x < 14) -- (y from the ground under it + 1.6)
 
 local EvacCutscene = {}
 local running = false

@@ -415,7 +415,13 @@ local function firstPlayer(): Player?
 end
 
 local function dev(cmd: string)
-	if cmd == "call" then
+	local at = tonumber(cmd:match("^call%s+([%d%.]+)$"))
+	if at then
+		if called then
+			clear()
+		end
+		print("[EvacHeli] DevHeli call " .. at .. " -> " .. tostring(EvacHeli.call(at)))
+	elseif cmd == "call" then
 		print("[EvacHeli] DevHeli call -> " .. tostring(EvacHeli.call()))
 	elseif cmd == "ladder" then
 		if called then

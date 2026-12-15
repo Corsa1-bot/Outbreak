@@ -101,7 +101,7 @@ local KEYS = {
 	{ 7.6, Vector3.new(0, 0, 0) },
 	{ 8.4, Vector3.new(0, 0, 0) },
 }
-local FLYBY_EYE = Vector3.new(-9, 0, -14) -- (the lot by a parked car; swept clear in Studio: open ground, sight to the roof line)
+local FLYBY_EYE = Vector3.new(3, 0, 6) -- (scanned in Studio: open lot, nothing within 10 studs of the view to the roof line / pass, 17 off the pass)
 
 local EvacCutscene = {}
 local running = false
@@ -1021,6 +1021,31 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		end
 	end
 
+	-- the winch: its yellow drum cap + stripes over the rolled ladder read as a little figure on the roof (lead review)
+	local dulled = {}
+	local heliModel = workspace:FindFirstChild("EvacHeli")
+	for _, n in { "WinchDrumCap", "WinchStripeA", "WinchStripeB" } do
+		local q = heliModel and heliModel:FindFirstChild(n, true) :: BasePart?
+		if q then
+			dulled[q] = q.Color
+			q.Color = Color3.fromRGB(58, 60, 56)
+		end
+	end
+	table.insert(conns, { Disconnect = function()
+		for q, c in dulled do
+			if q.Parent then
+				q.Color = c
+			end
+		end
+		local fr = EvacHeli.frame
+		for _, q in if fr then fr.rungs else {} do
+			q.LocalTransparencyModifier = 0
+		end
+		for _, rope in if fr then fr.ropes or {} else {} do
+			rope.part.LocalTransparencyModifier = 0
+		end
+	end } :: any)
+
 	-- ---- take over
 	player:SetAttribute("CamOverride", true)
 	ProximityPromptService.Enabled = false
@@ -1647,6 +1672,16 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			washGrit.Rate = 220 * k
 		else
 			washDust.Rate, washGrit.Rate = 0, 0
+		end
+		-- the rolled ladder bundle at the winch: out of sight until it drops
+		if fr then
+			local bundle = t < T.ladder
+			if fr.rungs[1] then
+				fr.rungs[1].LocalTransparencyModifier = if bundle then 1 else 0
+			end
+			for _, rope in fr.ropes or {} do
+				rope.part.LocalTransparencyModifier = if bundle then 1 else 0
+			end
 		end
 		-- the door lamp overhead
 		lamp.CFrame = heliRoot * CFrame.new(4.6, -0.4, -1.6)

@@ -384,6 +384,60 @@ function GloveKit.add(host: BasePart)
 	end
 end
 
+-- glove g on a STATIC copy of hands (a cutscene's arms: World/EvacCutscene): the same pieces, but outside the live
+-- viewmodel's books (nothing of it is cleared, the per-frame sync never touches the copy). Pieces = host children, no welds:
+-- the caller moves every part itself.
+function GloveKit.wear(root: Instance, g)
+	local hosts = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and not d.Name:match("^Glove_") then
+			table.insert(hosts, d)
+		end
+	end
+	if root:IsA("BasePart") then
+		table.insert(hosts, root)
+	end
+	for _, h in hosts do
+		for _, c in h:GetChildren() do
+			if c.Name:match("^Glove_") or c.Name == "GloveTex" then
+				c:Destroy()
+			end
+		end
+	end
+	local livePieces, liveBlocks = pieces, blockOf
+	pieces, blockOf = {}, {}
+	local ok, err = pcall(function()
+		for _, h in hosts do
+			if h:GetAttribute("Slot") == "Glove" and h.Name ~= "GloveCuff" then
+				h.Color, h.Material, h.Reflectance = g.Color, g.Material or Enum.Material.Fabric, g.Reflectance or 0
+			end
+			if h:GetAttribute("GloveTip") then
+				dressBlock(h, g)
+				if sizeConns[h] then
+					sizeConns[h]:Disconnect()
+					sizeConns[h] = nil
+				end
+				h.LocalTransparencyModifier = 1 -- (the kit IS the hand)
+			else
+				dress(h, g)
+			end
+		end
+	end)
+	pieces, blockOf = livePieces, liveBlocks
+	for _, h in hosts do
+		for _, d in h:GetDescendants() do
+			if d:IsA("WeldConstraint") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = true
+			end
+		end
+	end
+	if not ok then
+		warn("[GloveKit] wear: " .. tostring(err))
+	end
+end
+
 -- put glove g's pieces on every hand in `model` (clears the last ones)
 function GloveKit.apply(model: Model, g)
 	current = g

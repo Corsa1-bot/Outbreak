@@ -692,12 +692,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	-- the shirt: sleeves in the player's own top colour (the viewmodel's right arm too, for the pistol)
 	local torso = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")) :: BasePart?
 	local shirtCol = if torso then torso.Color else sleeveCol
-	local gloveCol = Color3.fromRGB(46, 42, 36)
+	local gloveCol = Color3.fromRGB(64, 66, 60) -- (charcoal-olive tactical glove: apart from the wooden rungs)
 	do
-		local pal = armsSrc:FindFirstChild("Palm", true) :: BasePart?
-		if pal then
-			gloveCol = pal.Color
-		end
 		local ra = armsSrc:FindFirstChild("RightArm") :: BasePart?
 		for _, q in if ra then ra:GetDescendants() else {} do
 			if q:IsA("BasePart") and (q.Name:match("^Sleeve") or q.Name:match("^Fold")) then
@@ -728,29 +724,39 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		q.Parent = folder
 		return q
 	end
+	local CYL = Enum.PartType.Cylinder
+	local cuffCol = Color3.fromRGB(34, 34, 32)
+	local padCol = gloveCol:Lerp(Color3.new(0, 0, 0), 0.35)
 	local climb = {}
 	for _, side in { "RightArm", "LeftArm" } do
 		local r = {
-			upper = cPart("CUpper", shirtCol, Enum.Material.Fabric),
+			-- (rounded: cylinders + joint balls; blocks read as boxes this close to the lens)
+			upper = cPart("CUpper", shirtCol, Enum.Material.Fabric, CYL),
 			elbow = cPart("CElbow", shirtCol, Enum.Material.Fabric, Enum.PartType.Ball),
-			fore = cPart("CFore", shirtCol, Enum.Material.Fabric),
-			roll = cPart("CRoll", shirtCol:Lerp(Color3.new(0, 0, 0), 0.18), Enum.Material.Fabric),
-			cuff = cPart("CCuff", gloveCol, Enum.Material.Leather),
+			fore = cPart("CFore", shirtCol, Enum.Material.Fabric, CYL),
+			roll = cPart("CRoll", shirtCol:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Fabric, CYL),
+			cuff = cPart("CCuff", cuffCol, Enum.Material.Leather, CYL),
 			back = cPart("CBack", gloveCol, Enum.Material.Leather),
+			heel = cPart("CHeel", gloveCol, Enum.Material.Leather, Enum.PartType.Ball),
 			fingers = {},
-			thumb = { cPart("CThumb1", gloveCol, Enum.Material.Leather), cPart("CThumb2", gloveCol, Enum.Material.Leather) },
+			joints = {},
+			thumb = { cPart("CThumb1", gloveCol, Enum.Material.Leather, CYL), cPart("CThumb2", gloveCol, Enum.Material.Leather, CYL) },
 		}
-		r.elbow.Size = Vector3.one * 0.46
+		r.elbow.Size = Vector3.one * 0.44
+		r.heel.Size = Vector3.one * 0.2
 		for f = 1, 4 do
-			r.fingers[f] = {}
+			r.fingers[f], r.joints[f] = {}, {}
 			for k = 1, 3 do
-				r.fingers[f][k] = cPart("CFinger" .. f .. k, gloveCol:Lerp(Color3.new(1, 1, 1), 0.04 * k), Enum.Material.Leather)
+				r.fingers[f][k] = cPart("CFinger" .. f .. k, gloveCol:Lerp(Color3.new(1, 1, 1), 0.03 * k), Enum.Material.Leather, CYL)
+				r.joints[f][k] = cPart("CKnuckle" .. f .. k, if k == 1 then padCol else gloveCol, Enum.Material.Leather, Enum.PartType.Ball)
+				r.joints[f][k].Size = Vector3.one * (if k == 1 then 0.1 else 0.082)
 			end
 		end
-		local all = { r.upper, r.elbow, r.fore, r.roll, r.cuff, r.back }
+		local all = { r.upper, r.elbow, r.fore, r.roll, r.cuff, r.back, r.heel }
 		for f = 1, 4 do
 			for k = 1, 3 do
 				table.insert(all, r.fingers[f][k])
+				table.insert(all, r.joints[f][k])
 			end
 		end
 		table.insert(all, r.thumb[1])
@@ -762,10 +768,15 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	-- a block from a to b (width w along the hand's x, thickness th), its face toward `out`
 	local function seg(q: BasePart, a: Vector3, b: Vector3, w: number, th: number, out: Vector3): CFrame
 		local len = math.max((b - a).Magnitude, 0.02)
-		q.Size = Vector3.new(w, th, len)
 		local look = (b - a) / len
 		local n = out - look * out:Dot(look)
 		n = if n.Magnitude > 1e-4 then n.Unit else Vector3.yAxis
+		if q.Shape == Enum.PartType.Cylinder then
+			local d = math.min(w, th)
+			q.Size = Vector3.new(len, d, d)
+			return CFrame.fromMatrix((a + b) / 2, look, n)
+		end
+		q.Size = Vector3.new(w, th, len)
 		return CFrame.fromMatrix((a + b) / 2, look:Cross(n), n, -look)
 	end
 	-- y-z plane turn about the hand's x (deg; + curls a finger: up -> away from the climber -> down)
@@ -808,7 +819,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		put(seg(r.roll, Ww - foreDir * 0.5, Ww - foreDir * 0.34, 0.46, 0.44, outW))
 		put(seg(r.cuff, Ww - foreDir * 0.26, Ww + foreDir * 0.02, 0.36, 0.34, outW))
 		-- the back of the hand: wrist -> knuckles, its face out (up + back)
-		put(wcf(seg(r.back, W + Vector3.new(0, 0.02, 0), K, 0.36, 0.12, Vector3.new(0, 0.7, 0.7))))
+		put(wcf(seg(r.back, W + Vector3.new(0, 0.02, 0), K, 0.34, 0.09, Vector3.new(0, 0.7, 0.7))))
+		put(hf * CFrame.new(xi * 0.07, -0.09, 0.27)) -- (the heel of the palm, rounding the wrist)
 		-- the fingers: from the knuckles over the bar and down its far side, each joint bending with curl
 		local d0 = (K - W).Unit
 		for f = 1, 4 do
@@ -817,6 +829,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			for k = 1, 3 do
 				local q = p + d * FINGER_L[f][k]
 				put(wcf(seg(r.fingers[f][k], p, q, 0.082, 0.078, turn(d, 90))))
+				put(hf * CFrame.new(p)) -- (the knuckle / joint ball at its root)
 				p = q
 				d = turn(d, ({ 40, 40, 30 })[k] * curl)
 			end
@@ -1183,8 +1196,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	-- each hand's grabs: { time it starts moving, rung } (moves 0.4 s, then holds)
 	local GRABS = {
 		-- (reach ~1.9 over the eye: each hand goes up during a pull, the next rung coming into reach)
-		LeftArm = { { T.reachL, 12 }, { 13.0, 10 }, { 14.3, 9 } }, -- (r9 by the look down: the arm up out of that frame)
-		RightArm = { { T.reachR, 12 }, { 12.05, 11 }, { 13.95, 9 }, { 19.45, 8 } },
+		-- (each hand rides the rung just over the eye: after every pull one hand, then the other, goes up one)
+		LeftArm = { { T.reachL, 12 }, { 12.15, 11 }, { 13.1, 10 }, { 14.05, 9 } },
+		RightArm = { { T.reachR, 12 }, { 12.45, 11 }, { 13.4, 10 }, { 14.25, 9 }, { 19.45, 8 } },
 	}
 	local MOVE = 0.42
 
@@ -1609,7 +1623,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		if firstPerson and t < T.black then
 			hideArms() -- (the viewmodel arm only holds the pistol; the climbing arms are built above)
 			handPose("LeftArm", t, camCf, ladderCf)
-			local rightFree = t >= T.release and t < GRABS.RightArm[4][1]
+			local rightFree = t >= T.release and t < GRABS.RightArm[#GRABS.RightArm][1]
 			if rightFree then
 				-- the pistol: down out of frame -> drawn up from low right -> aimed at the head -> the shot -> lowered
 				local zHead = if jumper and jumper.head then jumper.head.Position else eye - Vector3.new(0, 8, 0)

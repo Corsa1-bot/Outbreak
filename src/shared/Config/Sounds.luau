@@ -278,6 +278,24 @@ return {
 	RadioBwLastSeal = { Id = 83454063580996, Volume = 0.6, Group = "UI" },
 	RadioBwLast = { Id = 99868195224960, Volume = 0.6, Group = "UI" },
 	RadioBwWhole = { Id = 88306166987664, Volume = 0.6, Group = "UI" },
+	-- Map 1 (Last Stop) radio tower ending calls (Config/Radio Ls*, tools/vo/radio.py GuyNeural +0% -8Hz; LsHeli2/3 = the
+	-- pilot Heron One, en-GB-RyanNeural -4Hz), clips tools/vo/out/RadioLs*.ogg, uploaded 2026-12-15
+	RadioLsCoil = { Id = 79557621083519, Volume = 0.6, Group = "UI" },
+	RadioLsBattery = { Id = 98767154111600, Volume = 0.6, Group = "UI" },
+	RadioLsValve = { Id = 139583579348741, Volume = 0.6, Group = "UI" },
+	RadioLsCard = { Id = 94002644653618, Volume = 0.6, Group = "UI" },
+	RadioLsInCoil = { Id = 136694903159425, Volume = 0.6, Group = "UI" },
+	RadioLsInBattery = { Id = 76302276575749, Volume = 0.6, Group = "UI" },
+	RadioLsInValve = { Id = 110208805580170, Volume = 0.6, Group = "UI" },
+	RadioLsInCard = { Id = 74975506489472, Volume = 0.6, Group = "UI" },
+	RadioLsLive = { Id = 79851887348061, Volume = 0.6, Group = "UI" },
+	RadioLsChoice = { Id = 122092172196172, Volume = 0.6, Group = "UI" },
+	RadioLsEndless = { Id = 118002115452334, Volume = 0.6, Group = "UI" },
+	RadioLsHeli1 = { Id = 115120231244412, Volume = 0.6, Group = "UI" },
+	RadioLsHeli2 = { Id = 70820133108833, Volume = 0.6, Group = "UI" },
+	RadioLsHeli3 = { Id = 128333085273225, Volume = 0.6, Group = "UI" },
+	RadioLsHeli4 = { Id = 73210062921993, Volume = 0.6, Group = "UI" },
+	RadioLsHeli5 = { Id = 108539032679370, Volume = 0.6, Group = "UI" },
 	-- key-up squelch, only played while the voice is missing (PSE "Radio Squelches 32")
 	RadioSquelch = { Id = 9118021986, Volume = 0.35, Length = 0.8, Group = "UI" },
 	-- the Last Stop bunker (World/Bunker, user 2026-12-04): two radio calls in the round-1 radio voice (tools/vo/radio.py

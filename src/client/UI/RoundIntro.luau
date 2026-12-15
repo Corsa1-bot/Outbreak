@@ -394,9 +394,9 @@ local function introLine()
 end
 
 -- Studio: one line per call start / end, for the queue check (no overlaps, lengths)
-local function logCall(what, key, line)
+local function logCall(what, key, line, at: number?)
 	if RunService:IsStudio() then
-		print(("[RadioQ] %s %s t=%.2f voice=%.2f"):format(what, tostring(key), os.clock(), line.VoiceEnd))
+		print(("[RadioQ] %s %s t=%.2f voice=%.2f lag=%.2f"):format(what, tostring(key), os.clock(), line.VoiceEnd, os.clock() - (at or os.clock())))
 	end
 end
 
@@ -563,16 +563,22 @@ function RoundIntro.play(data)
 	player:SetAttribute("FlowBusy", false)
 end
 
--- A mid-match radio call (World/Bunker: the bunker calls; World/Radio: the Blackwell calls), same panel + subtitle as
--- the intro's; queued, one at a time, after the intro if it's playing. line = { Sound, Chunks, Words, VoiceEnd } (see
--- INTRO), optional SkipIf = { workspace attr = value } (dropped if it holds when its turn comes); a call that waited
--- over Config/Radio MaxWait is dropped too (out of date). key = a name for the Studio log.
+-- A mid-match radio call (World/Bunker: the bunker calls; World/Radio: the Blackwell + Last Stop tower calls), same
+-- panel + subtitle as the intro's; queued, one at a time (never two at once), after the intro if it's playing.
+-- line = { Sound, Chunks, Words, VoiceEnd } (see INTRO) + optional queue fields (Config/Radio):
+--   SkipIf = { workspace attr = value }: dropped if it holds when its turn comes;
+--   MaxWait = s it may wait before it's out of date and dropped (default Config/Radio MaxWait; Last Stop's calls 6);
+--   Group = a newer call of the same group replaces one still waiting (the tower installs -> the next install / LsLive);
+--   Must = never dropped, and cuts in ahead of every waiting call that isn't Must (after the one playing ends): the
+--   escape choice + helicopter calls (2026-12-15 fast run: they played ~15 s late behind install + bunker calls).
+-- key = a name for the Studio [RadioQ] log (start/end/skip/drop, lag = s since the call arrived).
 local queue, calling = {}, false
 local function stale(item): boolean
-	if os.clock() - item.at > RadioConfig.MaxWait then
+	local l = item.line
+	if not l.Must and os.clock() - item.at > (l.MaxWait or RadioConfig.MaxWait) then
 		return true
 	end
-	for attr, value in item.line.SkipIf or {} do
+	for attr, value in l.SkipIf or {} do
 		if workspace:GetAttribute(attr) == value then
 			return true
 		end
@@ -580,28 +586,48 @@ local function stale(item): boolean
 	return false
 end
 function RoundIntro.radio(line, key)
-	table.insert(queue, { line = line, key = key or line.Sound, at = os.clock() })
+	local item = { line = line, key = key or line.Sound, at = os.clock() }
+	if line.Group then
+		for i = #queue, 1, -1 do
+			if queue[i].line.Group == line.Group then
+				logCall("drop", queue[i].key, queue[i].line, queue[i].at)
+				table.remove(queue, i)
+			end
+		end
+	end
+	local pos = #queue + 1
+	if line.Must then
+		for i, q in queue do
+			if not q.line.Must then
+				pos = i
+				break
+			end
+		end
+	end
+	table.insert(queue, pos, item)
 	if calling then
 		return
 	end
 	calling = true
 	task.spawn(function()
 		while #queue > 0 do
-			local item = table.remove(queue, 1)
-			local l = item.line
 			while introOn do
-				item.at = os.clock() -- (the intro's wait doesn't count towards MaxWait)
+				for _, q in queue do
+					q.at = os.clock() -- (the intro's wait doesn't count towards MaxWait)
+				end
 				task.wait(0.2)
 			end
+			local item = table.remove(queue, 1)
+			local l = item.line
 			if stale(item) then
-				logCall("skip", item.key, l)
+				logCall("skip", item.key, l, item.at)
 			elseif not player:GetAttribute("InMenu") then
 				gui.Enabled = true
 				local stop = { now = false }
 				task.delay(l.VoiceEnd + 0.45, function()
 					stop.now = true
 				end)
-				logCall("start", item.key, l)
+				logCall("start", item.key, l, item.at)
 				radioComm(stop, l)
 				logCall("end", item.key, l)
 				if not introOn then

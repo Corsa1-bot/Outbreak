@@ -138,134 +138,155 @@ return {
 			Words = { { 0.23, 1.3 }, { 1.75, 2.79 }, { 3.23, 4.24 } },
 			VoiceEnd = 4.24,
 		},
-		-- ---- Map 1 (Last Stop) radio tower ending (Services/RadioTower, Services/EndChoice; Config/RadioTower). Text +
-		-- timings written 2026-12-14; the clips are NOT made yet (dawn-voice-lines radio.py + upload): until their
-		-- Config/Sounds RadioLs* ids exist the walkie squelch plays under the subtitles. Timings are estimates at
-		-- ~2.7 words/s: replace them with radio.py's printed Words / VoiceEnd when the clips are made.
+		-- ---- Map 1 (Last Stop) radio tower ending (Services/RadioTower, Services/EndChoice; Config/RadioTower). Voiced
+		-- 2026-12-15 (radio.py, GuyNeural +0% -8Hz MAX_PAUSE 0.42; Heron One = RyanNeural): Words / VoiceEnd from its print.
+		-- Queue (UI/RoundIntro.radio): MaxWait 6 (dropped if it waited longer: out of date); Must = never dropped and
+		-- cuts in ahead of waiting calls; Group = a newer call of the group replaces one still waiting.
 		-- round 5 boss (the Behemoth) dropped the Power Coil
 		LsCoil = {
 			Sound = "RadioLsCoil",
 			Delay = 3.5,
-			Chunks = { { 0.22, "That brute was carrying a power coil." }, { 3.21, "Grab it. The radio tower at the drive-in needs it." } },
-			Words = { { 0.22, 2.81 }, { 3.21, 7.22 } },
-			VoiceEnd = 7.22,
+			MaxWait = 6,
+			Chunks = { { 0.22, "That brute was carrying a power coil." }, { 2.63, "Grab it. The radio tower at the drive-in needs it." } },
+			Words = { { 0.22, 2.19 }, { 2.63, 3.21 }, { 3.65, 5.7 } },
+			VoiceEnd = 5.7,
 		},
 		-- round 10 boss (the Boulder) dropped the Battery Pack
 		LsBattery = {
 			Sound = "RadioLsBattery",
 			Delay = 3.5,
-			Chunks = { { 0.22, "The Boulder's down, and there's a battery pack in the rubble." }, { 4.99, "Second part for the tower." } },
-			Words = { { 0.22, 4.59 }, { 4.99, 6.85 } },
-			VoiceEnd = 6.85,
+			MaxWait = 6,
+			Chunks = { { 0.22, "The Boulder's down, and there's a battery pack in the rubble." }, { 3.46, "Second part for the tower." } },
+			Words = { { 0.22, 1.11 }, { 1.3, 3.01 }, { 3.46, 4.93 } },
+			VoiceEnd = 4.93,
 		},
 		-- round 15 boss (the Swell) dropped the Transmitter Valve
 		LsValve = {
 			Sound = "RadioLsValve",
 			Delay = 3.5,
-			Chunks = { { 0.22, "The Swell's gone. Pull the transmitter valve out of that mess." }, { 4.99, "One more after this." } },
-			Words = { { 0.22, 4.59 }, { 4.99, 6.48 } },
-			VoiceEnd = 6.48,
+			MaxWait = 6,
+			Chunks = { { 0.22, "The Swell's gone. Pull the transmitter valve out of that mess." }, { 4.3, "One more after this." } },
+			Words = { { 0.22, 1.19 }, { 1.63, 3.86 }, { 4.3, 5.49 } },
+			VoiceEnd = 5.49,
 		},
 		-- round 20 boss (the Hollow) dropped the Frequency Card
 		LsCard = {
 			Sound = "RadioLsCard",
 			Delay = 3.5,
-			Chunks = { { 0.22, "The Hollow dropped a frequency card. That's the last piece." }, { 4.62, "Get it in the tower!" } },
-			Words = { { 0.22, 4.22 }, { 4.62, 6.48 } },
-			VoiceEnd = 6.48,
+			MaxWait = 6,
+			Chunks = { { 0.22, "The Hollow dropped a frequency card. That's the last piece." }, { 4.03, "Get it in the tower!" } },
+			Words = { { 0.22, 2.01 }, { 2.45, 3.6 }, { 4.03, 5.01 } },
+			VoiceEnd = 5.01,
 		},
-		-- a part installed in the tower's box (the 4th install plays LsLive instead)
+		-- a part installed in the tower's box (the 4th install plays LsLive instead); Group LsIn: a newer install / LsLive replaces one still waiting
 		LsInCoil = {
 			Sound = "RadioLsInCoil",
 			Delay = 0.8,
+			Group = "LsIn",
+			MaxWait = 6,
 			Chunks = { { 0.22, "Coil's seated. Keep them coming." } },
-			Words = { { 0.22, 2.37 } },
-			VoiceEnd = 2.37,
+			Words = { { 0.22, 1.04 }, { 1.47, 2.34 } },
+			VoiceEnd = 2.34,
 		},
 		LsInBattery = {
 			Sound = "RadioLsInBattery",
 			Delay = 0.8,
+			Group = "LsIn",
+			MaxWait = 6,
 			Chunks = { { 0.22, "Battery's in. Two of four." } },
-			Words = { { 0.22, 2.37 } },
-			VoiceEnd = 2.37,
+			Words = { { 0.22, 1.09 }, { 1.52, 2.26 } },
+			VoiceEnd = 2.26,
 		},
 		LsInValve = {
 			Sound = "RadioLsInValve",
 			Delay = 0.8,
+			Group = "LsIn",
+			MaxWait = 6,
 			Chunks = { { 0.22, "Valve's in. One slot left." } },
-			Words = { { 0.22, 2.37 } },
-			VoiceEnd = 2.37,
+			Words = { { 0.22, 1.07 }, { 1.52, 2.54 } },
+			VoiceEnd = 2.54,
 		},
 		LsInCard = {
 			Sound = "RadioLsInCard",
 			Delay = 0.8,
+			Group = "LsIn",
+			MaxWait = 6,
 			Chunks = { { 0.22, "Card's in. Hold on." } },
-			Words = { { 0.22, 1.9 } },
-			VoiceEnd = 1.9,
+			Words = { { 0.22, 0.99 }, { 1.43, 2.04 } },
+			VoiceEnd = 2.04,
 		},
 		-- all four installed: the tower goes live (the activation sequence plays under it)
 		LsLive = {
 			Sound = "RadioLsLive",
 			Delay = 0.6,
-			Chunks = { { 0.22, "That's all four... the tower's live!" }, { 4.04, "We hear you loud and clear, Last Stop." } },
-			Words = { { 0.22, 3.64 }, { 4.04, 7.31 } },
-			VoiceEnd = 7.31,
+			Group = "LsIn",
+			MaxWait = 6,
+			Chunks = { { 0.22, "That's all four... the tower's live!" }, { 2.53, "We hear you loud and clear, Last Stop." } },
+			Words = { { 0.22, 1.05 }, { 1.24, 2.1 }, { 2.53, 4.53 } },
+			VoiceEnd = 4.53,
 		},
-		-- the escape / endless choice opens (Services/EndChoice)
+		-- the escape / endless choice opens (Services/EndChoice). Must: never dropped, cuts in after the current call
 		LsChoice = {
 			Sound = "RadioLsChoice",
 			Delay = 0.3,
-			Chunks = { { 0.22, "Evac Command. I can send a bird for you now..." }, { 5.52, "or you hold that ground. Your call." } },
-			Words = { { 0.22, 5.12 }, { 5.52, 8.42 } },
-			VoiceEnd = 8.42,
+			Must = true,
+			Chunks = { { 0.22, "Evac Command. I can send a bird for you now..." }, { 3.38, "or you hold that ground. Your call." } },
+			Words = { { 0.22, 1.22 }, { 1.65, 3.16 }, { 3.38, 4.53 }, { 4.97, 5.57 } },
+			VoiceEnd = 5.57,
 		},
 		-- ENDLESS won the vote
 		LsEndless = {
 			Sound = "RadioLsEndless",
 			Delay = 0.6,
-			Chunks = { { 0.22, "Copy. You're staying." }, { 2.03, "We'll keep the channel open. Give them hell." } },
-			Words = { { 0.22, 1.63 }, { 2.03, 5.29 } },
-			VoiceEnd = 5.29,
+			Must = true,
+			Chunks = { { 0.22, "Copy. You're staying." }, { 2.36, "We'll keep the channel open. Give them hell." } },
+			Words = { { 0.22, 0.75 }, { 1.18, 1.92 }, { 2.36, 3.77 }, { 4.25, 5.06 } },
+			VoiceEnd = 5.06,
 		},
 		-- ESCAPE won the vote: HELICOPTER INBOUND, 1/5 (Services/EvacHeli says each at its stage: Config/EvacHeli RadioAt; Delay 0)
 		LsHeli1 = {
 			Sound = "RadioLsHeli1",
 			Delay = 0,
-			Chunks = { { 0.22, "Copy, Last Stop. The bird is in the air." }, { 4.55, "Hold that lot till she's down." } },
-			Words = { { 0.22, 4.15 }, { 4.55, 6.78 } },
-			VoiceEnd = 6.78,
+			Must = true,
+			Chunks = { { 0.22, "Copy, Last Stop. The bird is in the air." }, { 3.57, "Hold that lot till she's down." } },
+			Words = { { 0.22, 1.46 }, { 1.9, 3.12 }, { 3.57, 5.05 } },
+			VoiceEnd = 5.05,
 		},
-		-- 2/5: the pilot sees the beacon (Heron One = the helicopter's callsign)
+		-- 2/5: the pilot sees the beacon (Heron One = the helicopter's callsign; voice en-GB-RyanNeural -4Hz, a second man)
 		LsHeli2 = {
 			Sound = "RadioLsHeli2",
 			Delay = 0,
-			Chunks = { { 0.22, "Heron One. I have your beacon," }, { 3.14, "coming in over the drive-in screen." } },
-			Words = { { 0.22, 2.74 }, { 3.14, 5.36 } },
-			VoiceEnd = 5.36,
+			Must = true,
+			Chunks = { { 0.22, "Heron One. I have your beacon," }, { 2.31, "coming in over the drive-in screen." } },
+			Words = { { 0.22, 0.83 }, { 1.27, 2.12 }, { 2.31, 3.91 } },
+			VoiceEnd = 3.91,
 		},
-		-- 3/5: hovering over the lot, the ladder drops
+		-- 3/5: hovering over the lot, the ladder drops (the pilot)
 		LsHeli3 = {
 			Sound = "RadioLsHeli3",
 			Delay = 0,
+			Must = true,
 			Chunks = { { 0.22, "On station. Ladder's down. Climb, climb!" } },
-			Words = { { 0.22, 3.34 } },
-			VoiceEnd = 3.34,
+			Words = { { 0.22, 0.86 }, { 1.3, 2.03 }, { 2.5, 2.9 }, { 3.15, 3.63 } },
+			VoiceEnd = 3.63,
 		},
 		-- 4/5: aboard, the link into Map 2: where they are being taken (Blackwell's round-1 call picks it up)
 		LsHeli4 = {
 			Sound = "RadioLsHeli4",
 			Delay = 0,
-			Chunks = { { 0.22, "Evac Command. The city's gone, so we're taking you north," }, { 4.92, "to the quarantine station at Blackwell Asylum." } },
-			Words = { { 0.22, 4.52 }, { 4.92, 7.52 } },
-			VoiceEnd = 7.52,
+			Must = true,
+			Chunks = { { 0.22, "Evac Command. The city's gone, so we're taking you north," }, { 3.91, "to the quarantine station at Blackwell Asylum." } },
+			Words = { { 0.22, 1.22 }, { 1.65, 2.44 }, { 2.63, 3.72 }, { 3.91, 6.17 } },
+			VoiceEnd = 6.17,
 		},
 		-- 5/5: the hook (Map 2 opens with Blackwell's power dead)
 		LsHeli5 = {
 			Sound = "RadioLsHeli5",
 			Delay = 0,
-			Chunks = { { 0.22, "Blackwell was still holding, last we heard." }, { 3.51, "Hang on back there." } },
-			Words = { { 0.22, 3.11 }, { 3.51, 4.99 } },
-			VoiceEnd = 4.99,
+			Must = true,
+			Chunks = { { 0.22, "Blackwell was still holding, last we heard." }, { 2.95, "Hang on back there." } },
+			Words = { { 0.22, 2.53 }, { 2.95, 3.89 } },
+			VoiceEnd = 3.89,
 		},
 	},
 	-- the 3/4 call by the missing piece

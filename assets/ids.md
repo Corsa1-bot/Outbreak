@@ -165,3 +165,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 
 - LastStopBunkerDress (Model, bunker room dressing, KIT=bunkerdress): 112388764811131 (2026-12-15 detail pass; before: 137503621935826, 98180605286428)
 - ArmSleeves (Model, 2026-12-15, first-person cloth sleeves SleeveLong / SleeveMid / SleeveFore with baked maps, tools/arms, Build/ArmSleeves): 138272720541903 (before: 140555281343189)
+- LastStopSpawnDress (Model, spawn shop fit-out, KIT=spawndress): 115287289712325 (2026-12-15 calmer version; before: 94772528840452, 88000545023762)

@@ -75,7 +75,7 @@ local RUNG = 2.238 -- rung spacing (Config/HeliKit Ladder)
 local EYE_OUT = 1.6 -- eye off the ladder plane (ladder space: x out from the rungs, y up, z along the rungs)
 local EYE0 = -30.3 + 4.6 -- standing on the lot (the bottom rung at -29.7, the lot 0.6 under it)
 local HOLD_RUNG = 12 -- the jumper's rung (right under our boots after three pulls: its head by our feet)
-local ARM_SCALE = 1.6 -- the viewmodel arms at world size for hands on real rungs
+local ARM_SCALE = 1.3 -- the viewmodel arms at world size for hands on real rungs (1.6 read as giant sleeves)
 local FOV = 70
 local DUST = Color3.fromRGB(104, 98, 90)
 local CLIP_IDS = { Leap = 91364639979299, Hang = 104694615667270, Fall = 120201286620589 } -- (assets/ids.md)
@@ -391,9 +391,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	local templates = C.zombieTemplates()
 	local heap = {}
 	local SLOTS = { -- r, angle (deg from out), crouch, lean, arm up, pitch in, arrive (s)
-		{ 3.4, 135, 40, 30, 125, 26, 0.9 }, { 3.6, 190, 36, 28, 120, 24, 1.1 }, { 3.5, 235, 44, 32, 130, 28, 1.3 },
-		{ 4.4, 160, 0, 14, 160, 14, 1.4 }, { 4.6, 215, 0, 12, 165, 12, 1.6 }, { 5.4, 125, 0, 10, 150, 10, 1.8 },
-		{ 5.6, 245, 0, 12, 158, 12, 2.0 },
+		{ 3.4, 135, 40, 30, 125, 26, 1.7 }, { 3.6, 190, 36, 28, 120, 24, 1.9 }, { 3.5, 235, 44, 32, 130, 28, 2.1 },
+		{ 4.4, 160, 0, 14, 160, 14, 2.2 }, { 4.6, 215, 0, 12, 165, 12, 2.4 }, { 5.4, 125, 0, 10, 150, 10, 2.6 },
+		{ 5.6, 245, 0, 12, 158, 12, 2.8 },
 	}
 	for i, s in SLOTS do
 		local tpl = templates[(i - 1) % math.max(#templates, 1) + 1]
@@ -800,7 +800,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		local list = GRABS[side]
 		local sz = if side == "RightArm" then -1 else 1 -- (our right = ladder -z)
 		local function rungAt(i: number): Vector3
-			return ladderCf * Vector3.new(0, rungY(i), sz * 0.48)
+			return ladderCf * Vector3.new(0, rungY(i), sz * 0.62)
 		end
 		local below = cam * Vector3.new(-sz * 0.6, -2.6, -0.6)
 		local pos, prev = below, nil
@@ -816,9 +816,10 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			prev = g[2]
 		end
 		local shoulder = shoulderOf(side, cam)
-		-- the handle line along the rung (the thumb side inward), the forearm back toward the shoulder
+		-- the handle line along the rung (the thumb side inward); the forearm runs down + out to the screen's lower
+		-- corner (toward the shoulder itself it pointed into the lens and filled the frame)
 		local bar = ladderCf.ZVector * sz
-		local toElbow = (shoulder - pos).Unit
+		local toElbow = (cam * Vector3.new(-sz * 1.2, -1.9, -0.3) - pos).Unit
 		local cf = gripOnBar(arms[side], pos, bar, toElbow)
 		cf *= CFrame.Angles(0, 0, rad(25) * lift) -- (the wrist turns as it travels)
 		placeArm(side, cf, shoulder)

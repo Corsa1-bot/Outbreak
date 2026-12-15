@@ -135,6 +135,21 @@ local function stains(m: Model)
 end
 
 local function lights(m: Model)
+	-- the wall lamps stand over the furniture, so its fronts were black: a soft fill down each aisle, no fitting to see
+	-- (user 2026-12-19: the four ceiling tubes went)
+	local f = Instance.new("Folder")
+	f.Name = "Lights"
+	f.Parent = m
+	for _, x in { -6.6, 6.6 } do
+		for _, z in { 38, 46, 54 } do
+			local p = invisible("BunkerFill", HEAD * CFrame.new(x, F + 6.5, z), Vector3.one * 0.2, f)
+			p.CanCollide, p.CanQuery = false, false
+			local l = Instance.new("PointLight")
+			l.Color, l.Brightness, l.Range, l.Shadows = Color3.fromRGB(255, 226, 188), 0.45, 13, false
+			l.Parent = p
+			CollectionService:AddTag(p, "PowerLight")
+		end
+	end
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") and d.Name:find("_Glow_") then
 			CollectionService:AddTag(d, "PowerNeon")

@@ -43,7 +43,8 @@ OPEN = dict(x=1.95, y0=1.35, y1=5.75)                   # door opening
 ZREC = -2.4                                             # inside back wall (backboard sits on it)
 SOCK_Y = 3.85
 SOCK_X = [1.35, .45, -.45, -1.35]                       # Socket1..4, screen left -> right
-ANCH = [(8.5, -7.0), (-8.5, -7.0), (8.5, 9.5), (-8.5, 9.5)]   # guy anchors (all within r 12.8 -> any yaw fits 26 x 26)
+ANCH = [(4.8, -9.5), (-4.8, -9.5), (4.8, 9.0), (-4.8, 9.0)]   # guy anchors: tight to the pad sides so the tower fits
+# the 12.5-wide lot strip east of the last car row (in game at (160, 0, 95.5), yaw 0: x 154..166, z 85..105.5)
 GUY_Y = (24.0, 42.0)
 ROOF = dict(x=3.0, zr=-1.15, yr=8.3, zf=-5.15, yf=7.45)  # lean-to: rear edge on the front legs, front on 2 posts
 
@@ -548,20 +549,20 @@ def weeds_and_litter(P):
         P.add(bm, S(col[0], base=col[1] + rng.uniform(-.08, .08), up=.1, jit=.06, seed=rng.randint(0, 99)))
     spots = [(-6.1, 0, -3.5), (-6.15, 0, 2.0), (6.1, 0, 1.5), (6.1, 0, -2.6), (-3.0, 0, -6.15), (2.4, 0, -6.15), (3.6, 0, -6.2),
              (4.95, PAD_T, -5.0), (4.7, PAD_T, -4.1), (4.4, PAD_T, -3.1), (-5.8, PAD_T, 5.8), (5.8, PAD_T, -3.9),
-             (8.5, 0, -5.9), (-8.5, 0, -5.9), (7.4, 0, 9.5), (-7.4, 0, 9.5), (-2.6, 0, 8.0), (2.8, 0, 8.2), (-6.15, 0, 5.2),
+             (5.9, 0, -9.0), (-5.9, 0, -9.0), (5.9, 0, 9.6), (-5.9, 0, 9.6), (-2.6, 0, 8.0), (2.8, 0, 8.2), (-6.15, 0, 5.2),
              (-3.9, PAD_T, -2.4), (3.9, PAD_T, -2.5)]
     for x, y, z in spots: tuft(x, y, z, rng.uniform(.45, .9), col=rng.choice([('dirt', .55), ('dirt', .62), ('wall', .42)]))
     # litter: crushed cans, newspaper sheets, a bottle on its side, an old tyre at the pad corner
     for x, z, col in ((-1.9, -5.4, 'blue'), (3.2, -5.6, 'teal'), (-5.3, 2.8, 'cream'), (5.5, 3.0, 'blue')):
         y = PAD_T if abs(x) < 6 and abs(z) < 6 else 0
         P.add(at(cyl(.11, .28, 8), (x, y + .09, z), (rng.uniform(80, 100), rng.uniform(0, 180), 0), (1, 1, .7)), S(col, base=.42, up=.15, jit=.03), True)
-    for x, z in ((-3.8, -5.5), (1.9, -6.5), (-6.7, -1.2), (6.6, 4.0), (-5.6, 7.2)):
+    for x, z in ((-3.8, -5.5), (1.9, -6.5), (-5.6, -6.6), (5.9, 2.0), (-5.6, 7.2)):
         y = (PAD_T if abs(x) < 6 and abs(z) < 6 else 0) + .012 + rng.uniform(0, .01)
         a = rng.uniform(0, math.pi); w, l = .9, .65
         pts = [(x + math.cos(a) * dx - math.sin(a) * dz, z + math.sin(a) * dx + math.cos(a) * dz) for dx, dz in ((-w / 2, -l / 2), (w / 2, -l / 2), (w / 2, l / 2), (-w / 2, l / 2))]
         P.add(flat(pts, y), CRM(.55 + rng.uniform(-.08, .08)))
     P.add(at(lathe([(.12, 0), (.12, .4), (.05, .55), (.05, .7), (0, .7)], 8), (-5.0, PAD_T + .12, -1.5), (0, 60, 90)), S('glass', base=.4, up=.2, jit=0), True)
-    P.add(at(ring_tube(V(0, 0, 0), .8, .28, 14, 6, 'Y'), (-6.9, .22, -4.0), (8, 0, 4)), BLK(.18))
+    P.add(at(ring_tube(V(0, 0, 0), .8, .28, 14, 6, 'Y'), (-3.6, .22, -7.6), (8, 0, 4)), BLK(.18))
 
 
 # ------------------------------------------------------------------ the prop

@@ -29,7 +29,7 @@ RepairPanel (plate front centre), Socket1-4 (cavity centres), TopSpark (lightnin
 ## Size, budget, placement
 - Pad 12 x 12 (+-6), open door reaches x -6.2, sandbags to z 8.3; guy anchors at (+-8.5, -7) and (+-8.5, 9.5): all within r 12.8, so any yaw fits the 26 x 26 square.
 - 15,215 tris (solid 14,671 + 14 glow meshes), under hero 20k (rules R5.4) and the skill's 30k; every mesh < 20k.
-- Origin = pad centre on the ground, front -Z = the panel. Place near (156, 0, 106) yawed so -Z points to the lot (-X/-Z: CFrame.Angles(0, math.rad(45), 0), LookVector (-0.71, 0, -0.71)); max reach 13 -> x <= 169, clear of the bunker fence (x 178).
+- Origin = pad centre on the ground, front -Z = the panel. In game (r3): Model `Level1.RadioTower` at (159.45, 0, 95.5), yaw 0 (fuse box faces north onto the lot aisle). (156, 0, 106) put the pad on a wheel stop, the DriveIn box spot and the pickup. The pad now fills the strip between the pickup (x 153.4) and the east fence (x 165.5); guy anchors are pulled in to x +-4.8. Built by `src/server/Build/RadioTowerBuild.luau` from `ServerStorage.RadioTowerKit` (asset 122621721793160, export `KIT=tower`); `Remodel.apply` re-runs it.
 - Collision (for later export): pad, footings, cabinet, anchors = box; lattice, guys, cables, antennas, flap = none (+ an invisible box round the lattice base); cabinet top needs a PerchCap.
 
 ## Palette

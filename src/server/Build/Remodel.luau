@@ -1154,7 +1154,9 @@ function Remodel.apply(level: Instance): string
 	-- the bunker (Build/BunkerBuild, user 2026-12-04) goes in last: it cuts the fence notch into the finished fences and
 	-- splits the east edge caps climbCaps made. A level rebuild (BuildLevel2.build) keeps it this way.
 	local bunker = if ServerStorage:FindFirstChild("BunkerKit") then require(script.Parent.BunkerBuild).apply(level) else "no BunkerKit"
-	return "fences " .. n .. " joined " .. joined .. " cars " .. cars(folder, level) .. "; " .. bunker
+	-- the radio tower (Build/RadioTowerBuild, user 2026-12-14): a level rebuild puts it back from ServerStorage.RadioTowerKit
+	local tower = if ServerStorage:FindFirstChild("RadioTowerKit") then require(script.Parent.RadioTowerBuild).apply(level) else "no RadioTowerKit"
+	return "fences " .. n .. " joined " .. joined .. " cars " .. cars(folder, level) .. "; " .. bunker .. "; " .. tower
 end
 
 return Remodel

@@ -19,7 +19,7 @@ Look.LIGHTING = {
 	Ambient = Color3.fromRGB(86, 94, 104),
 	OutdoorAmbient = Color3.fromRGB(108, 124, 140),
 	EnvironmentDiffuseScale = 0.45,
-	EnvironmentSpecularScale = 0.25,
+	EnvironmentSpecularScale = 0.6, -- the shine on objects (user 2026-12-19 "no glare, no shine on objects at all")
 	ExposureCompensation = 0.4, -- outdoors; Look.EXPOSURE sets it per zone
 	GlobalShadows = true,
 	ShadowSoftness = 0.25,
@@ -153,7 +153,8 @@ Look.EXPOSURE = {
 -- too bright"): the base light drops, the flickering / emergency lamps carry the map. Back to LIGHTING + EXPOSURE with
 -- the power (over Fade s, with World/Power's cascade). Ambient / Outdoor / Brightness are shares of LIGHTING's.
 -- RealAmbient: both, when the place's LightingStyle is Realistic, where shadows go much blacker.
-Look.DARK = { Ambient = 0.5, RealAmbient = 0.72, Outdoor = 0.55, Brightness = 0.6, Exposure = -0.45, Fade = 2.4 }
+Look.REAL_LIT = 1.25 -- the same for the powered look
+Look.DARK = { Ambient = 0.5, RealAmbient = 1, Outdoor = 0.55, Brightness = 0.6, Exposure = -0.45, Fade = 2.4 }
 
 -- Other maps: overrides on top of the Last Stop values above (applied by Look.start once Level1's Map attr is known;
 -- Last Stop and Studio's Edit apply() keep the values above unchanged).
@@ -242,7 +243,16 @@ end
 
 -- Metal renders near black under a night sky (it mostly reflects the dark environment): map props go plain.
 -- Parts with a MaterialVariant keep Metal: the variant's MetalnessMap/RoughnessMap decide the look (Build/LookPilot).
+local function lit(c, real)
+	local k = real and Look.REAL_LIT or 1
+	return Color3.new(math.min(c.R * k, 1), math.min(c.G * k, 1), math.min(c.B * k, 1))
+end
+
+-- Realistic lighting gives metal a true highlight, so it stays metal there; Soft only turned it black
 local function gradeMetal(part)
+	if Lighting.LightingStyle == Enum.LightingStyle.Realistic then
+		return
+	end
 	if part.Material == Enum.Material.Metal and part.MaterialVariant == "" then
 		part.Material = Enum.Material.SmoothPlastic
 	end
@@ -290,8 +300,9 @@ function Look.apply()
 	if map then
 		gradeMap(map)
 	end
+	local real = Lighting.LightingStyle == Enum.LightingStyle.Realistic
 	for key, value in Look.LIGHTING do
-		Lighting[key] = value
+		Lighting[key] = if key == "Ambient" or key == "OutdoorAmbient" then lit(value, real) else value
 	end
 	for class, props in Look.EFFECTS do
 		local e = effect(class)
@@ -414,8 +425,8 @@ function Look.start()
 			local black = Color3.new()
 			local real = Lighting.LightingStyle == Enum.LightingStyle.Realistic
 			TweenService:Create(Lighting, TweenInfo.new(D.Fade, Enum.EasingStyle.Sine), {
-				Ambient = dark and black:Lerp(L.Ambient, real and D.RealAmbient or D.Ambient) or L.Ambient,
-				OutdoorAmbient = dark and black:Lerp(L.OutdoorAmbient, real and D.RealAmbient or D.Outdoor) or L.OutdoorAmbient,
+				Ambient = dark and black:Lerp(L.Ambient, real and D.RealAmbient or D.Ambient) or lit(L.Ambient, real),
+				OutdoorAmbient = dark and black:Lerp(L.OutdoorAmbient, real and D.RealAmbient or D.Outdoor) or lit(L.OutdoorAmbient, real),
 				Brightness = L.Brightness * (dark and D.Brightness or 1),
 			}):Play()
 		end

@@ -92,7 +92,7 @@ A.Flashlight = {
 	-- Locked to the view, no trailing (user 2026-12-16 "sloppy a bit laggy, a bit too bright"). Real = when the place's
 	-- LightingStyle is Realistic (set in Studio, scripts can't): Wide, a cone that casts shadows, + Hot, its bright
 	-- middle, both at the gun's muzzle (Out studs ahead).
-	Real = { Out = 2.2, Range = 50, Color = Color3.fromRGB(255, 244, 226), Wide = { Brightness = 0.85, Angle = 54 }, Hot = { Brightness = 1.3, Angle = 28 } },
+	Real = { Out = 2.2, Range = 50, Color = Color3.fromRGB(255, 244, 226), Wide = { Brightness = 1.4, Angle = 54 }, Hot = { Brightness = 3, Angle = 26 } },
 	-- Soft lighting: a faint cone from the eye (Basic / Gear; cones under ~30 deg vanish in this place's lighting, measured)
 	-- and the bright pool, a light that rides Back studs short of whatever you aim at (at most Far x Range out), so the
 	-- pool stays about the same small size near and far. Fade = s on / off.

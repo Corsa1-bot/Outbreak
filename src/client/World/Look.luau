@@ -152,7 +152,8 @@ Look.EXPOSURE = {
 -- Last Stop before the power is on (user 2026-12-16: "before power is on in map reduce lighting across whole map its way
 -- too bright"): the base light drops, the flickering / emergency lamps carry the map. Back to LIGHTING + EXPOSURE with
 -- the power (over Fade s, with World/Power's cascade). Ambient / Outdoor / Brightness are shares of LIGHTING's.
-Look.DARK = { Ambient = 0.5, Outdoor = 0.55, Brightness = 0.6, Exposure = -0.45, Fade = 2.4 }
+-- RealAmbient: both, when the place's LightingStyle is Realistic, where shadows go much blacker.
+Look.DARK = { Ambient = 0.5, RealAmbient = 0.72, Outdoor = 0.55, Brightness = 0.6, Exposure = -0.45, Fade = 2.4 }
 
 -- Other maps: overrides on top of the Last Stop values above (applied by Look.start once Level1's Map attr is known;
 -- Last Stop and Studio's Edit apply() keep the values above unchanged).
@@ -411,9 +412,10 @@ function Look.start()
 			current = -1
 			local L, D = Look.LIGHTING, Look.DARK
 			local black = Color3.new()
+			local real = Lighting.LightingStyle == Enum.LightingStyle.Realistic
 			TweenService:Create(Lighting, TweenInfo.new(D.Fade, Enum.EasingStyle.Sine), {
-				Ambient = dark and black:Lerp(L.Ambient, D.Ambient) or L.Ambient,
-				OutdoorAmbient = dark and black:Lerp(L.OutdoorAmbient, D.Outdoor) or L.OutdoorAmbient,
+				Ambient = dark and black:Lerp(L.Ambient, real and D.RealAmbient or D.Ambient) or L.Ambient,
+				OutdoorAmbient = dark and black:Lerp(L.OutdoorAmbient, real and D.RealAmbient or D.Outdoor) or L.OutdoorAmbient,
 				Brightness = L.Brightness * (dark and D.Brightness or 1),
 			}):Play()
 		end

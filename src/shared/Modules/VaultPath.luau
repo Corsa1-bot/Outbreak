@@ -185,8 +185,10 @@ end
 -- the body's joints as they rest: call once per zombie, before anything poses it
 function VaultPath.rig(zombie: Model)
 	local joints = {}
+	local tied = zombie.Name == "StraitjacketZombie" -- its arms stay strapped: legs and body only
 	for _, m in zombie:GetDescendants() do
-		if m:IsA("Motor6D") and m.Part0 and m.Part1 then
+		local arm = m.Name:find("Shoulder") or m.Name:find("Elbow") or m.Name:find("Wrist")
+		if m:IsA("Motor6D") and m.Part0 and m.Part1 and not (tied and arm) then
 			joints[m.Name] = { motor = m, c0 = m.C0, c1 = m.C1 }
 		end
 	end

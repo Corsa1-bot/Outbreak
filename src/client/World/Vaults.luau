@@ -35,6 +35,16 @@ function Vaults.start()
 		watch(z)
 	end
 	folder.ChildAdded:Connect(watch)
+	-- a clip still fading (the last swing at the planks) would throw the hands off the sill: cleared after the animator ran
+	RunService.PreSimulation:Connect(function()
+		local now = workspace:GetServerTimeNow()
+		for _, l in live do
+			local a = math.clamp((now - l.at) / 0.14, 0, 1)
+			for _, j in l.rig do
+				j.motor.Transform = j.motor.Transform:Lerp(CFrame.identity, a)
+			end
+		end
+	end)
 	RunService.RenderStepped:Connect(function()
 		if next(live) == nil then
 			return

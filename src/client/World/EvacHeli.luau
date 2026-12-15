@@ -52,6 +52,12 @@ local BEAM = Color3.fromRGB(255, 240, 214)
 local R = Config.RotorR
 
 local EvacHeli = {}
+-- The boarding cutscene (World/EvacCutscene) steers this player's drawing of the heli while it runs (local only):
+--   EvacHeli.cine = { pose = fn(tNow) -> Root CFrame?, ladderAt = server time the ladder re-unrolls?, sway = Vector2
+--   (extra ladder swing rad, x / z), feel = 0..1 (wash depth for the roar) }. After each step EvacHeli.frame holds
+--   { root, ladder (CFrame), rungs = { Part } } for the cutscene to ride (it renders after this step).
+EvacHeli.cine = nil :: any
+EvacHeli.frame = nil :: any
 local state: Folder
 local live = nil -- the built client side of the current heli (see setup)
 local washOn = 0 -- smoothed wash strength 0..1 at the ground
@@ -616,6 +622,7 @@ local function teardown()
 		end
 	end
 	live = nil
+	EvacHeli.frame = nil
 	washOn, feel = 0, 0
 end
 
@@ -674,7 +681,11 @@ local function step(dt: number)
 	local tNow = now()
 	local t = tNow - t0
 	local goneAt = state:GetAttribute("GoneAt")
+	local cine = EvacHeli.cine
 	local rootCf = HeliPath.pose(hover, t, if type(goneAt) == "number" then goneAt - t0 else nil)
+	if cine and cine.pose then
+		rootCf = cine.pose(tNow) or rootCf
+	end
 	local camPos = camera.CFrame.Position
 	local dist = (camPos - rootCf.Position).Magnitude
 
@@ -716,13 +727,18 @@ local function step(dt: number)
 	if lp then
 		local top = (rootCf * L.pivotOff.Ladder).Position
 		local _, yaw = rootCf:ToEulerAnglesYXZ()
-		local ladderAt = state:GetAttribute("LadderAt")
+		local ladderAt = if cine and cine.ladderAt then cine.ladderAt else state:GetAttribute("LadderAt")
 		local since = if type(ladderAt) == "number" then tNow - ladderAt else -1
 		local per = Config.UnrollTime / 14
 		local sway = math.exp(-math.max(since, 0) / 6) * 0.07 + washOn * 0.02
 		local ax = math.sin(math.max(since, 0) * 2.2) * sway + math.noise(tNow * 0.6, 1.3) * washOn * 0.03
 		local az = math.sin(math.max(since, 0) * 1.7 + 1) * sway * 0.6 + math.noise(tNow * 0.5, 7.1) * washOn * 0.025
+		if cine and cine.sway then
+			ax += cine.sway.X
+			az += cine.sway.Y
+		end
 		local ladderCf = CFrame.new(top) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(ax, 0, az)
+		EvacHeli.frame = { root = rootCf, ladder = ladderCf, rungs = L.rungs, folder = L.folder }
 		lp.CFrame = ladderCf
 		local lowest = L.rungOff[1] and L.rungOff[1].Position.Y or 0
 		for i, r in L.rungs do
@@ -918,6 +934,9 @@ local function step(dt: number)
 				end
 			end
 		end
+	end
+	if cine and cine.feel then
+		f = cine.feel
 	end
 	feel += (f - feel) * math.min(dt * 3, 1)
 	local wind = L.sounds.HeliWash

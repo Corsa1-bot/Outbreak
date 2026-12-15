@@ -88,7 +88,7 @@ local function colliders(m: Model)
 	invisible("CableRamp", HEAD * CFrame.new(0.35, F + 0.27, 54.8), Vector3.new(2.6, 0.54, 11), f)
 end
 
--- Stains (user 2026-12-19: "it looks too clean"): the look library's own cards, each where that stain would form, never the
+-- Stains (user 2026-12-15: "it looks too clean"): the look library's own cards, each where that stain would form, never the
 -- same one twice in a view. x, y over the floor, z in the bunker's frame; yaw as in SIGNS, nil = flat on the floor.
 local IMG = LookStains.IMAGES
 local OIL = 126633283993580
@@ -136,7 +136,7 @@ end
 
 local function lights(m: Model)
 	-- the wall lamps stand over the furniture, so its fronts were black: a soft fill down each aisle, no fitting to see
-	-- (user 2026-12-19: the four ceiling tubes went)
+	-- (user 2026-12-15: the four ceiling tubes went)
 	local f = Instance.new("Folder")
 	f.Name = "Lights"
 	f.Parent = m

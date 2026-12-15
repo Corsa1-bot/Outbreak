@@ -1,4 +1,4 @@
-# The army-green sleeve (user 2026-12-19): the cloth's height field, shared by the mesh (sleeve_mesh.py) and its textures.
+# The army-green sleeve (user 2026-12-15): the cloth's height field, shared by the mesh (sleeve_mesh.py) and its textures.
 #   python sleeve_tex.py  -> out/sleeve_color.png, out/sleeve_normal.png, out/sleeve_rough.png
 # u = round the arm (0..1), v = along it from the hem at the glove (0) towards the elbow; 1 = LEN studs. From HEM to 1 the
 # folds repeat, so a long arm runs on without a break.

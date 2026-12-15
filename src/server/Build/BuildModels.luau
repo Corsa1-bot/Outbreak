@@ -31,9 +31,11 @@ local KitChar = require(script.Parent.CharacterKit)
 local KitLullaby = require(script.Parent.LullabyKit)
 -- every weapon gets a clean-up pass by class (trims cut to their host, z-fighting faces made proud) + per-weapon shape fixes
 local WeaponTidy = require(script.Parent.WeaponTidy)
+-- the regular zombies' upgraded look (folded cloth, joined limbs, no ball joints): meshes put on the built rigs
+local ZombieMesh = require(script.Parent.ZombieMesh)
 local REV = "b32" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
-local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. KitAsylum.Version .. KitLullaby.Version .. REV
+local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. KitAsylum.Version .. KitLullaby.Version .. ZombieMesh.Version .. REV
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -585,7 +587,27 @@ function Build.build()
 	for name, groups in KitChar.Assets do
 		buildCustom(name, groups).Parent = chars
 	end
-	models:SetAttribute("Kit", VERSION)
+	-- the regular zombies' meshes (Build/ZombieMesh; fetched, so this waits): a failed one keeps its part look
+	local waiting, failed = 0, {}
+	for _, d in zombies:GetChildren() do
+		for _, m in d:IsA("Folder") and d:GetChildren() or { d } do
+			waiting += 1
+			task.spawn(function()
+				local ran, ok, why = pcall(ZombieMesh.apply, m, m.Name)
+				if not (ran and ok) then
+					table.insert(failed, m.Name .. ": " .. tostring(ran and why or ok))
+				end
+				waiting -= 1
+			end)
+		end
+	end
+	while waiting > 0 do
+		task.wait()
+	end
+	if #failed > 0 then
+		warn("[Outbreak] zombies left on their old look: " .. table.concat(failed, "; "))
+	end
+	models:SetAttribute("Kit", #failed == 0 and VERSION or "incomplete")
 	models.Parent = ReplicatedStorage
 	return "built " .. #models:GetDescendants()
 end

@@ -60,13 +60,14 @@ local function ball(o: Vector3, d: Vector3, h: Vector3): (number?, Vector3?)
 end
 
 -- The visible point of `model` a shot along `dir` through `pos` (a hit-box hit) lands on:
--- position, normal, part; nil when it only grazed empty hit box.
+-- position, normal, part; nil when it only grazed empty hit box. (Loose = a mesh that is mostly air, Build/ZombieMesh:
+-- its box is no surface.)
 function Surface.body(model: Instance, pos: Vector3, dir: Vector3): (Vector3?, Vector3?, BasePart?)
 	dir = dir.Unit
 	local from = pos - dir * 2.5
 	local best, normal, hit = 7, nil, nil
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 0.5 and p.Name ~= "Wound" and (p.Position - pos).Magnitude < 5 + p.Size.Magnitude then
+		if p:IsA("BasePart") and p.Transparency < 0.5 and p.Name ~= "Wound" and not p:GetAttribute("Loose") and (p.Position - pos).Magnitude < 5 + p.Size.Magnitude then
 			local cf = p.CFrame
 			local mesh = p:FindFirstChildOfClass("SpecialMesh")
 			local round = p:IsA("Part") and p.Shape == Enum.PartType.Ball or mesh and mesh.MeshType == Enum.MeshType.Sphere

@@ -467,6 +467,52 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		upper[side] = { part = u, ball = e }
 	end
 	local HIDE = CFrame.new(0, -500, 0)
+	-- the CLIMBING arms (user 2026-12-15: "just use our arm hand models r6 not r15 style going up"): the viewmodel's R6
+	-- look, one sleeve block + one glove block per arm (the player's sleeve + glove colours), no fingers, no rig
+	local gloveCol, gloveMat = Color3.fromRGB(96, 92, 70), Enum.Material.Leather
+	pcall(function()
+		local Market = require(ReplicatedStorage.Shared.Config.Market)
+		local g = Market.GloveByKey[player:GetAttribute("Gloves") or ""] or Market.GloveByKey[Market.DefaultGlove]
+		gloveCol, gloveMat = g.Color, g.Material or Enum.Material.Leather
+	end)
+	local clothCol, clothMat = sleeveCol, sleeveMat
+	do
+		local cloth = arms.RightArm and arms.RightArm.main:FindFirstChild("Sleeve", true)
+		if cloth and cloth:IsA("BasePart") then
+			clothCol, clothMat = cloth.Color, cloth.Material
+		end
+	end
+	local R6W, R6END, R6LEN = 0.46, 0.56, 4.2
+	local blocks = {}
+	for _, side in { "RightArm", "LeftArm" } do
+		local function blk(name: string, size: Vector3, col: Color3, mat: Enum.Material): BasePart
+			local q = Instance.new("Part")
+			q.Name = name
+			q.Size = size
+			q.Color, q.Material = col, mat
+			C.quiet(q, true)
+			q.CastShadow = false
+			q.CFrame = CFrame.new(0, -500, 0)
+			q.Parent = folder
+			return q
+		end
+		blocks[side] = {
+			fist = blk(side .. "R6Glove", Vector3.new(R6W + 0.04, R6W + 0.04, R6END), gloveCol, gloveMat),
+			sleeve = blk(side .. "R6Sleeve", Vector3.new(R6W, R6W, R6LEN), clothCol, clothMat),
+		}
+	end
+	local function placeBlocks(side: string, at: Vector3?, dir: Vector3?, up: Vector3?)
+		local bk = blocks[side]
+		if not at or not dir then
+			bk.fist.CFrame, bk.sleeve.CFrame = HIDE, HIDE
+			return
+		end
+		-- z runs from the fist back down the arm (dir), the back of the hand toward `up`
+		local look = -dir
+		local cf = CFrame.lookAt(at, at + look, up or Vector3.yAxis)
+		bk.fist.CFrame = cf
+		bk.sleeve.CFrame = cf * CFrame.new(0, 0, R6END / 2 + R6LEN / 2 - 0.02)
+	end
 	local function placeArm(side: string, gripCf: CFrame?, shoulder: Vector3?)
 		local _ = shoulder
 		local a = arms[side]
@@ -794,9 +840,6 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	-- a climbing hand: the fist round its rung, off the bars up to the next one, shut on it again; before its first grab
 	-- it comes up from under the view
 	local function handPose(side: string, t: number, cam: CFrame, ladderCf: CFrame)
-		if not arms[side] then
-			return
-		end
 		local list = GRABS[side]
 		local sz = if side == "RightArm" then -1 else 1 -- (our right = ladder -z)
 		local function rungAt(i: number): Vector3
@@ -815,14 +858,10 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			end
 			prev = g[2]
 		end
-		local shoulder = shoulderOf(side, cam)
-		-- the handle line along the rung (the thumb side inward); the forearm runs down + out to the screen's lower
-		-- corner (toward the shoulder itself it pointed into the lens and filled the frame)
-		local bar = ladderCf.ZVector * sz
-		local toElbow = (cam * Vector3.new(-sz * 1.2, -1.9, -0.3) - pos).Unit
-		local cf = gripOnBar(arms[side], pos, bar, toElbow)
-		cf *= CFrame.Angles(0, 0, rad(25) * lift) -- (the wrist turns as it travels)
-		placeArm(side, cf, shoulder)
+		-- the arm runs down + out to the screen's lower corner from the fist on the rung (lifted a touch off it as it travels)
+		local dir = (cam * Vector3.new(-sz * 1.2, -1.9, -0.3) - pos).Unit
+		placeBlocks(side, pos + ladderCf.XVector * 0.12, dir, ladderCf.XVector:Lerp(ladderCf.YVector, 0.3 + 0.4 * lift))
+		placeArm(side, nil, nil)
 	end
 	local function placePistol(cf: CFrame?)
 		for i, off in pOffs do
@@ -1094,6 +1133,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		if t < T.black then
 			if wDown > 0.35 then
 				placeArm("LeftArm", nil, nil) -- (up on its rung over the head: out of this view)
+				placeBlocks("LeftArm", nil, nil)
 			else
 				handPose("LeftArm", t, camCf, ladderCf)
 			end
@@ -1115,6 +1155,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 					gripCf = CFrame.new(fromRung:Lerp(low.Position, k)) * low.Rotation
 				end
 				placeArm("RightArm", gripCf, shoulderOf("RightArm", camCf))
+				placeBlocks("RightArm", nil, nil)
 				placePistol(if t >= T.draw then gripCf else nil)
 			else
 				handPose("RightArm", t, camCf, ladderCf)
@@ -1123,6 +1164,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		else
 			placeArm("RightArm", nil, nil)
 			placeArm("LeftArm", nil, nil)
+			placeBlocks("RightArm", nil, nil)
+			placeBlocks("LeftArm", nil, nil)
 			placePistol(nil)
 		end
 

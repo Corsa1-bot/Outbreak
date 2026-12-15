@@ -507,12 +507,19 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		return
 	end
 	running = true
+	-- (everything the cleanup undoes is declared here: an error mid-run still hands the game back)
 	local folder = Instance.new("Folder")
 	folder.Name = "EvacCutscene"
 	folder.Parent = Fx.folder
 	local conns = {}
 	local hiddenChar = {} -- (preview) our real body, hidden locally
+	local heldGuis = {} -- every other ScreenGui we hid (upgrade picker, radio, round banners...)
+	local heldDof = {}
+	local baseSpeed = {}
+	local ccRef, dofRef = nil :: ColorCorrectionEffect?, nil :: DepthOfFieldEffect?
+	local aborted = false
 	local char = player.Character
+	local function body()
 
 	-- ---- the stand-in of our body (cloned before the server moves it into the cabin)
 	local stand = char and posable(char, "EvacStandIn")
@@ -747,7 +754,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	dof.Name = "EvacCutDof"
 	dof.FarIntensity, dof.NearIntensity, dof.FocusDistance, dof.InFocusRadius = 0, 0, 30, 30
 	dof.Parent = Lighting
-	local heldDof = {}
+	ccRef, dofRef = cc, dof
 	for _, e in Lighting:GetChildren() do
 		if e:IsA("DepthOfFieldEffect") and e ~= dof and e.Enabled then
 			heldDof[e] = true
@@ -758,6 +765,30 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	-- ---- take over
 	player:SetAttribute("CamOverride", true)
 	ProximityPromptService.Enabled = false
+	for _, g in player.PlayerGui:GetChildren() do
+		if g:IsA("ScreenGui") and g ~= gui and g.Enabled and g.Name ~= "Fade" then
+			heldGuis[g] = true
+			g.Enabled = false
+		end
+	end
+	table.insert(conns, player.PlayerGui.DescendantAdded:Connect(function(g)
+		if g:IsA("ScreenGui") and g.Parent == player.PlayerGui then
+			task.defer(function()
+				if running and g.Enabled and g ~= gui then
+					heldGuis[g] = true
+					g.Enabled = false
+				end
+			end)
+		end
+	end))
+	-- (a gui switching itself on mid-run, e.g. the upgrade pick at a round end, is held too)
+	for g in heldGuis do
+		table.insert(conns, g:GetPropertyChangedSignal("Enabled"):Connect(function()
+			if running and g.Enabled then
+				g.Enabled = false
+			end
+		end))
+	end
 	gui.Enabled = true
 	black.BackgroundTransparency = 1
 	flash.BackgroundTransparency = 1
@@ -810,7 +841,6 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	local heliRoot = hover
 	local lastHeli = hover.Position
 	local heliVel = Vector3.zero
-	local baseSpeed = {}
 	local heliSounds = nil :: { Sound }?
 	local hang = nil :: CFrame? -- the jumper's hold on the ladder (ladder space)
 	local fallPos, fallVel, fallRot = Vector3.zero, Vector3.zero, 0
@@ -870,7 +900,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		for i, off in a.offs do
 			a.cfs[i] = mainCf * off
 		end
-		workspace:BulkMoveTo(a.parts, a.cfs, Enum.BulkMoveMode.FireCFrameNotChanged)
+		workspace:BulkMoveTo(a.parts, a.cfs, Enum.BulkMoveMode.FireCFrameChanged)
 		local back = mainCf * (-a.axis * (a.main.Size.Z / 2))
 		local u = upper[side]
 		-- the elbow sits at the forearm's back end; the upper arm runs to it from the shoulder (pushed back if short)
@@ -934,7 +964,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			for i in a.offs do
 				a.cfs[i] = CFrame.new(0, -500, 0)
 			end
-			workspace:BulkMoveTo(a.parts, a.cfs, Enum.BulkMoveMode.FireCFrameNotChanged)
+			workspace:BulkMoveTo(a.parts, a.cfs, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 		for _, u in upper do
 			u.part.CFrame = CFrame.new(0, -500, 0)
@@ -945,7 +975,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		for i, off in pOffs do
 			pCfs[i] = if cf then cf * off else CFrame.new(0, -500, 0)
 		end
-		workspace:BulkMoveTo(pParts, pCfs, Enum.BulkMoveMode.FireCFrameNotChanged)
+		workspace:BulkMoveTo(pParts, pCfs, Enum.BulkMoveMode.FireCFrameChanged)
 		mHost.CFrame = if cf then cf * muzzleOff else CFrame.new(0, -500, 0)
 	end
 	hideArms()
@@ -1076,7 +1106,11 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 
 	-- ---- the frame
 	local lastT = 0
-	RunService:BindToRenderStep("EvacCut", 2000, function(dtRaw)
+	local function frame(dtRaw: number)
+		local hold = if RunService:IsStudio() then workspace:GetAttribute("DevCutHold") else nil
+		if type(hold) == "number" then
+			t0 = os.clock() - hold -- (Studio stills: the timeline held, particles + physics run on)
+		end
 		local t = os.clock() - t0
 		local dt = math.clamp(t - lastT, 0, 0.1)
 		if dt <= 0 then
@@ -1417,11 +1451,27 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			Sfx.play("BossCleared")
 			Sfx.duck("SFX", 0.35, 1.2)
 		end)
+	end
+	local warned = false
+	RunService:BindToRenderStep("EvacCut", 2000, function(dtRaw)
+		local ok, err = pcall(frame, dtRaw)
+		if not ok and not warned then
+			warned = true
+			aborted = true
+			warn("[EvacCutscene] frame error, ending it: " .. tostring(err))
+		end
 	end)
 
 	-- ---- wait for the end
-	while running and os.clock() - t0 < T.stop and player.Parent do
+	while not aborted and os.clock() - t0 < T.stop and player.Parent do
 		task.wait()
+	end
+	end -- body
+
+	local ok, err = xpcall(body, debug.traceback)
+	if not ok then
+		warn("[EvacCutscene] failed: " .. tostring(err))
+		aborted = true
 	end
 	RunService:UnbindFromRenderStep("EvacCut")
 	for _, c in conns do
@@ -1439,12 +1489,19 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			e.Enabled = true
 		end
 	end
-	dof:Destroy()
-	cc:Destroy()
+	if dofRef then
+		dofRef:Destroy()
+	end
+	if ccRef then
+		ccRef:Destroy()
+	end
+	if aborted and not preview and player:GetAttribute("Aboard") then
+		Remotes.get("EvacHeli"):FireServer("CutDone")
+	end
 
 	-- ---- OUTRO: the door cam riding the real heli until the results take over (preview: straight back to play)
 	local function done(): boolean
-		if preview then
+		if preview or aborted then
 			return true
 		end
 		return workspace:GetAttribute("GameState") ~= "Playing" or not player:GetAttribute("Aboard") or not player.Parent
@@ -1505,6 +1562,11 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	end
 	player:SetAttribute("CamOverride", nil)
 	ProximityPromptService.Enabled = true
+	for g in heldGuis do
+		if g.Parent then
+			g.Enabled = true
+		end
+	end
 	TweenService:Create(black, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
 	waitText.TextTransparency = 1
 	skipHint.Visible = false

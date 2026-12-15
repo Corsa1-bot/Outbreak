@@ -143,10 +143,12 @@ return {
 		-- Queue (UI/RoundIntro.radio): MaxWait 6 (dropped if it waited longer: out of date); Must = never dropped and
 		-- cuts in ahead of waiting calls; Group = a newer call of the group replaces one still waiting; StaleAfter = dropped
 		-- once one of those calls has come in (a later step already happened).
-		-- round 5 boss (the Behemoth) dropped the Power Coil
+		-- round 5 boss (the Behemoth) dropped the Power Coil (Group LsDrop: a newer drop replaces one still waiting; stale once live)
 		LsCoil = {
 			Sound = "RadioLsCoil",
 			Delay = 3.5,
+			Group = "LsDrop",
+			StaleAfter = { "LsLive" },
 			MaxWait = 6,
 			Chunks = { { 0.22, "That brute was carrying a power coil." }, { 2.63, "Grab it. The radio tower at the drive-in needs it." } },
 			Words = { { 0.22, 2.19 }, { 2.63, 3.21 }, { 3.65, 5.7 } },
@@ -156,6 +158,8 @@ return {
 		LsBattery = {
 			Sound = "RadioLsBattery",
 			Delay = 3.5,
+			Group = "LsDrop",
+			StaleAfter = { "LsLive" },
 			MaxWait = 6,
 			Chunks = { { 0.22, "The Boulder's down, and there's a battery pack in the rubble." }, { 3.46, "Second part for the tower." } },
 			Words = { { 0.22, 1.11 }, { 1.3, 3.01 }, { 3.46, 4.93 } },
@@ -165,6 +169,8 @@ return {
 		LsValve = {
 			Sound = "RadioLsValve",
 			Delay = 3.5,
+			Group = "LsDrop",
+			StaleAfter = { "LsLive" },
 			MaxWait = 6,
 			Chunks = { { 0.22, "The Swell's gone. Pull the transmitter valve out of that mess." }, { 4.3, "One more after this." } },
 			Words = { { 0.22, 1.19 }, { 1.63, 3.86 }, { 4.3, 5.49 } },
@@ -174,6 +180,8 @@ return {
 		LsCard = {
 			Sound = "RadioLsCard",
 			Delay = 3.5,
+			Group = "LsDrop",
+			StaleAfter = { "LsLive" },
 			MaxWait = 6,
 			Chunks = { { 0.22, "The Hollow dropped a frequency card. That's the last piece." }, { 4.03, "Get it in the tower!" } },
 			Words = { { 0.22, 2.01 }, { 2.45, 3.6 }, { 4.03, 5.01 } },

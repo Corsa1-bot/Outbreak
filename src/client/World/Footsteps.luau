@@ -39,7 +39,7 @@ end
 
 -- walk / sprint / crouch from the speed against the base walk speed
 local function state(player, speed: number): string
-	local base = player:GetAttribute("BaseWalkSpeed") or 16
+	local base = player:GetAttribute("BaseWalkSpeed") or 14.5
 	if speed > base * (1 + (Movement.SprintMult - 1) * 0.5) then
 		return "Sprint"
 	elseif speed < base * (Movement.CrouchMult + 1) * 0.5 then
@@ -109,7 +109,7 @@ function Footsteps.start()
 			local speed = moved / math.max(dt, 1e-3)
 			local grounded = w.hum.FloorMaterial ~= Enum.Material.Air and w.hum.Health > 0
 			local own = w.player == me
-			local base = w.player:GetAttribute("BaseWalkSpeed") or 16
+			local base = w.player:GetAttribute("BaseWalkSpeed") or 14.5
 			local gliding = (own and (OFF_MOVES[Ability.kind() or ""] == true))
 				or (not own and bit32.band(character:GetAttribute("Pose") or 0, SLIDE_FLAG) ~= 0)
 				or speed > base * Movement.SprintMult * 1.4 -- (no stride is that fast: a dash or a slide's burst)

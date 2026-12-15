@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local BASE_HEALTH, BASE_SPEED = 100, 16
+local BASE_HEALTH, BASE_SPEED = 100, require(game:GetService("ReplicatedStorage").Shared.Config.Survival).WalkSpeed
 local rng = Random.new()
 
 local Upgrades = {}

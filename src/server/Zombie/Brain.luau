@@ -1,6 +1,5 @@
 -- One zombie's mind: walk to its window, tear the planks off, climb in, then hunt the nearest survivor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Zombies)
@@ -13,6 +12,7 @@ local Survivors = require(Services.Survivors)
 local Windows = require(Services.Windows)
 local Physics = require(Services.Physics)
 local Reach = require(script.Parent.Reach)
+local VaultShow = require(script.Parent.VaultShow)
 
 local TICK = 0.1
 local HIT_DELAY = 0.3
@@ -45,24 +45,35 @@ local function nearest(from: Vector3, stand: number?, reach: number?)
 	return best, bestRoot, bestDist
 end
 
+-- Over the sill along Modules/VaultPath (hands on the sill, a foot up, down inside); some trip and land on their face.
+-- The clients draw it every frame from the same curve (World/Vaults).
 local function vault(zombie: Model, root: BasePart, w, anim)
+	local hum = zombie:FindFirstChildOfClass("Humanoid")
 	w.climbing = true
 	w.climbStarted = os.clock() -- a vault that never finished (zombie removed mid-climb) frees the window after 4 s
 	Physics.set(zombie, "Climbing")
 	root.Anchored = true
-	anim:climb(true)
+	local V, S = Config.Vault, Config.Speeds
+	local stand = hum.HipHeight + root.Size.Y / 2
 	local mid = (w.outside.Position + w.inside.Position) / 2
-	local lift = Vector3.new(0, 2.6, 0)
-	local facing = w.inside.LookVector
-	local over = CFrame.lookAt(mid + lift, mid + lift + facing)
-	local down = CFrame.lookAt(w.inside.Position + Vector3.new(0, root.Position.Y - w.inside.Position.Y, 0), w.inside.Position + facing * 5)
-	local up = TweenService:Create(root, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = over })
-	up:Play()
-	up.Completed:Wait()
-	local drop = TweenService:Create(root, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = down })
-	drop:Play()
-	drop.Completed:Wait()
-	anim:climb(false)
+	local into = (w.inside.Position - w.outside.Position) * Vector3.new(1, 0, 1)
+	local floor = Vector3.new(mid.X, w.inside.Position.Y - 3, mid.Z) -- (the spots sit 3 over their floor)
+	local gait = "Walk"
+	for _, g in { "Jog", "Sprint", "Feral" } do
+		if hum.WalkSpeed >= S[g] then
+			gait = g
+		end
+	end
+	local trip = workspace:GetAttribute("DevTrip") -- Studio: true = all trip, false = none
+	if trip == nil then
+		trip = math.random() < V.TripShare
+	end
+	VaultShow.run(zombie, root, hum, anim, {
+		Kind = trip and not anim.crawling and "trip" or "vault",
+		Frame = CFrame.lookAt(floor, floor + into),
+		Sill = 3, Stand = stand, From = root.Position, Reach = into.Magnitude / 2,
+		Pace = V.Pace[gait] * (1 + (math.random() * 2 - 1) * V.PaceVary), Mirror = math.random() < 0.5,
+	})
 	if root.Parent then
 		root.Anchored = false
 		Physics.set(zombie, "Zombies")

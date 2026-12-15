@@ -3,6 +3,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
+local BodyTidy = require(script.Parent.BodyTidy)
+
 local SKIN = Color3.fromRGB(122, 130, 104)
 local LOOK = {
 	Walker = { shirt = Color3.fromRGB(74, 68, 58), pants = Color3.fromRGB(52, 50, 46), h = 1, w = 1, d = 1 },
@@ -334,6 +336,7 @@ function Rig.start()
 			model.Parent = folder
 		end)
 	end
+	task.spawn(BodyTidy.start)
 end
 
 return Rig

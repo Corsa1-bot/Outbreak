@@ -183,7 +183,7 @@ RunService.RenderStepped:Connect(function(dt)
 	mult *= Movement.extraMult
 	local held = Weapons[player:GetAttribute("Weapon")]
 	mult *= type(held) == "table" and held.MoveMult or 1 -- heavy guns walk slower
-	local speed = (player:GetAttribute("BaseWalkSpeed") or 16) * mult
+	local speed = (player:GetAttribute("BaseWalkSpeed") or 14.5) * mult
 	if math.abs(hum.WalkSpeed - speed) > 0.01 then
 		hum.WalkSpeed = speed
 	end

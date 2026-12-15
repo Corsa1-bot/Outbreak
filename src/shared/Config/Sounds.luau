@@ -482,6 +482,18 @@ return {
 	-- A lying piece hums (Electric Hum 15, high + quiet); a part ticked off = the Vault Cell reveal swell pitched up; the
 	-- vault: key in (bolts ratchet), turn (lock clank), 12 bolts back (ratchets, lower), the door unseats (air-brake
 	-- burst) and grinds open (tank scrape), a deep slam as it stops, the asylum alarm cut short under the first half
+	-- Last Stop radio tower activation (World/RadioTower, 2026-12-15): re-used PSE takes only. The fuse box surges (a
+	-- slow electrical swell + spark spits + Tesla arcing at the cut wire), a crackle + storm zap per leg of the climb,
+	-- the big power boom + thunder at the top, then a low Electric Hum 15 at the base and small crackles on the tips
+	TowerSwell = { Id = 9125784811, Volume = 0.7, Pitch = 0.8, Length = 4.2, Near = 10, Far = 150 },
+	TowerSpit = { Ids = { 9116275293, 9116276288, 9116272073 }, Volume = 0.8, Vary = 0.06, VolVary = 0.1, Near = 8, Far = 120 },
+	TowerArc = { Id = 9119992534, Volume = 0.75, Pitch = 1.05, Length = 1.1, Near = 8, Far = 110 },
+	TowerCrackle = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.75, Pitch = 0.95, Vary = 0.08, VolVary = 0.12, Near = 10, Far = 160 },
+	TowerZap = { Id = 9116280755, Volume = 0.8, Pitch = 1, Vary = 0.06, Near = 12, Far = 180 },
+	TowerBoom = { Id = 9117876706, Volume = 1.1, Pitch = 0.92, Near = 20, Far = 320 },
+	TowerThunder = { Ids = { 9120016037, 9120016256, 9120016021 }, Volume = 0.8, Pitch = 1, Vary = 0.04, Length = 3, Near = 25, Far = 400 },
+	TowerHum = { Id = 9114246115, Loop = true, Volume = 0.35, Pitch = 0.62, Near = 5, Far = 30 },
+	TowerCorona = { Id = 9116276288, Volume = 0.3, Pitch = 1.25, Vary = 0.08, VolVary = 0.2, Length = 0.35, Near = 10, Far = 90 },
 	KeyHum = { Id = 9114246115, Volume = 0.22, Pitch = 1.35, Near = 4, Far = 34 },
 	KeyPickup = { Id = 9125635650, Volume = 0.8, Pitch = 1.2, Group = "UI" },
 	VaultKeyIn = { Id = 9117881537, Volume = 0.8, Pitch = 0.9, Length = 0.8, Group = "UI" },

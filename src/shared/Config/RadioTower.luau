@@ -20,7 +20,7 @@ return {
 	PickupReach = 8,
 	BoxReach = 9,
 	ActivateTime = 6, -- s of the activation sequence (client World/RadioTower) before the tower counts as live on air
-	ChoiceDelay = 3, -- s after the tower goes live before the escape / endless choice opens
+	ChoiceDelay = 5, -- s after the tower goes live before the escape / endless choice opens (after the activation's top burst at 3.5-4.5 s, World/RadioTower)
 	EscapeHold = 32, -- s from ESCAPE to the win while the helicopter flies in (Config/Radio LsHeli1-5 run in it, ~31 s)
 	-- the placeholder (no RadioTower model in Level1 yet): a grey cabinet + a 50 stud pole at the RadioTower hook
 	Placeholder = { Cabinet = Vector3.new(3, 4.5, 2), PoleHeight = 50 },

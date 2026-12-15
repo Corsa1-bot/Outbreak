@@ -100,7 +100,9 @@ local function lamps(m: Model)
 		end
 		light.Brightness, light.Range, light.Color, light.Shadows = l[3], l[4], l[5], false
 		light.Parent = p
-		CollectionService:AddTag(p, "PowerLight")
+		if l[1].Z < 7 then -- the road side waits for the power; the shop runs on the same supply as its tubes
+			CollectionService:AddTag(p, "PowerLight")
+		end
 	end
 end
 

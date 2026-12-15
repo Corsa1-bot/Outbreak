@@ -674,4 +674,8 @@ return {
 	HeliWash = { Id = 9120610020, Loop = true, Volume = 0.9 }, -- PSE Water Wake Constant: airy rushing roar under the downwash
 	HeliLadder = { Ids = { 9114369930, 9114369924 }, Volume = 0.7, Vary = 0.03, Near = 8, Far = 70 }, -- PSE Falcon Wing Flaps: the rope ladder unrolling
 	HeliRope = { Id = 9118709226, Volume = 0.8, Near = 8, Far = 60 }, -- PSE Rope creak as it swings
+	-- the climb (World/EvacCutscene, user 2026-12-15: "some heavy breathing and sfx"): our own body (Group Body, dry)
+	ClimbBreath = { Ids = { 9125573322, 9125572953 }, Volume = 0.42, Pitch = 0.94, Vary = 0.03, VolVary = 0.12, Group = "Body" }, -- Gasps Male Deep Breaths Fast Pants Frightened (struggling)
+	ClimbGrunt = { Ids = { 9120415873, 9120415958, 9120415788 }, Volume = 0.32, Pitch = 0.8, Vary = 0.03, VolVary = 0.1, Group = "Body" }, -- Video Game Effects fight vocals: a short effort per pull (pitched down: male)
+	LadderCreak = { Ids = { 9125407239, 9125405209 }, Volume = 0.45, Pitch = 0.7, Vary = 0.04, VolVary = 0.15, Near = 6, Far = 50 }, -- Bow Stretches Wood Creaking: the rope + rungs taking a load
 }

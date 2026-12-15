@@ -2,9 +2,10 @@
 -- it at stage keys, every client draws it per frame from the same curve off ReplicatedStorage.EvacHeli T0 (lessons
 -- zombies: only anchored roots are drawn from a shared curve) = smooth in co-op, late joiners land on the right frame.
 --   HeliPath.pose(hover, t, goneT?) -> Root CFrame, t = s since the call. hover = the Root CFrame at the hover.
---   Fly-in: a cubic Bezier from Config.From (hover-local) with a cruise -> cosine deceleration speed profile; heading
---   follows the velocity, nose down at speed, a nose-up FLARE while it brakes, banks into the turn (from the curve's own
---   numeric velocity / acceleration, so it is smooth everywhere). Hover: a slow bob + yaw drift faded in over 4 s.
+--   Fly-in = the arrival cinematic's flight (Config.Keys, client World/EvacArrival films it): a Hermite through the keys
+--   (finite-difference tangents, C1), heading along the velocity, nose down at speed, nose up braking, banked into the
+--   turn (attitude averaged over +-0.3 s: the joins are only C1), blended level over the last 0.6 s into the hover.
+--   Hover: a slow bob + yaw drift faded in over 4 s.
 --   Gone: from goneT it pitches nose down, climbs and accelerates away forward.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,79 +14,49 @@ local Config = require(ReplicatedStorage.Shared.Config.EvacHeli)
 local HeliPath = {}
 
 local FLY = Config.FlyTime
-local P0, P1, P2, P3 = Config.From, Config.Ctrl1, Config.Ctrl2, Vector3.zero
-
--- speed profile: cruise, then a cosine brake to a stop with zero slope (a gentle settle); integrated once
-local N = 400
-local sTab = table.create(N + 1, 0)
-do
-	local function f(u: number): number
-		if u < Config.Cruise then
-			return 1
-		end
-		return 0.5 * (1 + math.cos(math.pi * (u - Config.Cruise) / (1 - Config.Cruise)))
-	end
-	local acc = 0
-	for i = 1, N do
-		acc += (f((i - 1) / N) + f(i / N)) * 0.5 / N
-		sTab[i + 1] = acc
-	end
-	for i = 1, N + 1 do
-		sTab[i] /= acc
-	end
-end
-
-local function sOf(u: number): number
-	u = math.clamp(u, 0, 1) * N
-	local i = math.floor(u)
-	if i >= N then
-		return 1
-	end
-	local a = u - i
-	return sTab[i + 1] + (sTab[i + 2] - sTab[i + 1]) * a
-end
-
-local function bez(s: number): Vector3
-	local m = 1 - s
-	return P0 * (m * m * m) + P1 * (3 * m * m * s) + P2 * (3 * m * s * s) + P3 * (s * s * s)
-end
-
--- arc length table: the speed profile is in studs, so the cruise really is constant speed (a raw Bezier parameter
--- speeds up and slows down by itself = a flare in the middle of the cruise)
-local arc = table.create(N + 1, 0)
-do
-	local prev = bez(0)
-	for i = 1, N do
-		local p = bez(i / N)
-		arc[i + 1] = arc[i] + (p - prev).Magnitude
-		prev = p
-	end
-end
-local LENGTH = arc[N + 1]
-
-local function sAtLength(d: number): number
-	d = math.clamp(d, 0, LENGTH)
-	local lo, hi = 1, N + 1
-	while hi - lo > 1 do
-		local mid = (lo + hi) // 2
-		if arc[mid] <= d then
-			lo = mid
-		else
-			hi = mid
-		end
-	end
-	local span = arc[hi] - arc[lo]
-	return ((lo - 1) + (if span > 0 then (d - arc[lo]) / span else 0)) / N
-end
-
--- hover-local position during the fly-in
-local function flyPos(t: number): Vector3
-	return bez(sAtLength(sOf(t / FLY) * LENGTH))
-end
 
 local function smooth(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
+end
+
+local KEYS = Config.Keys
+local rad = math.rad
+
+-- hover-local position during the fly-in
+local function flyPos(t: number): Vector3
+	t = math.clamp(t, KEYS[2][1], KEYS[#KEYS - 1][1])
+	for i = 2, #KEYS - 2 do
+		local t1, t2 = KEYS[i][1], KEYS[i + 1][1]
+		if t <= t2 then
+			local p0, p1, p2, p3 = KEYS[i - 1][2], KEYS[i][2], KEYS[i + 1][2], KEYS[i + 2][2]
+			local dt = t2 - t1
+			local m1 = (p2 - p0) / (t2 - KEYS[i - 1][1]) * dt
+			local m2 = (p3 - p1) / (KEYS[i + 2][1] - t1) * dt
+			local u = (t - t1) / dt
+			local u2, u3 = u * u, u * u * u
+			return p1 * (2 * u3 - 3 * u2 + 1) + m1 * (u3 - 2 * u2 + u) + p2 * (-2 * u3 + 3 * u2) + m2 * (u3 - u2)
+		end
+	end
+	return KEYS[#KEYS - 1][2]
+end
+
+local function vel(x: number): Vector3
+	return (flyPos(x + 0.04) - flyPos(x - 0.04)) / 0.08
+end
+
+local function attitude(t: number): (number, number, number)
+	local v = vel(t)
+	local a = (vel(t + 0.22) - vel(t - 0.22)) / 0.44
+	local vh = Vector3.new(v.X, 0, v.Z)
+	local speed = vh.Magnitude
+	local w = math.clamp((speed - 3) / 14, 0, 1)
+	local yaw = if speed > 1e-3 then math.atan2(-vh.X, -vh.Z) * w else 0
+	local fwd = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+	local right = Vector3.new(math.cos(yaw), 0, -math.sin(yaw))
+	local pitch = math.clamp(-speed * 0.15 - a:Dot(fwd) * 0.6, -14, 16)
+	local roll = math.clamp(-a:Dot(right) * 1.15, -30, 30)
+	return yaw, pitch, roll
 end
 
 local function hoverLocal(t: number): CFrame
@@ -99,23 +70,16 @@ local function hoverLocal(t: number): CFrame
 end
 
 local function flyLocal(t: number): CFrame
-	local h = 0.05
-	local p = flyPos(t)
-	local v = (flyPos(t + h) - flyPos(t - h)) / (2 * h)
-	local a = (flyPos(t + h) - 2 * p + flyPos(t - h)) / (h * h)
-	local vh = Vector3.new(v.X, 0, v.Z)
-	local speed = vh.Magnitude
-	-- heading along the velocity while moving, blending to the hover heading (0) as it stops
-	local w = math.clamp(speed / 14, 0, 1)
-	local yaw = if speed > 1e-3 then math.atan2(-vh.X, -vh.Z) * w else 0
-	local fwd = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
-	local right = Vector3.new(math.cos(yaw), 0, -math.sin(yaw))
-	local af = a:Dot(fwd)
-	local al = a:Dot(right)
-	-- nose down at speed (-), nose up while braking (the flare), banked into the turn
-	local pitch = math.clamp(-speed * 0.17 - af * 2.2, -11, 15)
-	local roll = math.clamp(-al * 2.6, -16, 16)
-	return CFrame.new(p) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(math.rad(pitch), 0, math.rad(roll))
+	local yaw = attitude(t)
+	local pitch, roll = 0, 0
+	for _, o in { -0.3, -0.15, 0, 0.15, 0.3 } do
+		local _, pt, rl = attitude(t + o)
+		pitch += pt / 5
+		roll += rl / 5
+	end
+	local cf = CFrame.new(flyPos(t)) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(rad(pitch), 0, rad(roll))
+	local level = smooth((t - (FLY - 0.6)) / 0.6) -- (settles level into the hover pose: no attitude snap at FLY)
+	return if level > 0 then cf:Lerp(CFrame.new(cf.Position), level) else cf
 end
 
 local function localPose(t: number): CFrame

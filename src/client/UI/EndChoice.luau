@@ -100,7 +100,7 @@ local radio = txt({
 	RichText = true, FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Text, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd,
 	Position = UDim2.fromOffset(140, 126), Size = UDim2.fromOffset(850, 30), Parent = plate,
 })
-txt({ Text = "VOTE CLOSES IN", FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(BW - 334, 18), Size = UDim2.fromOffset(300, 28), Parent = plate })
+local closesIn = txt({ Text = "VOTE CLOSES IN", FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(BW - 334, 18), Size = UDim2.fromOffset(300, 28), Parent = plate })
 local secs = txt({ TextSize = 100, TextXAlignment = RIGHT, Position = UDim2.fromOffset(BW - 334, 40), Size = UDim2.fromOffset(300, 110), Parent = plate })
 new("UIStroke", { Color = Theme.Ink, Thickness = 2, Transparency = 0.2, Parent = secs })
 local secsScale = new("UIScale", { Parent = secs })
@@ -682,6 +682,7 @@ local function show()
 	modal.Visible = true
 	frozen = false
 	lastSec = -1
+	closesIn.Text = "VOTE CLOSES IN"
 	verdictRow.Visible = false
 	for _, seg in segs do
 		seg.Parent.Visible = true
@@ -745,6 +746,7 @@ local function result(r: string?, data)
 	rule.Visible, squad.Visible = false, false
 	verdict.Text = ("%s WINS  ·  %d – %d"):format(win.label.Text, if win == escape then e else n, if win == escape then n else e)
 	verdict.TextColor3 = win.accent
+	closesIn.Text, secs.Text = "DECIDED", ""
 	verdictRow.Visible = true
 	-- winner: a flash, a pop, the stamp slams on; the other dims and sinks back
 	win.flash.BackgroundTransparency = 0.35
@@ -759,7 +761,7 @@ local function result(r: string?, data)
 	Sfx.play("RevealEpic")
 	task.delay(0.15, function()
 		if my == token and gui.Enabled then
-			Kit.stamp(win.button, "CHOSEN", 280, 76, UDim2.fromOffset(CW / 2, 250), 11, true)
+			Kit.stamp(win.button, "CHOSEN", 250, 68, UDim2.fromOffset(CW - 160, 118), 11, true) -- (over the text side, clear of the art)
 		end
 	end)
 	task.wait(2.6)

@@ -336,7 +336,7 @@ def dress_comms():
         x = -.9 + k * 1.75; b.b((1.65, 4.6, 2.1), (x, 2.3, -1.05), ST(.5, k), .04)
         for j in range(4): b.b((1.48, 1.0, .07), (x, .62 + j * 1.1, -2.13), ST(.62, j), 0); b.b((.5, .09, .12), (x, .8 + j * 1.1, -2.2), ST(.82), 0); b.q(.4, .2, x, .5 + j * 1.1, -2.175, CR(.85))
         det.chips(b, 1.5, 4.4, x, 2.35, -2.167, 60 + k, 11, size=.1)
-    det.carton(b, -.9, 4.6, -1.0, 1.2, .6, 1.5, 4, 9); det.toolbox(b, .85, 4.6, -1.05, 7); det.papers(b, -.9, 5.23, -1.0, 2, 4, .2)
+    det.toolbox(b, .85, 4.6, -1.05, 7); det.papers(b, -.9, 5.23, -1.0, 2, 4, .2)
     return P
 
 
@@ -444,7 +444,7 @@ def dress_portal():
 
 def dress_suits():
     P = Prop('BunkerDressSuits'); b = At(P, 9.2, F, Z0R, 180)
-    det.hazmat(b, -1.2, .6, 1); det.hazmat(b, 1.05, .54, 4)
+    det.hazmat(b, -1.2, .57, 1); det.hazmat(b, 1.05, .57, 4)
     det.gasmask(b, -.08, 5.35, -.42, 8, 6); det.airtank(b, -2.15, 0, -.5); det.airtank(b, 2.15, 0, -.45, ST(.6))
     return P
 
@@ -464,6 +464,7 @@ def dress_ceiling():
 def dress_clutter():
     """things left lying about, hugging the walls (inside the furniture's own footprint, nothing in the lanes)"""
     P = Prop('BunkerDressClutter')
+    det.carton(right(P, 32.6), -.9, 4.6, -1.0, 1.2, .6, 1.5, 4, 9)           # on the filing cabinets
     b = back(P, 0)
     det.toolbox(b, -3.9, 0, -2.5, 12); det.rope_coil(b, -2.6, 0, -2.5, .42, 3, RB(.5)); det.papers(b, 4.2, .01, -2.6, 5, 9, .5); det.mug(b, 3.4, .0, -2.4, GRN(.6), 20)
     s = det.Sub(b, -3.0, .05, -2.75, 28); s.b((.1, .07, 1.2), (0, 0, 0), RE(.5), .02); s.b((.34, .08, .22), (0, 0, -.66), RE(.5), .02)       # a pipe wrench

@@ -284,7 +284,7 @@ def boots(a, x, z, sh, yaw=0):
 def hazmat(a, x, v=.56, seed=0):
     """a one-piece protective suit on a hanger: shoulders draped, a slumped hood with a visor, creased sleeves ending in
     taped gloves, a storm flap over the zip, waist belt, legs hanging empty; mask on the next hook, boots below"""
-    y, z = 5.62, -.74; sk = lambda b=0: YE(v + b)
+    y, z = 5.62, -.74; sk = lambda b=0: S('yellow', base=v, up=0, jit=0)   # one tone: a shade per face split the suit into camouflage
     a.t([(x, y + .22, -.5), (x, y + .34, z + .1), (x, y + .12, z), (x, y, z)], .03, ST(.75), 6)                                 # hook
     a.t([(x - .66, y - .3, z), (x - .1, y - .02, z), (x + .1, y - .02, z), (x + .66, y - .3, z)], .05, WD(.6), 7)              # hanger
     cloth(a, [(5.46, .16, .12, x, z), (5.36, .4, .17, x, z), (5.16, .68, .21, x, z - .02), (4.7, .68, .25, x, z - .03), (4.1, .65, .24, x, z - .03), (3.64, .58, .2, x, z), (3.3, .66, .25, x, z), (2.8, .69, .25, x, z)], 34, 6, .05, seed, sk(), (True, True), 9)   # body: flat, empty

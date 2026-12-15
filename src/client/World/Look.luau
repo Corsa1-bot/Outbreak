@@ -2,6 +2,7 @@
 -- per-zone colour tint (vault/map.md palette). Look.apply() is also run in Studio (Edit) so the
 -- place matches; this file is the source of truth.
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -147,6 +148,11 @@ Look.EXPOSURE = {
 	[7] = 0.4, -- drive-in
 	[8] = 0.3, -- bunker (underground: the lamp pools carry it)
 }
+
+-- Last Stop before the power is on (user 2026-12-16: "before power is on in map reduce lighting across whole map its way
+-- too bright"): the base light drops, the flickering / emergency lamps carry the map. Back to LIGHTING + EXPOSURE with
+-- the power (over Fade s, with World/Power's cascade). Ambient / Outdoor / Brightness are shares of LIGHTING's.
+Look.DARK = { Ambient = 0.5, Outdoor = 0.55, Brightness = 0.6, Exposure = -0.45, Fade = 2.4 }
 
 -- Other maps: overrides on top of the Last Stop values above (applied by Look.start once Level1's Map attr is known;
 -- Last Stop and Studio's Edit apply() keep the values above unchanged).
@@ -358,11 +364,13 @@ function Look.start()
 	end
 
 	local current, timer = -1, 0
+	local known, wasDark = false, false
 	local over -- this map's Look.MAPS entry (nil = Last Stop values)
 	local tint, exposure = Look.TINT, Look.EXPOSURE
 	task.spawn(function()
 		local level = workspace:WaitForChild("Map"):WaitForChild("Level1")
 		over = Look.MAPS[level:GetAttribute("Map") or "LastStop"]
+		known = true
 		if not over then
 			return
 		end
@@ -395,11 +403,27 @@ function Look.start()
 		timer = 0
 		local zone = zoneAt(workspace.CurrentCamera.CFrame.Position)
 		Look.zone = zone
+		local dark = known and not over and workspace:GetAttribute("Power") ~= true and workspace:GetAttribute("GameState") == "Playing"
+			and not Players.LocalPlayer:GetAttribute("InMenu")
+		local relight = dark ~= wasDark
+		if relight then
+			wasDark = dark
+			current = -1
+			local L, D = Look.LIGHTING, Look.DARK
+			local black = Color3.new()
+			TweenService:Create(Lighting, TweenInfo.new(D.Fade, Enum.EasingStyle.Sine), {
+				Ambient = dark and black:Lerp(L.Ambient, D.Ambient) or L.Ambient,
+				OutdoorAmbient = dark and black:Lerp(L.OutdoorAmbient, D.Outdoor) or L.OutdoorAmbient,
+				Brightness = L.Brightness * (dark and D.Brightness or 1),
+			}):Play()
+		end
 		if zone ~= current then
 			current = zone
 			local fade = TweenInfo.new(1.2, Enum.EasingStyle.Sine)
 			TweenService:Create(cc, fade, { TintColor = tint[zone] or tint[0] }):Play()
-			TweenService:Create(Lighting, fade, { ExposureCompensation = exposure[zone] or exposure[0] }):Play()
+			TweenService:Create(Lighting, relight and TweenInfo.new(Look.DARK.Fade, Enum.EasingStyle.Sine) or fade, {
+				ExposureCompensation = (exposure[zone] or exposure[0]) + (dark and Look.DARK.Exposure or 0),
+			}):Play()
 			if over and over.AIR then
 				local air = over.AIR[over.OUTDOOR[zone] and "outdoor" or "indoor"]
 				local goal = { Density = air[1], Haze = air[2], Color = air[3], Decay = air[4] }

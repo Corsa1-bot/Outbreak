@@ -99,7 +99,7 @@ end
 -- Tween a joint to base * offset.
 function Anim:pose(joint: string, offset: CFrame, time: number, style: Enum.EasingStyle?)
 	local m = self.motors[joint]
-	if m and m.Parent then
+	if m and m.Parent and not self.leaping then -- (the clients pose a leap / vault: a late swing would fight them)
 		local info = TweenInfo.new(time, style or Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 		TweenService:Create(m, info, { C0 = self.base[joint] * offset }):Play()
 	end
@@ -144,6 +144,12 @@ end
 -- The pounce (Brain + Modules/LeapPath): the clients pose every joint from the shared keyframes, so here the clips just stop
 -- (and stay stopped) for its length.
 function Anim:leap(on: boolean)
+	if on then
+		-- a swing still under way (the last plank torn) settles now; its later poses are dropped while `leaping`
+		for _, j in { "Waist", "Neck", "RightShoulder", "LeftShoulder" } do
+			self:pose(j, CFrame.identity, 0.08)
+		end
+	end
 	self.leaping = on
 	if on then
 		for _, track in self.tracks do

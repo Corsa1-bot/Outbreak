@@ -168,7 +168,7 @@ function START.Slide(hum, root)
 	local vel = flat(root.AssemblyLinearVelocity)
 	local dir = vel ~= Vector3.zero and vel or (hum.MoveDirection.Magnitude > 0.1 and flat(hum.MoveDirection) or flat(cam.LookVector))
 	local have = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
-	local base = (player:GetAttribute("BaseWalkSpeed") or 16) * MoveCfg.SprintMult
+	local base = (player:GetAttribute("BaseWalkSpeed") or 14.5) * MoveCfg.SprintMult
 	active = { kind = "Slide", t0 = os.clock(), dir = dir, v0 = math.max(have, base) * Config.Slide.Boost }
 	drive(root)
 	Movement.sliding = true -- the gun stays up and fires through it (user 2026-12-01)

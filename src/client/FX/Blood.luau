@@ -119,7 +119,7 @@ local function drop(pos, vel)
 	local p = table.remove(spare)
 	if not p then
 		p = Instance.new("Part")
-		p.Shape = Enum.PartType.Ball
+		p.Shape = Enum.PartType.Block
 		p.Color = RED
 		p.Material = Enum.Material.SmoothPlastic
 		p.Anchored = true
@@ -157,6 +157,30 @@ local function spray(part, pos, normal)
 				drop(att.WorldPosition, att.WorldCFrame.UpVector * (6 + math.random() * 4))
 			end
 		end)
+	end
+end
+
+-- A limb coming off pops a handful of bright cubes that tumble, bounce and shrink away (user 2026-12-16: "blocky", "party
+-- look"). 12 a limb at most, gone in ~1.2 s, moved below (no physics); at most MAX_CUBES fly at once.
+local PARTY = { Color3.fromRGB(196, 36, 30), Color3.fromRGB(226, 62, 46), Color3.fromRGB(150, 22, 20), Color3.fromRGB(240, 226, 196) }
+local MAX_CUBES = 60
+local cubes = {}
+
+local function party(pos, normal)
+	for i = 1, math.min(Quality.low() and 5 or 12, MAX_CUBES - #cubes) do
+		local p = Instance.new("Part")
+		p.Size = Vector3.one * (0.14 + math.random() * 0.2)
+		p.Color = PARTY[i % #PARTY + 1]
+		p.Material = Enum.Material.SmoothPlastic
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+		p.CFrame = CFrame.new(pos)
+		p.Parent = Fx.folder
+		table.insert(cubes, {
+			part = p, size = p.Size, age = 0, life = 0.9 + math.random() * 0.5, pos = pos,
+			vel = normal * (5 + math.random() * 7) + Vector3.new(math.random() - 0.5, 0.5 + math.random() * 0.7, math.random() - 0.5) * 13,
+			spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 24,
+		})
 	end
 end
 
@@ -209,7 +233,35 @@ function under(pos, normal)
 	return cast(pos + normal * 0.25, normal * -0.4) ~= nil
 end
 
+local function stepCubes(dt: number)
+	for i = #cubes, 1, -1 do
+		local c = cubes[i]
+		c.age += dt
+		if c.age >= c.life then
+			c.part:Destroy()
+			table.remove(cubes, i)
+			continue
+		end
+		if not c.floor then
+			local hit = cast(c.pos, Vector3.new(0, -12, 0))
+			c.floor = hit and hit.Position.Y or c.pos.Y - 12
+		end
+		c.vel += Vector3.new(0, -46 * dt, 0)
+		c.pos += c.vel * dt
+		if c.pos.Y < c.floor + c.size.Y / 2 and c.vel.Y < 0 then
+			c.pos = Vector3.new(c.pos.X, c.floor + c.size.Y / 2, c.pos.Z)
+			c.vel = Vector3.new(c.vel.X * 0.5, -c.vel.Y * 0.4, c.vel.Z * 0.5)
+		end
+		c.part.Size = c.size * math.clamp((c.life - c.age) / 0.3, 0.05, 1)
+		c.part.CFrame = CFrame.new(c.pos) * CFrame.Angles(c.spin.X * c.age, c.spin.Y * c.age, c.spin.Z * c.age)
+	end
+end
+
 RunService.Heartbeat:Connect(function(dt)
+	if #cubes > 0 then
+		refilter()
+		stepCubes(dt)
+	end
 	if #drops == 0 then
 		return
 	end
@@ -318,6 +370,7 @@ Net.on("Gore", function(info)
 	if typeof(part) == "Instance" and part:IsA("BasePart") then
 		if info.severed then
 			spray(part, pos, normal)
+			party(pos, normal)
 			Blood.crunch(pos, normal)
 		end
 	end

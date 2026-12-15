@@ -34,6 +34,7 @@ local TWIST = 1
 
 local FLESH = Color3.fromRGB(96, 14, 12)
 local BONE = Color3.fromRGB(214, 204, 178)
+local CUBES = { Color3.fromRGB(150, 22, 20), Color3.fromRGB(184, 34, 28), Color3.fromRGB(118, 14, 14) }
 
 -- A loose socket standing in for `motor` (not destroyed here). Uses the R15 rig attachments; nil without them.
 function Ragdoll.socket(motor: Motor6D): BallSocketConstraint?
@@ -57,13 +58,15 @@ function Ragdoll.socket(motor: Motor6D): BallSocketConstraint?
 	return socket
 end
 
--- Red cap with a bone nub, facing `out` from the joint (a severed limb's end, either side of the cut).
+-- Blocky stump (user 2026-12-16: "more blocky and a party look", "right now its just a dome"): a square cap, cubes and a bone, facing `out` from the joint (a severed limb's end, either side of the cut).
 function Ragdoll.stump(on: BasePart, at: Vector3, out: Vector3, width: number)
-	local frame = CFrame.lookAt(at, at + out) * CFrame.Angles(0, math.rad(90), 0)
+	-- square to the limb, like the rest of the body (not a round dome); frame X points out of the cut
+	local side = math.abs(out:Dot(on.CFrame.LookVector)) < 0.9 and on.CFrame.LookVector or on.CFrame.UpVector
+	side = (side - out * side:Dot(out)).Unit
+	local frame = CFrame.fromMatrix(at, out, side)
 	local cap = Instance.new("Part")
 	cap.Name = "Stump"
-	cap.Shape = Enum.PartType.Cylinder
-	cap.Size = Vector3.new(0.18, width, width)
+	cap.Size = Vector3.new(0.18, width * 0.96, width * 0.96)
 	cap.CFrame = frame
 	cap.Color = FLESH
 	cap.Material = Enum.Material.SmoothPlastic
@@ -71,12 +74,26 @@ function Ragdoll.stump(on: BasePart, at: Vector3, out: Vector3, width: number)
 	cap.CanCollide, cap.CanQuery, cap.CanTouch, cap.Massless = false, false, false, true
 	local bone = cap:Clone()
 	bone.Name = "Bone"
-	bone.Size = Vector3.new(0.45, width * 0.32, width * 0.32)
+	bone.Size = Vector3.new(0.5, width * 0.26, width * 0.26)
 	bone.CFrame = frame * CFrame.new(0.2, 0, 0)
 	bone.Color = BONE
 	bone.Reflectance = 0
-	cap.Parent, bone.Parent = on, on
-	for _, p in { cap, bone } do
+	local all = { cap, bone }
+	-- chunky cubes of different heights round the bone
+	for i = 1, 6 do
+		local a = i / 6 * math.pi * 2 + math.random() * 0.4
+		local cube = cap:Clone()
+		cube.Name = "StumpCube"
+		cube.Size = Vector3.one * width * (0.24 + math.random() * 0.14)
+		cube.Color = CUBES[i % #CUBES + 1]
+		cube.Reflectance = 0
+		cube.CastShadow = false
+		cube.CFrame = frame * CFrame.new(0.06 + math.random() * 0.16, math.cos(a) * width * 0.32, math.sin(a) * width * 0.32)
+			* CFrame.Angles(math.random(0, 3) * 0.26, 0, 0)
+		table.insert(all, cube)
+	end
+	for _, p in all do
+		p.Parent = on
 		local w = Instance.new("WeldConstraint")
 		w.Part0, w.Part1 = on, p
 		w.Parent = p

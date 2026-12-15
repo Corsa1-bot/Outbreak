@@ -14,7 +14,7 @@ local IS_STUDIO = game:GetService("RunService"):IsStudio()
 local IRON_ZOOM = 1.25
 local SIGHTS = { Reflex = 1.35, Holo = 1.5 }
 local SCOPE_ZOOM = 6 -- guns with Scope = true (UI/Scope draws the lens)
-local BASE_SPEED = 16
+local BASE_SPEED = 12 -- was 16: a third longer to aim in (user 2026-12-16), so aim-speed perks + optics are felt
 
 local Aim = { held = false, blocked = false }
 

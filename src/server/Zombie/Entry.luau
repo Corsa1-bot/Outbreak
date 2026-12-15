@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Services = script.Parent.Parent.Services
 local Physics = require(Services.Physics)
+local VaultShow = require(script.Parent.VaultShow)
 
 local Entry = {}
 
@@ -27,7 +28,7 @@ local RUN_TIMEOUT = 4
 local free = {} -- [spawn point] = os.clock() the next body may start its way in
 local turns = {} -- [spawn point] = { booked start times, oldest first }
 -- seconds a way in is taken per body (its show + the drawer / lid going home), and how far ahead it may be booked
-local CYCLE = { cell = 0, drawer = 3.9, hatch = 2.8, lift = 1.8 }
+local CYCLE = { cell = 0, drawer = 3.9, hatch = 3.4, lift = 2.8 }
 local QUEUE = { drawer = 6, hatch = 4 }
 local homes = setmetatable({}, { __mode = "k" }) -- [drawer part / hatch lid] = its CFrame shut (first seen, before any show)
 
@@ -209,18 +210,12 @@ function Entry.emerge(point: BasePart, zombie: Model, hum: Humanoid, root: BaseP
 		end
 	elseif kind == "lift" then
 		-- crouched in the wrecked car: hauls itself up over the crumpled front and drops down into the hall
-		anim:climb(true)
-		local from = root.CFrame
-		local over = (from.Position + standAt) / 2 + Vector3.new(0, 2.2, 0)
-		local look = flat(exit - from.Position)
-		ok = glide(root, hum, 0.6, function(a)
-			local e = math.sin(a * math.pi / 2)
-			return CFrame.lookAt(from.Position:Lerp(over, e), from.Position:Lerp(over, e) + look)
-		end) and glide(root, hum, 0.45, function(a)
-			local e = a * a
-			return CFrame.lookAt(over:Lerp(standAt, e), over:Lerp(standAt, e) + look)
-		end)
-		anim:climb(false)
+		local look = flat(exit - root.Position)
+		local mid = exit - look / 2
+		ok = VaultShow.run(zombie, root, hum, anim, {
+			Kind = "vault", Frame = CFrame.lookAt(mid, mid + look), Sill = 2.2, Stand = stand, From = root.Position,
+			Reach = look.Magnitude / 2, Pace = 1, Mirror = math.random() < 0.5,
+		})
 	elseif kind == "hatch" then
 		-- the lid bangs open on its hinge, it climbs up out of the tunnel, the lid drops shut behind it
 		local tray = Entry.tray(point)
@@ -241,14 +236,10 @@ function Entry.emerge(point: BasePart, zombie: Model, hum: Humanoid, root: BaseP
 			tween(lid, 0.3, { CFrame = open }, Enum.EasingStyle.Back)
 			task.wait(0.15)
 		end
-		anim:climb(true)
-		local from = root.CFrame
-		local up = CFrame.lookAt(standAt, standAt + flat(from.LookVector))
-		ok = glide(root, hum, 1.0, function(a)
-			local e = 1 - (1 - a) ^ 3
-			return from:Lerp(up, e)
-		end)
-		anim:climb(false)
+		ok = VaultShow.run(zombie, root, hum, anim, {
+			Kind = "hatch", Frame = CFrame.lookAt(exit, exit + flat(root.CFrame.LookVector)), Sill = 3, Stand = stand,
+			From = root.Position, Reach = 3.5, Pace = 1, Mirror = math.random() < 0.5,
+		})
 		if lid and shut then
 			task.delay(1.2, function()
 				local back = tween(lid, 0.25, { CFrame = shut }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)

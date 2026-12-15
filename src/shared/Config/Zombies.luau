@@ -51,7 +51,10 @@ return {
 		},
 	},
 
-	Speeds = { Walk = 5, Jog = 10, Sprint = 15, Feral = 17, Crawl = 2.5 },
+	-- (user 2026-12-16 "some zombies slower (not by much)": Jog 10, Sprint 15, Feral 17 before; the player went 16 -> 14.5)
+	Speeds = { Walk = 5, Jog = 9, Sprint = 13.5, Feral = 15.5, Crawl = 2.5 },
+	-- over a window sill (Modules/VaultPath): TripShare fall on their face inside; Pace by speed, +- PaceVary each
+	Vault = { TripShare = 0.2, Pace = { Walk = 1, Jog = 1.12, Sprint = 1.3, Feral = 1.35 }, PaceVary = 0.08 },
 	CrawlerDamage = 30,
 
 	AttackRange = 4,

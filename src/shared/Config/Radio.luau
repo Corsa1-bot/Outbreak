@@ -140,7 +140,7 @@ return {
 		},
 		-- ---- Map 1 (Last Stop) radio tower ending (Services/RadioTower, Services/EndChoice; Config/RadioTower). Voiced
 		-- 2026-12-15 (radio.py, GuyNeural +0% -8Hz MAX_PAUSE 0.42; Heron One = RyanNeural): Words / VoiceEnd from its print.
-		-- Queue (UI/RoundIntro.radio): MaxWait 6 (dropped if it waited longer: out of date); Must = never dropped and
+		-- Queue (UI/RoundIntro.radio): Priority 1 (ahead of older calls of rank 0, e.g. the bunker's); MaxWait 6 (dropped if it waited longer: out of date); Must = never dropped and
 		-- cuts in ahead of waiting calls; Group = a newer call of the group replaces one still waiting; StaleAfter = dropped
 		-- once one of those calls has come in (a later step already happened).
 		-- round 5 boss (the Behemoth) dropped the Power Coil (Group LsDrop: a newer drop replaces one still waiting; stale once live)
@@ -149,6 +149,7 @@ return {
 			Delay = 3.5,
 			Group = "LsDrop",
 			StaleAfter = { "LsLive" },
+			Priority = 1,
 			MaxWait = 6,
 			Chunks = { { 0.22, "That brute was carrying a power coil." }, { 2.63, "Grab it. The radio tower at the drive-in needs it." } },
 			Words = { { 0.22, 2.19 }, { 2.63, 3.21 }, { 3.65, 5.7 } },
@@ -160,6 +161,7 @@ return {
 			Delay = 3.5,
 			Group = "LsDrop",
 			StaleAfter = { "LsLive" },
+			Priority = 1,
 			MaxWait = 6,
 			Chunks = { { 0.22, "The Boulder's down, and there's a battery pack in the rubble." }, { 3.46, "Second part for the tower." } },
 			Words = { { 0.22, 1.11 }, { 1.3, 3.01 }, { 3.46, 4.93 } },
@@ -171,6 +173,7 @@ return {
 			Delay = 3.5,
 			Group = "LsDrop",
 			StaleAfter = { "LsLive" },
+			Priority = 1,
 			MaxWait = 6,
 			Chunks = { { 0.22, "The Swell's gone. Pull the transmitter valve out of that mess." }, { 4.3, "One more after this." } },
 			Words = { { 0.22, 1.19 }, { 1.63, 3.86 }, { 4.3, 5.49 } },
@@ -182,6 +185,7 @@ return {
 			Delay = 3.5,
 			Group = "LsDrop",
 			StaleAfter = { "LsLive" },
+			Priority = 1,
 			MaxWait = 6,
 			Chunks = { { 0.22, "The Hollow dropped a frequency card. That's the last piece." }, { 4.03, "Get it in the tower!" } },
 			Words = { { 0.22, 2.01 }, { 2.45, 3.6 }, { 4.03, 5.01 } },
@@ -192,6 +196,7 @@ return {
 			Sound = "RadioLsInCoil",
 			Delay = 0.8,
 			Group = "LsIn",
+			Priority = 1,
 			MaxWait = 6,
 			Chunks = { { 0.22, "Coil's seated. Keep them coming." } },
 			Words = { { 0.22, 1.04 }, { 1.47, 2.34 } },
@@ -201,6 +206,7 @@ return {
 			Sound = "RadioLsInBattery",
 			Delay = 0.8,
 			Group = "LsIn",
+			Priority = 1,
 			MaxWait = 6,
 			Chunks = { { 0.22, "Battery's in. Two of four." } },
 			Words = { { 0.22, 1.09 }, { 1.52, 2.26 } },
@@ -210,6 +216,7 @@ return {
 			Sound = "RadioLsInValve",
 			Delay = 0.8,
 			Group = "LsIn",
+			Priority = 1,
 			MaxWait = 6,
 			Chunks = { { 0.22, "Valve's in. One slot left." } },
 			Words = { { 0.22, 1.07 }, { 1.52, 2.54 } },
@@ -219,6 +226,7 @@ return {
 			Sound = "RadioLsInCard",
 			Delay = 0.8,
 			Group = "LsIn",
+			Priority = 1,
 			MaxWait = 6,
 			Chunks = { { 0.22, "Card's in. Hold on." } },
 			Words = { { 0.22, 0.99 }, { 1.43, 2.04 } },
@@ -230,6 +238,7 @@ return {
 			StaleAfter = { "LsChoice", "LsHeli1", "LsEndless" }, -- (the choice is already out: too late for "live")
 			Delay = 0.6,
 			Group = "LsIn",
+			Priority = 1,
 			MaxWait = 6,
 			Chunks = { { 0.22, "That's all four... the tower's live!" }, { 2.53, "We hear you loud and clear, Last Stop." } },
 			Words = { { 0.22, 1.05 }, { 1.24, 2.1 }, { 2.53, 4.53 } },

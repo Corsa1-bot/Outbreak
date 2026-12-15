@@ -573,8 +573,9 @@ end
 --   Group = a newer call of the same group replaces one still waiting (the tower installs -> the next install / LsLive);
 --   StaleAfter = { key, ... }: dropped once one of those calls has come in this match (a later step happened: LsChoice
 --   after the vote's LsHeli1 / LsEndless);
---   Must = never dropped (but by StaleAfter), and cuts in ahead of every waiting call that isn't Must (after the one playing ends): the
---   escape choice + helicopter calls (2026-12-15 fast run: they played ~15 s late behind install + bunker calls).
+--   Priority = rank among waiting calls (default 0; Last Stop's tower calls 1, so an older bunker call can't hold them up);
+--   Must = rank 2 and never dropped (but by StaleAfter): cuts in ahead of every waiting call once the one playing
+--   ends: the escape choice + helicopter calls (2026-12-15 fast run: ~15 s late behind install + bunker calls).
 -- key = a name for the Studio [RadioQ] log (start/end/skip/drop, lag = s since the call arrived).
 local queue, calling = {}, false
 local function after(l): boolean
@@ -621,16 +622,7 @@ function RoundIntro.radio(line, key)
 			end
 		end
 	end
-	local pos = #queue + 1
-	if line.Must then
-		for i, q in queue do
-			if not q.line.Must then
-				pos = i
-				break
-			end
-		end
-	end
-	table.insert(queue, pos, item)
+	table.insert(queue, item)
 	if calling then
 		return
 	end
@@ -643,7 +635,15 @@ function RoundIntro.radio(line, key)
 				end
 				task.wait(0.2)
 			end
-			local item = table.remove(queue, 1)
+			-- the next call: the highest rank waiting (Must 2, else Priority or 0), oldest first within a rank
+			local best, bestRank = 1, -1
+			for i, q in queue do
+				local r = if q.line.Must then 2 else q.line.Priority or 0
+				if r > bestRank then
+					best, bestRank = i, r
+				end
+			end
+			local item = table.remove(queue, best)
 			local l = item.line
 			if stale(item) then
 				logCall("skip", item.key, l, item.at)

@@ -15,13 +15,13 @@ def scene():
     sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.view_settings.view_transform = 'AgX'
     w = bpy.data.worlds.new('W'); sc.world = w; bg = w.node_tree.nodes['Background']
     bg.inputs[0].default_value = (.05, .07, .1, 1); bg.inputs[1].default_value = .4
-    sc.render.resolution_x, sc.render.resolution_y = 1280, 720
+    sc.render.resolution_x, sc.render.resolution_y = 1280, 720; FILL = 1
     for fn in (K.bunker_head, K.bunker_shaft, K.bunker_room, K.bunker_apron) + (() if 'nomound' in os.environ.get('PV', '') else (K.bunker_mound, K.bunker_rocks)):
         K.G.to_kit(fn(), sc.collection)
     if 'nodress' not in os.environ.get('PV', ''):
         for fn, a, _ in D.JOBS:
             P = fn(*a); print('DRESS', P.name, P.tris); K.G.to_kit(P, sc.collection)
-        for x in (-6.4, 4.2):
+        for x in ():
             for z in (38.2, 54.4): light(sc, (x, K.FLOOR + 9, z), 160)
         P = K.Prop('VaultStandIn'); K.B(P, (8, 8, 7.1), (.35, K.FLOOR + 4, 44.3), 'steel', .1); K.G.to_kit(P, sc.collection)
     for s in (-1, 1):
@@ -32,6 +32,7 @@ def scene():
         light(sc, (0, 7, -9), 900)
     for s in (-1, 1) if 'open' not in A else ():
         P = K.Prop('L%d' % s); K.leaf(P, s, s * (K.LEAF_W / 2 + .05), .95); K.G.to_kit(P, sc.collection)
+    for p_ in ((0, K.FLOOR + 8.5, 36), (0, K.FLOOR + 8.5, 54), (7, K.FLOOR + 7, 40), (-7, K.FLOOR + 7, 48)): light(sc, p_, 420)
     for z, y in K.SHAFT_LAMPS: light(sc, (K.SH - .8, y, z), 120)
     for x, y, z in K.ROOM_LAMPS: light(sc, (x - (1 if x > 0 else -1) * .8, y, z), 260)
     return sc
@@ -53,6 +54,7 @@ SHOTS = {'shaft': ((0, K.SY + 5.2, 3.6), (0, F + 2, K.ZE)), 'room': ((0, F + 5.2
          'front': ((0, 6.0, -30), (0, 6.2, 2)), 'open': ((1.5, 6.0, -3.5), (0, -5, 18)), 'front3q': ((-17, 7.0, -24), (0, 5.5, 2)),
          'left': ((8, F + 6.5, 40), (-14, F + 3, 46)), 'right': ((-8, F + 6.5, 38), (14, F + 3, 44)), 'backwall': ((5.5, F + 6, 50.5), (-1, F + 4, 62)),
          'backl': ((-6, F + 5.5, 50), (-12, F + 4, 62)), 'backr': ((6, F + 5.5, 50), (12, F + 3.5, 62)),
+         'suits': ((8.6, F + 4.6, 38), (9.2, F + 3.4, 30.5)), 'stores': ((-6.5, F + 4.5, 50.5), (-14, F + 3.2, 50.2)), 'crates': ((6.5, F + 4.6, 54), (14, F + 2, 53.6)), 'bunks': ((-6, F + 5, 39), (-14, F + 3, 38)), 'desk': ((7, F + 5.2, 38), (14, F + 3.6, 37.5)),
          'portal': ((6, F + 5.5, 39.5), (-1.5, F + 4.5, 30.3)), 'corner': ((11.2, F + 6, 59), (-6, F + 3, 38)),
          'roomback': ((-10, F + 5.2, K.ZE + K.ROOM_D - 2), (6, F + 2, K.ZE + 2)), 'up': ((1.5, F + 5.2, K.ZE + 2), (0, K.SY + 4, 2))}
 for a in A: shot(sc, a, *SHOTS[a])

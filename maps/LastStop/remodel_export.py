@@ -56,9 +56,12 @@ if KIT == 'bunker':
     jobs = list(ls_bunker.JOBS)
 if KIT == 'bunkerdress':                                                    # the bunker room's dressing (ls_bunker_dress)
     import ls_bunker_dress
-    _paint = {'teal': 'Metal', 'red': 'Metal', 'yellow': 'Metal', 'blue': 'Metal', 'steel': 'Metal', 'cream': 'SmoothPlastic', 'wood': 'WoodPlanks', 'laminate': 'Wood', 'rubber': 'SmoothPlastic'}
+    _paint = {'teal': 'Metal', 'red': 'Metal', 'yellow': 'Metal', 'blue': 'Metal', 'steel': 'Metal', 'cream': 'SmoothPlastic', 'wood': 'WoodPlanks', 'laminate': 'Wood', 'rubber': 'SmoothPlastic', 'dirt': 'Metal'}
     MAP['overrides']['BunkerDressShelter'] = dict(_paint, cream='Fabric', laminate='Cardboard')
     MAP['overrides']['BunkerDressPortal'] = dict(_paint, yellow='SmoothPlastic')
+    MAP['overrides']['BunkerDressStores'] = MAP['overrides']['BunkerDressClutter'] = dict(_paint, laminate='Cardboard', dirt='Metal')
+    MAP['overrides']['BunkerDressComms'] = dict(_paint, dirt='Metal')
+    MAP['overrides']['BunkerDressSuits'] = dict(_paint, yellow='Fabric', dirt='SmoothPlastic')
     MAP['overrides']['BunkerDress'] = _paint
     jobs = list(ls_bunker_dress.JOBS)
 MARKS = {}

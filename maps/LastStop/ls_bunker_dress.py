@@ -6,6 +6,8 @@
 # Text = SurfaceGuis in Build/BunkerDress. Export: KIT=bunkerdress in remodel_export.py.
 from ls_bunker import *
 from ls_bunker import _fan
+import random
+import ls_bunker_detail as det                       # the detailed small props, cloth and wear (user 2026-12-19)
 
 F, C = FLOOR, FLOOR + ROOM_H
 X, Z0R, Z1R = ROOM_W / 2, ZE, ZE + ROOM_D
@@ -19,6 +21,7 @@ RE = lambda b=.5: S('red', base=b, up=.1, jit=.02)
 BL = lambda b=.5: S('blue', base=b, up=.1, jit=.02)
 WD = lambda b=.5, s=0: S('wood', base=b, up=.1, jit=.05, seed=s)
 CN = lambda b=.5, s=0: S('concrete', base=b, up=.1, jit=.03, seed=s)
+OLV = det.OLV
 BRS = lambda b=.6: S('yellow', base=b * .75, up=.15, jit=0)
 
 
@@ -64,6 +67,12 @@ def cabinet(a, x, kind, seed=0):
     y0, f = PL_H, -CAB_D
     a.b((CAB_W - .06, CAB_H, CAB_D), (x, y0 + CAB_H / 2, -CAB_D / 2), ST(.52, seed), .06)
     a.b((CAB_W + .02, .16, CAB_D + .1), (x, y0 + CAB_H + .06, -CAB_D / 2 - .03), ST(.36), .03)
+    for e in (-1, 1):                                                       # frame stiles, corner bolts, the maker's plate, worn paint
+        a.b((.09, CAB_H - .1, .06), (x + e * (CAB_W / 2 - .07), y0 + CAB_H / 2, f - .03), ST(.44, seed), .015)
+        det.bolts(a, [(x + e * (CAB_W / 2 - .07), y0 + y, f - .06) for y in (.25, 2.3, 4.6, 6.8)])
+        a.t([(x + e * .5, y0 + CAB_H + .14, -.3), (x + e * .5, y0 + CAB_H + .34, -.3), (x + e * .5, y0 + CAB_H + .34, -.75), (x + e * .5, y0 + CAB_H + .14, -.75)], .05, ST(.7), 7)
+    det.chips(a, CAB_W - .2, CAB_H - .2, x, y0 + CAB_H / 2, f - .101, seed * 3 + 1, 16, size=.12)
+    for k in range(3): det.run(a, x - .9 + k * .85, y0 + (1.0, 6.7, 2.15)[k], f - .101, (.6, .9, 1.1)[k], .09, seed * 5 + k)
     if kind == 'main':                                                      # the main switch
         a.b((CAB_W - .3, CAB_H - .4, .08), (x, y0 + CAB_H / 2, f - .04), CR(.5), .03)
         a.b((1.7, 2.7, .16), (x, y0 + 3.0, f - .14), ST(.3), .04)           # the blade board
@@ -81,7 +90,11 @@ def cabinet(a, x, kind, seed=0):
     a.b((CAB_W - .34, CAB_H - .36, .1), (x, y0 + CAB_H / 2, f - .05), ST(.6, seed + 1), .04)
     for y in (1.1, 3.5, 5.9): a.c(.07, .4, (x - CAB_W / 2 + .13, y0 + y, f - .08), ST(.34), 6)
     a.t([(x + .88, y0 + 2.2, f - .1), (x + .88, y0 + 2.2, f - .26), (x + .88, y0 + 3.0, f - .26), (x + .88, y0 + 3.0, f - .1)], .05, ST(.75))
-    for k in range(6): a.b((1.5, .1, .1), (x - .1, y0 + .65 + k * .22, f - .12), ST(.32), 0, (28, 0, 0))
+    a.b((1.7, 1.5, .03), (x - .1, y0 + 1.2, f - .105), ST(.3), 0)
+    for k in range(6): a.b((1.5, .13, .05), (x - .1, y0 + .65 + k * .22, f - .14), ST(.56), 0, (34, 0, 0))
+    for e in (-1, 1): a.b((.07, 1.5, .07), (x - .1 + e * .82, y0 + 1.2, f - .13), ST(.42), 0); a.b((1.7, .07, .07), (x - .1, y0 + 1.2 + e * .74, f - .13), ST(.42), 0)
+    det.bolts(a, [(x - .1 + e * .82, y0 + 1.2 + g * .74, f - .165) for e in (-1, 1) for g in (-1, 1)], None, .035)
+    a.c(.075, .06, (x + .88, y0 + 2.0, f - .1), BRS(.8), 10, FWD); a.b((.02, .06, .01), (x + .88, y0 + 2.0, f - .165), RB(.1), 0)
     if kind == 'meters':
         a.b((2.0, 2.5, .08), (x - .02, y0 + 5.3, f - .12), CR(.5), .02)
         for i in range(2):
@@ -130,6 +143,12 @@ def tank(a, x, r=1.15, h=6.4):
     for y in (1.9, h * .52, h - 1.15): a.add(at(lathe([(r, 0), (r + .06, .03), (r + .06, .21), (r, .24)], 16), (x, y, z)), ST(.5), True)
     a.add(at(lathe([(r - .01, 0), (r + .02, .01), (r + .02, .49), (r - .01, .5)], 16), (x, h * .62, z)), YE(.6), True)
     dial(a, x, h - 1.55, z - r + .02, .34, 35)
+    for yy in (1.9, h * .52, h - 1.15):                                     # strap lugs + bolts, rust weeping under them
+        a.b((.34, .34, .16), (x + .42, yy + .12, z - r * .93 - .02), ST(.42), .02); det.bolts(a, [(x + .42, yy + .12, z - r * .93 - .1)])
+        det.run(a, x + .42, yy - .06, z - r * .945, .75, .16, int(yy * 9 + x))
+    for k in range(10):                                                     # the manhole flange's bolt circle
+        t = k * math.tau / 10; a.c(.045, .07, (x + math.cos(t) * .4, h - .06, z + math.sin(t) * .4), ST(.72), 6)
+    a.c(.5, .06, (x, h - .1, z), ST(.5), 18)
     a.t([(x, h - .05, z), (x, h + .5, z), (x, h + 1.0, z + .35), (x, 10.3, z + .35)], .16, ST(.66), 8, False); a.c(.28, .16, (x, h + .05, z), ST(.42), 8)
     a.t([(x, .95, z - .3), (x, .62, z - r - .02), (x, .62, z - r - .12)], .12, ST(.6), 8); wheel(a, x, .62, z - r - .2, .34)
 
@@ -148,6 +167,11 @@ def dress_coolant():
             u = x0 - w / 2 + .62 + k * 1.09
             a.b((.9, 1.15, 1.35), (u, y + .65, -.95), GRN(.56, k) if t == 1 else CR(.5, k + t), .05); a.b((.96, .2, 1.41), (u, y + 1.28, -.95), RB(.5), .03)
             for s, sh in ((-1, RE(.6)), (1, RB(.35))): a.c(.1, .18, (u + s * .25, y + 1.38, -1.3), sh, 6)
+            for j in range(3): a.c(.075, .06, (u - .26 + j * .26, y + 1.38, -.75), YE(.6) if t != 1 else RE(.5), 8)      # filler caps
+            for e in (-1, 1): a.b((.05, .95, 1.1), (u + e * .455, y + .6, -.95), RB(.35), 0)
+            a.b((.6, .42, .015), (u, y + .78, -1.632), CR(.82), 0); a.b((.5, .07, .02), (u, y + .88, -1.634), RE(.5), 0); a.b((.36, .03, .02), (u - .05, y + .72, -1.634), RB(.4), 0)
+            det.chips(a, .86, 1.0, u, y + .62, -1.626, k + t * 7, 4, det.DIRT(.3), True, .08)
+            a.c(.17, .03, (u - .25, y + 1.37, -1.3), S('cream', base=.95, up=0, jit=.1), 7)                              # acid crust
             if k < 4: a.t([(u + .25, y + 1.5, -1.3), (u + .55, y + 1.62, -1.3), (u + .84, y + 1.5, -1.3)], .05, RB(.5), 5, False)
     a.t([(x0 - w / 2 + .3, 6.2, -1.3), (x0 - w / 2 - .4, 6.7, -1.0), (x0 - w / 2 - .4, 10.4, -.75)], .12, RB(.55), 6, False)
     return P
@@ -190,13 +214,26 @@ def bunk(a, x):
     for k, y in enumerate((1.5, 4.4)):
         a.b((L, .14, D - .1), (x, y, -D / 2), ST(.45), 0)
         a.b((L - .3, .5, D - .3), (x, y + .32, -D / 2), CR(.66, k), .14)
+        for yy in (.12, .52): a.t([(x - L / 2 + .25, y + yy, -D + .16), (x + L / 2 - .25, y + yy, -D + .16)], .025, CR(.45), 5)      # piping
+        for j in range(9): a.b((.05, .05, D - .1), (x - L / 2 + .5 + j * .7, y - .09, -D / 2), ST(.6), 0)                           # slats
+        for e in (-1, 1): det.bolts(a, [(x + e * (L / 2 - .12), y, -D + .04)])
+        rng = random.Random(k + int(abs(x)))
+        for j in range(7):                                                  # folds lying across the blanket and over its edge
+            u = x - .95 + j * .62 + rng.uniform(-.1, .1); w2 = rng.uniform(.035, .07)
+            a.t([(u, y + .645, -.25), (u + rng.uniform(-.18, .18), y + .66, -D * .55), (u + rng.uniform(-.1, .1), y + .63, -D + .16), (u + .03, y + .3, -D + .05), (u, y + .17, -D + .06)], w2, GRN(.56) if k else BL(.5), 6)
         a.b((4.0, .5, D - .16), (x + .9, y + .39, -D / 2), GRN(.5) if k else BL(.42), .06)                # blanket, tucked
         a.b((.6, .52, D - .14), (x - 1.3, y + .4, -D / 2), CR(.82), .06)                                  # its turned sheet
         a.b((1.1, .36, 1.6), (x - L / 2 + .85, y + .72, -D / 2), CR(.9), .14, (0, 6 - 11 * k, 0))
     a.t([(x - L / 2, 5.3, -D + .05), (x + L / 2 - 1.25, 5.3, -D + .05)], .05, ST(.6), 5)
     for k in range(5): a.t([(x + L / 2 - 1.25, .9 + k * .85, -D - .02), (x + L / 2 - .05, .9 + k * .85, -D - .02)], .045, ST(.66), 5)
     a.t([(x + L / 2 - 1.25, 0, -D - .02), (x + L / 2 - 1.25, 5.3, -D - .02)], .055, ST(.66), 5)
-    a.b((2.2, .95, 1.3), (x - 1.6, .48, -D + .8), WD(.5), .05); a.b((.4, .3, .06), (x - 1.6, .55, -D + .12), BRS(.7), 0)   # foot locker
+    s = det.Sub(a, x - 1.6, 0, -D + .8, 0); rng = random.Random(5)            # planked foot locker, steel corners, hasp + padlock
+    s.b((2.2, .72, 1.3), (0, .4, 0), OLV(.5), .03); s.b((2.26, .24, 1.36), (0, .88, 0), OLV(.6), .05); s.b((2.28, .03, 1.38), (0, .765, 0), RB(.2), 0)
+    for e in (-1, 1):
+        for yy in (.12, .68): s.b((.3, .2, .03), (e * .97, yy, -.66), ST(.45), 0); det.nails(s, [(e * .9, yy, -.675), (e * 1.04, yy, -.675)], .03)
+        s.b((.14, .5, .04), (e * .5, .7, -.665), ST(.5), 0)
+    s.b((.3, .34, .05), (0, .74, -.69), BRS(.7), .01); s.b((.18, .16, .09), (0, .5, -.71), BRS(.9), .02); s.t([(-.055, .57, -.71), (-.055, .68, -.71), (.055, .68, -.71), (.055, .57, -.71)], .016, ST(.8), 5)
+    det.chips(s, 2.1, .68, 0, .4, -.65, 8, 9, size=.1); det.lantern(s, -.7, 1.0, .1); det.papers(s, .4, 1.0, 0, 3, 2, .25)
 
 
 def locker_row(a, x, n=4, w=1.35):
@@ -206,16 +243,17 @@ def locker_row(a, x, n=4, w=1.35):
         a.b((w - .03, 6.1, 1.5), (u, 3.35, -.75), GRN(.5, k), .03); a.b((w - .16, 5.8, .07), (u, 3.35, -1.53), GRN(.6, k), 0)
         for j in range(4):
             for y in (5.75, 1.3): a.b((w - .6, .07, .05), (u, y - j * .2, -1.585), GRN(.34), 0)
-        a.b((.1, .5, .12), (u + w / 2 - .25, 3.3, -1.61), ST(.8), 0); a.q(.5, .24, u, 4.75, -1.575, CR(.85))
+        a.b((.2, .7, .03), (u + w / 2 - .25, 3.3, -1.575), ST(.4), 0); a.b((.07, .42, .07), (u + w / 2 - .25, 3.3, -1.65), ST(.8), .015)
+        a.b((.5, .24, .015), (u, 4.75, -1.572), CR(.85), 0); a.b((.56, .3, .01), (u, 4.75, -1.567), ST(.6), 0)
+        a.b((w - .34, 5.3, .018), (u, 3.35, -1.572), GRN(.52, k), 0)                                                   # the pressed inner panel
+        for yy in (.75, 3.35, 5.95): a.c(.045, .34, (u - w / 2 + .05, yy - .17, -1.56), ST(.5), 7)                      # hinge knuckles
+        if k != 1: a.b((.17, .15, .08), (u + w / 2 - .25, 2.86, -1.64), BRS(.85), .02); a.t([(u + w / 2 - .3, 2.93, -1.64), (u + w / 2 - .3, 3.04, -1.64), (u + w / 2 - .2, 3.04, -1.64), (u + w / 2 - .2, 2.93, -1.64)], .015, ST(.8), 5)
+        det.chips(a, w - .2, 5.7, u, 3.35, -1.584, k * 4 + 2, 12, size=.12); det.run(a, u - .3 + .2 * k, 5.0 - k * .3, -1.584, .8, .07, k)
     a.b((n * w + .06, .1, 1.6), (x, 6.45, -.76), ST(.4), 0)
+    det.carton(a, x - 1.6, 6.5, -.8, 1.5, .85, 1.1, 6, 3); det.carton(a, x - .1, 6.5, -.75, 1.1, .7, 1.0, -9, 4, True); det.ammo(a, x + 1.3, 6.5, -.8, 78, 2); det.ammo(a, x + 2.1, 6.5, -.75, 8, 5)
 
 
-def crate(a, x, y, z, w, h, d, yaw=0, seed=0):
-    parts = [(box((w, h, d), .04), WD(.5, seed))]
-    for s in (-1, 1):
-        parts.append((at(box((.14, h + .04, .07), 0), (s * (w / 2 - .12), 0, -d / 2 - .02)), WD(.66, seed)))
-        parts.append((at(box((w + .04, .14, .07), 0), (0, s * (h / 2 - .1), -d / 2 - .035)), WD(.66, seed)))
-    for bm, sh in parts: a.add(at(at(bm, (0, 0, 0), (0, yaw, 0)), (x, y + h / 2, z)), sh)
+crate, barrel, pallet = det.crate, det.barrel, det.pallet
 
 
 def stores(a, x):
@@ -223,31 +261,35 @@ def stores(a, x):
     for s in (-1, 0, 1):
         for z in (-.1, -D + .1): a.b((.14, 6.2, .14), (x + s * W / 2, 3.1, z), ST(.46), 0)
     for y in (.45, 2.35, 4.25, 6.1): a.b((W + .1, .1, D), (x, y, -D / 2), ST(.58), 0); a.b((W + .1, .2, .06), (x, y - .03, -D - .01), ST(.44), 0)
-    for k in range(6):                                                      # tins, water cans, cartons
-        u = x - W / 2 + .5 + k * .88
-        a.c(.32, .8, (u, .5, -1.3), CR(.6, k) if k % 2 else RE(.45), 9); a.c(.32, .8, (u, .5, -.55), CR(.6), 9)
-        if k < 5:
-            a.b((.72, 1.05, 1.2), (u + .28, 2.93, -.95), GRN(.56, k), .07); a.c(.11, .16, (u + .46, 3.45, -1.25), RB(.5), 6)
-            a.t([(u + .02, 3.42, -.95), (u + .08, 3.62, -.95), (u + .34, 3.62, -.95), (u + .4, 3.42, -.95)], .04, GRN(.4), 5)
-    for k, (w, h) in enumerate(((1.2, 1.0), (1.0, .8), (1.3, 1.2), (1.1, .7))):
-        a.b((w, h, 1.4), (x - 1.95 + k * 1.3, 4.3 + h / 2, -.95), WD(.6, k) if k % 2 else S('laminate', base=.62, up=.1, jit=.03), .03)
-    crate(a, x - 1.3, 6.15, -.95, 1.9, .9, 1.5, 3, 4); a.c(.42, .85, (x + 1.4, 6.15, -.95), BL(.45), 10)
-
-
-def barrel(a, x, z, sh, y=.3):
-    a.add(at(lathe([(0, 0), (.82, 0), (.86, .08), (.82, .16), (.82, .98), (.88, 1.06), (.82, 1.14), (.82, 1.94), (.88, 2.02), (.82, 2.1), (.82, 2.85), (.86, 2.93), (.8, 3.0), (.76, 2.92), (0, 2.92)], 12), (x, y, z)), sh, True)
-    a.c(.12, .08, (x + .4, y + 2.92, z), ST(.7), 6)
-
-
-def pallet(a, x, w=4.2):
-    for k in range(5): a.b((w, .08, .38), (x, .26, -.25 - k * .43), WD(.55, k), 0)
-    for u in (-1, 0, 1): a.b((.3, .22, 2.1), (x + u * (w / 2 - .2), .11, -1.1), WD(.4), 0)
+    for sx in (-1, 0, 1):                                                   # punched uprights, gusset plates, shelf bolts
+        for z in (-D + .1,):
+            for k in range(14): a.c(.026, .012, (x + sx * W / 2, .5 + k * .42, z - .07), RB(.15), 6, FWD)
+            det.bolts(a, [(x + sx * (W / 2 - (.12 if sx else 0)), y - .03, -D - .04) for y in (.45, 2.35, 4.25, 6.1)], None, .04)
+    for y in (.45, 2.35, 4.25):
+        for e in (-1, 1): a.t([(x + e * W / 2, y + .1, -.1), (x, y + 1.7, -.1)], .03, ST(.4), 5)                      # back bracing
+    rng = random.Random(11); cols = (RE(.5), CR(.5), GRN(.6), YE(.55), BL(.55))
+    for k in range(11):                                                     # tins two deep, some stacked, one tipped over
+        u = x - W / 2 + .34 + k * .47
+        if k in (4, 9): continue
+        for zz in (-1.45, -.92): det.tin(a, u + rng.uniform(-.03, .03), .5, zz, .2, rng.choice((.5, .5, .62)), cols[(k // 2) % 5], rng.uniform(0, 360), k)
+        if k % 3 == 0: det.tin(a, u, 1.01, -1.4, .2, .5, cols[(k // 2 + 1) % 5], k * 40, k)
+    det.tin(det.Sub(a, x - .48, .71, -1.5, 25, 0, 90), 0, 0, 0, .2, .5, cols[0])
+    for k in range(4): det.jerry(a, x - W / 2 + .68 + k * 1.14, 2.4, -1.05, 4 - 3 * k, k, (OLV(.5), OLV(.58), BL(.45), OLV(.46))[k])
+    for k in range(3): det.bottle(a, x + W / 2 - .5 + .0 * k, 2.4, -.5 - k * .42, k)
+    det.carton(a, x - 1.95, 4.3, -.95, 1.25, 1.0, 1.35, 2, 1); det.carton(a, x - .62, 4.3, -1.0, 1.05, .72, 1.2, -5, 2); det.carton(a, x - .62, 5.04, -.9, .9, .5, .9, 12, 6)
+    det.medkit(a, x + .75, 4.3, -1.05, -6); det.ammo(a, x + 1.72, 4.3, -1.0, 4, 1); det.ammo(a, x + 2.4, 4.3, -1.0, -5, 3)
+    crate(a, x - 1.3, 6.15, -.95, 1.9, .95, 1.5, 3, 4); det.rope_coil(a, x + .6, 6.15, -.95, .42, 4); det.lantern(a, x + 1.5, 6.15, -1.1); det.toolbox(a, x + 2.1, 6.15, -.6, 80)
 
 
 def dress_shelter():
     P = Prop('BunkerDressShelter')
-    bunk(left(P, 36.75), 0); locker_row(left(P, 43.1), 0); stores(left(P, 49.5), 0)
-    a = left(P, 54.9); pallet(a, 0); barrel(a, -1.0, -1.1, BL(.5)); barrel(a, 1.0, -1.1, BL(.46))
+    bunk(left(P, 36.75), 0); locker_row(left(P, 43.1), 0)
+    return P
+
+
+def dress_stores():
+    P = Prop('BunkerDressStores'); stores(left(P, 49.5), 0)
+    a = left(P, 54.9); pallet(a, 0); barrel(a, -1.0, -1.1, BL(.5), .3, 1); barrel(a, 1.0, -1.1, BL(.46), .3, 2); det.rope_coil(a, -1.0, 3.22, -1.1, .5, 3, RB(.5))
     return P
 
 
@@ -275,11 +317,26 @@ def dress_comms():
     a.c(.3, .08, (.9, 2.93, -2.0), RB(.4), 10); a.t([(.9, 2.95, -2.0), (.9, 3.3, -2.0), (.75, 3.85, -2.1)], .04, ST(.7), 5); a.c(.16, .28, (.75, 3.8, -2.1), ST(.4), 8, (20, 0, 0))   # desk mic
     a.b((1.1, .03, .8), (-.75, 2.96, -1.95), CR(.9), 0, (0, 12, 0)); a.b((.9, .12, 1.1), (-1.95, 3.0, -1.95), RE(.36), .02, (0, -8, 0))
     a.c(.65, .1, (.3, .02, -2.6), ST(.4), 8); a.c(.1, 1.5, (.3, .1, -2.6), ST(.6), 8); a.c(.72, .24, (.3, 1.55, -2.6), RE(.36), 12)      # stool
+    det.mug(a, -1.35, 2.93, -2.2, CR(.85), 40); det.papers(a, -.7, 2.96, -1.95, 4, 3, .22); det.papers(a, 2.1, 2.94, -2.0, 5, 7, .25)
+    for k, (w, sh) in enumerate(((.95, BL(.4)), (.88, RE(.4)), (.98, GRN(.45)))): s = det.Sub(a, 3.0, 2.93 + k * .13, -1.9, 12 * k - 8); s.b((w * .7, .12, w), (0, .06, 0), sh, .015); s.b((w * .66, .08, w - .04), (.03, .06, 0), CR(.85), 0)     # log books
+    s = det.Sub(a, .05, 2.93, -2.1, 25)                                       # headphones, laid down
+    s.t([(-.24, .08, 0), (-.28, .1, .2), (0, .12, .42), (.28, .1, .2), (.24, .08, 0)], .03, ST(.5), 6)
+    for e in (-1, 1): s.c(.14, .1, (e * .25, .02, -.05), RB(.4), 12); s.c(.1, .04, (e * .25, .12, -.05), ST(.6), 12)
+    a.t([(.3, 2.98, -2.05), (.6, 2.96, -2.3), (1.1, 2.95, -2.1), (1.3, 3.1, -1.4)], .022, RB(.35), 5)
+    for k in range(4): a.t([(-2.4 + k * 1.5, 3.4, -.16), (-2.1 + k * 1.5, 2.3 - .2 * (k % 2), -.12), (-1.4 + k * 1.4, 1.6, -.14), (-.8 + k * .5, .1, -.14)], .035, RB(.4 + .05 * k), 5)                      # leads behind the sets
+    for i, (x, w, h) in enumerate(((-2.25, 2.0, 2.3), (0, 2.2, 2.7), (2.2, 1.9, 2.0))):                   # rack screws, vents on top, worn corners
+        det.bolts(a, [(x + e * (w / 2 - .16), 2.93 + yy, -1.4) for e in (-1, 1) for yy in (.18, h - .18)], None, .035)
+        for k in range(6): a.b((w * .6, .02, .05), (x, 2.94 + h, -1.1 + k * .12), RB(.15), 0)
+        det.chips(a, w - .1, h - .1, x, 2.93 + h / 2, -1.401, i + 30, 8, ST(.72), True, .07)
+    for s_ in (-1, 1):
+        u = s_ * (W / 2 - .95); det.chips(a, 1.6, 2.6, u, 1.38, -2.311, 50 + s_, 9, size=.1)
+        for k in range(3): a.b((.5, .2, .012), (u, .34 + k * .88, -2.312), CR(.8), 0)
     b = right(P, 32.6)                                                      # filing cabinets at the portal end
     for k in range(2):
         x = -.9 + k * 1.75; b.b((1.65, 4.6, 2.1), (x, 2.3, -1.05), ST(.5, k), .04)
         for j in range(4): b.b((1.48, 1.0, .07), (x, .62 + j * 1.1, -2.13), ST(.62, j), 0); b.b((.5, .09, .12), (x, .8 + j * 1.1, -2.2), ST(.82), 0); b.q(.4, .2, x, .5 + j * 1.1, -2.175, CR(.85))
-    b.b((1.2, .5, 1.6), (-.9, 4.85, -1.0), S('laminate', base=.6, up=.1, jit=.02), .02)
+        det.chips(b, 1.5, 4.4, x, 2.35, -2.167, 60 + k, 11, size=.1)
+    det.carton(b, -.9, 4.6, -1.0, 1.2, .6, 1.5, 4, 9); det.toolbox(b, .85, 4.6, -1.05, 7); det.papers(b, -.9, 5.23, -1.0, 2, 4, .2)
     return P
 
 
@@ -298,6 +355,14 @@ def dress_air():
             t = k * math.pi / 2 + .78; a.b((.14, .28, .2), (x + math.cos(t) * .6, 2.5 + math.sin(t) * .6, -2.48), BRS(.8), 0, (0, 0, math.degrees(t) - 90))
         a.q(.8, .3, x, 1.35, -2.262, CR(.8))
     a.c(.95, .12, (1.45, 2.1, -2.2), ST(.36), 16, FWD); a.c(.82, .04, (1.45, 2.1, -2.32), RB(.3), 16, FWD)
+    det.bolts(a, [(-2.95 + k * 1.475, yy, -2.37) for k in range(5) for yy in (.6, 2.0, 3.7)])
+    det.chips(a, 6.0, 3.5, 0, 2.15, -2.251, 77, 22, size=.13)
+    for k in range(5): det.run(a, -2.8 + k * 1.3, 3.4 - .5 * (k % 2), -2.253, .9, .1, 70 + k)
+    for x in (-2.21, -.74):
+        for q in (.42, .5): a.add(at(ring_tube(V(0, 0, 0), q, .02, 18, 4, 'Z'), (x, 2.5, -2.655)), ST(.5), True)
+    a.t([(-2.95, .9, -2.36), (-3.2, .9, -2.4), (-3.25, 2.2, -2.4), (-3.2, 3.6, -2.2), (-2.6, 4.1, -1.6)], .07, ST(.6), 8)
+    for k in range(5):                                                      # fan blades behind the guard
+        t = k * math.tau / 5; a.b((.28, .62, .03), (1.45 + math.sin(t) * .42, 2.1 + math.cos(t) * .42, -2.36), ST(.48), 0, (0, 22, -math.degrees(t)))
     for r in (.3, .56, .84): a.add(at(ring_tube(V(0, 0, 0), r, .03, 14, 4, 'Z'), (1.45, 2.1, -2.42)), ST(.76), True)
     for k in range(3): a.b((1.7, .05, .05), (1.45, 2.1, -2.4), ST(.76), 0, (0, 0, k * 60))
     a.b((1.3, .75, .1), (1.45, 3.5, -2.28), CR(.5), .02); dial(a, 1.2, 3.5, -2.33, .28, 20); lamp(a, 1.8, 3.5, -2.34)
@@ -314,8 +379,8 @@ def dress_air():
         for s in (-1, 1): P.add(at(box((.06, 1.2, .2), 0), (dx - 2.5 + s * .64, dy + .45, z)), ST(.45))
     b = right(P, 52.3)                                                      # supplies further back
     crate(b, 1.1, 0, -1.15, 2.4, 1.9, 2.0, 0, 1); crate(b, -1.35, 0, -1.2, 2.2, 1.6, 1.9, 5, 2); crate(b, .8, 1.92, -1.1, 1.9, 1.4, 1.6, -7, 3)
-    b.c(.34, 1.5, (-1.6, 1.62, -1.2), ST(.6), 10); b.c(.12, .25, (-1.6, 3.12, -1.2), BRS(.8), 6)
-    c = right(P, 56.7); pallet(c, 0, 4.0); barrel(c, .95, -1.1, YE(.5)); barrel(c, -.95, -1.1, YE(.46))
+    det.ammo(b, -1.75, 1.78, -1.3, 8, 7); det.ammo(b, -1.0, 1.78, -1.2, -14, 8); det.ammo(b, -1.35, 2.6, -1.25, 70, 9); det.lantern(b, 1.5, 3.46, -1.3); det.papers(b, .5, 3.46, -1.1, 3, 5, .2)
+    c = right(P, 56.7); pallet(c, 0, 4.0); barrel(c, .95, -1.1, YE(.5), .3, 3); barrel(c, -.95, -1.1, YE(.46), .3, 4); det.ammo(c, -.95, 3.22, -1.05, 24, 6)
     return P
 
 
@@ -374,24 +439,19 @@ def dress_portal():
     b = At(P, 9.2, F, Z0R, 180)                                             # coat rail with two protective suits
     b.b((4.2, .4, .16), (0, 5.9, -.1), WD(.55), .03)
     for k in range(5): b.t([(-1.8 + k * .9, 5.85, -.15), (-1.8 + k * .9, 5.8, -.45), (-1.8 + k * .9, 6.0, -.5)], .045, ST(.75), 5)
-    for x, v in ((-1.35, .56), (.9, .5)):
-        b.add(at(lathe([(.62, 0), (.6, 1.5), (.56, 2.6), (.5, 3.1), (.2, 3.5), (0, 3.55)], 9), (x, 2.2, -.7)), YE(v), True)
-        for s in (-1, 1): b.t([(x + s * .4, 5.15, -.7), (x + s * .68, 4.4, -.7), (x + s * .72, 3.5, -.75)], .17, YE(v), 7)
-        b.add(at(sphere(.34, 9, 6), (x, 5.85, -.75)), RB(.5), True); b.b((.5, .2, .1), (x, 5.9, -1.07), ST(.7), .03)                      # mask
+    return P
+
+
+def dress_suits():
+    P = Prop('BunkerDressSuits'); b = At(P, 9.2, F, Z0R, 180)
+    det.hazmat(b, -1.2, .6, 1); det.hazmat(b, 1.05, .54, 4)
+    det.gasmask(b, -.08, 5.35, -.42, 8, 6); det.airtank(b, -2.15, 0, -.5); det.airtank(b, 2.15, 0, -.45, ST(.6))
     return P
 
 
 def dress_ceiling():
     P = Prop('BunkerDressCeiling'); y = C - .9
     def bx(size, loc, sh, bev=0.0): P.add(at(box(size, bev), loc), sh)
-    for x in (-6.4, 4.2):                                                   # four long fluorescent fittings
-        for z in (38.2, 54.4):
-            bx((1.5, .26, 5.6), (x, y - .2, z), ST(.62), .05); bx((1.7, .06, 5.8), (x, y - .05, z), ST(.44))
-            for s in (-1, 1):
-                P.gadd(at(cyl(.12, 5.0, 8, 0, None, -2.5), (x + s * .38, y - .42, z), (90, 0, 0)), 'tube')
-                for e in (-1, 1): bx((.26, .3, .2), (x + s * .38, y - .42, z + e * 2.6), ST(.4))
-                bx((.04, .04, 5.0), (x + s * .72, y - .62, z), ST(.7))
-            for k in range(6): bx((1.5, .04, .04), (x, y - .62, z - 2.4 + k * .96), ST(.7))
     for x, r, sh, yy in ((-12.3, .26, ST(.64), y - .45), (-11.5, .19, YE(.46), y - .52), (-10.9, .15, RE(.46), y - .56)):   # pipes on hangers
         P.add(tube([V(x, yy, Z0R + .02), V(x, yy, 46), V(x, yy, 59.6)], r, 8, True, True), sh, True)
         for z in (33.0, 39.0, 45.2, 51.6, 57.6): P.add(at(cyl(r + .07, .2, 8, 0, None, -.1), (x, yy, z), (90, 0, 0)), ST(.44), True)
@@ -401,5 +461,16 @@ def dress_ceiling():
     return P
 
 
-JOBS = [(dress_switchgear, (), 9), (dress_coolant, (), 9), (dress_cables, (), 8), (dress_shelter, (), 11), (dress_comms, (), 11),
-        (dress_air, (), 10), (dress_walls, (), 8), (dress_portal, (), 8), (dress_ceiling, (), 7)]
+def dress_clutter():
+    """things left lying about, hugging the walls (inside the furniture's own footprint, nothing in the lanes)"""
+    P = Prop('BunkerDressClutter')
+    b = back(P, 0)
+    det.toolbox(b, -3.9, 0, -2.5, 12); det.rope_coil(b, -2.6, 0, -2.5, .42, 3, RB(.5)); det.papers(b, 4.2, .01, -2.6, 5, 9, .5); det.mug(b, 3.4, .0, -2.4, GRN(.6), 20)
+    s = det.Sub(b, -3.0, .05, -2.75, 28); s.b((.1, .07, 1.2), (0, 0, 0), RE(.5), .02); s.b((.34, .08, .22), (0, 0, -.66), RE(.5), .02)       # a pipe wrench
+    for k, (x, z, r) in enumerate(((7.1, -2.3, 20), (6.9, -1.7, -8))): det.ammo(b, x, 0, z, r, 20 + k)
+    d = At(P, -12.2, F, Z0R, 180); det.jerry(d, .9, 0, -.8, 8, 12, RE(.5)); det.carton(d, -.4, 0, -.9, 1.5, 1.0, 1.2, -6, 14, True); det.papers(d, -.2, .01, -2.0, 4, 15, .4)
+    return P
+
+
+JOBS = [(dress_switchgear, (), 12), (dress_coolant, (), 14), (dress_cables, (), 8), (dress_shelter, (), 14), (dress_stores, (), 15), (dress_comms, (), 14),
+        (dress_air, (), 14), (dress_walls, (), 8), (dress_portal, (), 10), (dress_suits, (), 9), (dress_clutter, (), 9), (dress_ceiling, (), 7)]

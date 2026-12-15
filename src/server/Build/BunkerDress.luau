@@ -8,6 +8,7 @@ local CollectionService = game:GetService("CollectionService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local BunkerBuild = require(script.Parent.BunkerBuild)
+local LookStains = require(script.Parent.LookStains)
 
 local BunkerDress = {}
 
@@ -41,6 +42,7 @@ end
 -- so the steel goes back to one cool grey and the paint a step darker
 local SMALL = { Wood = "LK_Wood", WoodPlanks = "LK_Planks", SmoothPlastic = "LK_PaintSmooth", Metal = "LK_PaintMetal", Concrete = "LK_Concrete" }
 local BIG = { Wood = "LK_Wood", WoodPlanks = "LK_Planks", SmoothPlastic = "LK_WallSmooth", Metal = "LK_WallMetal", Concrete = "LK_Concrete" }
+SMALL.Fabric = "LK_Leather"
 
 local function look(m: Model)
 	for _, p in m:GetDescendants() do
@@ -77,20 +79,53 @@ local function colliders(m: Model)
 	invisible("CableRamp", HEAD * CFrame.new(0.35, F + 0.27, 54.8), Vector3.new(2.6, 0.54, 11), f)
 end
 
-local function lights(m: Model)
+-- Stains (user 2026-12-19: "it looks too clean"): the look library's own cards, each where that stain would form, never the
+-- same one twice in a view. x, y over the floor, z in the bunker's frame; yaw as in SIGNS, nil = flat on the floor.
+local IMG = LookStains.IMAGES
+local OIL = 126633283993580
+local BROWN, GREEN, SOOT, RUST = Color3.fromRGB(78, 64, 48), Color3.fromRGB(64, 74, 54), Color3.fromRGB(22, 21, 20), Color3.fromRGB(104, 62, 34)
+local L, R, B, P = -90, 90, 0, 180
+local STAINS = {
+	-- walls over the dado: water from the ceiling joint, mould in the corners, soot over the lamps and the stove pipe side
+	{ IMG.damp, -13.97, 7.4, 36.6, L, 5, 6.4, BROWN, 0.15 }, { IMG.mould, -13.97, 9.2, 57, L, 5, 3.4, GREEN, 0.1 },
+	{ IMG.tide, -13.97, 6.1, 43, L, 5, 4.4, BROWN, 0.3 }, { IMG.damp, -13.97, 7.2, 55.2, L, 3.6, 6, RUST, 0.35 },
+	{ IMG.damp, 13.97, 7.3, 50, R, 5, 6.4, BROWN, 0.12 }, { IMG.mould, 13.97, 9.1, 32, R, 3, 3.4, GREEN, 0.15 },
+	{ IMG.soot, 13.97, 8.2, 44.2, R, 4.6, 4.8, SOOT, 0.25 }, { IMG.tide, 13.97, 6.3, 56, R, 5.2, 4.6, BROWN, 0.25 },
+	{ IMG.rust, 13.97, 8, 36.8, R, 2.4, 4.6, RUST, 0.2 },
+	{ IMG.mould, -11.6, 9.2, 62.27, B, 4.4, 3.4, GREEN, 0.1 }, { IMG.damp, 4.6, 9.2, 62.27, B, 4.4, 3.4, BROWN, 0.1 },
+	{ IMG.damp, 11.6, 7.4, 62.27, B, 4, 6.4, BROWN, 0.2 }, { IMG.soot, -2.6, 9.2, 62.27, B, 4.4, 3.4, SOOT, 0.2 },
+	{ IMG.damp, -10, 8.2, 30.34, P, 5, 5, BROWN, 0.15 }, { IMG.mould, 12.2, 9, 30.34, P, 3.4, 3.8, GREEN, 0.1 },
+	{ IMG.tide, 8.4, 8.4, 30.34, P, 4.6, 4, BROWN, 0.3 },
+	-- the steel: dirt rising off the floor, boot scuffs, rust out of the seams
+	{ IMG.scuff, -13.84, 1.6, 57.6, L, 2.6, 2.4, SOOT, 0.2 }, { IMG.rust, -13.84, 2.2, 45.2, L, 1.8, 2.4, RUST, 0.2 },
+	{ IMG.scuff, 13.84, 1.6, 59.6, R, 2.4, 2.4, SOOT, 0.2 }, { IMG.splash, 13.84, 1.9, 48.6, R, 2.4, 2.4, BROWN, 0.2 },
+	{ IMG.rust, -5.2, 2.8, 60.685, B, 2.2, 4.6, RUST, 0.25 }, { IMG.damp, -2.6, 5.6, 60.685, B, 2.2, 3.4, RUST, 0.3 },
+	{ IMG.splash, 2.6, 2.2, 60.685, B, 2.2, 2.6, BROWN, 0.2 }, { IMG.rust, 5.2, 5, 60.685, B, 2.2, 4.2, RUST, 0.35 },
+	{ IMG.scuff, -12.405, 1.5, 43.1, L, 5.2, 2.4, SOOT, 0.25 }, { IMG.rust, -12.405, 4.6, 41.8, L, 1.4, 3, RUST, 0.25 },
+	-- the floor: oil under the plant and the drums, a dried pool by the tanks, walked-in dirt at the stairs
+	{ OIL, 10.4, 0.03, 45.6, nil, 5, 5, SOOT, 0.1 }, { OIL, 10.8, 0.032, 56.6, nil, 4, 4, SOOT, 0.15 },
+	{ IMG.tide, -9.4, 0.03, 57.4, nil, 6, 5, BROWN, 0.15 }, { IMG.splash, -2.2, 0.03, 33.6, nil, 6, 5, BROWN, 0.2 },
+	{ IMG.scuff, 1.4, 0.034, 36.6, nil, 6, 5, SOOT, 0.3 }, { IMG.mould, -12.4, 0.03, 60.2, nil, 4, 4, GREEN, 0.15 },
+	{ IMG.splash, 5.6, 0.03, 52.6, nil, 5, 5, SOOT, 0.35 }, { IMG.tide, -9.6, 0.03, 41, nil, 4.6, 5.4, BROWN, 0.3 },
+	{ OIL, -3.4, 0.03, 58.4, nil, 3.4, 3.4, SOOT, 0.25 }, { IMG.fade, 0, 0.028, 44, nil, 12, 12, BROWN, 0.3 },
+}
+
+local function stains(m: Model)
 	local f = Instance.new("Folder")
-	f.Name = "Lights"
+	f.Name = "Stains"
 	f.Parent = m
-	for _, x in { -6.4, 4.2 } do
-		for _, z in { 38.2, 54.4 } do
-			local p = invisible("BunkerTube", HEAD * CFrame.new(x, F + ROOM_H - 1.8, z), Vector3.one * 0.4, f)
-			p.CanCollide, p.CanQuery = false, false
-			local l = Instance.new("PointLight")
-			l.Color, l.Brightness, l.Range, l.Shadows = Color3.fromRGB(214, 232, 240), 0.5, 15, false
-			l.Parent = p
-			CollectionService:AddTag(p, "PowerLight")
-		end
+	for i, s in STAINS do
+		local flat = s[5] == nil
+		local cf = HEAD * CFrame.new(s[2], F + s[3], s[4]) * CFrame.Angles(0, if flat then i * 2.1 else math.rad(s[5]), 0)
+		local p = invisible("Stain" .. i, cf, if flat then Vector3.new(s[6], 0.02, s[7]) else Vector3.new(s[6], s[7], 0.02), f)
+		p.CanCollide, p.CanQuery = false, false
+		local d = Instance.new("Decal")
+		d.Texture, d.Face, d.Color3, d.Transparency = "rbxassetid://" .. s[1], if flat then Enum.NormalId.Top else Enum.NormalId.Front, s[8], s[9]
+		d.Parent = p
 	end
+end
+
+local function lights(m: Model)
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") and d.Name:find("_Glow_") then
 			CollectionService:AddTag(d, "PowerNeon")
@@ -165,6 +200,7 @@ function BunkerDress.apply(level: Instance): string
 	look(m)
 	colliders(m)
 	lights(m)
+	stains(m)
 	signs(m)
 	m.Parent = bunker
 	return ("%d props, %d old bits removed"):format(#m:GetChildren() - 3, gone)

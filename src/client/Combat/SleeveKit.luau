@@ -12,6 +12,8 @@ local RunService = game:GetService("RunService")
 local SleeveKit = {}
 
 local WIDTH = 0.24 -- the straight sleeves are modelled round a block this wide
+local TINT = Color3.new(0.48, 0.51, 0.47) -- the viewmodel's own lights sit inches away: the cloth as painted washed out to lime
+local SEAM = CFrame.Angles(0, 0, math.pi / 2) -- the sewn seam down the side of the arm, not under the watch
 local worn = {} -- host -> { mesh, joint, turn, length (nil = its own) }
 local conn
 
@@ -42,7 +44,7 @@ local function follow()
 		w.mesh.LocalTransparencyModifier = host.LocalTransparencyModifier
 		if w.size ~= host.Size and not w.fixed then
 			w.size = host.Size
-			w.mesh.Size = Vector3.new(w.base.X * host.Size.X / WIDTH, w.base.Y * host.Size.Y / WIDTH, host.Size.Z)
+			w.mesh.Size = Vector3.new(w.base.X * host.Size.Y / WIDTH, w.base.Y * host.Size.X / WIDTH, host.Size.Z)
 		end
 	end
 end
@@ -50,7 +52,12 @@ end
 local function add(host, mesh, c0, fixed)
 	mesh.Name = "ArmSleeve"
 	mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.CastShadow, mesh.Massless = false, false, false, false, false, true
+	c0 *= SEAM
 	mesh.CFrame = host.CFrame * c0
+	local skin = mesh:FindFirstChildOfClass("SurfaceAppearance")
+	if skin then
+		skin.Color = TINT
+	end
 	local j = Instance.new("Weld")
 	j.Part0, j.Part1, j.C0 = host, mesh, c0
 	j.Parent = mesh

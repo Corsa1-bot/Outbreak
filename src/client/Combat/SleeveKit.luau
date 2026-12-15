@@ -65,6 +65,7 @@ local function add(host, mesh, c0, fixed)
 	mesh.Name = "ArmSleeve"
 	mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.CastShadow, mesh.Massless = false, false, false, false, false, true
 	c0 *= SEAM
+	mesh.Color = Color3.fromRGB(46, 51, 30) -- (what shows for the moment before its textures are in)
 	mesh.CFrame = host.CFrame * c0
 	local skin = mesh:FindFirstChildOfClass("SurfaceAppearance")
 	if skin then

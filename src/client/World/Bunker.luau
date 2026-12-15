@@ -33,6 +33,7 @@ local RISE, RUN, Z0 = 0.739, 1.1, 5.0
 local LINES = {
 	Power = {
 		Sound = "RadioBunkerPower",
+		MaxWait = 6, -- (UI/RoundIntro.radio: out of date after 6 s in the queue)
 		Chunks = {
 			{ 0.22, "Power's back on." },
 			{ 1.76, "Listen, there's an old government bunker just past the drive-in..." },
@@ -44,6 +45,7 @@ local LINES = {
 	},
 	Near = {
 		Sound = "RadioBunkerNear",
+		MaxWait = 6, -- (UI/RoundIntro.radio: out of date after 6 s in the queue)
 		Chunks = {
 			{ 0.22, "That's the one, right there." },
 			{ 2.32, "The door's sealed tight..." },

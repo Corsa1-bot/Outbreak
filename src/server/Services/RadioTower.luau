@@ -592,6 +592,7 @@ local function devTower(cmd: string)
 		setPiece(piece, "")
 		makePickup(piece, root.Position + root.CFrame.LookVector * 8)
 		news({ kind = "Loot", piece = piece })
+		Radio.say(RadioConfig.TowerLoot[piece]) -- (its call too, like a real boss drop)
 	elseif cmd == "take" then
 		local best, bestD = nil, math.huge
 		for k, m in pickups do

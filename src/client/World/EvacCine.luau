@@ -320,7 +320,9 @@ function C.holdGuis(own: ScreenGui, keep: { [string]: boolean }?): () -> ()
 			c:Disconnect()
 		end
 		for g in held do
-			if g.Parent then
+			-- (a screen that closed itself while held stays shut: the vote's result was still on as the arrival took
+			-- over, it hid itself under the hold, and the hand-back turned it on again over gameplay, 2026-12-15)
+			if g.Parent and not g:GetAttribute("Closed") then
 				g.Enabled = true
 			end
 		end

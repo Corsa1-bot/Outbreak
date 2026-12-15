@@ -656,6 +656,7 @@ local function hide(fade: boolean)
 			return
 		end
 		gui.Enabled = false
+		gui:SetAttribute("Closed", true) -- (a cutscene's GUI hold must not turn us back on: World/EvacCine.holdGuis)
 		player:SetAttribute("InVote", nil) -- (the mouse back to the camera: Camera/FirstPerson)
 		blur.Size = 0
 		if stepConn then
@@ -685,6 +686,7 @@ local function show()
 		openedAt = os.clock()
 	end
 	gui.Enabled = true
+	gui:SetAttribute("Closed", nil)
 	player:SetAttribute("InVote", true) -- the cursor free + shown, fire held (Camera/FirstPerson, Combat/Loadout)
 	modal.Visible = true
 	frozen = false

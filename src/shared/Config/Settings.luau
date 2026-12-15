@@ -57,7 +57,7 @@ return {
 		{ tab = "CONTROLS", id = "KeyKnife", kind = "key", label = "Quick knife", default = "V" },
 		{ tab = "CONTROLS", id = "KeyAbility", kind = "key", label = "Ability (Customise: slide / dash / slam / scream)", default = "C" },
 		{ tab = "CONTROLS", id = "KeyInspect", kind = "key", label = "Inspect (karambit)", default = "F" },
-		{ tab = "CONTROLS", id = "KeyFlashlight", kind = "key", label = "Flashlight (Blackwell lights-out)", default = "L" },
+		{ tab = "CONTROLS", id = "KeyFlashlight", kind = "key", label = "Flashlight", default = "L" },
 		{ tab = "CONTROLS", id = "KeySyringe", kind = "key", label = "Adrenaline syringe (Blackwell)", default = "G" },
 		{ tab = "CONTROLS", id = "KeySlot1", kind = "key", label = "Gun slot 1", default = "One" },
 		{ tab = "CONTROLS", id = "KeySlot2", kind = "key", label = "Gun slot 2", default = "Two" },

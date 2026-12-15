@@ -87,8 +87,15 @@ A.Flashlight = {
 	-- the basic flashlight everyone gets during lights-out (client World/LightsOut, toggle KeyFlashlight L). The Gunsmith
 	-- flashlight attachment (planned: vault/game.md 2026-12-09) should set player attr FlashlightGear = true: its beam
 	-- is the Gear one and works on every round.
-	Basic = { Brightness = 6, Range = 42, Angle = 46, Color = Color3.fromRGB(226, 232, 255) },
-	Gear = { Brightness = 4.5, Range = 60, Angle = 40, Color = Color3.fromRGB(236, 240, 255) },
+	-- Last Stop has the Basic one too until its power is on (user 2026-12-16 "we need the flashlight for map1 aswell now
+	-- until power is on", "not so large radius and more smooth": Angle was 46 / 40, one hard-edged cone).
+	-- Two lights: a faint cone from the eye (Basic / Gear; cones under ~30 deg vanish in this place's lighting, measured)
+	-- and the bright pool, a light that rides Back studs short of whatever you aim at (at most Far x Range out), so the
+	-- pool stays about the same small size near and far. Follow = how fast they catch up with the view (1/s), Fade = s on / off.
+	Basic = { Brightness = 3.5, Range = 42, Angle = 34, Color = Color3.fromRGB(226, 232, 255) },
+	Gear = { Brightness = 4.5, Range = 60, Angle = 34, Color = Color3.fromRGB(236, 240, 255) },
+	Pool = { Back = 8, Far = 0.8, Angle = 38, Range = 24, Gain = 3.2 }, -- Gain x Brightness
+	Follow = 14, Fade = 0.25,
 }
 
 return A

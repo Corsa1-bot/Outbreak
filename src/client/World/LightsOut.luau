@@ -1,4 +1,5 @@
--- Map 2 Lights-Out rounds, client side (server Services/LightsOut, Config/Asylum.LightsOut / Flashlight).
+-- Map 2 Lights-Out rounds, client side (server Services/LightsOut, Config/Asylum.LightsOut / Flashlight), and the
+-- flashlight itself, which Last Stop also has until its power is on (World/Look darkens that map; nothing else here runs).
 --   workspace attr LightsOut: the map's lights die one by one over Fade s (a stutter, then off: Light.Enabled = false,
 --     which World/Power + World/Flicker never touch while it lasts), the ambient sinks near black, a breaker clunk.
 --     Zombie eyes keep glowing. Off again: the lights we switched off come back (World/Power still owns brightness).
@@ -25,13 +26,32 @@ local dark = false
 local killed = {} -- [Light] = true: lights we switched off
 local saved = nil -- { Ambient, OutdoorAmbient, Brightness }
 local beamOn = false
-local beamPart, beam
+local beamPart, beam -- the cone from the eye
+local poolPart, pool -- the bright spot where you aim
+local reach = 20 -- how far out the pool sits, eased
+local aim = RaycastParams.new()
+aim.FilterType = Enum.RaycastFilterType.Exclude
+aim.CollisionGroup = "Shot"
+local level = 0 -- 0 off .. 1 on, eased
+local unpowered = false -- Last Stop, in a match, power still off
 local others = {} -- [Player] = SpotLight
 local HUSH = 1 -- s of silence before a fresh lights-out
 local pending = false
 
 local function isDark(): boolean
 	return workspace:GetAttribute("LightsOut") == true
+end
+
+local function noPower(): boolean
+	local map = workspace:FindFirstChild("Map")
+	local l = map and map:FindFirstChild("Level1")
+	return l ~= nil and (l:GetAttribute("Map") or "LastStop") == "LastStop" and workspace:GetAttribute("Power") ~= true
+		and workspace:GetAttribute("GameState") == "Playing" and not player:GetAttribute("InMenu")
+end
+
+-- the flashlight can be used now
+local function allowed(): boolean
+	return dark or unpowered or player:GetAttribute("FlashlightGear") == true
 end
 
 local function cfgBeam()
@@ -53,12 +73,31 @@ local function makeBeam()
 	beam.Shadows = false
 	beam.Enabled = false
 	beam.Parent = beamPart
+	poolPart = beamPart:Clone()
+	poolPart.Name = "FlashlightPool"
+	pool = poolPart:FindFirstChildOfClass("SpotLight")
+	poolPart.Parent = workspace
 	beamPart.Parent = workspace
-	RunService:BindToRenderStep("Flashlight", Enum.RenderPriority.Camera.Value + 2, function()
-		if beam.Enabled then
-			-- low and right of the eye, like a light on the gun: the pool sits under the crosshair
-			beamPart.CFrame = workspace.CurrentCamera.CFrame * CFrame.new(0.35, -0.3, -0.4)
+	RunService:BindToRenderStep("Flashlight", Enum.RenderPriority.Camera.Value + 2, function(dt)
+		local F, c = Cfg.Flashlight, cfgBeam()
+		local want = beamOn and not player:GetAttribute("InMenu")
+		if not want and level == 0 then
+			return
 		end
+		local fresh = level == 0
+		level = math.clamp(level + (want and dt or -dt) / F.Fade, 0, 1)
+		local k = level * level * (3 - 2 * level)
+		beam.Brightness, pool.Brightness = c.Brightness * k, c.Brightness * F.Pool.Gain * k
+		beam.Enabled, pool.Enabled = level > 0, level > 0
+		-- low and right of the eye, like a light on the gun: the pool sits under the crosshair, and swings after the view
+		local to = workspace.CurrentCamera.CFrame * CFrame.new(0.35, -0.3, -0.4)
+		local s = 1 - math.exp(-F.Follow * dt)
+		beamPart.CFrame = (fresh and to or beamPart.CFrame:Lerp(to, s)).Rotation + to.Position
+		aim.FilterDescendantsInstances = { workspace.CurrentCamera, player.Character }
+		local far = c.Range * F.Pool.Far
+		local hit = workspace:Raycast(to.Position, beamPart.CFrame.LookVector * far, aim)
+		reach += ((hit and hit.Distance or far) - reach) * (fresh and 1 or s)
+		poolPart.CFrame = beamPart.CFrame * CFrame.new(0, 0, -math.max(reach - F.Pool.Back, 0))
 	end)
 end
 
@@ -66,8 +105,8 @@ local function setBeam(on: boolean)
 	makeBeam()
 	beamOn = on
 	local c = cfgBeam()
-	beam.Brightness, beam.Range, beam.Angle, beam.Color = c.Brightness, c.Range, c.Angle, c.Color
-	beam.Enabled = on and not player:GetAttribute("InMenu")
+	beam.Range, beam.Angle, beam.Color = c.Range, c.Angle, c.Color
+	pool.Range, pool.Angle, pool.Color = Cfg.Flashlight.Pool.Range, Cfg.Flashlight.Pool.Angle, c.Color
 end
 
 -- map lights only: the items' own faint glows (Level1.Pickups: files, syringes, defibs) stay findable in the dark
@@ -143,7 +182,7 @@ local function goLight(fresh: boolean)
 		TweenService:Create(Lighting, TweenInfo.new(fresh and 0.8 or 0), saved):Play()
 		saved = nil
 	end
-	if not player:GetAttribute("FlashlightGear") then
+	if not allowed() then
 		setBeam(false)
 	end
 	if fresh then
@@ -151,15 +190,15 @@ local function goLight(fresh: boolean)
 	end
 end
 
--- teammates' beams: a head SpotLight while it's dark
+-- teammates' beams: a head SpotLight while it's dark / the power is out
 local function syncOthers()
 	for p, l in others do
-		if not dark or not p.Parent or not l.Parent then
+		if not (dark or unpowered) or not p.Parent or not l.Parent then
 			l:Destroy()
 			others[p] = nil
 		end
 	end
-	if not dark then
+	if not (dark or unpowered) then
 		return
 	end
 	for _, p in Players:GetPlayers() do
@@ -228,22 +267,41 @@ function LightsOut.start()
 						light.Enabled = false
 					end
 				end
+			end
+			if dark or unpowered then
 				syncOthers()
 			end
 		end
 	end)
+	-- Last Stop: on by itself when the match starts in the dark, off for good when the power comes on
+	local function power()
+		local want = noPower()
+		if want == unpowered then
+			return
+		end
+		unpowered = want
+		setBeam(allowed())
+		syncOthers()
+		if want then
+			task.delay(3, function()
+				if unpowered then
+					Notice.toast(("POWER IS OUT  -  FLASHLIGHT [%s]"):format(Settings.key("KeyFlashlight").Name), false)
+				end
+			end)
+		end
+	end
+	for _, attr in { "Power", "GameState" } do
+		workspace:GetAttributeChangedSignal(attr):Connect(power)
+	end
+	player:GetAttributeChangedSignal("InMenu"):Connect(power)
+	power()
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or input.KeyCode ~= Settings.key("KeyFlashlight") then
 			return
 		end
-		if dark or player:GetAttribute("FlashlightGear") then
+		if allowed() then
 			setBeam(not beamOn)
 			Sfx.play("HitTick")
-		end
-	end)
-	player:GetAttributeChangedSignal("InMenu"):Connect(function()
-		if beam then
-			setBeam(beamOn)
 		end
 	end)
 end

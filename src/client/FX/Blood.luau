@@ -169,7 +169,7 @@ local cubes = {}
 local function party(pos, normal)
 	for i = 1, math.min(Quality.low() and 5 or 12, MAX_CUBES - #cubes) do
 		local p = Instance.new("Part")
-		p.Size = Vector3.one * (0.14 + math.random() * 0.2)
+		p.Size = Vector3.one * (0.09 + math.random() * 0.12) -- (was 0.14 + 0.2: user 2026-12-16 "slightly smaller")
 		p.Color = PARTY[i % #PARTY + 1]
 		p.Material = Enum.Material.SmoothPlastic
 		p.Anchored = true

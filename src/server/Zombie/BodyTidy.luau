@@ -18,7 +18,7 @@ local FILL = { LeftElbow = 0.45, RightElbow = 0.45, LeftKnee = 0.46, RightKnee =
 local function covers(part: Instance): { BasePart }
 	local out = {}
 	for _, d in part:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 0.5 then
+		if d:IsA("BasePart") and d.Transparency < 0.5 and not d:GetAttribute("Loose") then -- (Loose: mostly air, ZombieMesh)
 			table.insert(out, d)
 		end
 	end

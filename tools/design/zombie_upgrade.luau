@@ -59,6 +59,11 @@ local function drop(f) for i=#list,1,-1 do if f(list[i]) then table.remove(list,
 local function armside(d) return (d.limb:find("Arm") or d.limb:find("Hand")) and (d.limb:find("^Left") and -1 or 1) or nil end
 local function arms(dx) for _,d in list do local k=armside(d) if k then d.cf-=V(k*dx,0,0) end end end
 local N=src.Name
+-- joints that only open when the limb swings (seen in Play 2026-12-15): the piece moves with the limb and stays inside the body
+local function joint(limb,size,at,c) add(limb,size,at,c) extras[#extras].tag="Joint" end
+if N=="Brute" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."UpperArm",V(0.95,0.72,1.0),V(k*1.12,0.66,0),find("LeftUpperArm","Arm").c) end
+elseif N=="VentCrawlerZombie" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."LowerLeg",V(0.30,0.40,0.30),V(k*0.4,-3.10,0),find("LeftLowerLeg","Shin").c) end
+elseif N=="StraitjacketZombie" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."LowerLeg",V(0.50,0.42,0.50),V(k*0.5,-2.62,0.062),find("LeftLowerLeg","Shin").c) end end
 if N=="Brute" then
 	for _,d in list do local k=armside(d) local y=d.cf.Y
 		if k then if d.n=="Arm" then d.s,d.cf,d.low=V(1.2,1.16,1.2),CFrame.new(k*1.66,0.50,0),1 elseif d.n=="Forearm" then d.s,d.cf,d.low=V(1.2,0.92,1.2),CFrame.new(k*1.66,-0.28,0),2
@@ -141,7 +146,7 @@ for _,d in list do T=d.cf local s=d.s local head=d.limb=="Head" local least=math
 	-- a hole in cloth: torn edges in the colour of the cloth under it
 	if least<0.06 and d.limb~="Head" and (s.X<0.06 or s.Z<0.06) then for _,w in HOLE do if d.n:find(w) then for _,k in list do if k~=d and k.limb==d.limb and cloth(k) and math.min(k.s.X,k.s.Z)>0.4 then local q=k.cf:PointToObjectSpace(d.cf.Position) if math.abs(q.Y)<k.s.Y/2 and math.abs(q.X)<k.s.X/2+0.06 and math.abs(q.Z)<k.s.Z/2+0.06 then tear(d,k) break end end end break end end end
 end
-for _,d in extras do T=d.cf local m=mesh(d.limb,d.c:ToHex()..d.m.Name,d.c,d.m) if d.cl then tube(m,0,0,d.s.X,d.s.Z,d.s.Y/2,-d.s.Y/2,{folds=0.02,hem=d.cl,rows=4,dirt=0.12}) else box(m,d.s,CFrame.identity,d.b) end end
+for _,d in extras do T=d.cf local m=mesh(d.limb,d.tag or d.c:ToHex()..d.m.Name,d.c,d.m) if d.cl then tube(m,0,0,d.s.X,d.s.Z,d.s.Y/2,-d.s.Y/2,{folds=0.02,hem=d.cl,rows=4,dirt=0.12}) else box(m,d.s,CFrame.identity,d.b) end end
 -- clothing additions, per outfit
 T=CFrame.identity
 for _,d in list do local s,c=d.s,d.cf.Position

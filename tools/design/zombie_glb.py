@@ -1,9 +1,14 @@
 # assets/design/ZombieMesh/out/geo.json -> one GLB (one node per mesh, flat normals, grey vertex colours, no materials).
 #   python tools/design/zombie_glb.py glb <out.glb>
-#   python tools/design/zombie_glb.py kit <ids.json>   (ids: mesh name -> asset number) -> src/server/Build/ZombieMeshKit.luau
-import json, struct, sys, hashlib
+#   python tools/design/zombie_glb.py learn <ids.txt>    (lines: mesh name, asset number; from Studio after the upload)
+#   python tools/design/zombie_glb.py kit                -> src/server/Build/ZombieMeshKit.luau
+import json, struct, sys, hashlib, os
 D = 'assets/design/ZombieMesh/out/'
 geo = json.load(open(D + 'geo.json'))
+IDS = 'assets/design/ZombieMesh/ids.json'  # shape hash -> uploaded mesh number: only new shapes need an upload
+ids = json.load(open(IDS)) if os.path.exists(IDS) else {}
+def key(g): return hashlib.md5(json.dumps([g['pos'], g['col']]).encode()).hexdigest()[:12]
+if sys.argv[1] == 'glb': geo = {k: v for k, v in geo.items() if key(v) not in ids}
 if len(sys.argv) > 3: geo = {k: v for k, v in geo.items() if k.split('_')[0] in sys.argv[3].split(',')}  # only these models: the importer fails on all 478 at once, ~100 per file is fine
 def glb(path):
     b = bytearray(); views = []; acc = []; meshes = []; nodes = []
@@ -38,12 +43,12 @@ def glb(path):
         f.write(struct.pack('<3I', 0x46546C67, 2, 28 + len(j) + len(b)) + struct.pack('<2I', len(j), 0x4E4F534A) + j + struct.pack('<2I', len(b), 0x004E4942) + b)
     print(len(nodes), 'meshes', nv, 'verts', nt, 'tris', round((28 + len(j) + len(b)) / 1e6, 1), 'MB')
 def num(x): return ('%.4f' % x).rstrip('0').rstrip('.').replace('-0', '-0') if abs(x) > 5e-5 else '0'
-def kit(path):
-    ids = json.load(open(path)); k = json.load(open(D + 'kit.json')); L = []
+def kit():
+    k = json.load(open(D + 'kit.json')); L = []
     for name in k:
         m = k[name]; L.append('\t\t%s = {' % name); L.append('\t\t\tarmIn = %s,' % num(m['armIn'])); L.append('\t\t\tmeshes = {')
         for e in m['meshes']:
-            L.append('\t\t\t\t{ "%s", "%s", %s, { %s }, { %s }, "%s", "%s", %s },' % (e['limb'], e['name'], ids[e['id']], ', '.join(map(num, e['size'])), ', '.join(map(num, e['at'])), e['color'].lower(), e['mat'], num(e['fill'])))
+            L.append('\t\t\t\t{ "%s", "%s", %s, { %s }, { %s }, "%s", "%s", %s },' % (e['limb'], e['name'], ids[key(geo[e['id']])], ', '.join(map(num, e['size'])), ', '.join(map(num, e['at'])), e['color'].lower(), e['mat'], num(e['fill'])))
         L.append('\t\t\t},'); L.append('\t\t\tkeeps = {')
         for e in m['keeps']:
             L.append('\t\t\t\t{ "%s", "%s", %d, { %s }, { %s }, "%s" },' % (e['limb'], e['name'], e['n'], ', '.join(map(num, e['size'])), ', '.join(map(num, e['cf'])), e['color'].lower()))
@@ -56,4 +61,8 @@ def kit(path):
         '-- armIn: studs the arms (hit boxes and shoulder joints too) sit closer to the body. Applied by Build/ZombieMesh.\n'
         'return {\n\tVersion = "z%s",\n\tModels = {\n%s\n\t},\n}\n' % (ver, body))
     print('kit', ver, len(L), 'lines')
-(glb if sys.argv[1] == 'glb' else kit)(sys.argv[2])
+def learn(path):  # 'name number' lines from Studio (AssetService:LoadAssetAsync on the upload, MeshId per MeshPart)
+    for l in open(path):
+        if len(l.split()) >= 2 and l.split()[0] in geo: ids[key(geo[l.split()[0]])] = int(l.split()[1])
+    json.dump(ids, open(IDS, 'w', newline='\n'), indent=0, sort_keys=True); print(len(ids), 'known shapes')
+{'glb': glb, 'learn': learn, 'kit': kit}[sys.argv[1]](*sys.argv[2:3])

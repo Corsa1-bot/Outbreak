@@ -431,6 +431,12 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			jumper.phase = 1.3
 			jumper.speed = 6
 			jumper.up, jumper.crouch, jumper.lean = 150, 30, 20
+			-- a dark outline keeps the jumper's silhouette off the same-coloured heap under it (look-down reads)
+			local hl = Instance.new("Highlight")
+			hl.FillTransparency, hl.OutlineTransparency = 1, 0.25
+			hl.OutlineColor = Color3.fromRGB(12, 10, 8)
+			hl.DepthMode = Enum.HighlightDepthMode.Occluded
+			hl.Parent = jumper.model
 		end
 	end
 	local clips = jumper and clipPlayer(jumper)

@@ -391,9 +391,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 	local templates = C.zombieTemplates()
 	local heap = {}
 	local SLOTS = { -- r, angle (deg from out), crouch, lean, arm up, pitch in, arrive (s)
-		{ 1.6, 120, 40, 30, 125, 26, 0.5 }, { 1.7, 200, 36, 28, 120, 24, 0.7 }, { 1.4, 250, 44, 32, 130, 28, 0.9 },
-		{ 2.4, 80, 0, 14, 160, 14, 1.0 }, { 2.6, 290, 0, 12, 165, 12, 1.2 }, { 3.0, 160, 0, 10, 150, 10, 1.4 },
-		{ 3.4, 60, 0, 12, 158, 12, 1.6 },
+		{ 3.2, 130, 40, 30, 125, 26, 0.9 }, { 3.4, 200, 36, 28, 120, 24, 1.1 }, { 3.3, 250, 44, 32, 130, 28, 1.3 },
+		{ 4.2, 95, 0, 14, 160, 14, 1.4 }, { 4.4, 285, 0, 12, 165, 12, 1.6 }, { 4.8, 165, 0, 10, 150, 10, 1.8 },
+		{ 5.0, 60, 0, 12, 158, 12, 2.0 },
 	}
 	for i, s in SLOTS do
 		local tpl = templates[(i - 1) % math.max(#templates, 1) + 1]
@@ -451,7 +451,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		local u = Instance.new("Part")
 		u.Name = side .. "Upper"
 		u.Shape = Enum.PartType.Cylinder
-		u.Size = Vector3.new(1, 0.36, 0.36) * ARM_SCALE
+		u.Size = Vector3.new(0.9, 0.3, 0.3) * ARM_SCALE
 		u.Color, u.Material = sleeveCol:Lerp(Color3.new(0, 0, 0), 0.08), sleeveMat
 		C.quiet(u, true)
 		u.CastShadow = false
@@ -466,9 +466,9 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		e.Parent = armsModel
 		upper[side] = { part = u, ball = e }
 	end
-	local L1 = 1.0 * ARM_SCALE
 	local HIDE = CFrame.new(0, -500, 0)
 	local function placeArm(side: string, gripCf: CFrame?, shoulder: Vector3?)
+		local _ = shoulder
 		local a = arms[side]
 		local u = upper[side]
 		if not a then
@@ -487,15 +487,14 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			a.cfs[i] = mainCf * off
 		end
 		workspace:BulkMoveTo(a.parts, a.cfs, Enum.BulkMoveMode.FireCFrameChanged)
-		-- the upper arm: shoulder -> the forearm's elbow end (pulled in if the shoulder is too far)
+		-- a short sleeve on past the forearm's elbow end, along its line (a full upper arm from the shoulder ran past
+		-- the lens and filled the frame: first-person games show forearms)
 		local back = mainCf * a.back
-		local d = back - shoulder
-		local len = math.max(d.Magnitude, 0.1)
-		local s = if len > L1 * 1.3 then back - d.Unit * L1 * 1.3 else shoulder
-		local seg = back - s
-		u.part.Size = Vector3.new(seg.Magnitude + 0.2, u.part.Size.Y, u.part.Size.Z)
-		u.part.CFrame = CFrame.lookAt((s + back) / 2, back) * CFrame.Angles(0, math.pi / 2, 0)
-		u.ball.CFrame = CFrame.new(back)
+		local along = mainCf:VectorToWorldSpace(-a.axis)
+		local tip = back + along * 0.7
+		u.part.Size = Vector3.new(0.9, u.part.Size.Y, u.part.Size.Z)
+		u.part.CFrame = CFrame.lookAt((back + tip) / 2, tip) * CFrame.Angles(0, math.pi / 2, 0)
+		u.ball.CFrame = HIDE
 	end
 
 	-- ---- the pistol (in the right hand's own grip)
@@ -900,6 +899,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		elseif t < T.shot then
 			-- HANG: one arm on the rung, the struggle loop
 			clips.set("Hang", t - HANG_AT, 0.05)
+			z.root.CFrame = hang
 		else
 			-- FALL: the shot snaps the head back, it lets go, tips back and lands on its back
 			if not fall then

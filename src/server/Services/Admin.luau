@@ -1,5 +1,5 @@
 -- Admin test commands, live servers included. The client sends ("Admin", command, arg) from chat
--- (/round 12, /spawn Boss, /god, /points 5000, /ammo, /give SMG, /level 2, /open, /freeze) or the ADMIN panel; everything is checked here.
+-- (/round 12, /spawn Boss, /god, /points 5000, /ammo, /give SMG, /level 2, /open, /freeze, /tower) or the ADMIN panel; everything is checked here.
 -- ("gift", "<userId>|<Kind>:<value>") gives another player (or yourself) something: see COMMANDS.gift.
 -- Admins get the player attribute Admin = true (the client shows the panel and chat commands for it).
 local Players = game:GetService("Players")
@@ -181,6 +181,24 @@ function COMMANDS.freeze(player)
 		return reply(player, "No match running", true)
 	end
 	reply(player, on and "Round FROZEN" or "Round resumed")
+end
+
+-- /tower (user 2026-12-15: "add all parts in the fusebox so ending is accessable instantly"): Last Stop's radio tower,
+-- power on + all 4 parts in (Services/RadioTower.installAll): the tower goes live, the escape / endless vote opens at
+-- the round's end as in a real run
+function COMMANDS.tower(player)
+	local RadioTower = require(script.Parent.RadioTower)
+	local tower = ReplicatedStorage:FindFirstChild("RadioTower")
+	if not (tower and tower:GetAttribute("On")) then
+		return reply(player, "No radio tower on this map", true)
+	end
+	if tower:GetAttribute("Stage") == "live" then
+		return reply(player, "The tower is already live", true)
+	end
+	if not RadioTower.installAll(player) then
+		return reply(player, "No match running", true)
+	end
+	reply(player, "Tower live: the vote opens when this round ends")
 end
 
 -- gift (user 2026-12-02: "interact with other players giving them stuff like skins permanently"): arg

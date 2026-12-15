@@ -31,11 +31,11 @@ local applied = Vector3.zero
 local climb = 0
 local lastPitch
 
--- the mouse is free while choosing upgrades or in the settings panel
+-- the mouse is free while choosing upgrades, in the settings panel, or voting ESCAPE / ENDLESS (UI/EndChoice InVote)
 local function mouseFree()
 	return player:GetAttribute("Choosing") == true or player:GetAttribute("InSettings") == true
 		or player:GetAttribute("InResults") == true or player:GetAttribute("InAdmin") == true
-		or player:GetAttribute("InGunsmith") == true
+		or player:GetAttribute("InGunsmith") == true or player:GetAttribute("InVote") == true
 end
 
 local function sync()
@@ -44,7 +44,7 @@ local function sync()
 	UserInputService.MouseIconEnabled = inMenu or mouseFree()
 	workspace.CurrentCamera.FieldOfView = inMenu and 70 or Settings.get("Fov")
 end
-for _, name in { "InMenu", "Choosing", "InSettings", "InResults", "InAdmin", "InGunsmith" } do
+for _, name in { "InMenu", "Choosing", "InSettings", "InResults", "InAdmin", "InGunsmith", "InVote" } do
 	player:GetAttributeChangedSignal(name):Connect(sync)
 end
 sync()

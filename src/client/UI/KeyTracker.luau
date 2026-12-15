@@ -282,11 +282,12 @@ function KeyTracker.start()
 			end,
 			footer = function(got, n)
 				if tower:GetAttribute("Stage") == "live" then
-					return "THE TOWER IS LIVE"
+					-- (the escape / endless vote waits for the round to end: Services/RadioTower ChoiceWait)
+					return if tower:GetAttribute("ChoiceWait") then "TOWER LIVE: HOLD OUT TILL THE ROUND ENDS" else "THE TOWER IS LIVE"
 				end
 				return if got == n then "INSTALL THEM IN THE TOWER" else ""
 			end,
-			watch = { "Stage" },
+			watch = { "Stage", "ChoiceWait" },
 		}, tower)
 	end)
 	-- Map 2 (Blackwell): the Warden's Key

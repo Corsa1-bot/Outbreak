@@ -78,7 +78,7 @@ end
 
 local function playing(): boolean
 	return not player:GetAttribute("InMenu") and not player:GetAttribute("Choosing") and not player:GetAttribute("InSettings")
-		and not player:GetAttribute("InAdmin") and not player:GetAttribute("CamOverride") and not player:GetAttribute("InResults")
+		and not player:GetAttribute("InAdmin") and not player:GetAttribute("InVote") and not player:GetAttribute("CamOverride") and not player:GetAttribute("InResults")
 		and not Movement.downed() and character() ~= nil
 end
 

@@ -2,7 +2,7 @@
 
 ## Driving Studio
 - Simulated keys (user_keyboard_input) don't reliably reach a running game: every ability / swing / prompt gets a Studio-only Dev hook (DevAbility, DevSwing, DevSlash, DevShot, DevPrompt = "<window name>", DevBunker) and is tested through it. A prompt with no hook can't be tested (window repair: PromptShown never fired).
-- execute_luau `require` is a fresh module copy (Upgrades.stat() reads Defaults): test effects through real paths (Dev hooks, remotes, attrs like MaxHealth / AimSpeedMult). Edit-mode execute_luau caches a module's first require: after a Rojo sync require a :Clone() (and what it requires) or you test old code.
+- execute_luau `require` is a fresh module copy (Upgrades.stat() reads Defaults): test effects through real paths (Dev hooks, remotes, attrs like MaxHealth / AimSpeedMult). Edit-mode execute_luau caches a module's first require: after a Rojo sync require a :Clone() (and what it requires) or you test old code. Client side it's worse: requiring a UI module (UI/Menu) builds a SECOND ScreenGui over the real one (2026-12-15 blank capture): drive menus by clicks (user_mouse_input instance_path) only.
 - Flip a live client setting: FireServer SaveSettings { Id = v }, then FireServer Settings; the server reply reaches the live module (Net.on).
 - DevShot starts at the player's head, not the camera (a Scriptable test camera fails the server's origin check).
 - Never PivotTo the player into furniture in a solo test (the fling kills them and ends the match): walk in with Humanoid:MoveTo from open floor.

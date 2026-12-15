@@ -116,7 +116,7 @@ function Unlocked.start(onPlay)
 	end)
 	task.delay(2, check)
 	Net.on("MapLock", function(data)
-		if type(data) == "table" and data.kind == "Unlocked" and not menuUp() then
+		if type(data) == "table" and data.kind == "Unlocked" and player:GetAttribute("InMenu") ~= true then -- (in the menu the moment shows instead)
 			Sfx.play("LockUnlock")
 			Notice.toast(tostring(data.name) .. " UNLOCKED", false)
 		end

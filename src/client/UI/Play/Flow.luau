@@ -115,6 +115,8 @@ end, function()
 	showPlay()
 end)
 
+refreshLocks() -- (MapsLocked may have landed before this script ran)
+
 Invite.build(Menu.gui, function(code)
 	Net.fire("Party", "Join", code)
 end)

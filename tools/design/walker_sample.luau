@@ -14,7 +14,7 @@ local function mesh(limb,name,col,mat) local k=limb..name local m=G[k] if not m 
 local function shade(v) v=math.clamp(v,0,1) return Color3.new(v,v,v) end
 -- polygon facing away from point c
 local function poly(m,pts,c,sh)
-	local n=(pts[2]-pts[1]):Cross(pts[3]-pts[1]) if n.Magnitude<1e-7 and pts[4] then n=(pts[3]-pts[1]):Cross(pts[4]-pts[1]) end if n.Magnitude<1e-7 then return end
+	local n=V() for i=2,#pts-1 do n+=(pts[i]-pts[1]):Cross(pts[i+1]-pts[1]) end if n.Magnitude<1e-7 then return end
 	local mid=V() for _,p in pts do mid+=p end mid/=#pts
 	if n:Dot(mid-c)<0 then local r={} for i=#pts,1,-1 do table.insert(r,pts[i]) end pts=r n=-n end
 	local ids,cs={}, {} local nid=m.e:AddNormal(n.Unit)

@@ -14,8 +14,7 @@
 --     World/RadioTower), radio LsLive; Config.ChoiceDelay s later the global choice opens (Services/EndChoice).
 --     ESCAPE = the helicopter (Services/EvacHeli: fly-in, ladder, radio LsHeli1-5; the run is won when the team
 --     climbs aboard), state EscapeAt for the client. ENDLESS = the match goes on (x1.25 pass XP).
---   Round 20 reached on Last Stop (start of the round) = saved flag Config.UnlockFlag for every player in the match, dead
---     or alive (user: counts for the Blackwell unlock even if they die later).
+--   (Round 20 on Last Stop unlocking Blackwell for the whole match: Services/MapLocks, rule in Config/Play.)
 -- THE TOWER MODEL (imported on lead/radio-tower; lead's convention 2026-12-14): a Model named "RadioTower" under
 --   Level1 with an invisible anchored PrimaryPart "Root". Until one exists a placeholder built THE SAME WAY stands at the
 --   LastStopHooks "RadioTower" hook (kind "radiotower", (156, 0, 106), yaw 45 = the panel faces -X/-Z into the lot): a
@@ -49,7 +48,6 @@ local TowerParts = require(ReplicatedStorage.Shared.Modules.TowerParts)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Zombies = require(script.Parent.Zombies)
-local PlayerData = require(script.Parent.PlayerData)
 local DevPrompt = require(script.Parent.DevPrompt)
 local BossLoot = require(script.Parent.BossLoot)
 local Radio = require(script.Parent.Radio)
@@ -546,17 +544,6 @@ function RadioTower.reset()
 	refreshBox()
 end
 
--- round 20 on Last Stop: Map 2 unlocked for everyone in the match, whatever happens next
-local function unlockBlackwell(round: number)
-	for _, p in Survivors.list() do
-		if not PlayerData.flag(p, Config.UnlockFlag) then
-			PlayerData.setFlag(p, Config.UnlockFlag)
-			task.spawn(PlayerData.save, p)
-			print(("[RadioTower] %s reached round %d on Last Stop: %s"):format(p.Name, round, Config.UnlockFlag))
-		end
-	end
-end
-
 local function firstPlayer(): Player?
 	for _, p in Survivors.list() do
 		return p
@@ -675,12 +662,6 @@ function RadioTower.start()
 	end)
 	workspace:GetAttributeChangedSignal("Power"):Connect(refreshBox)
 	workspace:GetAttributeChangedSignal("GameState"):Connect(refreshBox)
-	workspace:GetAttributeChangedSignal("Round"):Connect(function()
-		local round = workspace:GetAttribute("Round") or 0
-		if round >= Config.UnlockRound and playing() then
-			unlockBlackwell(round)
-		end
-	end)
 
 	RadioTower.reset()
 

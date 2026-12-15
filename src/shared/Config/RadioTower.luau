@@ -23,7 +23,4 @@ return {
 	ChoiceDelay = 5, -- s after the tower goes live before the escape / endless choice opens (after the activation's top burst at 3.5-4.5 s, World/RadioTower)
 	-- the placeholder (no RadioTower model in Level1 yet): a grey cabinet + a 50 stud pole at the RadioTower hook
 	Placeholder = { Cabinet = Vector3.new(3, 4.5, 2), PoleHeight = 50 },
-	-- the saved flag round 20 on Last Stop sets for every player in the match (user: counts for Map 2 even if they die)
-	UnlockFlag = "Unlock:Blackwell",
-	UnlockRound = 20,
 }

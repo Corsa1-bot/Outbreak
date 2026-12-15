@@ -7,6 +7,8 @@
 --                             a CanvasGroup at ZIndex 1). Returns recolour(color).
 --   Kit.lift(card, stroke?, rest?) hover: Back-eased lift (<= 12 px growth), stroke brightens, MenuHover
 --   Kit.stamp(parent, text, w, h, pos, z, pop?) the red rubber stamp (ACQUIRED / EQUIPPED / LEARNED); pop = slams on
+--   Kit.padlock(parent, size, color, props?) a frame-built padlock (shackle ring + body + keyhole); props: Position,
+--                             AnchorPoint, ZIndex (the map lock chip, UI/Play/Maps)
 --   Colours: CARD_BG, GOLD/GOLD2 (gold buttons), GREEN/GREEN2 (BUY / EQUIP), GREY/GREY2 (can't / done), INK (stamp red)
 local TweenService = game:GetService("TweenService")
 
@@ -114,6 +116,19 @@ function Kit.stamp(parent, text: string, w: number, h: number, pos: UDim2, z: nu
 		end)
 	end
 	return box
+end
+
+function Kit.padlock(parent, size: number, color: Color3, props)
+	props = props or {}
+	local z = props.ZIndex or 1
+	local h = new("Frame", { Name = "Padlock", AnchorPoint = props.AnchorPoint or Vector2.zero, Position = props.Position or UDim2.new(), Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = z, Parent = parent })
+	local ring = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.58, 0.62), BackgroundTransparency = 1, ZIndex = z, Parent = h })
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = ring })
+	new("UIStroke", { Color = color, Thickness = math.max(2, size * 0.11), Parent = ring })
+	local body = new("Frame", { Position = UDim2.fromScale(0.04, 0.42), Size = UDim2.fromScale(0.92, 0.58), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z + 1, Parent = h })
+	new("UICorner", { CornerRadius = UDim.new(0, math.max(2, size * 0.08)), Parent = body })
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.16, 0.42), BackgroundColor3 = Theme.Ink, BorderSizePixel = 0, ZIndex = z + 2, Parent = body })
+	return h
 end
 
 return Kit

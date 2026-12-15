@@ -1,14 +1,24 @@
 -- CHOOSE A MAP page: open maps show their screenshot + difficulty stars, locked ones are black with a big "?".
+-- A map with an unlock rule (Config/Play Unlock) not yet unlocked (player attr MapsLocked, or a party member's, from
+-- Services/MapLocks) shows LOCKED in the menu kit: art dimmed, a slanted grey lock chip, the rule line ("REACH ROUND 20
+-- ON LAST STOP") + who lacks it in a party; a tap = that line as a toast + a rattle, nothing sent (the server refuses
+-- it anyway). Maps.refresh(info) sets it: info[mapId] = { line, sub? } or nil = open.
 local TweenService = game:GetService("TweenService")
 
 local UI = script.Parent.Parent
 local Theme = require(UI.Theme)
 local new = require(UI.New)
 local W = require(UI.Widgets)
+local Kit = require(UI.CardKit)
+local Slant = require(UI.Slant)
+local Notice = require(UI.Notice)
+local Sfx = require(UI.Parent.FX.Sfx)
 local Play = require(game:GetService("ReplicatedStorage").Shared.Config.Play)
 
 local Maps = {}
 local LEFT = Enum.TextXAlignment.Left
+local cards = {} -- mapId -> { setLock(info?) }
+local DIM = Color3.fromRGB(92, 92, 98) -- the locked art (ImageColor3: dimmed, still readable as the place)
 
 local function lockedCard(parent, pos)
 	local card = new("Frame", {
@@ -113,7 +123,35 @@ local function mapCard(parent, pos, map, onPick)
 		})
 	end
 
+	-- the locked layer (built for maps with an unlock rule, shown by Maps.refresh)
+	local lock, lockLine, lockSub
+	local lockInfo = nil
+	if map.Unlock then
+		lock = new("Frame", { Name = "Lock", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.45, BorderSizePixel = 0, Visible = false, ZIndex = 5, Parent = card })
+		local chip = Slant.shape({ Name = "LockChip", Position = UDim2.fromOffset(20, 20), Size = UDim2.fromOffset(176, 44), Color = Kit.GREY, Color2 = Kit.GREY2, Slant = 14, ZIndex = 6, Parent = lock })
+		Kit.padlock(chip, 24, Theme.Text, { Position = UDim2.fromOffset(26, 9), ZIndex = 7 })
+		Kit.txt({ Text = "LOCKED", TextSize = 26, TextXAlignment = LEFT, Position = UDim2.fromOffset(62, 0), Size = UDim2.new(1, -62, 1, 0), ZIndex = 7, Parent = chip })
+		lockLine = Kit.shadowed({ TextSize = 30, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.new(1, -40, 0, 40), ZIndex = 7, Parent = lock })
+		lockSub = Kit.txt({ TextSize = 18, TextColor3 = Theme.Khaki, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 26), Size = UDim2.new(1, -40, 0, 24), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7, Parent = lock })
+	end
+	cards[map.Id] = function(info)
+		lockInfo = info
+		if not lock then
+			return
+		end
+		lock.Visible = info ~= nil
+		shot.ImageColor3 = if info then DIM else Color3.new(1, 1, 1)
+		if info then
+			lockLine.Text = info.line
+			lockSub.Text = info.sub or ""
+			shot.Size = UDim2.fromScale(1, 1)
+		end
+	end
+
 	card.MouseEnter:Connect(function()
+		if lockInfo then
+			return
+		end
 		TweenService:Create(shot, Theme.Fade, { Size = UDim2.fromScale(1.06, 1.06) }):Play()
 		TweenService:Create(stroke, Theme.Quick, { Transparency = 0, Thickness = 3 }):Play()
 	end)
@@ -122,6 +160,11 @@ local function mapCard(parent, pos, map, onPick)
 		TweenService:Create(stroke, Theme.Quick, { Transparency = 0.7, Thickness = 1 }):Play()
 	end)
 	card.Activated:Connect(function()
+		if lockInfo then
+			Sfx.play("LockRattle")
+			Notice.toast(if lockInfo.sub and lockInfo.sub ~= "" then lockInfo.line .. " · " .. lockInfo.sub else lockInfo.line, true)
+			return
+		end
 		onPick(map.Id)
 	end)
 end
@@ -150,6 +193,13 @@ function Maps.build(root, onPick, onBack)
 	end
 	Maps.page = page
 	return page
+end
+
+-- info[mapId] = { line, sub? } (locked) or nil (open)
+function Maps.refresh(info)
+	for id, set in cards do
+		set(info[id])
+	end
 end
 
 -- Line under the title: who is going in.

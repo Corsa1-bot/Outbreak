@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Play = require(ReplicatedStorage.Shared.Config.Play)
 local Launch = require(script.Parent.Launch)
+local MapLocks = require(script.Parent.MapLocks)
 
 local Party = {}
 local parties = {} -- code -> party
@@ -29,7 +30,8 @@ end
 local function snapshot(party)
 	local members = {}
 	for _, p in party.members do
-		table.insert(members, { userId = p.UserId, name = p.DisplayName, ready = party.ready[p] == true })
+		-- locked: the maps this member can't play yet (Services/MapLocks), so the host's map page shows who lacks one
+		table.insert(members, { userId = p.UserId, name = p.DisplayName, ready = party.ready[p] == true, locked = p:GetAttribute("MapsLocked") or "" })
 	end
 	return {
 		code = party.code,
@@ -135,8 +137,28 @@ end
 
 local actions = {}
 
+-- a map not everyone has unlocked is refused here, whatever the client showed (the server is the authority)
+local function lockedFor(player, group, mapId): boolean
+	local lacking = MapLocks.missing(group, mapId)
+	if #lacking == 0 then
+		return false
+	end
+	local map = Play.map(mapId)
+	local what = (map and map.Name or mapId) .. " IS LOCKED"
+	if #group == 1 and lacking[1] == player then
+		fail(player, what .. ": " .. MapLocks.text(mapId))
+	else
+		local names = {}
+		for _, p in lacking do
+			table.insert(names, p.DisplayName:upper())
+		end
+		fail(player, ("%s FOR %s: %s"):format(what, table.concat(names, ", "), MapLocks.text(mapId)))
+	end
+	return true
+end
+
 function actions.Solo(player, mapId)
-	if Launch.mapOk(mapId) and not partyOf[player] then
+	if Launch.mapOk(mapId) and not partyOf[player] and not lockedFor(player, { player }, mapId) then
 		Launch.send({ player }, "Solo", mapId)
 	end
 end
@@ -196,6 +218,9 @@ function actions.Start(player, mapId)
 			fail(player, "EVERYONE HAS TO BE READY")
 			return
 		end
+	end
+	if lockedFor(player, party.members, mapId) then
+		return
 	end
 	party.status = "Launching"
 	sync(party)
@@ -263,9 +288,22 @@ local function arrived(player)
 	end
 end
 
+local function watchLocks(player)
+	player:GetAttributeChangedSignal("MapsLocked"):Connect(function()
+		local party = partyOf[player]
+		if party then
+			sync(party)
+		end
+	end)
+end
+
 function Party.start()
 	Remotes.get("Party").OnServerEvent:Connect(onAction)
 	Players.PlayerAdded:Connect(arrived)
+	Players.PlayerAdded:Connect(watchLocks)
+	for _, p in Players:GetPlayers() do
+		watchLocks(p)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		leave(player)
 		lastInvite[player] = nil

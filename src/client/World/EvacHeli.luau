@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config.EvacHeli)
 local HeliPath = require(ReplicatedStorage.Shared.Modules.HeliPath)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Quality = require(script.Parent.Parent.FX.Quality)
@@ -203,15 +204,15 @@ local function setup(model: Model)
 			if b:IsA("BasePart") and (b.Name:match("^Blade%d") or b.Name:match("^BladeTip%d")) then
 				b.Transparency = if b.Name:match("^BladeTip") then 0.25 else 0.4
 				local off = mp.CFrame:ToObjectSpace(b.CFrame)
-				for g = 1, 3 do
+				for g = 1, 4 do
 					local ghost = b:Clone()
 					ghost:ClearAllChildren()
 					ghost.Anchored = true
 					ghost.CastShadow = false
-					ghost.Transparency = ({ 0.72, 0.84, 0.93 })[g]
+					ghost.Transparency = ({ 0.7, 0.8, 0.88, 0.94 })[g]
 					ghost.Parent = folder
 					table.insert(L.ghosts, ghost)
-					table.insert(L.ghostCf, { off = off, lag = math.rad(9 * g) })
+					table.insert(L.ghostCf, { off = off, lag = math.rad(8 * g) })
 				end
 			end
 		end
@@ -219,7 +220,7 @@ local function setup(model: Model)
 	L.disc = part("RotorDisc", Vector3.new(0.06, R * 2 - 1.2, R * 2 - 1.2), folder, {
 		Shape = Enum.PartType.Cylinder,
 		Color = Color3.fromRGB(38, 40, 37),
-		Transparency = 0.9,
+		Transparency = 0.84,
 	})
 	L.tailDisc = part("TailDisc", Vector3.new(0.05, 6.8, 6.8), folder, {
 		Shape = Enum.PartType.Cylinder,
@@ -365,9 +366,9 @@ local function setup(model: Model)
 	local a1 = attach("A1", tip)
 	L.lamp, L.tip, L.cone = lamp, tip, {}
 	for i, spec in {
-		{ name = "Core", w0 = 0.35, w1 = 0.3, t0 = 0.45, t1 = 0.97, z = 0.03 },
-		{ name = "Body", w0 = 0.8, w1 = 0.78, t0 = 0.72, t1 = 0.985, z = 0.02 },
-		{ name = "Haze", w0 = 1.4, w1 = 1.2, t0 = 0.86, t1 = 1, z = 0.01 },
+		{ name = "Core", w0 = 0.35, w1 = 0.3, t0 = 0.3, t1 = 0.95, z = 0.03 },
+		{ name = "Body", w0 = 0.8, w1 = 0.78, t0 = 0.55, t1 = 0.97, z = 0.02 },
+		{ name = "Haze", w0 = 1.4, w1 = 1.2, t0 = 0.76, t1 = 1, z = 0.01 },
 	} do
 		local b = Instance.new("Beam")
 		b.Name = "Cone" .. spec.name
@@ -378,7 +379,7 @@ local function setup(model: Model)
 		b.TextureSpeed = 0
 		b.LightEmission = 1
 		b.LightInfluence = 0
-		b.Brightness = 1.6
+		b.Brightness = 2.6
 		b.Color = ColorSequence.new(BEAM)
 		b.Segments = 20
 		b.ZOffset = spec.z
@@ -433,7 +434,7 @@ local function setup(model: Model)
 		return e
 	end
 	-- 1 scour streaks: thin fast lines skimming out along the floor (inner ring)
-	addWash("WashStreak", R * 0.55, 60, {
+	addWash("WashStreak", R * 0.55, 85, {
 		Texture = TEX.needle,
 		Orientation = Enum.ParticleOrientation.VelocityParallel,
 		Rotation = NumberRange.new(90),
@@ -446,7 +447,7 @@ local function setup(model: Model)
 		LightInfluence = 0.6,
 	}, 0.4)
 	-- 2 grit: small fast puffs scoured out of the eye
-	flip(addWash("WashGrit", R * 0.45, 26, {
+	flip(addWash("WashGrit", R * 0.45, 40, {
 		Texture = TEX.mist,
 		Lifetime = NumberRange.new(0.8, 1.3),
 		Speed = NumberRange.new(24, 34),
@@ -459,21 +460,21 @@ local function setup(model: Model)
 		LightInfluence = 0.65,
 	}, 0.6))
 	-- 3 body: dust puffs rolling outward from the main ring
-	flip(addWash("WashBody", R * 0.95, 30, {
+	flip(addWash("WashBody", R * 0.95, 55, {
 		Texture = TEX.mist,
 		Lifetime = NumberRange.new(2, 3.2),
 		Speed = NumberRange.new(16, 28),
 		Drag = 1.5,
 		Acceleration = Vector3.new(0, 1.6, 0),
 		Size = seq(0, 3, 0.5, 9, 1, 13),
-		Transparency = seq(0, 1, 0.12, 0.6, 0.6, 0.78, 1, 1),
+		Transparency = seq(0, 1, 0.1, 0.5, 0.6, 0.72, 1, 1),
 		Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-40, 40),
 		LightEmission = 0.08,
 		LightInfluence = 0.7,
 	}, 1.2))
 	-- 4 the tip-vortex curl: big slow puffs rising at ~1.7 R (the doughnut)
-	flip(addWash("WashCurl", R * 1.7, 9, {
+	flip(addWash("WashCurl", R * 1.7, 14, {
 		Texture = TEX.mist,
 		Lifetime = NumberRange.new(3, 4.6),
 		Speed = NumberRange.new(3, 7),
@@ -526,6 +527,13 @@ local function setup(model: Model)
 			s.RollOffMaxDistance = maxD
 			L.sounds[name] = s
 			s:SetAttribute("Base", s.Volume)
+			local cfg = Sounds[name]
+			if cfg and cfg.LoopRegion then
+				-- a steady stretch of a fly-by take (envelope 2026-12-15): loop only that
+				s.PlaybackRegionsEnabled = true
+				s.LoopRegion = NumberRange.new(cfg.LoopRegion[1], cfg.LoopRegion[2])
+				s.TimePosition = cfg.LoopRegion[1] + math.random() * (cfg.LoopRegion[2] - cfg.LoopRegion[1])
+			end
 		end
 		return s
 	end
@@ -735,14 +743,14 @@ local function step(dt: number)
 	local floorOk = near and hit ~= nil and not tree and hit.Normal.Y > 0.8
 	L.patch.Size = Vector3.new(R * 2.1, 0.05, R * 2.1)
 	L.patch.CFrame = flat + Vector3.new(0, 0.06, 0)
-	L.patchImg.ImageTransparency = if floorOk then 1 - 0.5 * washOn else 1
+	L.patchImg.ImageTransparency = if floorOk then 1 - 0.6 * washOn else 1
 	for _, rg in L.rings do
 		local u = (tNow / 1.7 + rg.phase) % 1
 		local d = R * (1.1 + 3.4 * u)
 		rg.part.Size = Vector3.new(d, 0.05, d)
 		rg.part.CFrame = flat * CFrame.Angles(0, rg.phase * 6 + u * 0.6, 0) + Vector3.new(0, 0.08, 0)
 		rg.img.ImageColor3 = dustCol
-		rg.img.ImageTransparency = if floorOk then 1 - (0.5 * washOn) * (1 - u) * smooth(u * 6) else 1
+		rg.img.ImageTransparency = if floorOk then 1 - (0.75 * washOn) * (1 - u) * smooth(u * 6) else 1
 	end
 	-- debris chips
 	local chipsOn = near and washOn > 0.15 and q > 0

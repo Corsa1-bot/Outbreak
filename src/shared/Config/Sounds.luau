@@ -649,8 +649,9 @@ return {
 	CeilingGrit = { Id = 9118760395, Volume = 0.7, Pitch = 0.9, Vary = 0.05, Length = 2.5, Near = 10, Far = 90 }, -- Rust Crumbles
 	-- Last Stop evac helicopter (World/EvacHeli, 2026-12-15; layers from assets/design/EvacHeli/research.md: far thump,
 	-- near blades, a quiet turbine, the wash roar; the client sets the roll-off + a low-pass on the far layer)
-	HeliFar = { Id = 9113417360, Loop = true, Volume = 0.9, Pitch = 0.92 }, -- PSE Bell Huey Hover Hovering Fly By 1, low-passed = the far thump
-	HeliRotor = { Id = 9113417561, Loop = true, Volume = 0.75 }, -- PSE Bell Huey Hover Hovering Fly By 3 (blade slap + whine)
+	-- (the Huey takes are fly-bys: LoopRegion = the steadiest stretch by the 2026-12-15 envelope, 1.5 s samples)
+	HeliFar = { Id = 9113417401, Loop = true, Volume = 0.9, Pitch = 0.92, LoopRegion = { 10, 23 } }, -- PSE Bell Huey Hovering Fly By 2, low-passed = the far thump
+	HeliRotor = { Id = 9113417360, Loop = true, Volume = 0.75, LoopRegion = { 7, 20 } }, -- PSE Bell Huey Hovering Fly By 1 (blade slap + whine)
 	HeliTurbine = { Id = 9116930984, Loop = true, Volume = 0.12, Pitch = 1.1 }, -- PSE Mini Jet Car turbine constant (kept quiet: user dislikes turbine whine)
 	HeliWash = { Id = 9120610020, Loop = true, Volume = 0.9 }, -- PSE Water Wake Constant: airy rushing roar under the downwash
 	HeliLadder = { Ids = { 9114369930, 9114369924 }, Volume = 0.7, Vary = 0.03, Near = 8, Far = 70 }, -- PSE Falcon Wing Flaps: the rope ladder unrolling

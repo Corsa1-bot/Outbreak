@@ -196,6 +196,8 @@ local function signs(m: Model)
 	end
 end
 
+BunkerDress.invisible, BunkerDress.look = invisible, look -- (shared with Build/SpawnDress)
+
 function BunkerDress.apply(level: Instance): string
 	local bunker = level:FindFirstChild("Structure") and (level :: any).Structure:FindFirstChild("Bunker")
 	assert(bunker, "no Structure.Bunker under " .. level:GetFullName())

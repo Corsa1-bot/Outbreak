@@ -737,6 +737,36 @@ function Zombies.rush(players: number)
 	rushAdd += Rounds.Rush.Extra * math.max(1, players)
 end
 
+-- n zombies on top of the round's own count, one every `gap` s through the normal spawn picker (room permitting, a few
+-- over the alive cap): the Last Stop evac heli's boarding horde (Services/EvacHeli, Config/EvacHeli.Horde). They count
+-- in ZombiesLeft and the round waits for them like any other. Spawning goes on through a freeze (the arrival
+-- cinematic): they rise and hold still, then come as it lets go.
+function Zombies.extra(n: number, gap: number)
+	if workspace:GetAttribute("GameState") ~= "Playing" or workspace:GetAttribute("NoSpawns") or n <= 0 then
+		return
+	end
+	setLeft(left + n)
+	task.spawn(function()
+		local round = math.max(1, workspace:GetAttribute("Round") or 1)
+		local players = math.max(1, #Survivors.list())
+		local used = {}
+		local k = 0
+		while n > 0 and workspace:GetAttribute("GameState") == "Playing" do
+			if Rounds.maxAlive(players) + 8 - aliveCount() > 0 then
+				n -= 1
+				k += 1
+				spawnOne(round, nil, nil, used)
+				if k % players == 0 then
+					table.clear(used) -- (a group of one per player at different spawns, then any spawn again)
+				end
+				task.wait(gap)
+			else
+				task.wait(0.25)
+			end
+		end
+	end)
+end
+
 function Zombies.clear()
 	rushing, rushAdd = false, 0
 	table.clear(live)

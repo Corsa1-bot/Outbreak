@@ -4,6 +4,10 @@
 --   EvacHeli.call() (once a match): ESCAPE won the vote (Services/RadioTower -> here, and ServerStorage.Signals
 --     EscapeCalled as a fallback). The anchored, no-collide heli is built here so every client sees it; the server only
 --     pivots it at stage keys, the clients draw it per frame from HeliPath off T0.
+--   The ARRIVAL is a cinematic for everyone (client World/EvacArrival, T0 -> T0 + Config.ArrivalTime): the round is
+--     FROZEN meanwhile (Services/Freeze: no zombie moves or hurts, nobody can be targeted; an admin freeze already on is
+--     left alone), the radio LsHeli1-3 play over it, the boarding HORDE (Config.Horde, scaled by players) starts
+--     spawning at Config.HordeAt and comes at the team as control returns. The ladder can't be used before the end.
 --   Stages (ReplicatedStorage.EvacHeli attrs): Stage = "" | "inbound" | "hover" | "ladder" | "gone", T0 (server time of
 --     the call), Hover (the Root CFrame at the hover), LadderAt (server time the ladder starts to unroll), DownAt (fully
 --     down: the prompt is live), GoneAt (the climb-out). News: remote EvacHeli { kind = "Board", name, userId }.
@@ -14,7 +18,8 @@
 --     "CutDone"). Everyone standing aboard + done = the heli leaves (Config.LeaveTime) and the run is WON
 --     (EndChoice.win -> Match, "ESCAPED!"). Nobody aboard within Config.BoardWait s of the ladder being down = won anyway.
 --   Radio LsHeli1-5 (Config/Radio) at Config.RadioAt: inbound, over the screen, ladder down, then the Blackwell link.
--- Studio hook: workspace attr DevHeli = "call" (the real call) | "ladder" (skip to the hover, ladder now) | "board"
+-- Studio hook: workspace attr DevHeli = "call" (the real call + arrival cinematic) | "ladder" (from the hover: the
+--   cinematic's ladder shot on) | "here" (the arrival over: ladder down, horde called, play) | "board"
 --   (player 1 climbs: the real prompt path) | "reset". The prompt also answers DevPrompt = "EvacLadder".
 --   DevCutscene = "play" (heli to the hover if needed, then player 1 boards: the real path + cutscene) | "preview"
 --   (the cutscene only, nobody boards: rerun it as often as you like) | "skip" (as play, already seen = skippable).
@@ -31,6 +36,7 @@ local Survivors = require(script.Parent.Survivors)
 local Radio = require(script.Parent.Radio)
 local DevPrompt = require(script.Parent.DevPrompt)
 local PlayerData = require(script.Parent.PlayerData)
+local Freeze = require(script.Parent.Freeze)
 
 local EvacHeli = {}
 local on = false
@@ -45,6 +51,14 @@ local gen = 0
 local called = false
 local aboard: { [Player]: boolean } = {}
 local climbing: { [Player]: number } = {} -- [player] = server time their boarding cutscene started (not counted yet)
+local froze = false -- the arrival cinematic turned the freeze on (so it turns it off)
+
+local function unfreeze()
+	if froze then
+		froze = false
+		Freeze.set(false)
+	end
+end
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -98,6 +112,7 @@ end
 
 local function clear()
 	gen += 1
+	unfreeze()
 	if heli then
 		heli:Destroy()
 		heli = nil
@@ -114,7 +129,7 @@ local function clear()
 	table.clear(climbing)
 	called = false
 	stage = ""
-	for _, k in { "Stage", "T0", "Hover", "LadderAt", "DownAt", "GoneAt" } do
+	for _, k in { "Stage", "T0", "Hover", "LadderAt", "DownAt", "GoneAt", "ArriveEnd" } do
 		state:SetAttribute(k, nil)
 	end
 	state:SetAttribute("Stage", "")
@@ -203,6 +218,9 @@ local function board(player: Player)
 	if not on or stage ~= "ladder" or aboard[player] or not playing() then
 		return
 	end
+	if now() < t0 + Config.ArrivalTime - 0.3 then
+		return -- (the arrival cinematic is still running)
+	end
 	local hum, root = Survivors.standing(player)
 	if not hum or not root then
 		return
@@ -290,7 +308,31 @@ local function ladderDown(my: number)
 	end)
 end
 
+-- the boarding horde (Config.Horde): spawned through the round's spawner as part of this round's count
+local function horde(my: number)
+	if my ~= gen or not playing() then
+		return
+	end
+	local n = Config.Horde.Base + Config.Horde.PerPlayer * #Survivors.list()
+	print(("[EvacHeli] boarding horde: %d zombies"):format(n))
+	require(script.Parent.Zombies).extra(n, Config.Horde.Gap) -- (lazy: Zombies' own requires never loop back here)
+end
+
 local function run(my: number, startAt: number)
+	-- the arrival cinematic: the round holds still until it hands back; the horde spawns just before that
+	local endAt = t0 + Config.ArrivalTime
+	if endAt - now() > 0.5 then
+		if not workspace:GetAttribute("Frozen") then
+			froze = Freeze.set(true) ~= false
+		end
+		task.delay(math.max(endAt - now(), 0), function()
+			if my == gen then
+				unfreeze()
+				print("[EvacHeli] arrival over: the round runs again")
+			end
+		end)
+	end
+	task.delay(math.max(t0 + Config.HordeAt - now(), 0), horde, my) -- (a dev skip past it calls it at once)
 	-- the ladder: hover + LadderAt, fully down UnrollTime later (the client unrolls it off LadderAt)
 	local hoverAt = t0 + Config.FlyTime
 	local ladderAt = hoverAt + Config.LadderAt
@@ -347,9 +389,10 @@ function EvacHeli.call(skip: number?): boolean
 	m.Parent = workspace
 	state:SetAttribute("Hover", hover)
 	state:SetAttribute("T0", t0)
+	state:SetAttribute("ArriveEnd", t0 + Config.ArrivalTime)
 	setStage(if (skip or 0) >= Config.FlyTime then "hover" else "inbound")
 	run(my, now())
-	print(("[EvacHeli] called: inbound from %d studs"):format(math.floor(Config.From.Magnitude)))
+	print(("[EvacHeli] called: inbound from %d studs (the arrival cinematic)"):format(math.floor(Config.Keys[2][2].Magnitude)))
 	return true
 end
 
@@ -379,6 +422,11 @@ local function dev(cmd: string)
 			clear()
 		end
 		print("[EvacHeli] DevHeli ladder -> " .. tostring(EvacHeli.call(Config.FlyTime + Config.LadderAt - 0.2)))
+	elseif cmd == "here" then
+		if called then
+			clear()
+		end
+		print("[EvacHeli] DevHeli here -> " .. tostring(EvacHeli.call(Config.ArrivalTime + 0.2)))
 	elseif cmd == "board" then
 		local p = firstPlayer()
 		if p then
@@ -400,7 +448,7 @@ local function devCut(cmd: string)
 	end
 	if cmd == "preview" then
 		if stage == "" then
-			dev("ladder")
+			dev("here")
 		end
 		p:SetAttribute("EvacCutSkip", true)
 		p:SetAttribute("EvacCutPreview", true)
@@ -413,12 +461,12 @@ local function devCut(cmd: string)
 	end
 	p:SetAttribute("EvacCutPreview", nil)
 	if stage ~= "ladder" then
-		dev("ladder")
+		dev("here")
 	end
 	-- wait for the ladder to be down (the prompt live), then the real board
 	task.spawn(function()
 		for _ = 1, 100 do
-			if stage == "ladder" and state:GetAttribute("DownAt") then
+			if stage == "ladder" and state:GetAttribute("DownAt") and now() >= t0 + Config.ArrivalTime then
 				break
 			end
 			task.wait(0.1)

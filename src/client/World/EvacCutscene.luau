@@ -1247,7 +1247,10 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		-- the hand frame: x along the bar, y up the ladder, z back toward us; the wrist tips while it travels
 		local tip = rad(18) * math.sin(math.pi * clamp01(curl < 1 and (1 - curl) or 0))
 		local hf = CFrame.fromMatrix(pos, -ladderCf.ZVector, ladderCf.YVector, ladderCf.XVector) * CFrame.Angles(tip, 0, 0)
-		poseClimb(side, hf, curl, cam)
+		-- the shoulders hang off the body (upright, facing the rungs), not the view: looking down must not swing them in
+		local p0 = cam.Position
+		local body = CFrame.lookAt(p0, p0 - ladderCf.XVector, ladderCf.YVector)
+		poseClimb(side, hf, curl, body)
 	end
 
 	local function fistShut(side: string, shut: boolean)
@@ -1628,8 +1631,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			if rightFree then
 				-- the pistol: down out of frame -> drawn up from low right -> aimed at the head -> the shot -> lowered
 				local zHead = if jumper and jumper.head then jumper.head.Position else eye - Vector3.new(0, 8, 0)
-				if hitHead then
-					zHead = hitHead
+				if hitHead and t < T.shot + 0.12 then
+					zHead = hitHead -- (then the muzzle follows it down: a frozen aim swings the arm up into the lens as we track the fall)
 				end
 				local hip = camCf * CFrame.new(Vector3.new(0.32, -0.36, -0.85) * ARM_SCALE)
 				local aim = CFrame.lookAt(hip.Position, zHead) * CFrame.Angles(rad(2), rad(4), rad(-2))
@@ -1831,7 +1834,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		end
 
 		-- ---- the end: flash, black, card
-		flash.BackgroundTransparency = 1 - 0.55 * math.exp(-((t - T.shot) / 0.03) ^ 2) * (if t >= T.shot then 1 else 0)
+		flash.BackgroundTransparency = 1 - 0.18 * math.exp(-((t - T.shot) / 0.03) ^ 2) * (if t >= T.shot then 1 else 0)
 		black.BackgroundTransparency = 1 - ease(span(t, T.black, T.black + 0.45))
 		once("card", T.card, t, function()
 			card(true)

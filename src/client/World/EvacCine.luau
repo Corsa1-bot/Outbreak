@@ -327,17 +327,35 @@ function C.holdGuis(own: ScreenGui, keep: { [string]: boolean }?): () -> ()
 	end
 end
 
--- the player's own movement off / back on (PlayerModule controls)
+-- the player's own movement off / back on: the PlayerModule's controls if the place has one (ours has none:
+-- FindFirstChild, a WaitForChild held things up), and the root anchored locally (the client owns its character)
+local heldRoot: BasePart? = nil
 function C.controls(on: boolean)
-	pcall(function()
-		local pm = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: ModuleScript) :: any
-		local ctl = pm:GetControls()
-		if on then
-			ctl:Enable()
-		else
-			ctl:Disable()
+	local scripts = player:FindFirstChild("PlayerScripts")
+	local module = scripts and scripts:FindFirstChild("PlayerModule")
+	if module then
+		pcall(function()
+			local ctl = (require(module :: ModuleScript) :: any):GetControls()
+			if on then
+				ctl:Enable()
+			else
+				ctl:Disable()
+			end
+		end)
+	end
+	if on then
+		if heldRoot and heldRoot.Parent then
+			heldRoot.Anchored = false
 		end
-	end)
+		heldRoot = nil
+	else
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and not root.Anchored then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.Anchored = true
+			heldRoot = root
+		end
+	end
 end
 
 return C

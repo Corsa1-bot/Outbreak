@@ -2,7 +2,7 @@
 -- fix the room up"): places the BunkerDress* kit props (maps/LastStop/ls_bunker_dress.py, KIT=bunkerdress) in
 -- Level1.Structure.Bunker as one Model "BunkerDress", with its colliders, lights and text. Run by hand in Edit:
 --   Remodel.assemble(imported, require(Build.BunkerDressKit), "BunkerDressKit"); BunkerDress.apply(workspace.Map.Level1)
--- then LookLibrary.apply for the textures. Idempotent. It only adds its own model and removes the old loose junction box
+-- Its textures are the look library's (LK_* variants, run LookLibrary.apply once before on a fresh place). Idempotent. It only adds its own model and removes the old loose junction box
 -- and cables from VaultDress, so hand edits in the room stay.
 local CollectionService = game:GetService("CollectionService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -37,6 +37,26 @@ local function invisible(name: string, cf: CFrame, size: Vector3, parent: Instan
 	return p
 end
 
+-- the look library's variants (Build/LookLibrary), big parts on the calm set; the export rounds greys to pinks and greens,
+-- so the steel goes back to one cool grey and the paint a step darker
+local SMALL = { Wood = "LK_Wood", WoodPlanks = "LK_Planks", SmoothPlastic = "LK_PaintSmooth", Metal = "LK_PaintMetal", Concrete = "LK_Concrete" }
+local BIG = { Wood = "LK_Wood", WoodPlanks = "LK_Planks", SmoothPlastic = "LK_WallSmooth", Metal = "LK_WallMetal", Concrete = "LK_Concrete" }
+
+local function look(m: Model)
+	for _, p in m:GetDescendants() do
+		if p:IsA("MeshPart") and not p.Name:find("_Glow_") then
+			local s = p.Size
+			p.MaterialVariant = (if math.max(s.X, s.Y, s.Z) > 6 then BIG else SMALL)[p.Material.Name] or ""
+			if p.Material == Enum.Material.Metal then
+				local _, sat, v = p.Color:ToHSV()
+				p.Color = if sat < 0.22 then Color3.new(v * 0.74, v * 0.77, v * 0.8) else p.Color:Lerp(Color3.new(), 0.18)
+			elseif p.Material == Enum.Material.SmoothPlastic then
+				p.Color = p.Color:Lerp(Color3.new(), 0.12)
+			end
+		end
+	end
+end
+
 local function colliders(m: Model)
 	local f = Instance.new("Folder")
 	f.Name = "Colliders"
@@ -66,7 +86,7 @@ local function lights(m: Model)
 			local p = invisible("BunkerTube", HEAD * CFrame.new(x, F + ROOM_H - 1.8, z), Vector3.one * 0.4, f)
 			p.CanCollide, p.CanQuery = false, false
 			local l = Instance.new("PointLight")
-			l.Color, l.Brightness, l.Range, l.Shadows = Color3.fromRGB(214, 232, 240), 0.9, 17, false
+			l.Color, l.Brightness, l.Range, l.Shadows = Color3.fromRGB(214, 232, 240), 0.5, 15, false
 			l.Parent = p
 			CollectionService:AddTag(p, "PowerLight")
 		end
@@ -83,9 +103,9 @@ local INK, CREAM, AMBER, RED = Color3.fromRGB(28, 28, 26), Color3.fromRGB(226, 2
 local SIGNS = {
 	{ Vector3.new(0, F + 1.1, 60.66), 0, 1.9, 0.75, AMBER, { { "DANGER", RED }, { "HIGH VOLTAGE", INK } } },
 	{ Vector3.new(0, F + 7.95, 60.7), 0, 4.6, 0.55, INK, { { "VAULT CELL SUPPLY", CREAM } } },
-	{ Vector3.new(-5.2, F + 4.0, 60.62), 0, 1.3, 0.3, INK, { { "BUS A", CREAM } } },
-	{ Vector3.new(5.2, F + 4.0, 60.62), 0, 1.3, 0.3, INK, { { "BUS B", CREAM } } },
-	{ Vector3.new(-10.95, F + 8.1, 62.26), 0, 3.6, 0.8, nil, { { "COOLANT", CREAM } } },
+	{ Vector3.new(-5.2, F + 7.03, 60.66), 0, 1.1, 0.26, INK, { { "BUS A", CREAM } } },
+	{ Vector3.new(5.2, F + 7.03, 60.66), 0, 1.1, 0.26, INK, { { "BUS B", CREAM } } },
+	{ Vector3.new(-10.95, F + 8.3, 62.26), 0, 2.2, 0.6, nil, { { "COOLANT", CREAM } } },
 	{ Vector3.new(10.5, F + 7.6, 62.26), 0, 4.4, 0.8, nil, { { "BATTERY BANK", CREAM } } },
 	{ Vector3.new(13.95, F + 5.6, 44.4), 90, 3.2, 0.7, nil, { { "AIR PLANT", CREAM } } },
 	{ Vector3.new(-13.95, F + 7.4, 49.9), -90, 3.6, 0.8, nil, { { "STORES", CREAM } } },
@@ -142,6 +162,7 @@ function BunkerDress.apply(level: Instance): string
 			c.Parent = m
 		end
 	end
+	look(m)
 	colliders(m)
 	lights(m)
 	signs(m)

@@ -177,16 +177,6 @@ local function elbowAt(S: Vector3, H: Vector3, L1: number, L2: number, pole: Vec
 	return S + dir * a + side * hgt
 end
 
-local function arc(a: Vector3, b: Vector3): CFrame
-	local c = a:Cross(b)
-	local s = c.Magnitude
-	local d = math.clamp(a:Dot(b), -1, 1)
-	if s < 1e-5 then
-		return if d > 0 then CFrame.identity else CFrame.fromAxisAngle(Vector3.yAxis, math.pi)
-	end
-	return CFrame.fromAxisAngle(c / s, math.atan2(s, d))
-end
-
 -- ---------------------------------------------------------------- the UI (letterbox, black, card, hints)
 
 local gui = new("ScreenGui", {
@@ -937,11 +927,23 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		local pole = cam:VectorToWorldSpace(Vector3.new(0.9 * sx, -1, 0.3))
 		local E = elbowAt(shoulder, H, L1, a.fore, pole)
 		local D = (H - E).Unit
-		-- the rest hold's forearm axis (camera space) turned onto D, then rolled
-		local restRot = cam.Rotation * a.rest.Rotation
-		local restAxis = restRot:VectorToWorldSpace(a.axis)
-		local rot = CFrame.fromAxisAngle(D, roll) * arc(restAxis, D) * restRot
-		-- the bars run along the ladder's z: twist so the palm faces the ladder (knuckles up)
+		-- two-vector fit: the forearm axis onto D, and the rest hold's grip line (the pistol grip runs camera-up through
+		-- the fist) onto the rung, the thumb side inward: palm over the bar, knuckles up (an overhand rung grip)
+		local e1 = a.axis
+		local g = a.rest.Rotation:VectorToObjectSpace(Vector3.yAxis)
+		local e2 = (g - e1 * g:Dot(e1)).Unit
+		local inward = ladderCf.ZVector * sx -- (our right hand's inside is ladder +z)
+		local f2 = inward - D * inward:Dot(D)
+		f2 = if f2.Magnitude > 1e-3 then f2.Unit else cam.UpVector
+		local twist = roll
+		if RunService:IsStudio() then
+			local dev = workspace:GetAttribute("DevArmTwist")
+			twist += if type(dev) == "number" then rad(dev) * sx else 0
+		end
+		f2 = CFrame.fromAxisAngle(D, twist):VectorToWorldSpace(f2)
+		local localBasis = CFrame.fromMatrix(Vector3.zero, e1, e2, e1:Cross(e2))
+		local worldBasis = CFrame.fromMatrix(Vector3.zero, D, f2, D:Cross(f2))
+		local rot = worldBasis * localBasis:Inverse()
 		local gripCf = CFrame.new(H) * rot * a.grip.Rotation
 		placeArm(side, gripCf, shoulder, ladderCf.YVector)
 	end
@@ -969,7 +971,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 		if not pos then
 			pos = below
 		end
-		handOnPoint(side, pos, cam, ladderCf, if side == "RightArm" then rad(-80) else rad(80))
+		handOnPoint(side, pos, cam, ladderCf, 0)
 	end
 
 	local function hideArms()
@@ -1223,7 +1225,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean)
 			-- low over the right shoulder (behind = +x ladder): the head low in frame, the heli + the unrolling ladder above
 			local startEye = eyeL + ladderCf.XVector * 4.2 - Vector3.new(0, 0.5, 0) - ladderCf.ZVector * 1.6
 			eye = startEye:Lerp(eyeL, u)
-			local lookA = eyeL:Lerp(ladderTop, 0.42)
+			local lookA = eyeL - ladderCf.XVector * 1.5 + Vector3.new(0, 2, 0) -- (~22 deg up: the head low, the rungs drop in from the top)
 			local lookB = ladderCf * Vector3.new(0, EYE0 + 2.6, 0)
 			look = lookA:Lerp(lookB, ease(span(t, T.hoverAt + 1.2, T.pov)))
 			fov = 66 + 4 * u

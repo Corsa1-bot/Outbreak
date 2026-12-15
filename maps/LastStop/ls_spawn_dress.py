@@ -95,7 +95,7 @@ def spawn_walls():
         for x in PIER[side]: pier(a, a.u(x))
         ends = (-24.5, 24.5) if side in 'NS' else (8.5, 47.5); u0, u1 = a.span(*ends)                     # cornice: three steps right round the room
         for y, h, d in ((H - .14, .28, .46), (H - .36, .18, .32), (H - .52, .14, .2)): a.b((u1 - u0, h, d), ((u0 + u1) / 2, y, -d / 2), CR(.5 + d * .3), .025)
-    for side, x, y, rx, ry, sd in (('E', 28.6, 7.6, 1.5, .9, 4), ('W', 34.2, 8.1, 1.4, .62, 9), ('S', 9.6, 8.2, 1.5, .8, 6), ('W', 11.2, 8.2, 1.3, .8, 3), ('N', -22.1, 9.0, 1.2, .6, 8), ('S', -21.2, 6.6, 1.7, 1.3, 12), ('E', 43.4, 7.8, 1.6, 1.0, 15)):
+    for side, x, y, rx, ry, sd in (('W', 34.2, 8.1, 1.4, .62, 9), ('S', 9.6, 8.2, 1.5, .8, 6), ('W', 11.2, 8.2, 1.3, .8, 3), ('N', -22.1, 9.0, 1.2, .6, 8), ('S', -21.2, 6.6, 1.7, 1.3, 12), ('E', 43.4, 7.8, 1.6, 1.0, 15)):
         a = Wall(P, side); broken(a, a.u(x), y, rx, ry, sd)
     return P
 
@@ -144,7 +144,7 @@ def spawn_services():
     for k in range(5):
         for e in (-1, 1): a.b((.4, .2, .14), (36.85 + e * .28, 6.85 - k * .3, -.36), BLK(.36), .015); a.b((.1, .08, .08), (36.85 + e * (.16 if k != 2 else .38), 6.85 - k * .3, -.45), CR(.8) if (k + e) % 3 else RE(.5), .01)
     a.b((1.46, 2.16, .05), (37.6, 6.2, -.92), ST(.56), .02, (0, 64, 0)); a.t([(36.55, 5.35, -.3), (36.45, 5.0, -.5), (36.75, 4.5, -.42), (36.65, 4.1, -.6)], .025, RE(.4), 5); a.t([(36.95, 5.35, -.3), (37.15, 4.9, -.55), (37.05, 4.5, -.6)], .025, YE(.5), 5)
-    outlet(a, 25.3, 4.9, True); outlet(a, 33.8, 1.2); grille(a, 12.2, 1.6, 1.8, 1.1)
+    outlet(a, 24.72, 4.9, True); outlet(a, 33.8, 1.2); grille(a, 12.2, 1.6, 1.8, 1.1)
     a = Wall(P, 'E')
     conduit(a, [(a.u(25.2), 9.2, -.12), (a.u(29), 9.2, -.12), (a.u(32), 9.2, -.12)]); conduit(a, [(a.u(10), 9.2, -.12), (a.u(12), 9.2, -.12), (a.u(14), 9.2, -.12)])
     jbox(a, a.u(9.9), 9.2); conduit(a, [(a.u(9.9), 8.9, -.12), (a.u(9.9), 7, -.12), (a.u(9.9), 5.4, -.12)]); outlet(a, a.u(9.9), 5.1); enamel(a, a.u(12.2), 7.5, 3.0, 1.5, RE(.42)); outlet(a, a.u(14.9), 5); outlet(a, a.u(41.4), 5.9, True)
@@ -390,7 +390,7 @@ def spawn_floor():
     for k, (x, z) in enumerate(((-20.9, 30.4), (-13.0, 33.4), (4.6, 41.0), (12.0, 24.8), (20.6, 29.6), (-10.2, 22.6), (-21.8, 25.6))):
         s = det.Sub(a, x, .17, z, rng.uniform(0, 360), 90); det.tin(s, 0, 0, 0, .17, .4, (RE(.45), YE(.55), GRN(.45), BL(.45))[k % 4], 0, k)
     for k, (x, z) in enumerate(((5.8, 24.6), (-11.8, 39.6), (21.2, 26.0))): s = det.Sub(a, x, .14, z, k * 70, 90); det.bottle(s, 0, 0, 0, k)
-    det.carton(a, 12.2, 0, 28.6, 1.3, .8, 1.0, 24, 60, True); det.carton(a, -12.6, 0, 21.2, 1.2, .7, .9, -32, 61, True); det.carton(a, 6.6, 0, 40.6, .9, .6, .8, 15, 62)
+    det.carton(a, -23.6, 0, 27.9, 1.0, .8, 1.3, 6, 60, True); det.carton(a, 11.9, 0, 46.7, 1.1, .6, .8, 8, 62)            # (against walls: a box in a lane gets walked through)
     for k in range(22):                                                      # plaster that came off the walls, at their feet
         x, z = ((24.0, 26 + rng.uniform(0, 5)) if k % 4 == 9 else (9.6 + rng.uniform(-1.6, 1.6), 46.9 - rng.uniform(0, .8))) if k % 2 else (-24 + rng.uniform(0, .9), 11 + rng.uniform(2.8, 4.4) if k % 4 else 29.6 + rng.uniform(0, .3))
         a.add(at(sphere(rng.uniform(.08, .22), 6, 4), (x, .05, z), (rng.uniform(0, 90), rng.uniform(0, 360), 0)), CR(rng.uniform(.55, .75), k))
@@ -438,7 +438,7 @@ def spawn_outside():
             x = x0
             while x < x1 - .02:
                 q = min(x1, x + rng.uniform(3.4, 6.2)); q = x1 if x1 - q < 1 else q
-                if rng.random() > .05: a.b((q - x - .015, h + .03, .035), ((x + q) / 2, y0 + (r + .5) * h, -.045), CR(rng.uniform(.4, .5), r * 7 + int(x)), 0, (-4.5, 0, rng.uniform(-.2, .2) if q - x < 5 else 0))
+                if rng.random() > .05: a.b((q - x - .03, .05, .05), ((x + q) / 2, y0 + r * h - .012, -.03), WD(.1), 0); a.b((q - x - .03, h + .02, .04), ((x + q) / 2, y0 + (r + .5) * h, -.062), CR(rng.uniform(.4, .5), r * 7 + int(x)), 0, (-11, 0, rng.uniform(-.2, .2) if q - x < 5 else 0))
                 x = q
     for x0, x1 in OUT: siding(x0, x1, 2.25, 9.3)
     siding(-25.5, 25.5, 9.3, 12.4)

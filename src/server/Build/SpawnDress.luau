@@ -57,7 +57,7 @@ local STAINS = {
 	{ IMG.fade, -24.47, 6.6, 13.4, W, 3.6, 4.6, BROWN, 0.3 }, { IMG.damp, 24.47, 8.6, 43.2, E, 4.6, 3.8, BROWN, 0.2 }, { IMG.rust, 24.47, 8, 9.9, E, 1.8, 3.4, RUST, 0.3 },
 	{ IMG.damp, 9.2, 8.4, 47.47, S, 4.4, 4, BROWN, 0.2 }, { IMG.mould, -19.8, 8.6, 47.47, S, 3, 3, GREEN, 0.15 }, { IMG.splash, 9.2, 1.7, 47.35, S, 3.6, 2.4, BROWN, 0.3 },
 	{ IMG.soot, -8, 4.4, 8.53, N, 4.6, 3.6, SOOT, 0.35 }, { IMG.scuff, -16, 1.4, 8.65, N, 5, 2, SOOT, 0.3 }, { IMG.mould, -22, 9.4, 8.53, N, 4, 2.4, GREEN, 0.2 }, { IMG.splash, 16, 1.4, 8.65, N, 4, 2, BROWN, 0.3 },
-	{ IMG.fade, 0, 0.17, 13.6, nil, 9, 7, SOOT, 0.35 }, { IMG.scuff, 12.2, 0.18, 19.4, nil, 4, 8, SOOT, 0.35 }, { IMG.splash, -21.6, 0.16, 10.4, nil, 4.4, 4, BROWN, 0.25 }, { IMG.tide, -20.8, 0.16, 44.2, nil, 5, 4, BROWN, 0.45 }, { IMG.splash, 21, 0.16, 28.4, nil, 4, 6, SOOT, 0.2 },
+	{ IMG.fade, 0, 0.17, 13.6, nil, 9, 7, SOOT, 0.35 }, { IMG.scuff, 12.2, 0.18, 19.4, nil, 4, 8, SOOT, 0.35 }, { IMG.splash, -21.6, 0.16, 10.4, nil, 4.4, 4, BROWN, 0.25 }, { IMG.splash, -21.4, 0.16, 44.6, nil, 5, 4, BROWN, 0.3 }, { IMG.splash, 21, 0.16, 28.4, nil, 4, 6, SOOT, 0.2 },
 	{ IMG.rust, -11.1, 6, 7.17, S, 1.2, 5, RUST, 0.25 }, { IMG.damp, 22.4, 10.8, 7.4, S, 5, 3, BROWN, 0.25 }, { IMG.mould, -16, 1.2, 7.3, S, 6, 2, GREEN, 0.15 }, { IMG.splash, 8, 1.1, 7.3, S, 5, 2, SOOT, 0.2 }, { IMG.damp, -22.2, 11, 7.4, S, 5, 2.6, BROWN, 0.25 },
 }
 
@@ -165,6 +165,12 @@ function SpawnDress.apply(level: Instance): string
 			local hue, sat, v = p.Color:ToHSV()
 			if p.Material == Enum.Material.Concrete and sat > 0.3 then -- bricks: dusty brown; the palette's red read as blood behind the plaster
 				p.Color = BRICK:Lerp(Color3.new(), math.clamp(0.55 - v, 0, 0.3))
+			elseif p.Material == Enum.Material.Concrete then -- piers, caps
+				p.Color = Color3.fromHSV(0.12, 0.1, math.min(0.8, v * 1.35))
+			elseif p.Material == Enum.Material.SmoothPlastic and v > 0.3 and sat < 0.4 and (p.Name:find("Walls") or p.Name:find("Outside")) then
+				p.Color = Color3.fromHSV(0.12, 0.17, 0.5 + 0.36 * v) -- one old cream: the export splits it into greens and greys
+			elseif p.Material == Enum.Material.Cardboard then
+				p.Color = Color3.fromHSV(hue, sat * 0.85, math.min(0.8, v * 1.5))
 			elseif p.Material == Enum.Material.SmoothPlastic and v > 0.2 then -- paint lies in the room's corners: lift it
 				p.Color = Color3.fromHSV(hue, sat * 0.9, math.min(1, v * 1.35))
 			elseif p.Material == Enum.Material.WoodPlanks then

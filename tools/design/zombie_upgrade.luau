@@ -61,7 +61,7 @@ local function arms(dx) for _,d in list do local k=armside(d) if k then d.cf-=V(
 local N=src.Name
 -- joints that only open when the limb swings (seen in Play 2026-12-15): the piece moves with the limb and stays inside the body
 local function joint(limb,size,at,c) add(limb,size,at,c) extras[#extras].tag="Joint" end
-if N=="Brute" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."UpperArm",V(0.95,1.14,1.12),V(k*1.27,0.60,0),find("LeftUpperArm","Arm").c) joint("UpperTorso",V(0.95,1.14,1.12),V(k*1.36,0.60,0),find("LeftUpperArm","Arm").c) end
+if N=="Brute" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."UpperArm",V(0.9,0.84,0.84),V(k*1.25,0.74,0),find("LeftUpperArm","Arm").c) joint("UpperTorso",V(0.9,0.84,0.84),V(k*1.36,0.74,0),find("LeftUpperArm","Arm").c) end
 elseif N=="VentCrawlerZombie" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."LowerLeg",V(0.30,0.40,0.30),V(k*0.4,-3.10,0),find("LeftLowerLeg","Shin").c) end
 elseif N=="StraitjacketZombie" then for _,k in {-1,1} do joint((k<0 and "Left" or "Right").."LowerLeg",V(0.50,0.42,0.50),V(k*0.5,-2.62,0.062),find("LeftLowerLeg","Shin").c) end end
 if N=="Brute" then -- numbers in the pose his joints give him in game (the stored model is squashed: user 2026-12-15 "arms too wide, too much neck")

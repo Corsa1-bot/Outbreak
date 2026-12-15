@@ -3,7 +3,7 @@
 -- keeps: kit parts that stay as they are: body part, name, nth of that name, size, CFrame in the body part, colour
 -- armIn: studs the arms (hit boxes and shoulder joints too) sit closer to the body; neck: how far the head moves. Applied by Build/ZombieMesh.
 return {
-	Version = "z5ef25422",
+	Version = "ze79cbaf7",
 	Models = {
 		Armoured = {
 			armIn = 0.24,
@@ -253,7 +253,7 @@ return {
 				{ "LeftLowerLeg", "393a33Fabric", 100385602456647, { 1.4919, 1.5979, 1.3382 }, { -0.0013, -0.0235, 0.0015 }, "393a33", "Fabric", 0.85 },
 				{ "LeftUpperArm", "52504aFabric", 128354458344928, { 1.338, 0.3348, 1.3384 }, { 0.0015, -0.2867, -0.0005 }, "52504a", "Fabric", 0.82 },
 				{ "LeftUpperArm", "56645cSmoothPlastic", 137964853566049, { 1.25, 1.5, 1.25 }, { 0, -0.0193, 0 }, "56645c", "SmoothPlastic", 0.96 },
-				{ "LeftUpperArm", "Joint", 105175992307468, { 0.95, 1.14, 1.12 }, { 0.6, 0.1207, 0 }, "56645c", "SmoothPlastic", 0.99 },
+				{ "LeftUpperArm", "Joint", 75349091485423, { 0.9, 0.84, 0.84 }, { 0.62, 0.2607, 0 }, "56645c", "SmoothPlastic", 0.99 },
 				{ "LeftUpperLeg", "393a33Fabric", 81954965691629, { 1.5031, 1.5816, 1.3511 }, { -0.0053, 0, 0.0016 }, "393a33", "Fabric", 0.93 },
 				{ "LowerTorso", "393a33Fabric", 129704185922423, { 2.8525, 0.5201, 1.3106 }, { 0, 0, -0.0247 }, "393a33", "Fabric", 0.95 },
 				{ "LowerTorso", "3d3026Leather", 123985331546293, { 2.9, 0.3065, 1.33 }, { 0, 0.034, -0.015 }, "3d3026", "Leather", 0.52 },
@@ -265,14 +265,14 @@ return {
 				{ "RightLowerArm", "56645cSmoothPlastic", 134397205205746, { 1.2057, 1.15, 1.2057 }, { 0, -0.0687, 0 }, "56645c", "SmoothPlastic", 0.92 },
 				{ "RightLowerLeg", "393a33Fabric", 123293405974101, { 1.4765, 1.5982, 1.3344 }, { -0.0014, -0.0236, 0.007 }, "393a33", "Fabric", 0.86 },
 				{ "RightUpperArm", "56645cSmoothPlastic", 82670901768484, { 1.25, 1.5, 1.25 }, { 0, -0.0193, 0 }, "56645c", "SmoothPlastic", 0.96 },
-				{ "RightUpperArm", "Joint", 105175992307468, { 0.95, 1.14, 1.12 }, { -0.6, 0.1207, 0 }, "56645c", "SmoothPlastic", 0.99 },
+				{ "RightUpperArm", "Joint", 75349091485423, { 0.9, 0.84, 0.84 }, { -0.62, 0.2607, 0 }, "56645c", "SmoothPlastic", 0.99 },
 				{ "RightUpperLeg", "393a33Fabric", 96417606694484, { 1.5104, 1.5816, 1.3065 }, { -0.0008, 0, 0.0301 }, "393a33", "Fabric", 0.92 },
 				{ "RightUpperLeg", "3d3026Leather", 85175441019352, { 0.928, 0.4866, 0.05 }, { 0, -0.4866, -0.6549 }, "3d3026", "Leather", 0.98 },
 				{ "UpperTorso", "393a33Fabric", 124464880793055, { 2.6171, 2.0824, 1.3335 }, { -0.0215, 0.0017, -0.0168 }, "393a33", "Fabric", 0.37 },
 				{ "UpperTorso", "3a1110SmoothPlastic", 121563936174514, { 0.0307, 0.5161, 0.3291 }, { 1.3058, -0.5234, 0.0905 }, "3a1110", "SmoothPlastic", 0.98 },
 				{ "UpperTorso", "424448Metal", 101340952822355, { 1.4551, 0.1652, 0.0247 }, { -0.0154, 0.6121, -0.6377 }, "424448", "Metal", 0.3 },
 				{ "UpperTorso", "56645cSmoothPlastic", 82698726203267, { 2.565, 1.34, 1.159 }, { -0.015, 0.34, 0.01 }, "56645c", "SmoothPlastic", 1 },
-				{ "UpperTorso", "Joint", 117970287699278, { 3.67, 1.14, 1.12 }, { 0, 0.34, 0 }, "56645c", "SmoothPlastic", 0.51 },
+				{ "UpperTorso", "Joint", 80083411449013, { 3.62, 0.84, 0.84 }, { 0, 0.48, 0 }, "56645c", "SmoothPlastic", 0.49 },
 			},
 			keeps = {
 				{ "LeftHand", "Palm", 1, { 1.25, 0.3901, 0.9286 }, { 0, 0, 0.2257, 1, 0, 0, 0, 1, 0, 0, 0, 1 }, "56645c" },

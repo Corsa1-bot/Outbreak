@@ -310,8 +310,8 @@ local function play(t: Model, offset: number)
 	local headLight = Instance.new("PointLight")
 	headLight.Color, headLight.Range, headLight.Brightness, headLight.Shadows = BOLT, 16, 2.2, false
 	headLight.Parent = head
-	local headCore = glow(head, HOT, 2.4, 0.05, 40, 1.2)
-	local headGlow = glow(head, BOLT, 7, 0.45, 30, 1)
+	local headCore = glow(head, HOT, 1.8, 0.05, 40, 1.2)
+	local headGlow = glow(head, BOLT, 5, 0.5, 30, 1)
 	local headArcs = kit.arcs:Clone()
 	headArcs.Rate, headArcs.LockedToPart, headArcs.ZOffset = 14, true, 1.1
 	headArcs.Parent = head
@@ -349,16 +349,16 @@ local function play(t: Model, offset: number)
 	for i = 1, #nodes - 1 do
 		segs[i] = {
 			e = 0,
-			core = beam(nodeAtt[i], nodeAtt[i + 1], 0.12, HOT, nil, 0, 0.06),
-			body = beam(nodeAtt[i], nodeAtt[i + 1], 0.55, BOLT, TEX.energy, -3.5, 0.04),
-			glow = beam(nodeAtt[i], nodeAtt[i + 1], 1.6, BOLT, TEX.glow, -1.2, 0.02),
-			haze = beam(nodeAtt[i], nodeAtt[i + 1], 4, BOLT, TEX.haze, -0.5, 0),
+			core = beam(nodeAtt[i], nodeAtt[i + 1], 0.2, HOT, nil, 0, 0.06),
+			body = beam(nodeAtt[i], nodeAtt[i + 1], 0.9, BOLT, TEX.energy, -3.5, 0.04),
+			glow = beam(nodeAtt[i], nodeAtt[i + 1], 2.6, BOLT, TEX.glow, -1.2, 0.02),
+			haze = beam(nodeAtt[i], nodeAtt[i + 1], 6, BOLT, TEX.haze, -0.5, 0),
 		}
 	end
 
 	local prev = offset
 	local struck = {} -- [segment] = true once its bolt struck
-	local lastCrackle, lastSpark, lastTip, lastZap = 0, 0, 0, 0
+	local lastCrackle, lastSpark, lastTip, lastZap, lastRestrike = 0, 0, 0, 0, 0
 	local function crackle(pos: Vector3, name: string, gap: number)
 		local now = os.clock()
 		if now - lastZap >= gap then
@@ -433,10 +433,10 @@ local function play(t: Model, offset: number)
 			if not struck[seg] then
 				struck[seg] = true
 				local a, b = nodes[seg], nodes[seg + 1]
-				bolt(a, b, 1.5, 0.5, 3)
-				task.delay(0.1, bolt, a, b, 1.1, 0.22, 2)
+				bolt(a, b, 2.6, 0.5, 4)
+				task.delay(0.1, bolt, a, b, 1.8, 0.22, 2)
 				if rng:NextNumber() < 0.7 then
-					task.delay(0.26, bolt, a, b, 0.9, 0.18, 1)
+					task.delay(0.26, bolt, a, b, 1.5, 0.18, 2)
 				end
 				Sfx.play("TowerCrackle", a)
 				Kit.sound("TowerZap", b, 180, 12, 0.9 + seg * 0.05)
@@ -446,11 +446,15 @@ local function play(t: Model, offset: number)
 				burst(kit.arcs, a, Vector3.yAxis, 3)
 				burst(kit.flare, a, Vector3.yAxis, 1)
 			end
-			-- tendrils licking up off the head
+			-- re-strikes up the cable to the head + tendrils licking up off it (continuous: they live in a freeze still too)
+			if now - lastRestrike > rng:NextNumber(0.16, 0.3) and (hp - nodes[seg]).Magnitude > 1.5 then
+				lastRestrike = now
+				bolt(nodes[seg], hp, 1.9, 0.2, 2)
+			end
 			if now - lastCrackle > rng:NextNumber(0.06, 0.11) then
 				lastCrackle = now
-				local to = hp + (Vector3.new(0, 1.2, 0) + rng:NextUnitVector()).Unit * rng:NextNumber(1.6, 3.6)
-				bolt(hp, to, 0.7, 0.13, 1)
+				local to = hp + (Vector3.new(0, 1.2, 0) + rng:NextUnitVector()).Unit * rng:NextNumber(2, 4.5)
+				bolt(hp, to, 1.2, 0.14, 1)
 				if rng:NextNumber() < 0.35 then
 					Kit.sparks(hp, 1, out(hp), 10, 1)
 				end
@@ -459,7 +463,7 @@ local function play(t: Model, offset: number)
 				if not ln.popped and hp.Y >= ln.pos.Y - 0.3 then
 					ln.popped = true
 					lightUp(ln.part, LENS, 7, 1.1, 4)
-					bolt(hp, ln.pos, 0.8, 0.22, 1)
+					bolt(hp, ln.pos, 1.3, 0.22, 1)
 					burst(POP, ln.pos, Vector3.yAxis, 1)
 					Kit.sparks(ln.pos, 3, out(ln.pos), 11, 0.8)
 					crackle(ln.pos, "TowerCrackle", 0.1)
@@ -474,7 +478,7 @@ local function play(t: Model, offset: number)
 			elseif i == seg and tt < T_TOP then
 				target = 1
 			else
-				target = 0.4
+				target = 0.55
 			end
 			if tt >= T_TOP then
 				target = math.clamp(1 - (tt - T_TOP) / 1.1, 0, 1) ^ 1.5
@@ -490,10 +494,10 @@ local function play(t: Model, offset: number)
 				b.Enabled = e > 0.02
 			end
 			g.core.Transparency = NumberSequence.new(1 - 0.95 * e)
-			g.body.Transparency = NumberSequence.new(1 - 0.8 * e)
-			g.glow.Transparency = NumberSequence.new(1 - 0.55 * e)
-			g.haze.Transparency = NumberSequence.new(1 - 0.22 * e)
-			g.body.Width0, g.body.Width1 = 0.55 * rng:NextNumber(0.8, 1.2), 0.55 * rng:NextNumber(0.8, 1.2)
+			g.body.Transparency = NumberSequence.new(1 - 0.95 * e)
+			g.glow.Transparency = NumberSequence.new(1 - 0.7 * e)
+			g.haze.Transparency = NumberSequence.new(1 - 0.3 * e)
+			g.body.Width0, g.body.Width1 = 0.9 * rng:NextNumber(0.8, 1.2), 0.9 * rng:NextNumber(0.8, 1.2)
 		end
 
 		-- 3. TOP: the burst, then arcs between the tips
@@ -510,7 +514,7 @@ local function play(t: Model, offset: number)
 			Sfx.play("TowerBoom", top)
 			Sfx.play("TowerThunder", top)
 			for _ = 1, 4 do
-				bolt(top, top + (rng:NextUnitVector() + Vector3.new(0, 0.5, 0)).Unit * rng:NextNumber(4, 8), 1.2, 0.3, 2)
+				bolt(top, top + (rng:NextUnitVector() + Vector3.new(0, 0.5, 0)).Unit * rng:NextNumber(5, 10), 2, 0.35, 3)
 			end
 			if Kit.near(top, 110) then
 				Kit.fov(3, 0.6)
@@ -526,7 +530,7 @@ local function play(t: Model, offset: number)
 				lastTip = now
 				local i = rng:NextInteger(1, #tips)
 				local j = (i + rng:NextInteger(0, #tips - 2)) % #tips + 1
-				bolt(tips[i], tips[j], 0.9, 0.18, 2)
+				bolt(tips[i], tips[j], 1.6, 0.18, 2)
 				burst(kit.arcs, tips[j], Vector3.yAxis, 1)
 				crackle(tips[j], "TowerCrackle", 0.16)
 			end

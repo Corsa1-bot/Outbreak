@@ -16,8 +16,8 @@ local Y = RoomDress.YAW
 local WARM, TUBE = Color3.fromRGB(255, 222, 176), Color3.fromRGB(214, 236, 240)
 -- pos, spot angle (nil = all round), brightness, range, colour, waits for the power
 local LAMPS = {
-	{ Vector3.new(40, 9.4, 10), nil, 0.6, 13, TUBE }, { Vector3.new(40, 9.4, 28), nil, 0.6, 13, TUBE }, { Vector3.new(41.5, 8.6, 45), nil, 0.7, 14, TUBE },
-	{ Vector3.new(40, 9, 1.5), nil, 1, 17, WARM, true }, { Vector3.new(30.6, 9.4, 45), nil, 0.9, 15, WARM, true }, { Vector3.new(30.4, 9, 22), nil, 0.6, 14, WARM, true },
+	{ Vector3.new(40, 9.4, 10), nil, 0.36, 13, TUBE }, { Vector3.new(40, 9.4, 28), nil, 0.36, 13, TUBE }, { Vector3.new(41.5, 8.6, 45), nil, 0.42, 14, TUBE },
+	{ Vector3.new(40, 9, 1.5), nil, 1, 17, WARM, true }, { Vector3.new(30.6, 9.4, 45), nil, 0.9, 15, WARM, true }, { Vector3.new(30.4, 9, 22), nil, 0.36, 14, WARM, true },
 }
 
 local IMG = LookStains.IMAGES
@@ -31,8 +31,8 @@ local STAINS = {
 
 local function tone(p: MeshPart)
 	local hue, sat, v = p.Color:ToHSV()
-	if p.Material == Enum.Material.Plaster then -- the glossy panels: wash blue-green inside, pale grey-blue outside
-		p.Color, p.Material, p.MaterialVariant = if p.Name:find("Outside") then Color3.fromRGB(172, 182, 178) else Color3.fromRGB(146, 180, 180), Enum.Material.SmoothPlastic, ""
+	if p.Material == Enum.Material.Plaster then -- the glossy panels: dull blue-green inside (the strips are cold and bright), pale grey-blue outside
+		p.Color, p.Material, p.MaterialVariant = if p.Name:find("Outside") then Color3.fromRGB(172, 182, 178) else Color3.fromRGB(92, 114, 108), Enum.Material.SmoothPlastic, ""
 	elseif p.Material == Enum.Material.Concrete then
 		p.Color = Color3.fromHSV(0.12, 0.08, math.min(0.72, v * 1.25))
 	elseif p.Material == Enum.Material.WoodPlanks then

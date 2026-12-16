@@ -1919,7 +1919,7 @@ local bob = Spring.new(0, 8, 1)
 local fall = Spring.new(0, 12, 0.45)
 local strafe = Spring.new(Vector3.zero, 8, 0.8)
 local bobT = 0 -- pi per footstep; |sin| = 1 as a boot lands
-Viewmodel.gait = { t = 0, steps = nil } -- strides taken; World/Footsteps (required on first use: it requires Combat/Ability)
+Viewmodel.gait = { t = 0, load = 0, steps = nil } -- strides taken; how far a reload has the gun up out of the run pose; World/Footsteps (required on first use: it requires Combat/Ability)
 local quickW = 0 -- quick-knife: how far below the screen (0 = up)
 local abilityCF = CFrame.identity -- camera space, set every frame by Combat/Ability (Viewmodel.setAbility)
 local calm = 1 -- melee sway: 1 at rest, 0 under a swing (eased)
@@ -2506,7 +2506,11 @@ local function update(dt)
 		gunNow.aimWas = a
 	end
 	local meleeRun = MELEE_RUN[gunNow.name]
-	hold = hold * (meleeRun and ID or ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint)) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
+	-- reloading at a run: the run's cant swings the whole reload left, and the cut end of the left sleeve came into view
+	-- out at the edge like a stick (user 2026-12-16). The gun comes up to the normal reload pose and goes back after.
+	local busy = player:GetAttribute("Reloading") == true or loading.target > 0
+	gait.load += ((busy and 1 or 0) - gait.load) * math.min(1, dt * (busy and 16 or 6))
+	hold = hold * (meleeRun and ID or ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint * (1 - gait.load))) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
 	local drop, tip = ID, ID
 	if low > 0.001 then
 		local at = action.arg.lowAt

@@ -15,6 +15,7 @@ local Viewmodel = require(script.Parent.Viewmodel)
 local Movement = require(script.Parent.Movement)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local MeleeCam = require(script.Parent.MeleeCam)
+local MeleeMoves = require(script.Parent.MeleeMoves)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Impact = require(script.Parent.Parent.FX.Impact)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
@@ -348,17 +349,18 @@ local function swing()
 	last = now
 	lastEnd = now + move.Time
 	lastMove = move
-	side = move.Mirror and -1 or 1
-	Viewmodel.swing(move.Name, move.Time, side, move.OneHand)
+	side = move.Back and -1 or 1 -- (Back: cuts left to right, so the view kicks the other way)
+	Viewmodel.swing(move.Name, move.Time, 1, move.OneHand, move.Hit)
 	local feel = FEEL[weapon] or FEEL.Tsukiyo
 	-- the view moves with the swing: a keyed path where the move has one (MeleeCam, user 2026-11-30: heavy swings move
 	-- the camera), else the wind-up lean
 	local camKeys = MeleeCam.keys[move.Name]
 	if camKeys then
 		local mirror = Vector3.new(1, side, side)
+		local long = MeleeMoves.length(move.Time, move.Hit)
 		FirstPerson.path(function(u)
-			return MeleeCam.sample(camKeys, u) * mirror
-		end, move.Time)
+			return MeleeCam.sample(camKeys, MeleeMoves.at(u * long, move.Time, move.Hit)) * mirror
+		end, long)
 	else
 		FirstPerson.kick(0.6 * feel.kick, -0.6 * side, 1 * side)
 	end

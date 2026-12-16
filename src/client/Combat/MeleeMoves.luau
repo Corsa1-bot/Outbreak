@@ -56,6 +56,8 @@ MeleeMoves.AxeJab = framed("AxeJab")
 MeleeMoves.KatanaDiag = framed("KatanaDiag")
 -- a flat horizontal cut across the view, the blade laid on its side (the Firebreak's cleave path)
 MeleeMoves.KatanaFlat = framed("KatanaFlat")
+-- the return cut: from where the diagonal ends, left to right (user 2026-12-16 "add a swing from the left to right")
+MeleeMoves.KatanaBack = framed("KatanaBack")
 -- one hand: a straight thrust, the left hand off the grip
 MeleeMoves.KatanaThrust = framed("KatanaThrust")
 
@@ -304,6 +306,22 @@ MeleeMoves.OFF = {
 	HawkChop = { u = 0.3, exit = Vector3.new(-0.4, -1.0, 0.1) }, -- chopped on down off the bottom left
 	HawkHook = { u = 0.29, exit = Vector3.new(-0.9, -0.45, 0.1) }, -- hooked on off the left
 }
+
+-- THE EASE AFTER A HIT (user 2026-12-16 "ease the animation ... after landing a hit", every melee): up to the contact a
+-- move runs at its own speed; from there it slows down little by little, so the follow-through glides to the rest pose.
+-- The move lasts longer (length), but Config's Time stays the pace: a click still chains at the same moment.
+local EASE = 0.6 -- the part after the hit takes this much longer
+function MeleeMoves.length(time: number, hit: number): number
+	return time + (time - hit) * EASE
+end
+-- u of the move, t seconds in (the speed carries on unbroken through the hit, and ends at 1 / (1 + 2 EASE) of it)
+function MeleeMoves.at(t: number, time: number, hit: number): number
+	if t <= hit then
+		return t / time
+	end
+	local tail = time - hit
+	return (hit + tail * (math.sqrt(1 + 4 * EASE * (t - hit) / tail) - 1) / (2 * EASE)) / time
+end
 
 MeleeMoves.twist = 0 -- the current swing's twist about the haft (deg), read by Viewmodel
 MeleeMoves.flex = 0 -- the current swing's wrist bend (deg, about the fist's X), read by Viewmodel

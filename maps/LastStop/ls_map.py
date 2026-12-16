@@ -820,7 +820,7 @@ def apocalypse():
     graffiti('tally', '|||| |||| |||| ||', 84.55, 7.3, -23.3, E_, 3.5, 1.4, '#d9d9d0', 0)
     graffiti('dont', "DON'T GO IN", 40.0, 7.6, 49.45, N_, 6, 1.8, '#c8262a', 3)          # east wall, past the arches
     graffiti('hear', 'THEY HEAR YOU', 105.45, 8.6, -21.5, W_, 7, 2.0, '#c8262a', -2)        # laundromat east wall (flat)
-    graffiti('helpB', 'HELP US', -8, 7.64, 48.55, S_, 9.6, 2.88, '#d9d9d0', 2)
+    graffiti('helpB', 'HELP US', -8, 7.78, 48.55, S_, 8.6, 2.58, '#d9d9d0', 2)
     graffiti('days', 'DAY 9', 70.3, 6.5, -6.55, N_, 3.0, 1.5, '#d9d9d0', 0)              # beside the pane, clear of the side wall
     # cars: smoke + small fires, headlights still on (two lamps each), flare glow
     fx('carC', 'Smoke', -12, 3.5, -60); fx('carF', 'Smoke', 44, 3.5, 60); fx('semi', 'Fire', -96, 2.0, -58, 5)

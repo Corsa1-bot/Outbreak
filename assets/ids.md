@@ -170,7 +170,7 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - LastStopPumpsDress (Model, forecourt fit-out, KIT=pumpsdress): 73699441810729 (2026-12-16)
 - LastStopDinerDress (Model, diner fit-out inside + out, KIT=dinerdress): 82545737687205 (2026-12-16; before: 78948008062287, 120914677189599)
 - LastStopCarwashDress (Model, car wash fit-out inside + out, KIT=carwashdress): 102532464396133 (2026-12-16; before: 134239856919042)
-- LastStopShopSidesDress (Model, shop alley + back + west outside walls, KIT=shopsidesdress): 110090387174236 (2026-12-16)
+- LastStopShopSidesDress (Model, shop alley + back + west outside walls, KIT=shopsidesdress): 81259234970052 (v2, 2026-12-16; v1 110090387174236)
 - LastStopLaundryDress (Model, laundromat, KIT=laundrydress): 135259196280847 (2026-12-16)
 - LastStopMotelDress (Model, motel fronts over the pool, KIT=moteldress): 77189016370600 (2026-12-16)
 - LastStopRuinDress (Model, rubble / planks / paper over Map 1, KIT=ruindress): 88162930817887 (2026-12-16)

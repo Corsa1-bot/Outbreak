@@ -10,7 +10,7 @@ for w in bpy.data.worlds:
     if w.node_tree and 'Background' in w.node_tree.nodes: w.node_tree.nodes['Background'].inputs[1].default_value = .35
 sc.render.engine = 'BLENDER_EEVEE'; sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1000, 600, 100; sc.view_settings.view_transform = 'AgX'
 for o in [o for o in sc.objects if o.name.startswith(('CageBay', 'GrandDescent_oak', 'GrandDescent_iron', 'GrandDescent_brass', 'IronBed_s8'))]: bpy.data.objects.remove(o)      # what BlackwellDress takes out
-T = 0; jobs = list(D.JOBS) + list(D.JOBS2)
+T = 0; jobs = list(D.JOBS) + list(D.JOBS2) + list(D.JOBS3)
 if os.path.exists(os.path.join(HERE, 'bw_facade.py')):
     import bw_facade; jobs += bw_facade.JOBS
 for fn, _ in jobs: Q = fn(); T += Q.tris; print('DRESS', Q.name, Q.tris); D.G.to_kit(Q, sc.collection)
@@ -21,6 +21,7 @@ SH = {'scrub': ((-39, 6, 74.5), (-58, 6, 99)), 'scrub2': ((-59, 6, 97), (-40, 7,
       'laundry': ((52, 6, 51), (62, 8, 83)), 'work': ((-58, 6, -8), (-38, 7, -30)), 'work2': ((-57, 6, -29), (-38, 7, -7)), 'records': ((-39, 6, 69), (-60, 12, 52)), 'rear': ((30, 6, 42), (-40, 7, 42)), 'hall': ((10, 8, -10), (-34, 9, 20)),
       'bath': ((-82.6, 7, 86), (-82.2, 4.5, 98)), 'bath2': ((-72, 8, 87), (-79, 3.5, 96)), 'bath3': ((-88.6, 6.5, 89), (-85.4, 4, 98.6)), 'cage': ((-76, 6.5, 20), (-84, 4.5, 34)), 'cage2': ((-95, 6, 24), (-96.5, 4, 35)), 'pad': ((-86, 6, -6), (-88, 4.5, -30)),
       'gen': ((69, -10, 93), (40, -13, 58)), 'gen2': ((39, -10, 92), (62, -13, 52)), 'gen3': ((58, -11, 72), (38, -13, 78)), 'gen4': ((56, -11, 80), (64, -13, 95)), 'gen5': ((52, -11, 58), (44, -13, 49)), 'stairs': ((79, 6, 50), (79, -12, 84)),
+      'm1': ((33, -9, 97), (-20, -14, 64)), 'm2': ((-14, -10, 53), (12, -13, 90)), 'm3': ((22, -11, 66), (26, -13, 49)), 'm4': ((20, -11, 78), (35, -13, 76)), 'm5': ((-13, -11, 84), (-12, -13, 99)), 'm6': ((-14, -10, 92), (4, -14, 72)), 'm7': ((20, -11, 70), (12, -14, 80)), 'm8': ((2, -11, 70), (-18, -12, 49)),
       'fac': ((60, 12, -88), (92, 13, -36)), 'fac2': ((120, 6, -70), (80, 14, -36)), 'fac3': ((50, 6, -52), (100, 16, -38))}
 
 

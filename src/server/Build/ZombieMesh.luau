@@ -1,14 +1,15 @@
--- The upgraded regular zombies (user 2026-12-15): puts ZombieMeshKit's meshes on a zombie BuildModels just built.
+-- The upgraded zombies (user 2026-12-15) and bosses (2026-12-16): puts ZombieMeshKit's / BossMeshKit's meshes on a zombie BuildModels just built.
 -- Same rig, same names for the body parts (hit boxes), same joints: only what you see changes, so animation, hits, gore
 -- and ragdolls work as before. Arms with `armIn` move closer to the body together with their hit boxes and shoulders.
--- Bosses are not in the kit. A model whose meshes don't load keeps its old look.
+-- Boss parts code looks up by name (Core, WeakSpot*, *Eye, held props) stay parts. A model whose meshes don't load keeps its old look.
 local AssetService = game:GetService("AssetService")
 local Kit = require(script.Parent.ZombieMeshKit)
+local Bosses = require(script.Parent.BossMeshKit)
 
 local LOOSE = 0.35 -- a mesh filling less of its box than this takes no bullet marks on it (Shared/Modules/Surface)
 
 local ZombieMesh = {}
-ZombieMesh.Version = Kit.Version
+ZombieMesh.Version = Kit.Version .. Bosses.Version
 
 local function cf(t): CFrame
 	return CFrame.new(table.unpack(t))
@@ -73,7 +74,7 @@ end
 
 -- model: fresh from BuildModels, not in the world yet. Returns true, or false + why (the model is then untouched).
 function ZombieMesh.apply(model: Model, name: string): (boolean, string?)
-	local row = Kit.Models[name]
+	local row = Kit.Models[name] or Bosses.Models[name]
 	if not row then
 		return true
 	end
@@ -136,6 +137,9 @@ function ZombieMesh.apply(model: Model, name: string): (boolean, string?)
 		p.CastShadow = math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 0.4
 		if r[8] < LOOSE and math.min(p.Size.X, p.Size.Y, p.Size.Z) > 0.3 then
 			p:SetAttribute("Loose", true)
+		end
+		if name == "WardenBoss" and r[2]:sub(1, 4) == "Coat" then
+			p:SetAttribute("Layer", "Coat") -- (BuildModels LAYERS: the removable coat)
 		end
 		p.Parent = body
 		weld(body, p)

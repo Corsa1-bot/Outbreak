@@ -174,3 +174,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - LastStopLaundryDress (Model, laundromat, KIT=laundrydress): 135259196280847 (2026-12-16)
 - LastStopMotelDress (Model, motel fronts over the pool, KIT=moteldress): 77189016370600 (2026-12-16)
 - LastStopRuinDress (Model, rubble / planks / paper over Map 1, KIT=ruindress): 88162930817887 (2026-12-16)
+- 2026-12-16 boss body shapes (group 64639297, Approved; mesh numbers in assets/design/BossMesh/ids.json): CharacterMeshKit12-19 114201256053828, 107060094688533, 133853970051005, 140492774747211, 97485103414128, 87458392293780, 95068995605488, 103446654187722

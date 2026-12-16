@@ -587,7 +587,7 @@ function Build.build()
 	for name, groups in KitChar.Assets do
 		buildCustom(name, groups).Parent = chars
 	end
-	-- the regular zombies' meshes (Build/ZombieMesh; fetched, so this waits): a failed one keeps its part look
+	-- the zombies' and bosses' meshes (Build/ZombieMesh; fetched, so this waits): a failed one keeps its part look
 	local waiting, failed = 0, {}
 	for _, d in zombies:GetChildren() do
 		for _, m in d:IsA("Folder") and d:GetChildren() or { d } do

@@ -24,4 +24,5 @@ tools/skins/out/*
 tools/vo/raw/
 maps/*/out/
 assets/design/ZombieMesh/out/
+assets/design/BossMesh/out/
 tools/arms/out/

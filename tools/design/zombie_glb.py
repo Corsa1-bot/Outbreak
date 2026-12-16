@@ -3,9 +3,10 @@
 #   python tools/design/zombie_glb.py learn <ids.txt>    (lines: mesh name, asset number; from Studio after the upload)
 #   python tools/design/zombie_glb.py kit                -> src/server/Build/ZombieMeshKit.luau
 import json, struct, sys, hashlib, os
-D = 'assets/design/ZombieMesh/out/'
+SET = os.environ.get('MESH', 'ZombieMesh')  # MESH=BossMesh: the bosses (boss_meshes.py) -> BossMeshKit.luau
+D = 'assets/design/%s/out/' % SET
 geo = json.load(open(D + 'geo.json'))
-IDS = 'assets/design/ZombieMesh/ids.json'  # shape hash -> uploaded mesh number: only new shapes need an upload
+IDS = 'assets/design/%s/ids.json' % SET  # shape hash -> uploaded mesh number: only new shapes need an upload
 ids = json.load(open(IDS)) if os.path.exists(IDS) else {}
 def key(g): return hashlib.md5(json.dumps([g['pos'], g['col']]).encode()).hexdigest()[:12]
 if sys.argv[1] == 'glb': geo = {k: v for k, v in geo.items() if key(v) not in ids}
@@ -54,12 +55,12 @@ def kit():
             L.append('\t\t\t\t{ "%s", "%s", %d, { %s }, { %s }, "%s" },' % (e['limb'], e['name'], e['n'], ', '.join(map(num, e['size'])), ', '.join(map(num, e['cf'])), e['color'].lower()))
         L.append('\t\t\t},'); L.append('\t\t},')
     body = '\n'.join(L); ver = hashlib.md5(body.encode()).hexdigest()[:8]
-    open('src/server/Build/ZombieMeshKit.luau', 'w', encoding='utf8', newline='\n').write(
-        '-- GENERATED (tools/design/zombie_meshes.luau + zombie_glb.py): the upgraded regular zombies (user 2026-12-15).\n'
+    open('src/server/Build/%sKit.luau' % SET, 'w', encoding='utf8', newline='\n').write(
+        '-- GENERATED (tools/design/%s + zombie_glb.py): %s.\n' % (('boss_meshes.py', 'the bosses (user 2026-12-16)') if SET == 'BossMesh' else ('zombie_meshes.luau', 'the upgraded regular zombies (user 2026-12-15)')) +
         '-- meshes: body part, name, mesh id, size, centre in the body part, colour, material, fill (share of its box it takes)\n'
         '-- keeps: kit parts that stay as they are: body part, name, nth of that name, size, CFrame in the body part, colour\n'
         '-- armIn: studs the arms (hit boxes and shoulder joints too) sit closer to the body; neck: how far the head moves. Applied by Build/ZombieMesh.\n'
-        'return {\n\tVersion = "z%s",\n\tModels = {\n%s\n\t},\n}\n' % (ver, body))
+        'return {\n\tVersion = "%s%s",\n\tModels = {\n%s\n\t},\n}\n' % ('b' if SET == 'BossMesh' else 'z', ver, body))
     print('kit', ver, len(L), 'lines')
 def learn(path):  # 'name number' lines from Studio (AssetService:LoadAssetAsync on the upload, MeshId per MeshPart)
     for l in open(path):

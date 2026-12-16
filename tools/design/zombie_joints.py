@@ -8,6 +8,7 @@ import numpy as np
 D = 'assets/design/ZombieMesh/'
 HINGES = ('Elbow', 'Knee', 'Hip', 'Waist', 'Wrist')
 STEPS = 6
+ANKLES = {}  # boss_meshes.py: (model, side) -> how deep the leg's round end sits in the foot
 
 def hull(p):
     p = sorted(set(map(tuple, np.round(p, 4))))
@@ -53,12 +54,13 @@ def face(out, pts, away, col):
     if n.dot(P.mean(0) - away) < 0: P = P[::-1]; n = -n
     out.append((P, n, np.full(3, col)))
 
-def close(tris, yc, piv, s, keep=False, deep=9, fit=None):  # cut at yc, straight wall to the pivot if the limb was short of it, then the round end
+def close(tris, yc, piv, s, keep=False, deep=9, fit=None, xr=None):  # cut at yc, straight wall to the pivot if the limb was short of it, then the round end
     out, ring, rc = clip(tris, yc, s)
     if keep: out = [t for t in tris if not (t[1][1] < -0.9 and t[0][:, 1].mean() < yc - 0.1)]  # (its dark underside goes) a shirt keeps its hem hanging over the belt; the round end sits inside it
     if len(ring) < 3: return None
     h = hull(np.array(ring))
     if fit is not None: h = hull(np.clip(h, np.array([piv[0], zc0 := piv[2]]) - fit, np.array([piv[0], zc0]) + fit))  # a belly is never wider than the pelvis it turns in
+    if xr: h[:, 0] = h[:, 0].clip(*xr)  # a coat's cap stays behind its front panel
     if keep: h = h.mean(0) + (h - h.mean(0)) * 0.985
     col = float(np.mean(rc)) * 0.97; zc = piv[2]
     xs = sorted(set(np.round(np.concatenate([h[:, 0], np.linspace(h[:, 0].min(), h[:, 0].max(), 4)]), 3)))
@@ -91,6 +93,7 @@ def main():
             deep = {'Waist': 0.6}.get(j, 0.16 if 'Wrist' in j else 9)  # a wrist bends little and the fist is flat
             if p0 != 'LowerTorso': ends.setdefault((m, p0), []).append((np.array(a), -1, deep))
             if 'Wrist' not in j: ends.setdefault((m, p1), []).append((np.array(b), -1 if j == 'Waist' else 1, deep))  # waist: only the torso is round, it turns inside the belt
+        elif (m, j[:-5]) in ANKLES: ends.setdefault((m, p0), []).append((np.array([float(v) for v in c0.split(',')[:3]]), -1, ANKLES[m, j[:-5]]))
     done = 0
     for name, row in kit.items():
         fit = max((np.array([q['size'][0], q['size'][2]]) / 2 for q in row['meshes'] if q['limb'] == 'LowerTorso' and q['size'][1] > 0.2), key=lambda v: v[0] * v[1])
@@ -100,6 +103,7 @@ def main():
             pos = np.array(g['pos']).reshape(-1, 3, 3) + at; col = np.array(g['col'], float).reshape(-1, 3)
             tris = [(pos[i], np.array(g['nor'][i]), col[i]) for i in range(len(pos))]
             changed = False
+            if m['name'].startswith('Blade'): continue
             widest = max((q['size'][0] for q in row['meshes'] if q['limb'] == m['limb']), default=0)
             for piv, s, deep in ends.get((name, m['limb']), []):
                 ys = np.array([t[0][:, 1] for t in tris]); end = s * (ys * s).max(); size = m['size']
@@ -108,7 +112,7 @@ def main():
                 if body and (m is shirt or m['limb'] != 'UpperTorso') and over > (-0.5 if m['limb'] == 'UpperTorso' else -0.3):
                     top = m['limb'] == 'UpperTorso'
                     cut = max(piv[1], end + 0.22) if top else piv[1] if over > 0.03 else end - s * 0.03  # a shirt: above its ragged hem
-                    new = close(tris, cut, piv, s, top, deep, fit if top else None)
+                    new = close(tris, cut, piv, s, top, min(deep, 0.55) if 'xr' in m else deep, fit if top else None, m.get('xr'))
                     if new: tris, changed, done = new, True, done + 1
                 elif over > 0.02 and size[1] > 0 and not body and 'Torso' not in m['limb']:  # a wound, pad or strap: stays on its own half
                     if over / size[1] > 0.35:

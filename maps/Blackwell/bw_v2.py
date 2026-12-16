@@ -132,7 +132,7 @@ def descent_items():
     P = Prop('GrandDescent')
     _b(P, (x1 - x0, 1.0, 4.0), ((x0 + x1) / 2, -.5, z0 + 2.0), SH.sh('terrazzo', .5), 0)          # top landing (F1)
     P.add(quad(x1 - x0, 4.0, 'y', .005, (x0 + x1) / 2, z0 + 2.0), SH.sh('terrazzo', .44))
-    H._flight(P, x0, x1, 87.0, 51.0, BS, 0.0, 36, rail_sides=(-1, 1), solid=True, base=BS, panel_sides=(), cheap=True)
+    H._flight(P, x0, x1, 87.0, 51.0, BS, 0.0, 36, rail_sides=(), solid=True, base=BS, panel_sides=(), cheap=True)
     it.append(static(P))
     # hazard bands on the top + bottom treads, and a row of caged lamps stepping down the east wall
     Hz = Prop('DescentBands')

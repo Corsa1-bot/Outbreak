@@ -5,6 +5,9 @@
 -- Run by hand in Edit:
 --   Remodel.assemble(importedA, require(Build.BlackwellDressKitA), "BlackwellDressKitA") (the same for B and C)
 --   BlackwellDress.apply(workspace.Map.Level1); BlackwellShadows.apply(workspace.Map.Level1)
+-- Second round (user 2026-12-16): kit D = maps/Blackwell/bw_dress2.py, the baths again, the barred cells, the padded cells
+-- and the power room (so the generator hall is no longer left alone; the morgue and Sub-Level B still are). REMOVED lists
+-- what the user asked out or what kit D takes the place of.
 -- BlackwellDress.restore(level) gives every part its clean colour back.
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -13,14 +16,21 @@ local LookStains = require(script.Parent.LookStains)
 
 local BlackwellDress = {}
 
-local KITS = { "A", "B", "C" }
+local KITS = { "A", "B", "C", "D" }
+-- the beds outside the cells ("stuck in new props"), the stair's bannisters ("glitches in the walls only the stairs are
+-- needed": the plaster side body poked through the wall too), the bars-only pens (kit D has the whole cell)
+local REMOVED = {
+	Props = { "IronBed_s80", "IronBed_s81", "CageBay_s0", "CageBay_s2" },
+	Static = { "GrandDescent_oak_0", "GrandDescent_iron_0", "GrandDescent_brass_0", "GrandDescent_plaster_0" },
+}
+local GEN = { 36, 72, 48, 96, -18, -6.9 } -- the power room: x0, x1, z0, z1, floor, under the beams
 local CAP = 13.5 -- nobody perches on the furniture (players only, zombies and shots pass)
 local VARIANT = { Plaster = "LK_WallPlaster", CeramicTiles = "LK_Tile", Metal = "LK_PaintMetal", Brick = "LK_Brick", Wood = "LK_Wood", Concrete = "LK_Concrete" }
 
--- rooms that get damp and mould (inner wall faces): x0, x1, z0, z1, height
+-- rooms that get damp and mould (inner wall faces): x0, x1, z0, z1, height, floor (0)
 local ROOMS = {
 	{ -61, -37, 73, 99, 14 }, { -109, -63, 49, 99, 13.4 }, { -35, 35, 49, 99, 13.4 }, { 141, 169, -35, 47, 13.4 }, { 37, 139, -35, -11, 14 },
-	{ 37, 139, -9, 35, 14 }, { -109, -37, -3, 35, 14 }, { 37, 71, 49, 83, 14 }, { -61, -37, -31, -5, 14 }, { -79, 95, 37, 47, 14 },
+	{ 37, 139, -9, 35, 14 }, { -109, -37, -3, 35, 14 }, { 37, 71, 49, 83, 14 }, { -61, -37, -31, -5, 14 }, { -79, 95, 37, 47, 14 }, { 37, 71, 49, 95, 10, -18 },
 }
 local SEED = 2612
 local BROWN, GREEN, SOOT = Color3.fromRGB(64, 52, 38), Color3.fromRGB(54, 62, 44), Color3.fromRGB(26, 24, 22)
@@ -58,11 +68,16 @@ local function boxes(m: Model, kit)
 	f.Parent = m
 	for room, list in kit.Boxes do
 		for _, b in list do
-			local x0, x1, h, z0, z1 = b[2], b[3], b[4], b[5], b[6]
+			local x0, x1, top, z0, z1 = b[2], b[3], b[4], b[5], b[6]
 			local x, z = (x0 + x1) / 2, (z0 + z1) / 2
-			BunkerDress.invisible(room .. b[1], CFrame.new(x, h / 2, z), Vector3.new(x1 - x0, h, z1 - z0), f)
-			if h < CAP - 1 then
-				local cap = BunkerDress.invisible(room .. b[1] .. "Cap", CFrame.new(x, (h + CAP) / 2, z), Vector3.new(x1 - x0, CAP - h, z1 - z0), f)
+			local floor, over = 0, CAP
+			if top < -1 then
+				floor, over = GEN[5], GEN[6]
+			end
+			local box = BunkerDress.invisible(room .. b[1], CFrame.new(x, (floor + top) / 2, z), Vector3.new(x1 - x0, top - floor, z1 - z0), f)
+			box.CanQuery = not b[1]:find("^Cage") -- shots go through the bars
+			if top < over - 1 then
+				local cap = BunkerDress.invisible(room .. b[1] .. "Cap", CFrame.new(x, (top + over) / 2, z), Vector3.new(x1 - x0, over - top, z1 - z0), f)
 				cap.CollisionGroup, cap.CanQuery = "PlayerWall", false
 				local pass = Instance.new("PathfindingModifier")
 				pass.PassThrough = true
@@ -89,8 +104,9 @@ local function age(structure: Instance, dress: Model): number
 				continue
 			end
 			local c, s = p.ExtentsCFrame.Position, p.ExtentsSize
-			if c.Y + s.Y / 2 < -0.5 or kept(p:GetFullName()) then
-				continue -- the two bunkers underground stay as they are
+			local gen = c.X > GEN[1] and c.X < GEN[2] and c.Z > GEN[3] and c.Z < GEN[4]
+			if (c.Y + s.Y / 2 < -0.5 and not gen) or kept(p:GetFullName()) then
+				continue -- the morgue and Sub-Level B stay as they are
 			elseif c.Y > 16 and c.Z > 36 and c.Z < 48 and c.X < 36 and c.X > -62 and s.Magnitude < 30 then
 				continue -- the Warden's floor is the user's own
 			end
@@ -163,15 +179,16 @@ local function grime(level: Instance, m: Model): number
 		count += 1
 	end
 	for _, r in ROOMS do
+		local floor = r[6] or 0
 		for _, s in { { "x", r[1], r[3], r[4], 1 }, { "x", r[2], r[3], r[4], -1 }, { "z", r[3], r[1], r[2], 1 }, { "z", r[4], r[1], r[2], -1 } } do
 			local dir = (if s[1] == "x" then Vector3.xAxis else Vector3.zAxis) * s[5]
 			local u = s[3] + rng:NextNumber(2, 7)
 			while u < s[4] - 2 do
 				local function at(y: number)
-					return if s[1] == "x" then Vector3.new(s[2], y, u) else Vector3.new(u, y, s[2])
+					return if s[1] == "x" then Vector3.new(s[2], floor + y, u) else Vector3.new(u, floor + y, s[2])
 				end
 				local roll = rng:NextNumber()
-				if roll < 0.45 then
+				if roll < 0.45 and floor == 0 then -- (the power room has a brick dado there)
 					try(at(2.2), dir, rng:NextNumber(3.5, 5.5), rng:NextNumber(2, 2.6), "mould", GREEN, rng:NextNumber(0.2, 0.4))
 				elseif roll < 0.85 then
 					local h = rng:NextNumber(3, 4.8)
@@ -191,6 +208,13 @@ function BlackwellDress.apply(level: Instance): string
 	local old = structure:FindFirstChild("BlackwellDress")
 	if old then
 		old:Destroy()
+	end
+	for folder, names in REMOVED do
+		for _, d in structure.Blackwell[folder]:GetChildren() do
+			if table.find(names, d.Name) then
+				d:Destroy()
+			end
+		end
 	end
 	local m, props = Instance.new("Model"), 0
 	m.Name = "BlackwellDress"

@@ -61,10 +61,10 @@ def scrub_items():
 
 # ------------------------------------------------------------------ electrotherapy suite
 def suite_walls():
-    P = Prop(N_ + 'SuiteWalls'); rng = random.Random(3); lo, up, ft, cp = TL(.7), PL(.56), PT(.34), PL(.66)
+    P = Prop(N_ + 'SuiteWalls'); rng = random.Random(3); up, cp = PL(.56), PL(.66)
     for side, us in (('N', (-108.1, -97.5, -89.6, -82.3, -75.0, -63.9)), ('S', (-108.1, -96.0, -89.5, -77.2, -63.9)), ('W', (50, 69.2, 83, 98.1)), ('E', (50, 64.9, 78.8, 93.2, 98.1))):
         a = W(P, 'suite', side)
-        for x in us: pier(a, a.u(x), 0, 13.3, lo, ft, 1.6, .5, TL(.6)); pier(a, a.u(x), 15.05, 26.6, up, cp, 1.5, .5, cp)
+        for x in us: [pier(a, a.u(x), y0, y1, up, cp, 1.5, .5, cp) for y0, y1 in ((0, 13.3), (15.05, 26.6))]
         xs = sorted(a.u(x) for x in us)
         for u0, u1 in zip(xs, xs[1:]):
             w = u1 - u0 - 1.6; c = (u0 + u1) / 2
@@ -76,19 +76,9 @@ def suite_walls():
     return P
 
 
-def fin(a, u, d=3.4, h=7.2):
-    """a tiled bath partition with a rounded cap and a nickel post"""
-    a.b((.5, h, d), (u, h / 2, -d / 2), TL(.74)); a.b((.62, .9, d + .06), (u, .45, -d / 2), PT(.36)); a.b((.66, .26, d + .1), (u, h + .1, -d / 2), TL(.6)); a.b((.56, .5, d + .03), (u, 5.2, -d / 2), PT(.42))
-    for y in range(2, 7): a.b((.53, .035, d + .015), (u, y, -d / 2), TL(.5))
-    a.c(.16, h + .5, (u, 0, -d - .1), ST(.66), 8); a.add(at(sphere(.26, 8, 6), (u, h + .62, -d - .1)), BS(.5), True)
-    a.hold('BathFin', u - .33, u + .33, h + .3, d + .2)
-
-
 def suite_items():
     P = Prop(N_ + 'SuiteItems'); rng = random.Random(7); a = W(P, 'suite', 'N')
     a.put(Bp.transformer_cage(), a.u(-103.2), 3.4, 0, 0, 'Transformer')
-    for k, x in enumerate((-86.0, -78.7)): a.put(Bp.hydro_tub(k, k == 0), a.u(x), 4.6, 0, 180, 'Tub%d' % k); a.put(Bp.control_panel(), a.u(x), 0, 3.6)
-    for x in (-82.3, -75.0): fin(a, a.u(x), 5.0)
     a.put(A.pharmacy_shelf(3), a.u(-69.6), None, 0, 0, 'Pharmacy')
     a = W(P, 'suite', 'W'); a.put(Bp.switchboard(), 76.0, 0, 0, 0, 'Switchboard')
     for x in (70.9, 81.1): a.t([(x, 10.4, -.5), (x, 12.6, -.5), (x, 12.8, -.3), (x, 12.8, 0)], .16, IR(.5), 6); a.c(.32, .12, (x, 12.8, 0), IR(.4), 8, FWD)
@@ -326,7 +316,7 @@ def rec_items():
 
 def ward_walls():
     P = Prop(N_ + 'WardWalls'); rng = random.Random(11); sh, ft, cp = TL(.72), PT(.34), TL(.62)
-    for side, us in (('S', (-108.1, -97.6, -90.4, -81.6, -74.4, -65.2, -41.6, -37.9)), ('N', (-108.1, -88, -74.9, -61.2, -44.8, -37.9)), ('W', (-2.1, 12.9, 21.1, 34.1)), ('E', (-2.1, 15.4, 34.1))):
+    for side, us in (('S', (-108.1, -97.6, -90.4, -81.6, -74.4, -65.2, -41.6, -37.9)), ('N', (-108.1, -88, -74.9, -61.2, -44.8, -37.9)), ('W', (-2.1, 34.1)), ('E', (-2.1, 15.4, 34.1))):
         a = W(P, 'ward', side)
         for x in us: pier(a, a.u(x), 0, 13.2, sh, ft, 1.2, .46, cp)
         u0, u1 = a.span(*((-109, -37) if side in 'NS' else (-3, 35))); a.b((u1 - u0, .5, .6), ((u0 + u1) / 2, 13.5, -.3), cp)
@@ -383,9 +373,7 @@ def laundry_items():
 
 
 def work_walls():
-    P = Prop(N_ + 'WorkWalls'); sh, ft, cp = PT(.5), BR(.4), PT(.4)
-    for side, us in (('S', (-60.1, -53.6, -44.4, -37.9)), ('N', (-60.1, -41.6, -37.9)), ('W', (-30.1, -22.9, -13.4)), ('E', (-30.1, -27.4, -17.6, -13.8))):
-        a = W(P, 'work', side); [pier(a, a.u(x), 0, 13.0, sh, ft, 1.2, .46, cp) for x in us]
+    P = Prop(N_ + 'WorkWalls')                                                    # (no pilasters: user 2026-12-16 "dont really work well with the room")
     a = W(P, 'work', 'W'); broken(a, -26.5, 9.8, 1.9, 1.5, 51, PT(.56)); c = ceil(P, 'work'); [beam(c, 'x', z, -61, -37, OK(.34), .8, .9, OK(.28)) for z in (-27.5, -22.6, -13.4, -8.6)]
     z = -20.2; c.b((24, .7, .16), (-49, 12.7, z), IR(.44)); [c.b((24, .12, .6), (-49, y, z), IR(.48)) for y in (12.3, 13.1)]                       # a hoist rail, its block and chain
     for x in (-60.6, -37.4): c.b((.6, 1.1, 1.0), (x, 12.6, z), IR(.4))
@@ -430,7 +418,7 @@ def records_items():
     for e in (-1, 1): a.b((.2, 11.4, .34), (66.0 + e * .8, 5.7, -2.95), s, 0, (7.5, 0, 0)); a.c(.2, .14, (66.0 + e * .8 - .07, .2, -3.65), IR(.4), 8, (0, 0, -90))
     for k in range(9): y = 1.0 + k * 1.1; a.b((1.6, .12, .4), (66.0, y, -2.95 - (5.7 - y) * .1317), s)
     e = W(P, 'records', 'E')
-    for z, m in ((54.5, 1), (56.3, 2), (58.1, 1), (61.5, 2), (65.1, 1), (66.9, 2)): [filebox(e, e.u(z), 4.8 + j * .86, -1.3, rng) for j in range(m)]
+    for z, m in ((54.5, 1), (65.1, 1), (66.9, 2)): [filebox(e, e.u(z), 4.8 + j * .86, -1.3, rng) for j in range(m)]
     n = W(P, 'records', 'N')
     for x, m in ((-48.4, 4), (-46.9, 3), (-45.4, 2)): [filebox(n, x, j * .86, -1.2, rng) for j in range(m)]
     n.hold('Boxes', -49.2, -44.6, 2.8, 2.0)
@@ -455,3 +443,4 @@ def hall_walls():
 
 JOBS = [(scrub_walls, 7), (scrub_items, 8), (suite_walls, 8), (suite_items, 13), (theatre_walls, 8), (theatre_items, 11), (chapel_walls, 7), (chapel_items, 9), (loggia_walls, 8), (loggia_items, 8),
         (rec_walls, 7), (rec_items, 7), (ward_walls, 8), (ward_items, 9), (laundry_walls, 6), (laundry_items, 9), (work_walls, 8), (work_items, 8), (records_walls, 6), (records_items, 7), (rear_walls, 5), (hall_walls, 6)]
+from bw_dress2 import JOBS2

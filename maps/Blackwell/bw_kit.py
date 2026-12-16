@@ -49,12 +49,13 @@ Prop.add, Prop.gadd = _add, _gadd
 # ---- detail by size (phone budget, map <= 230k placed tris): small parts lose bevels and get fewer sides. Big forms keep
 # theirs. BW_LOD=0 turns it off for close-up comparisons.
 import pro_lib as _pl
+ROUND = 1                           # bw_dress_kit sets 2: what stands at arm's length is round, not six-sided
 if os.environ.get('BW_LOD', '1') == '1':
     _box, _cyl, _tube, _lathe, _sphere = _pl.box, _pl.cyl, _pl.tube, kitlib.lathe, kitlib.sphere
 
     def _cap(r, steps):
         for lim, n in steps:
-            if r < lim: return n
+            if r < lim: return n * ROUND
         return None
 
     def box(size, bev=0.0):

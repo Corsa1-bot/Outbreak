@@ -34,6 +34,7 @@ local Config = require(ReplicatedStorage.Shared.Config.EvacHeli)
 local HeliPath = require(ReplicatedStorage.Shared.Modules.HeliPath)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Voices = require(ReplicatedStorage.Shared.Config.Voices)
+local RadioLines = require(ReplicatedStorage.Shared.Config.Radio).Lines
 local EvacHeli = require(script.Parent.EvacHeli)
 local C = require(script.Parent.EvacCine)
 local Clips = require(script.Parent.EvacZombieClips)
@@ -160,6 +161,50 @@ local skipHint = W.text({
 	Text = "SPACE  SKIP", TextSize = 22, FontFace = Theme.Body, TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Right,
 	Position = UDim2.fromOffset(1520, 1010), Size = UDim2.fromOffset(340, 30), Visible = false, ZIndex = 4, Parent = page,
 })
+-- SKIP on the ESCAPED card (user 2026-12-16): bottom right, for everyone, every time; SPACE / A do the same. In a squad it
+-- counts up (the server waits for everyone). The unseen Modal button frees the mouse from the first-person lock meanwhile.
+local cardBtn, cardLabel = W.button({ Name = "CardSkip", Text = "SKIP", TextSize = 30, Position = UDim2.fromOffset(1860, 1040), AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(250, 68), Parent = page })
+cardBtn.ZIndex, cardLabel.ZIndex = 5, 5
+cardBtn.Visible = false
+new("TextButton", { Text = "", Modal = true, BackgroundTransparency = 1, Size = UDim2.fromOffset(1, 1), Parent = cardBtn })
+-- the radio over the black: the voice + its words along the bottom, no walkie panel (UI/RoundIntro's is under this gui)
+local RADIO_GREEN = Color3.fromRGB(150, 214, 120)
+local subText = W.text({ Text = "", RichText = true, TextSize = 34, FontFace = Theme.Body, Position = UDim2.fromOffset(310, 890), Size = UDim2.fromOffset(1300, 50), TextTransparency = 1, ZIndex = 4, Parent = page })
+
+-- plays a Config/Radio line; returns its stop (cut short = a quick fade)
+local function speak(line): () -> ()
+	local voice = Sfx.play(line.Sound)
+	Sfx.duck("Music", 0.3, 0.25)
+	local live = true
+	local function fade(to: number, time: number)
+		TweenService:Create(subText, TweenInfo.new(time, Enum.EasingStyle.Quad), { TextTransparency = to }):Play()
+	end
+	local function stop()
+		if not live then
+			return
+		end
+		live = false
+		fade(1, 0.2)
+		Sfx.duck("Music", 1, 0.8)
+		if voice and voice.Parent then
+			TweenService:Create(voice, TweenInfo.new(0.25), { Volume = 0 }):Play()
+		end
+	end
+	for i, chunk in line.Chunks do
+		task.delay(chunk[1] - (if i > 1 then 0.12 else 0), function()
+			if live and i > 1 then
+				fade(1, 0.12)
+				task.wait(0.12)
+			end
+			if live then
+				subText.Text = ('<font color="#%s"><b>Radio:</b></font>  %s'):format(RADIO_GREEN:ToHex(), chunk[2])
+				fade(0, 0.15)
+			end
+		end)
+	end
+	task.delay(line.VoiceEnd + 0.4, stop)
+	return stop
+end
 
 local function card(show: boolean, time: number?)
 	local ti = TweenInfo.new(time or (if show then 1.1 else 0.8), Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -170,6 +215,46 @@ local function card(show: boolean, time: number?)
 	if show then
 		cardScale.Scale = 1.25
 		TweenService:Create(cardScale, TweenInfo.new(3.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
+end
+
+-- the card's SKIP up; returns what takes it down
+local function cardSkips(): () -> ()
+	local state = ReplicatedStorage:FindFirstChild("EvacHeli")
+	local pressed = false
+	local conns = {}
+	local function look()
+		local need = state and state:GetAttribute("CardNeed") or 1
+		local have = state and state:GetAttribute("CardSkips") or 0
+		cardLabel.Text = if need > 1 and have > 0 then ("SKIP  %d / %d"):format(have, need) elseif pressed then "SKIPPING" else "SKIP"
+	end
+	local function press()
+		if pressed then
+			return
+		end
+		pressed = true
+		Sfx.play("MenuClick")
+		Remotes.get("EvacHeli"):FireServer("CardSkip")
+		look()
+	end
+	table.insert(conns, cardBtn.Activated:Connect(press))
+	table.insert(conns, UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
+			press()
+		end
+	end))
+	if state then
+		for _, k in { "CardSkips", "CardNeed" } do
+			table.insert(conns, state:GetAttributeChangedSignal(k):Connect(look))
+		end
+	end
+	look()
+	cardBtn.Visible = true
+	return function()
+		cardBtn.Visible = false
+		for _, c in conns do
+			c:Disconnect()
+		end
 	end
 end
 
@@ -381,6 +466,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 	local hiddenChar = {}
 	local release: (() -> ())? = nil
 	local heldDof = {}
+	local cardSkip: (() -> ())? = nil -- takes the card's SKIP down
+	local hush: (() -> ())? = nil -- stops the card's radio line
 	local ccRef, dofRef, blurRef = nil :: ColorCorrectionEffect?, nil :: DepthOfFieldEffect?, nil :: BlurEffect?
 	local aborted = false
 	local startCam = camera.CFrame
@@ -1382,9 +1469,17 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 		-- ---- the end: flash, black, card
 		flash.BackgroundTransparency = 1 - 0.18 * math.exp(-((t - T.shot) / 0.03) ^ 2) * (if t >= T.shot then 1 else 0)
 		black.BackgroundTransparency = 1 - ease(span(t, T.black, T.black + 0.45))
+		-- the Blackwell link, from just before the black so its last word lands as the results come; a skipped climb leaves
+		-- the card less time: the short line
+		once("radio", T.black - 0.8, t, function()
+			hush = speak(if skipped then RadioLines.LsHeli5 else RadioLines.LsHeli4)
+		end)
 		once("card", T.card, t, function()
 			card(true)
 			skipHint.Visible = false
+			if not preview then
+				cardSkip = cardSkips()
+			end
 			local st = Sfx.play("BossCleared")
 			local st2 = Sfx.play("BossSting")
 			Sfx.duck("SFX", 0.35, 1.2)
@@ -1437,6 +1532,12 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 	-- screen comes up dont go back to the helicopter pov"); a preview goes straight back to play
 	while not (preview or aborted) and workspace:GetAttribute("GameState") == "Playing" and player:GetAttribute("Aboard") and player.Parent do
 		task.wait()
+	end
+	if cardSkip then
+		cardSkip()
+	end
+	if hush then
+		hush()
 	end
 	card(false, 0.4)
 	Sfx.duck("SFX", 1, 0.6)

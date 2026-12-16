@@ -517,7 +517,16 @@ local Build = {}
 function Build.build()
 	local models = ReplicatedStorage:FindFirstChild("Models") or Instance.new("Folder")
 	models.Name = "Models"
+	-- the first-person sleeve meshes live in here but are not ours to build (Build/ArmSleeves): carried over, or the bake
+	-- strips the arms back to plain blocks (it did on 2026-12-16, in both places)
+	local sleeves = models:FindFirstChild("ArmSleeves")
+	if sleeves then
+		sleeves.Parent = nil
+	end
 	models:ClearAllChildren()
+	if sleeves then
+		sleeves.Parent = models
+	end
 	local weapons = Instance.new("Folder")
 	weapons.Name = "Weapons"
 	weapons.Parent = models
@@ -612,16 +621,27 @@ function Build.build()
 	return "built " .. #models:GetDescendants()
 end
 
+-- the sleeve meshes, fetched if the place lost them (a failure leaves the plain block arms, as before)
+local function ensureSleeves()
+	local models = ReplicatedStorage:FindFirstChild("Models")
+	if models and not models:FindFirstChild("ArmSleeves") then
+		local ok, res = pcall(require(script.Parent.ArmSleeves).apply)
+		warn("[Outbreak] the place had no arm sleeves: " .. (if ok then "fetched " else "FAILED ") .. tostring(res))
+	end
+end
+
 function Build.ensure()
 	local models = ReplicatedStorage:FindFirstChild("Models")
 	local have = models and models:GetAttribute("Kit")
 	if have == VERSION then
 		print("[Outbreak] Models baked in the place (kit " .. VERSION .. "): no build")
+		ensureSleeves()
 		return
 	end
 	local t = os.clock()
 	local res = Build.build()
 	print(("[Outbreak] building Models from kit %s %s in %.2f s (the place has %s: bake it, BuildModels.bake() in Edit)"):format(VERSION, res, os.clock() - t, tostring(have)))
+	ensureSleeves()
 end
 
 -- Edit-time bake (fast-load 2026-12-03): builds Models + Drops in the open place, one undo step. Save the place after
@@ -637,6 +657,9 @@ function Build.bake()
 			require(script.Parent.BuildDrops).build()
 			return res
 		end)
+	end
+	if ok then
+		ensureSleeves()
 	end
 	if rec then
 		History:FinishRecording(rec, ok and Enum.FinishRecordingOperation.Commit or Enum.FinishRecordingOperation.Cancel)

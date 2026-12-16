@@ -1918,7 +1918,8 @@ local kickRot = Spring.new(Vector3.zero, 18, 0.5)
 local bob = Spring.new(0, 8, 1)
 local fall = Spring.new(0, 12, 0.45)
 local strafe = Spring.new(Vector3.zero, 8, 0.8)
-local bobT = 0
+local bobT = 0 -- pi per footstep; |sin| = 1 as a boot lands
+Viewmodel.gait = { t = 0, steps = nil } -- strides taken; World/Footsteps (required on first use: it requires Combat/Ability)
 local quickW = 0 -- quick-knife: how far below the screen (0 = up)
 local abilityCF = CFrame.identity -- camera space, set every frame by Combat/Ability (Viewmodel.setAbility)
 local calm = 1 -- melee sway: 1 at rest, 0 under a swing (eased)
@@ -2300,7 +2301,14 @@ local function update(dt)
 	fall.target = grounded and 0 or math.clamp(vel.Y * 0.003, -0.08, 0.05)
 	local b = bob:update(dt) * (1 - 0.85 * a) * (1 + 0.9 * sprint) * Settings.get("Bob")
 	local f = fall:update(dt) * steady
-	bobT += dt * speed * 0.42
+	-- on the beat of the footsteps (it ran on its own clock: 7.5 studs a dip against the sprint's 9 a step): lowest, and
+	-- furthest to a side, as a boot lands
+	local gait = Viewmodel.gait
+	gait.steps = gait.steps or require(script.Parent.Parent.World.Footsteps)
+	if grounded then
+		gait.t = gait.steps.follow(gait.t, speed, dt)
+	end
+	bobT = (gait.t - 0.5) * math.pi
 	-- inertia: lean into strafes, drift back when running forward
 	local relVel = cam:VectorToObjectSpace(vel)
 	strafe.target = Vector3.new(
@@ -2538,7 +2546,7 @@ local function update(dt)
 		if runW > 0.001 then
 			local hp = hold.Position
 			local pump = math.sin(bobT)
-			local stride = CFrame.new(pump * 0.035, -math.abs(math.cos(bobT)) * 0.03, 0)
+			local stride = CFrame.new(pump * 0.035, -math.abs(pump) * 0.03, 0)
 				* CFrame.new(hp) * CFrame.Angles(rad(pump * 5), 0, rad(pump * 4)) * CFrame.new(-hp)
 			local pose = CFrame.new(meleeRun.at) * CFrame.new(hp) * meleeRun.turn * CFrame.new(-hp)
 			drop = drop * ID:Lerp(pose * stride, runW)

@@ -629,6 +629,7 @@ local function teardown()
 	live = nil
 	EvacHeli.frame = nil
 	washOn, feel = 0, 0
+	EvacHeli.washOn = 0
 end
 
 -- ---------------------------------------------------------------- per frame
@@ -806,6 +807,7 @@ local function step(dt: number)
 	local h = if hit then hub.Position.Y - hit.Position.Y else 1e3
 	local k = math.clamp((Config.WashTop - h) / (Config.WashTop - Config.WashFull), 0, 1) ^ 1.6
 	washOn += (k - washOn) * math.min(dt * 2.5, 1)
+	EvacHeli.washOn, EvacHeli.washAt = washOn, rootCf.Position -- (World/TreeSway)
 	local ground = if hit then hit.Position else hub.Position - Vector3.new(0, 200, 0)
 	local tree = hit ~= nil and isTree(hit.Instance)
 	local near = dist < 420

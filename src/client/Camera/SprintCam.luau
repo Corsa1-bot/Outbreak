@@ -8,7 +8,6 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Stride = require(ReplicatedStorage.Shared.Config.Footsteps).Stride
 local Movement = require(script.Parent.Parent.Combat.Movement)
 local Aim = require(script.Parent.Parent.Combat.Aim)
 local Ability = require(script.Parent.Parent.Combat.Ability)
@@ -61,14 +60,7 @@ local function update(dt: number)
 	w += (target - w) * math.min(1, dt * rate)
 	g += ((grounded and 1 or 0) - g) * math.min(1, dt * 8)
 	if grounded then
-		phase += speed * dt / Stride.Sprint
-		-- lock onto the step sounds: pull toward Footsteps' own stride count by the shortest way (never so hard that
-		-- the stride runs backwards)
-		local d = (Footsteps.ownPhase - phase) % 1
-		if d > 0.5 then
-			d -= 1
-		end
-		phase += math.clamp(d * dt * 4, -dt * 0.8, dt * 0.8)
+		phase = Footsteps.follow(phase, speed, dt) -- locked onto the step sounds
 	end
 	if w < 1e-3 and target == 0 then
 		w = 0

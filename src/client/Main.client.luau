@@ -100,6 +100,7 @@ require(World.ZombieSmooth).start()
 require(World.Crawlers).start()
 require(World.ZombieVoices).start()
 task.spawn(require(World.MapCull).start)
+task.spawn(require(World.TreeSway).start) -- Last Stop: wind in the roadside pines
 require(World.BuySounds).start()
 require(World.BarrierSounds).start()
 require(World.ZombieBlock).start()

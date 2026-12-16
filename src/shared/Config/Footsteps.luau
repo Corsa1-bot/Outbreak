@@ -7,8 +7,10 @@ return {
 	Default = "Boots",
 	-- studs per step at each state (Config/Movement: sprint x1.45, crouch x0.55 of the walk speed)
 	-- Sprint was 9 = 2.3 steps/s at today's 21 studs/s (the base speed came down to 14.5 since): too slow for the ground
-	-- going by (user 2026-12-16: "the boots dont match up in time with actual player speed") -> 2.8 steps/s
-	Stride = { Walk = 7.5, Sprint = 7.5, Crouch = 5 },
+	-- going by (user 2026-12-16: "the boots dont match up in time with actual player speed") -> 2.8 steps/s.
+	-- Still a jog (same day: "walking boots is ok but when running boots noise isnt matching up to running pace"): a run
+	-- takes shorter, quicker steps than the walk's 1.9 a second -> 3.5 steps/s. FX/Others' running legs use it too.
+	Stride = { Walk = 7.5, Sprint = 6, Crouch = 5 },
 	-- volume x by state
 	Volume = { Walk = 0.7, Sprint = 1, Crouch = 0.4 },
 	MinSpeed = 3, -- studs/s: below this no steps

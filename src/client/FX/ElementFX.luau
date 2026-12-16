@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Vault = require(ReplicatedStorage.Shared.Config.VaultCell)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
@@ -507,6 +508,14 @@ end
 -- where our own round leaves: the viewmodel gun's Muzzle (GunFX knows it once it has equipped one), else a point low
 -- right of the eye (a trail from the eye itself is seen end-on: invisible)
 local function ownMuzzle(gun: string): Vector3?
+	if KnifeSlot.isBlade(gun) then -- a blade's "muzzle" is its tip
+		local arms = workspace.CurrentCamera:FindFirstChild("Arms")
+		local held = arms and arms:FindFirstChild(gun)
+		local tip = held and held:FindFirstChild("Tip", true)
+		if tip and tip:IsA("Attachment") then
+			return tip.WorldPosition
+		end
+	end
 	local at = require(script.Parent.GunFX).muzzleAt()
 	if at then
 		return at

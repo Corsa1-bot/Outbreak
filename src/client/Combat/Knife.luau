@@ -123,7 +123,7 @@ end
 local lastMove = nil
 function Knife.slash()
 	local now = os.clock()
-	if Movement.stowed then
+	if Movement.stowed or KnifeSlot.inVault(player, "Knife") then
 		return
 	end
 	cfg = KnifeSlot.cfg(player)
@@ -217,7 +217,7 @@ function Knife.slash()
 		Net.fire("Knife", hit, pos)
 		Ragdolls.knife(cfg, hit, pos, root.Position) -- a kill goes limp this frame (World/Ragdolls)
 		if result then
-			Impact.hit(result, true, cam.LookVector)
+			Impact.hit(result, true, cam.LookVector, KnifeSlot.key(player))
 		end
 		if hit and Zombies.modelOf(hit) then
 			if move then

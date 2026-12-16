@@ -21,6 +21,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local VaultCellModel = require(ReplicatedStorage.Shared.Modules.VaultCellModel)
 local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Unlocks = require(script.Parent.Unlocks)
 local DevPrompt = require(script.Parent.DevPrompt)
 local Daily = require(script.Parent.Daily)
@@ -73,15 +75,29 @@ local function setState(state: string, attrs: { [string]: any }?)
 	return gen
 end
 
+-- `gun` = the weapon's real key: a gun / melee in slot 1 or 2, or the knife slot's pick (Knife / Karambit / Hawk)
 local function holding(player: Player, gun: string?): boolean
-	return type(gun) == "string" and gun ~= "" and (player:GetAttribute("Slot1") == gun or player:GetAttribute("Slot2") == gun)
+	return type(gun) == "string" and gun ~= ""
+		and (player:GetAttribute("Slot1") == gun or player:GetAttribute("Slot2") == gun or KnifeSlot.key(player) == gun)
+end
+
+local function knifeKey(gun: any): boolean
+	local c = type(gun) == "string" and Weapons[gun]
+	return type(c) == "table" and c.KnifeSlot == true
+end
+
+local function filled(v: any): boolean
+	return type(v) == "string" and v ~= ""
 end
 
 local function open(player: Player)
 	if not machine or machine:GetAttribute("State") ~= "Idle" then
 		return
 	end
-	local gun = player:GetAttribute("Weapon")
+	local gun = KnifeSlot.real(player)
+	if knifeKey(gun) and not (filled(player:GetAttribute("Slot1")) or filled(player:GetAttribute("Slot2"))) then
+		return -- the knife is all they have: nothing to hold meanwhile
+	end
 	local times = holding(player, gun) and (player:GetAttribute("Cell_" .. gun) or 0)
 	local cost = times and Config.Costs[times + 1]
 	-- (not while their round-end upgrade cards are up: user 2026-12-09 "dont let round end perks appear at same time")
@@ -151,8 +167,12 @@ local function pick(player: Player, id: any)
 	Daily.spend(player, cost)
 	-- the gun goes in: out of their hands until they take it back (the other gun, else the knife)
 	player:SetAttribute("InVault", gun)
-	local other = player:GetAttribute(player:GetAttribute("Slot1") == gun and "Slot2" or "Slot1")
-	Combat.equip(player, if type(other) == "string" and other ~= "" and other ~= gun then other else "Knife")
+	local a, b = player:GetAttribute("Slot1"), player:GetAttribute("Slot2")
+	local other = if filled(a) and a ~= gun then a elseif filled(b) and b ~= gun then b else "Knife"
+	if knifeKey(gun) and filled(player:GetAttribute("LastGun")) and Combat.owns(player, player:GetAttribute("LastGun")) then
+		other = player:GetAttribute("LastGun")
+	end
+	Combat.equip(player, other)
 	if tier == 1 then
 		player:SetAttribute("Element_" .. gun, id)
 	else
@@ -203,7 +223,7 @@ function VaultCell.claim(player: Player)
 		Combat.fill(player, gun) -- comes out loaded to its new (tier I) mag + reserve
 	end
 	if holding(player, gun) and not player:GetAttribute("Downed") then
-		Combat.equip(player, gun)
+		Combat.equip(player, if knifeKey(gun) then "Knife" else gun)
 	end
 	setState("Idle")
 end
@@ -214,6 +234,14 @@ function VaultCell.lose(player: Player)
 		return
 	end
 	local gun = machine:GetAttribute("Gun")
+	if knifeKey(gun) then
+		-- everyone always carries a knife: an untaken one comes back to its slot, upgraded, instead of being lost
+		if player:GetAttribute("InVault") == gun then
+			player:SetAttribute("InVault", nil)
+		end
+		setState("Idle")
+		return
+	end
 	local my = setState("Lost", nil)
 	if type(gun) == "string" and player:GetAttribute("InVault") == gun then
 		Combat.remove(player, gun)
@@ -336,7 +364,9 @@ function VaultCell.start()
 				setState("Idle")
 				p:SetAttribute("InVault", nil)
 				local gun = workspace:GetAttribute("DevBenchGun") or "Pistol"
-				if not Combat.owns(p, gun) then
+				if knifeKey(gun) then
+					p:SetAttribute("StartKnife", gun)
+				elseif not Combat.owns(p, gun) then
 					Combat.give(p, gun, 1) -- lost to an earlier untaken run (Config.ClaimTime)
 				end
 				p:SetAttribute("Cell_" .. gun, tier > 1 and tier - 1 or nil)
@@ -344,7 +374,7 @@ function VaultCell.start()
 				if (p:GetAttribute("Points") or 0) < 100000 then
 					p:SetAttribute("Points", 1000000)
 				end
-				Combat.equip(p, gun)
+				Combat.equip(p, if knifeKey(gun) then "Knife" else gun)
 				task.wait(0.2)
 				open(p)
 				local perks = Config.Perks[el] and Config.Perks[el][tier]

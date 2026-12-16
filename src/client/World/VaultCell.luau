@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Config = require(ReplicatedStorage.Shared.Config.VaultCell)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Fx = require(script.Parent.Parent.FX.Fx)
@@ -89,13 +90,14 @@ local function refreshPrompt()
 		return
 	end
 	prompt.Enabled = state == "Idle"
-	local gun = player:GetAttribute("Weapon")
-	local mine = type(gun) == "string" and gun ~= "" and (player:GetAttribute("Slot1") == gun or player:GetAttribute("Slot2") == gun)
+	local gun = KnifeSlot.real(player)
+	local mine = type(gun) == "string" and gun ~= ""
+		and (player:GetAttribute("Slot1") == gun or player:GetAttribute("Slot2") == gun or KnifeSlot.key(player) == gun)
 	local times = mine and (player:GetAttribute("Cell_" .. gun) or 0) or nil
 	local cost = times and Config.Costs[times + 1]
 	prompt:SetAttribute("Cost", cost)
 	if not mine then
-		prompt:SetAttribute("Label", "HOLD A GUN")
+		prompt:SetAttribute("Label", "HOLD A WEAPON")
 		prompt.ObjectText = "VAULT CELL"
 	elseif not cost then
 		prompt:SetAttribute("Label", "FULLY UPGRADED")
@@ -112,7 +114,7 @@ local function watchGun()
 		cellWatch:Disconnect()
 		cellWatch = nil
 	end
-	local gun = player:GetAttribute("Weapon")
+	local gun = KnifeSlot.real(player)
 	if type(gun) == "string" and gun ~= "" then
 		cellWatch = player:GetAttributeChangedSignal("Cell_" .. gun):Connect(refreshPrompt)
 	end

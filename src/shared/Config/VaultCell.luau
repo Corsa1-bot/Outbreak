@@ -48,6 +48,9 @@ return {
 		All = { Reserve = 1.25 },
 		Default = { Damage = 1.4 },
 		Melee = { Damage = 1.4 },
+		-- the knife slot starts far weaker, so each use does more: Damage per use, and a floor like the big melees'
+		-- OneShot (share of a normal zombie's max health a hit) per tier
+		Knife = { Damage = 2, OneShot = { 0.35, 0.6, 1 } },
 		Guns = {
 			Pistol = { Damage = 1.6, Mag = 1.5, Rate = 1.15 },
 			SMG = { Damage = 1.4, Mag = 1.34, Reload = 0.85 },
@@ -151,6 +154,29 @@ return {
 		Shrapnel = { Radius = 11, Max = 4, Damage = 0.8, Gap = 0.08 },
 		-- x Boss on bosses, x Armour on armoured / helmeted zombies, and their armour lets everything through
 		Titan = { Boss = 1.6, Armour = 1.3 },
+	},
+
+	-- MELEES (user 2026-12-16 "pack-a-punching on melees needs to work"): the same cards, but the ones made of shots /
+	-- reloads / magazines do a melee thing instead. Numbers here, card wording in MeleeCards (by card id).
+	Melee = {
+		Cleave = { Share = 0.75, Reach = 7 }, -- Metal + Tungsten: the cut carries on into the zombies beside the one hit
+		HeavyMag = { Damage = 1.35, Push = 30, Burn = 0.67 }, -- harder, throws them back; the Ripsaw burns less fuel
+		Ricochet = { Range = 24, Share = 0.6, Gap = 0.4 }, -- every swing also throws a shard at a zombie ahead
+		LanceGap = 0.4, -- the Ripsaw's ticks don't all count as swings
+		Dynamo = { Mult = 2, Fuel = 8 }, -- an arc kill: the next hit x Mult (the Ripsaw: fuel back)
+	},
+	MeleeCards = {
+		Metal = { Desc = "Cuts carry into 1 more zombie. Double damage to armour." },
+		FrostNova = { Desc = "Landing a hit blasts a ring of frost around you, every 5 seconds." },
+		CryoLance = { Desc = "Every 5th swing throws an ice spike that pierces a line." },
+		Permafrost = { Desc = "Hits leave ice on the floor that slows the horde." },
+		Overcharge = { Desc = "Keep hitting to charge up. Every 10th hit unleashes a lightning blast." },
+		Dynamo = { Desc = "Arc kills charge your next hit to double damage. The chainsaw gets fuel back." },
+		Cinder = { Name = "CINDER EDGE" },
+		Tungsten = { Name = "TUNGSTEN EDGE", Desc = "Cuts carry into one more zombie at full damage." },
+		HeavyMag = { Name = "HEAVY HEAD", Desc = "Much harder hits that throw zombies back." },
+		Ricochet = { Name = "SHARD THROW", Desc = "Every swing throws a metal shard at a zombie ahead of you." },
+		Juggernaut = { Name = "JUGGERNAUT" },
 	},
 
 	-- the additions on each path. [element][time] = 3 cards

@@ -12,6 +12,7 @@ local Gore = require(script.Parent.Parent.Zombie.Gore)
 local Blast = require(script.Parent.Blast)
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
+local Vault = require(ReplicatedStorage.Shared.Config.VaultCell)
 local Attachments = require(ReplicatedStorage.Shared.Config.Attachments)
 local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 local ClientLog = require(script.Parent.ClientLog)
@@ -120,7 +121,7 @@ end
 -- Switch the held weapon, parking the old gun's ammo and taking out the new one's.
 function Combat.equip(player, name: string)
 	local old = player:GetAttribute("Weapon")
-	if old == name or (name ~= nil and name == player:GetAttribute("InVault")) then
+	if old == name or (name ~= nil and KnifeSlot.inVault(player, name)) then
 		return -- the same gun, or one that's inside the Vault Cell (Services/VaultCell)
 	end
 	if gun(old) and Combat.owns(player, old) then
@@ -205,6 +206,12 @@ function Combat.isFull(player, name: string): boolean
 end
 
 function Combat.fill(player, name: string)
+	if not gun(name) then -- a blade carries no ammo; the Ripsaw comes back with a full tank
+		if melee(name) and melee(name).Fuel then
+			player:SetAttribute("Fuel_" .. name, melee(name).Fuel)
+		end
+		return
+	end
 	local mag, reserve = ammoOf(player, name)
 	setAmmo(player, name, math.max(mag, Combat.magSize(player, name)), math.max(reserve, Combat.reserveSize(player, name)))
 end
@@ -619,6 +626,62 @@ local function comboIndex(player, name: string, cfg, _move): number
 	return st.i % #cfg.Moves + 1
 end
 
+-- VAULT CELL MELEES (Config/VaultCell Melee): what an upgraded blade does that a gun does with shots and reloads.
+-- every swing, hit or miss: Cryo Lance counts it, Shard Throw (Ricochet) lets one go
+local swungAt = {} -- [player] = os.clock() of the last swing that counted (the Ripsaw ticks 5 a second)
+local function bladeSwing(player, key: string, root, head)
+	local el = Elements.of(player, key)
+	if not el or os.clock() - (swungAt[player] or 0) < Vault.Melee.LanceGap then
+		return
+	end
+	swungAt[player] = os.clock()
+	local pitch = player.Character:GetAttribute("Pitch") or 0
+	local dir = (root.CFrame * CFrame.Angles(math.rad(pitch), 0, 0)).LookVector
+	ElementPerks3.shot(player, key, head.Position, dir)
+	ElementPerks.shard(player, key, head.Position, root.CFrame.LookVector)
+end
+
+-- the damage of one hit on this zombie: the one-shot floor, Titan, a Dynamo charge (used up)
+local function bladeDamage(player, key: string, cfg, zombie, hum, damage: number, mult: number, pos: Vector3): number
+	if cfg.OneShot and zombie:GetAttribute("Boss") == nil then
+		damage = math.max(damage, hum.MaxHealth * cfg.OneShot * mult * 1.05)
+	end
+	if player:GetAttribute("Surge_" .. key) then
+		player:SetAttribute("Surge_" .. key, nil)
+		damage *= Vault.Melee.Dynamo.Mult
+	end
+	return damage * Elements.titan(player, key, zombie, pos)
+end
+
+-- after the hit landed (Damage.apply done): the element + its perks, kill credit, the cleave into the next zombies
+local function bladeLanded(player, key: string, cfg, zombie, hum, dealt: number, dir: Vector3, root, isHead: boolean, seen)
+	local at = Elements.body(zombie)
+	local from = at and at.Position
+	if hum.Health > 0 then
+		Elements.hit(player, key, zombie, dealt, isHead)
+		if Gunsmith.perk(player, key, 2) == "HeavyMag" then
+			Elements.shove(zombie, dir, Vault.Melee.HeavyMag.Push)
+		end
+	else
+		addKill(player, key)
+		Elements.killed(player, key, zombie, "knife", isHead)
+	end
+	if Elements.of(player, key) then
+		ElementPerks.reload(player, key) -- (Frost Nova: a landed hit stands in for the reload, same cooldown)
+	end
+	if from and (cfg.Cleave or 0) > 0 and not seen.cleft then
+		seen.cleft = true
+		for _, z in Elements.near(from, Vault.Melee.Cleave.Reach, seen, cfg.Cleave) do
+			local zr = z:FindFirstChild("HumanoidRootPart")
+			if zr and (zr.Position - root.Position).Magnitude <= cfg.Range + Vault.Melee.Cleave.Reach then
+				seen[z] = true
+				Elements.hurt(player, key, z, dealt * cfg.CleaveShare, "knife", root.Position)
+				Elements.hit(player, key, z, dealt * cfg.CleaveShare)
+			end
+		end
+	end
+end
+
 -- One swing of a main-slot melee: hits = { {part, pos}, ... } the client's cut found (up to cfg.Hits zombies, one
 -- part each), move = index into cfg.Moves. Each hit is checked: a live zombie, within reach (to the part's nearest
 -- point), in front, no wall between. Head hits may lodge the blade (Stick) or, on a Big swing, throw the head off.
@@ -653,6 +716,7 @@ local function onMelee(player, name, hits, move)
 		* Upgrades.stat(player, "KnifeDamageMult")
 	local big = m ~= nil and m.Big == true
 	local seen, stuck = {}, false
+	bladeSwing(player, name, root, head)
 	for _, h in hits do
 		local hit = type(h) == "table" and h[1]
 		local target = typeof(hit) == "Instance" and hit:IsA("BasePart") and Shootables.of(hit)
@@ -689,20 +753,11 @@ local function onMelee(player, name, hits, move)
 					end
 					Gore.lastGib = nil
 					-- heavy melees keep up with late rounds: at least OneShot x a normal zombie's max health a hit
-					local dealt = damage
-					if cfg.OneShot and not boss then
-						dealt = math.max(damage, hum.MaxHealth * cfg.OneShot * (m and m.Mult or 1) * 1.05)
-					end
+					local dealt = bladeDamage(player, name, cfg, zombie, hum, damage, m and m.Mult or 1, pos)
 					Damage.apply(player, hit, dealt, "knife", pos, dir, Kill.knock(cfg, big), Elements.armour(player, name))
 					zombie:SetAttribute("KeepHead", nil)
 					local killed = hum.Health <= 0
-					if not killed then
-						Elements.hit(player, name, zombie, dealt)
-					end
-					if killed then
-						addKill(player, name)
-						Elements.killed(player, name, zombie, "knife")
-					end
+					bladeLanded(player, name, cfg, zombie, hum, dealt, dir, root, piece == "Head", seen)
 					if lodged then
 						stuck = true
 						lodge(player, zombie, hit, pos)
@@ -734,12 +789,14 @@ local function onKnife(player, hit, hitPos, name, move)
 	if name ~= nil then
 		return onMelee(player, name, hit, move)
 	end
-	local cfg = KnifeSlot.cfg(player)
+	local key = KnifeSlot.key(player)
+	local cfg = Gunsmith.cfg(player, key) -- (its Vault Cell upgrades)
 	local _, root = Survivors.standing(player) -- downed: guns only
-	if not root or not stamp(player, "knife", cfg.Cooldown * 0.8) then
+	if not root or KnifeSlot.inVault(player, "Knife") or not stamp(player, "knife", cfg.Cooldown * 0.8) then
 		return
 	end
 	toOthers(player, { shooter = player, gun = "Knife", swing = true }) -- (every stab shows, hit or miss)
+	bladeSwing(player, key, root, player.Character:FindFirstChild("Head") or root)
 	local target = typeof(hit) == "Instance" and hit:IsA("BasePart") and Shootables.of(hit)
 	if target then
 		if Shootables.reach(hit, root.Position) <= cfg.Range * Upgrades.stat(player, "KnifeRangeMult") + 4 then
@@ -761,7 +818,17 @@ local function onKnife(player, hit, hitPos, name, move)
 	end
 	local pos = typeof(hitPos) == "Vector3" and hitPos or hit.Position
 	local dir = (hit.Position - root.Position).Unit
-	Damage.apply(player, hit, cfg.Damage * Upgrades.stat(player, "KnifeDamageMult"), "knife", pos, dir, Kill.knock(cfg))
+	local damage = cfg.Damage * Upgrades.stat(player, "KnifeDamageMult")
+	local zombie = Damage.zombieOf(hit)
+	local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then
+		Damage.apply(player, hit, damage, "knife", pos, dir, Kill.knock(cfg))
+		return
+	end
+	local dealt = bladeDamage(player, key, cfg, zombie, hum, damage, 1, pos)
+	local piece = Gore.piece(hit) or (hit.Parent:IsA("BasePart") and Gore.piece(hit.Parent))
+	Damage.apply(player, hit, dealt, "knife", pos, dir, Kill.knock(cfg), Elements.armour(player, key))
+	bladeLanded(player, key, cfg, zombie, hum, dealt, dir, root, piece == "Head", { [zombie] = true })
 end
 
 local function onReload(player, name)

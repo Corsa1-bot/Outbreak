@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
@@ -52,7 +53,7 @@ local function equip(name, fromServer)
 		return
 	end
 	local slot = slotOf(name)
-	if not fromServer and (not slot or name == player:GetAttribute("InVault")) then
+	if not fromServer and (not slot or KnifeSlot.inVault(player, name)) then
 		return -- not ours, or inside the Vault Cell until we take it back
 	end
 	current = name
@@ -70,7 +71,7 @@ local function swapNext(step)
 	local at = slotOf(current) or 1
 	for i = 1, 3 do
 		local name = slotWeapon((at - 1 + step * i) % 3 + 1)
-		if name and not (downed() and name == "Knife") and name ~= player:GetAttribute("InVault") then
+		if name and not (downed() and name == "Knife") and not KnifeSlot.inVault(player, name) then
 			return equip(name)
 		end
 	end

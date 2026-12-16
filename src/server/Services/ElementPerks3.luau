@@ -25,6 +25,7 @@ local Players = game:GetService("Players")
 local Vault = require(ReplicatedStorage.Shared.Config.VaultCell)
 local ZombieCfg = require(ReplicatedStorage.Shared.Config.Zombies)
 local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local P = Vault.Perk3
@@ -146,6 +147,23 @@ function Perks3.kill(player: Player, gun: string, zombie: Model, info)
 			end
 		end)
 	elseif id == "Dynamo" then
+		if info.kind == "arc" and KnifeSlot.isBlade(gun) then
+			-- a blade has no magazine: the arc's charge goes into the next hit (Services/Combat), the Ripsaw's into its tank
+			if KnifeSlot.real(player) ~= gun or not gap(dynamoAt, player, P.Dynamo.Gap) then
+				return
+			end
+			local cfg = Gunsmith.cfg(player, gun)
+			if cfg.Fuel then
+				player:SetAttribute("Fuel_" .. gun, math.min(cfg.Fuel, (player:GetAttribute("Fuel_" .. gun) or 0) + Vault.Melee.Dynamo.Fuel))
+			else
+				player:SetAttribute("Surge_" .. gun, true)
+			end
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				fx({ kind = "Dynamo", from = pos, to = root, shooter = player })
+			end
+			return
+		end
 		if info.kind ~= "arc" or player:GetAttribute("Weapon") ~= gun or player:GetAttribute("Reloading") then
 			return
 		end
@@ -331,8 +349,7 @@ function Perks3.downed(player: Player)
 		return
 	end
 	local gun
-	for _, slot in { "Slot1", "Slot2" } do
-		local g = player:GetAttribute(slot)
+	for _, g in { player:GetAttribute("Slot1") or "", player:GetAttribute("Slot2") or "", KnifeSlot.key(player) } do
 		if type(g) == "string" and g ~= "" and perk(player, g) == "Phoenix" then
 			gun = g
 			break

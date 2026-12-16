@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 
 local Vault = require(ReplicatedStorage.Shared.Config.VaultCell)
 local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local P = Vault.Perk2
@@ -207,6 +208,33 @@ function ElementPerks.ricochet(player: Player, gun: string, origin: Vector3, dir
 	end
 end
 
+-- Shard Throw (the melee Ricochet): a swing lets a shard fly at the nearest zombie ahead it can see
+function ElementPerks.shard(player: Player, key: string, from: Vector3, look: Vector3)
+	if Gunsmith.perk(player, key, 2) ~= "Ricochet" then
+		return
+	end
+	local c = Vault.Melee.Ricochet
+	local clock = os.clock()
+	if clock - (ricoAt[player] or -math.huge) < c.Gap then
+		return
+	end
+	local params = mapParams()
+	from += look * 1.5
+	for _, z in El.near(from, c.Range, nil, 16) do
+		local part = El.body(z)
+		local to = part and part.Position - from
+		-- (not the one the blade is about to land on)
+		if to and to.Magnitude > 5 and (to * Vector3.new(1, 0, 1)).Unit:Dot(look) > 0.75 and not workspace:Raycast(from, to, params) then
+			ricoAt[player] = clock
+			fx({ kind = "Ricochet", from = from, to = part })
+			local per = Gunsmith.cfg(player, key).Damage * c.Share
+			El.hurt(player, key, z, per, "bullet", from)
+			El.hit(player, key, z, per)
+			return
+		end
+	end
+end
+
 -- Static field + napalm puddles, 4 times a second
 local acc = 0
 RunService.Heartbeat:Connect(function(dt)
@@ -219,7 +247,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local t = workspace:GetServerTimeNow()
 	local s = P.Static
 	for _, player in Players:GetPlayers() do
-		local gun = player:GetAttribute("Weapon")
+		local gun = KnifeSlot.real(player)
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local hum = char and char:FindFirstChildOfClass("Humanoid")

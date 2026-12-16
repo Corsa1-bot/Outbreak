@@ -91,6 +91,11 @@ function DevBench.run(player: Player, spec: string)
 		Freeze.set(true)
 		Zombies.clear()
 		local gun = workspace:GetAttribute("DevBenchGun") or "Pistol"
+		local c = require(game:GetService("ReplicatedStorage").Shared.Config.Weapons)[gun]
+		if type(c) == "table" and c.KnifeSlot then
+			player:SetAttribute("StartKnife", gun)
+			gun = "Knife"
+		end
 		Combat.equip(player, gun)
 		local m = assert(vaultCell(), "DevBench: no VaultCell in the bunker")
 		local at = m.WorldPivot

@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Vault = require(ReplicatedStorage.Shared.Config.VaultCell)
 local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
 local Fx = require(script.Parent.Fx)
@@ -529,7 +530,7 @@ function fx.Static(d)
 	end
 	Lightning.bolt(function()
 		-- from our own muzzle in first person (from the chest the bolt starts behind the camera), else the holder's chest
-		local from = mine and ElementFX.muzzle(player:GetAttribute("Weapon") or "") or (a.Position + Vector3.yAxis * 0.8)
+		local from = mine and ElementFX.muzzle(KnifeSlot.real(player) or "") or (a.Position + Vector3.yAxis * 0.8)
 		return from, b.Position
 	end, { color = ELEC_BODY, time = 0.2, width = mine and 0.5 or 0.75, forks = 1, lamp = lamp, lampRange = 8, thin = mine })
 	local kit = ElementFX.T.Electric
@@ -815,7 +816,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	-- Overcharge: the charge crackles at our muzzle, faster + bigger as it fills (Charge_<gun> 0-1 from the server)
-	local gun = player:GetAttribute("Weapon")
+	local gun = KnifeSlot.real(player)
 	if type(gun) == "string" then
 		local perk = Gunsmith.perk(player, gun, 2)
 		if perk == "Overcharge" then
@@ -839,7 +840,7 @@ task.spawn(function()
 	while true do
 		task.wait(0.35)
 		for _, p in Players:GetPlayers() do
-			local gun = p:GetAttribute("Weapon")
+			local gun = KnifeSlot.real(p)
 			local char = p.Character
 			local root = char and char:FindFirstChild("HumanoidRootPart")
 			if p ~= player and type(gun) == "string" and root and near(root.Position, 80) and Gunsmith.perk(p, gun, 2) == "Static"

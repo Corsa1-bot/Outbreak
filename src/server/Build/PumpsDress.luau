@@ -60,8 +60,15 @@ local function tone(p: MeshPart)
 	end
 end
 
+local SPEC = { Name = "PumpsDress", Ceil = 15.4, Boxes = BOXES, Lamps = LAMPS, Text = TEXT, Stains = STAINS, Tone = tone }
+
 function PumpsDress.apply(level: Instance): string
-	return RoomDress.apply(level, { Name = "PumpsDress", Ceil = 15.4, Boxes = BOXES, Lamps = LAMPS, Text = TEXT, Stains = STAINS, Tone = tone })
+	return RoomDress.apply(level, SPEC)
+end
+
+-- only the invisible boxes again, the looks stay as they are
+function PumpsDress.colliders(level: any)
+	RoomDress.colliders(level.Structure.PumpsDress, SPEC)
 end
 
 return PumpsDress

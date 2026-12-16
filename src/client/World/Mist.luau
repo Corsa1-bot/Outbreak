@@ -35,7 +35,8 @@ local CAP = { forest = 36, ground = 24, ash = RANGE.ash } -- nearest emitters ke
 
 -- per map: its placement module + the look of its layers. Last Stop = the original values (nil = unchanged).
 local STYLE = {
-	LastStop = { config = "LastStopMist" },
+	-- rooms (user 2026-12-16: "add the dust particles in the rooms aswell like on blackwell"): motes + sifting plaster, no ash
+	LastStop = { config = "LastStopMist", roofAsh = 0, motes = true, sift = true, indoorCap = { forest = 12, ground = 10, ash = 45 } },
 	Blackwell = {
 		config = "BlackwellMist",
 		mist = Color3.fromRGB(90, 102, 108), -- asylum murk: the night blue a step greyer/greener (Look's Blackwell fog)

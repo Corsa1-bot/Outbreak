@@ -139,6 +139,7 @@ local function setActive(on)
 		if not folder then
 			build()
 		end
+		folder.Parent = workspace
 		sounds.fire = sounds.fire or Sfx.loop("Campfire")
 		sounds.night = sounds.night or Sfx.loop("NightCrickets")
 		for _, s in sounds do
@@ -147,6 +148,10 @@ local function setActive(on)
 	else
 		for _, s in sounds do
 			s.Playing = false
+		end
+		-- out of the world during a match: its 3,600 parts (3,000 casting) were still in the shadow pass up at y 4200
+		if folder then
+			folder.Parent = nil
 		end
 		local cam = workspace.CurrentCamera
 		if cam.CameraType == Enum.CameraType.Scriptable and not player:GetAttribute("Showroom") and not player:GetAttribute("CamOverride") then

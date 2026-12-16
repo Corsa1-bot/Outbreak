@@ -8,20 +8,26 @@ local BlackwellShadows = {}
 
 local WALL, SOLID = 3, 1.2 -- pieces a wall or roof; studs through
 local SKIN = { "brick", "plaster", "concrete", "paint", "tile" }
-local SHAPERS, BIG_SHAPERS = 2, 4 -- pieces a prop / a landmark or a dressed wall casts with (its colours lie over each other)
-local BIG = { "Gazebo", "Fountain", "GrandArch", "Colonnade", "DeadTree", "IronGate", "BwDress", "Cage" }
-local SMALL = 2 -- studs
+local GARDEN = { 36, 141, -93, -36 } -- x0, x1, z0, z1
+local LOGGIA = { 36, 140, -36, -10 } -- open arches
 
-local function may(p: BasePart, path: string): boolean
-	local s, top = p.ExtentsSize, p.ExtentsCFrame.Position.Y + p.ExtentsSize.Y / 2
-	if p.Transparency == 1 or p.Material == Enum.Material.Neon or p.Material == Enum.Material.Glass then
+local function within(c: Vector3, b: { number }): boolean
+	return c.X > b[1] and c.X < b[2] and c.Z > b[3] and c.Z < b[4]
+end
+
+-- props: the cages, the hall's columns, the garden side; nothing that stands under a roof
+local function prop(p: BasePart, path: string): boolean
+	local c, s = p.ExtentsCFrame.Position, p.ExtentsSize
+	if p.Transparency == 1 or c.Y + s.Y / 2 < 0.3 or path:find("Shell_") or path:find("Roof_") or path:find("HallWalls") then
 		return false
-	elseif path:find("Shell_") or path:find("Roof_") or path:find("HallWalls") or path:find("Ground") then
-		return top < 0.3 and s.Y > 4 and path:find("Shell_") ~= nil -- (below ground: they stop the flashlight)
-	elseif s.Y < 0.3 or path:find("Decal") or path:find("Collider") or path:find("WardenSecret") then
-		return false -- flat on the floor
+	elseif path:find("BlackwellDress") then
+		return path:find("Facade") ~= nil and s.Magnitude > 8
+	elseif path:find("CageBay") or path:find("Columns_iron") then
+		return true
+	elseif within(c, GARDEN) then
+		return math.max(s.X, s.Y, s.Z) > 3
 	end
-	return math.max(s.X, s.Y, s.Z) > SMALL
+	return within(c, LOGGIA) and c.Y < 14 and s.Magnitude > 3 and not path:find("Pendant")
 end
 
 -- the walls and roofs that keep the sky out
@@ -58,43 +64,13 @@ local function walls(level: Instance, yes: { [BasePart]: boolean })
 	end
 end
 
--- per prop, its biggest pieces
-local function shapers(level: Instance): { [BasePart]: boolean }
-	local groups: { [Instance]: { BasePart } } = {}
-	local yes = {}
-	for _, p in level:GetDescendants() do
-		if p:IsA("BasePart") and may(p, p:GetFullName()) then
-			local m = p.Parent
-			if p:FindFirstAncestor("Static") or not m:IsA("Model") then
-				yes[p] = true
-			else
-				groups[m] = groups[m] or {}
-				table.insert(groups[m], p)
-			end
-		end
-	end
-	for m, g in groups do
-		local n = SHAPERS
-		for _, name in BIG do
-			n = if m.Name:find(name) then BIG_SHAPERS else n
-		end
-		table.sort(g, function(a, b)
-			return a.ExtentsSize.Magnitude > b.ExtentsSize.Magnitude
-		end)
-		for i = 1, math.min(n, #g) do
-			yes[g[i]] = true
-		end
-	end
-	return yes
-end
-
 function BlackwellShadows.apply(level: Instance): string
-	local yes = shapers(level)
+	local yes = {}
 	walls(level, yes)
 	local off, on = 0, 0
 	for _, p in level:GetDescendants() do
 		if p:IsA("BasePart") then
-			local cast = yes[p] == true
+			local cast = yes[p] == true or prop(p, p:GetFullName())
 			if p.CastShadow ~= cast then
 				p.CastShadow = cast
 			end

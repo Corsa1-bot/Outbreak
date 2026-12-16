@@ -24,7 +24,6 @@ local units: { [Instance]: Unit } = {}
 local unitOf: { [BasePart]: Instance } = {}
 local lights: { [Light]: boolean } = {} -- true: a lamp of the map
 local map: Instance
-local lampsForBodies = false -- Blackwell's two lamps were set up with the furniture casting nothing: only bodies cast there
 
 local function kept(p: BasePart): boolean
 	local parent = p.Parent
@@ -118,7 +117,7 @@ local function inCone(p: BasePart, at: Vector3, dir: Vector3, slope: number): bo
 end
 
 local function pass()
-	local reach: { { at: Vector3, far: number, bodies: boolean, dir: Vector3?, slope: number } } = {}
+	local reach: { { at: Vector3, far: number, dir: Vector3?, slope: number } } = {}
 	local all = workspace:GetAttribute("DevAllShadows") == true
 	if not me:GetAttribute("PerfMode") then
 		for l, ofMap in lights do
@@ -131,7 +130,7 @@ local function pass()
 						dir = (h :: BasePart).CFrame:VectorToWorldSpace(Vector3.fromNormalId(l.Face))
 						slope = math.tan(math.rad(l.Angle / 2))
 					end
-					table.insert(reach, { at = at, far = (l :: any).Range, bodies = ofMap and lampsForBodies, dir = dir, slope = slope })
+					table.insert(reach, { at = at, far = (l :: any).Range, dir = dir, slope = slope })
 				end
 			end
 		end
@@ -141,7 +140,7 @@ local function pass()
 		for _, l in reach do
 			if on then
 				break
-			elseif not (l.bodies and u.still) then
+			else
 				local far = l.far + (if u.on then BAND else 0)
 				on = if u.still
 					then nearestOn(u.main, l.at) < far and (l.dir == nil or inCone(u.main, l.at, l.dir, l.slope))
@@ -159,7 +158,7 @@ end
 
 function Shadows.start()
 	map = workspace:WaitForChild("Map")
-	lampsForBodies = map:WaitForChild("Level1"):GetAttribute("Map") == "Blackwell"
+	map:WaitForChild("Level1")
 	task.wait(1) -- client dressing settles first
 	for _, d in workspace:GetDescendants() do
 		light(d)

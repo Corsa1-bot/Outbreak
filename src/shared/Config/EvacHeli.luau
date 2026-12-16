@@ -39,7 +39,7 @@ return {
 	LadderAt = 0.2, -- s into the hover the ladder starts to unroll (the cinematic's ladder shot)
 	UnrollTime = 3.4, -- 14 rungs
 	BoardWait = 90, -- s after the ladder is down: nobody aboard yet = the run is won anyway (safety)
-	LeaveTime = 12, -- the climb-out after the last player is aboard, then the win
+	LeaveTime = 3.5, -- the ESCAPED card stays up this long after the climb, then the results (nothing in between)
 	PromptReach = 9,
 	-- the CLIMB (client World/EvacCutscene, first person, local): the climber is safe from the press and counts as aboard
 	-- (for the leave) when it ends or is skipped

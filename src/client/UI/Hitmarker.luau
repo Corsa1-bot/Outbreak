@@ -81,7 +81,7 @@ Net.on("HitConfirm", function(info)
 		Sfx.play("HitTick")
 		if head then
 			Sfx.play("HeadTick")
-		elseif os.clock() - lastBody >= BODY_GAP then
+		elseif os.clock() - lastBody >= BODY_GAP and not (type(info) == "table" and info.object) then -- (a door is no body)
 			lastBody = os.clock()
 			Sfx.play("BodyHit")
 		end

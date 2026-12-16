@@ -172,7 +172,12 @@ local function leave(why: string)
 	state:SetAttribute("GoneAt", now() + 0.6)
 	setStage("gone")
 	print("[EvacHeli] leaving: " .. why)
-	task.delay(Config.LeaveTime, function()
+	-- (a climber's skip never cuts the others' climb short: they watch theirs to its end)
+	local wait = Config.LeaveTime
+	if #climb.viewers > 1 and climb.start then
+		wait = math.max(wait, climb.start + Config.CutTime + Config.LeaveTime - now())
+	end
+	task.delay(wait, function()
 		if my == gen then
 			win(why)
 		end

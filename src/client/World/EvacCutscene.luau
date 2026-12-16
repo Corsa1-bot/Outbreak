@@ -56,8 +56,8 @@ local key = C.key
 
 local T = {
 	blend = 0.5, -- from the player's own view onto the ladder
-	reachL = 0.35,
-	reachR = 0.7,
+	reachL = 0.5, -- (not before the blend is done: the hands come up from under the view, they never hang at the ladder ahead)
+	reachR = 0.75,
 	pulls = { 1.2, 2.15, 3.1 }, -- each = one rung up over PULL s
 	liftA = 1.6, -- the pilot pulls up a little (the horde is under the ladder)
 	liftB = 3.4,
@@ -204,6 +204,7 @@ local function copyArms(folder: Instance, glove: string?)
 	if src ~= (ok and Viewmodel and Viewmodel.arms) then
 		src:Destroy()
 	end
+	holder:PivotTo(CFrame.new(0, -500, 0)) -- (the copy stood at the live arms' spot, in view, until its first placing)
 	holder.Parent = folder
 	for _, d in holder:GetDescendants() do
 		if d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Constraint") or d:IsA("BaseScript") or d:IsA("Sound") then
@@ -382,8 +383,8 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 	local heldDof = {}
 	local ccRef, dofRef, blurRef = nil :: ColorCorrectionEffect?, nil :: DepthOfFieldEffect?, nil :: BlurEffect?
 	local aborted = false
-	local char = player.Character
 	local startCam = camera.CFrame
+	player:SetAttribute("CamOverride", true) -- (first: the live viewmodel goes before our copy of its arms is made)
 	local function body()
 
 	local skip0 = C.skipList({ folder })
@@ -748,7 +749,6 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 	end
 
 	-- ---- take over
-	player:SetAttribute("CamOverride", true)
 	ProximityPromptService.Enabled = false
 	release = C.holdGuis(gui)
 	gui.Enabled = true
@@ -1156,17 +1156,30 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 		vignette(0.98 - 0.1 * tense - 0.05 * breathPulse * breathK, (0.55 + 0.3 * tense + 0.15 * breathPulse) * (1 - ease(span(t, T.black - 0.2, T.black + 0.3))))
 
 		-- ---- arms + pistol
-		if preview and char then
-			for _, d in char:GetDescendants() do
-				if d:IsA("BasePart") or d:IsA("Decal") then
-					if hiddenChar[d] == nil then
-						hiddenChar[d] = d.LocalTransparencyModifier
+		-- (your own body and whoever stands at the ladder: the view flies off your head and through theirs)
+		for _, p in Players:GetPlayers() do
+			local c = p.Character
+			local r = c and c.PrimaryPart
+			if c and (p == player or r and (r.Position - foot).Magnitude < 14) then
+				for _, d in c:GetDescendants() do
+					if d:IsA("BasePart") or d:IsA("Decal") then
+						if hiddenChar[d] == nil then
+							hiddenChar[d] = d.LocalTransparencyModifier
+						end
+						d.LocalTransparencyModifier = 1
 					end
-					d.LocalTransparencyModifier = 1
 				end
 			end
 		end
-		if t < T.black then
+		if t < T.blend then
+			-- still on the way from the player's own eyes to the ladder: arms drawn now would hang there by themselves
+			-- (user 2026-12-16: "his arms that flash for a second")
+			for _, side in { "RightArm", "LeftArm" } do
+				placeArm(side, nil, nil)
+				placeBlocks(side, nil, nil)
+			end
+			placePistol(nil)
+		elseif t < T.black then
 			handPose("LeftArm", t, eye, ladderCf, wDown)
 			local rightFree = t >= T.release and t < GRABS.RightArm[#GRABS.RightArm][1]
 			if rightFree then
@@ -1420,49 +1433,12 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 		Remotes.get("EvacHeli"):FireServer("CutDone")
 	end
 
-	-- ---- OUTRO: the door cam riding the real heli until the results take over (preview: straight back to play)
-	local function done(): boolean
-		if preview or aborted then
-			return true
-		end
-		return workspace:GetAttribute("GameState") ~= "Playing" or not player:GetAttribute("Aboard") or not player.Parent
+	-- ---- the end: the ESCAPED card stays on black until the results take over (user 2026-12-16: "after the escaped
+	-- screen comes up dont go back to the helicopter pov"); a preview goes straight back to play
+	while not (preview or aborted) and workspace:GetAttribute("GameState") == "Playing" and player:GetAttribute("Aboard") and player.Parent do
+		task.wait()
 	end
-	if not done() then
-		RunService:BindToRenderStep("EvacCutOutro", 2000, function()
-			local fr = EvacHeli.frame
-			if not fr then
-				return
-			end
-			local root = fr.root :: CFrame
-			local t = os.clock()
-			local eye = root * Vector3.new(5.2, 1.4, 2.2) -- (just outside the door plane: from inside, the floor filled the frame)
-			local look = root * Vector3.new(26, -24, -16)
-			camera.CameraType = Enum.CameraType.Scriptable
-			camera.FieldOfView = 68
-			camera.CFrame = CFrame.lookAt(eye, look, root.UpVector:Lerp(Vector3.yAxis, 0.6))
-				* CFrame.Angles(math.noise(t * 9, 1) * 0.004, math.noise(t * 9, 2) * 0.004, 0)
-			local left = 0
-			for _, p in Players:GetPlayers() do
-				local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-				if p ~= player and not p:GetAttribute("Aboard") and h and h.Health > 0 then
-					left += 1
-				end
-			end
-			local gone = state and state:GetAttribute("GoneAt")
-			waitText.Text = if gone then "HEADING NORTH" elseif left > 0 then ("WAITING FOR %d MORE SURVIVOR%s"):format(left, if left == 1 then "" else "S") else "HOLD ON"
-		end)
-		task.wait(0.4)
-		card(false, 1.2)
-		TweenService:Create(black, TweenInfo.new(1.4), { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(waitText, TweenInfo.new(1.4), { TextTransparency = 0 }):Play()
-		while not done() do
-			task.wait(0.1)
-		end
-		RunService:UnbindFromRenderStep("EvacCutOutro")
-	else
-		task.wait(0.6)
-		card(false, 0.6)
-	end
+	card(false, 0.4)
 	Sfx.duck("SFX", 1, 0.6)
 
 	-- ---- hand back (the results screen takes the camera next; a preview goes back to play)

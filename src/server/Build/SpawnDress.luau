@@ -73,6 +73,8 @@ local function tone(p: MeshPart)
 	end
 end
 
+SpawnDress.tone = tone -- Build/ShopSidesDress wears the same paint
+
 function SpawnDress.apply(level: Instance): string
 	return RoomDress.apply(level, { Name = "SpawnDress", Ceil = CEIL, Boxes = BOXES, Lamps = LAMPS, Text = TEXT, Stains = STAINS, Tone = tone })
 end

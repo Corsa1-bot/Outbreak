@@ -9,7 +9,7 @@ local CarwashDress = {}
 -- name, x0, x1, height, z0, z1 on the floor
 local BOXES = {
 	{ "Drums", 44.2, 46.5, 3.9, 43.6, 49.2 }, { "Bucket", 34, 35.3, 1.5, 7.5, 8.9 }, { "Cones", 44.9, 46.1, 2.6, 7.7, 8.9 },
-	{ "BollardW", 33.9, 34.7, 3.5, 3.5, 4.3 }, { "BollardE", 45.3, 46.1, 3.5, 3.5, 4.3 }, { "RinseTank", 33.2, 35.6, 7.7, 50.8, 53.2 },
+	{ "BollardW", 33.9, 34.7, 3.5, 3.5, 4.3 }, { "BollardE", 45.3, 46.1, 3.5, 3.5, 4.3 },
 }
 
 local Y = RoomDress.YAW

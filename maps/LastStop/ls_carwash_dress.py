@@ -142,13 +142,8 @@ def carwash_outside():
     for k, (m, d, sh) in enumerate(((4.15, .62, BLU(.36)), (4.5, .46, CHR(.74)), (4.8, .34, BLU(.5)), (5.1, .24, CHR(.66)))):       # the stepped portal
         for e in (-1, 1): a.b((.34, 9.15 + k * .34, d), (40 + e * m, (9.15 + k * .34) / 2, -d / 2), sh, .03)
         a.b((2 * m + .34, .34, d), (40, 9.3 + k * .34, -d / 2), sh, .03)
-    f = At(P, 0, 0, 4.5, 0)                                                  # the blue fascia: bright edges, a wave and bubbles
+    f = At(P, 0, 0, 4.5, 0)                                                  # the blue fascia: bright edges only (user 2026-12-16: no sign, no tank at the back)
     for y in (12.62, 14.0, 15.38): f.b((16.5, .16, .16), (40, y, -.08), CHR(), .02) if y != 14.0 else None
-    f.sg = 1; f.u = lambda w: w; wave(f, 32.2, 47.8, 13.35, .24, BLU(.62), .3, .04, 0, 5.2); wave(f, 32.2, 47.8, 13.75, .24, CR(.92), .14, .04, .4, 5.2)
-    for x, y, r in ((40, 14.1, 1.15), (41.75, 14.75, .42), (38.3, 14.85, .34), (42.5, 14.0, .26), (37.5, 14.2, .22)):
-        f.add(at(cyl(r, .12, 24), (x, y, -.12), FWD), (CR(.92) if r > 1 else BLU(.62)), True); f.add(at(ring_tube(V(0, 0, 0), r, .07, 24, 6, 'Z'), (x, y, -.18)), CHR(), True)
-    drop = [(math.sin(t) * .62, -math.cos(t) * .62) for t in [math.radians(q) for q in range(-125, 126, 14)]] + [(0, 1.0)]
-    f.add(at(ngon_prism(drop, 0, .07), (40, 13.95, -.19), (-90, 0, 0)), BLU(.36))
     for e in (-1, 1):                                                        # clearance bar on two rods, bollards
         f.t([(40 + e * 3.4, 12.5, .3), (40 + e * 3.4, 10.1, .3)], .045, CHR(.6), 6)
     f.c(.2, 8.2, (44.1, 10.0, .3), YE(.5), 12, (0, 0, 90)); [f.add(at(cyl(.206, .5, 12), (40.25 - 3.6 + k * 1.2, 10.0, .3), (0, 0, 90)), BLK(.22), True) for k in range(7)]
@@ -163,11 +158,6 @@ def carwash_outside():
     a = Wall(P, 'ON'); gutter(a, *a.span(32.2, 47.8)); chalkboard(a, a.u(40), 5.5)
     for w0, w1 in ((32.5, 36.7), (43.3, 47.5)): enamel(a, *a.span(w0, w1), 3.16, 12.2, 4.2)
     enamel(a, *a.span(36.7, 43.3), 7.75, 12.2, 3.3); pipe_(a, a.u(46.9))
-    x, z, r = 34.4, 52.0, 1.15                                               # the rinse water tank on its stand, piped into the wall
-    for p in (-1, 1): [w.b((.22, 2.2, .22), (x + p * .85, 1.1, z + q * .85), ST(.44), .02) for q in (-1, 1)]
-    w.b((2.2, .18, 2.2), (x, 2.25, z), ST(.5), .03); w.add(at(lathe([(0, 0), (r, 0), (r, 1.5), (r + .04, 1.55), (r, 1.6), (r, 3.2), (r + .04, 3.25), (r, 3.3), (r, 4.8), (.5, 5.25), (.4, 5.4), (0, 5.4)], 26), (x, 2.34, z)), BLU(.5), True)
-    for y in (2.6, 6.7): w.add(at(lathe([(r + .005, 0), (r + .03, 0), (r + .03, .16), (r + .005, .16)], 26), (x, y, z)), CHR(.7), True)
-    w.t([(x + .5, 2.3, z - .3), (x + .5, 1.5, z - .3), (x + .5, 1.2, z - .7), (x + .5, 1.2, 50.55)], .13, CHR(.62), 8); w.add(at(ring_tube(V(0, 0, 0), .24, .04, 12, 5, 'Y'), (x + .5, 1.62, z - .9)), BLU(.5), True); w.c(.05, .4, (x + .5, 1.42, z - .9), ST(.6), 6)
     return P
 
 

@@ -688,7 +688,7 @@ local FORE_GRIP = Vector3.new(0.989, 0.102, 0.107).Unit
 local R6_FORE = { Knife = Vector3.new(0.389, 0.906, -0.167).Unit, Hawk = Vector3.new(-0.166, 0.412, -0.726).Unit,
 	Firebreak = Vector3.new(-0.166, 0.412, -0.726).Unit, Tsukiyo = Vector3.new(-0.166, 0.412, -0.726).Unit }
 -- (2026-12-16) the two-handers hang from the shoulder too, so a swing turns the weapon freely and the arm follows the
--- hand; the Firebreak keeps its detailed hand (user 2026-11-29), bending at the wrist on the sleeve
+-- hand (the same block glove as their left hand)
 -- the back of the hand per R6 weapon (grip space; the block's +X, where Combat/GloveKit puts the glove's back)
 local R6_BACK = { Knife = Vector3.new(-0.900, 0.335, -0.280) }
 local R6_HANG = { Hawk = 1.6, Firebreak = 1.6, Tsukiyo = 1.6 } -- (R6_SHOULDER below) how far back along the rest line the shoulder sits
@@ -766,9 +766,8 @@ local function r6Arms(on, key)
 		r6RightEnd.Size = Vector3.new(w, w, R6_END)
 		r6Right.Size = Vector3.new(w, w, R6_LEN)
 	end
-	local hand = on and key == "Firebreak"
 	for _, p in rightParts do
-		p.LocalTransparencyModifier = on and not (hand and handParts[p]) and 1 or 0
+		p.LocalTransparencyModifier = on and 1 or 0
 	end
 	for p in fistParts do
 		p.LocalTransparencyModifier = on and 1 or 0
@@ -777,7 +776,7 @@ local function r6Arms(on, key)
 		rightSleeve.LocalTransparencyModifier = on and 1 or 0
 	end
 	if r6Right then
-		r6Right.Transparency, r6RightEnd.Transparency = on and 0 or 1, on and not hand and 0 or 1
+		r6Right.Transparency, r6RightEnd.Transparency = on and 0 or 1, on and 0 or 1
 	end
 end
 

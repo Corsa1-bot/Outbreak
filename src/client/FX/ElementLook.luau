@@ -778,15 +778,18 @@ local function applyBlade(model: Model, gun: string, element: string, tier: numb
 	local a0, a1 = spot(from), spot(1)
 	local arcLen = (a1.Position - a0.Position).Magnitude
 	local beams = {}
-	for i, spec in { { look.line, 0.055 * edge.big, look.alpha[tier], 0 }, { look.core, 0.014 * edge.big, math.max(look.alpha[tier] - 0.25, 0.05), 0.02 } } do
+	-- (the halo is four widths on top of each other: one flat strip showed its hard edge, review 2026-12-16)
+	local a = look.alpha[tier]
+	for i, spec in { { look.line, 0.085, 0.75 + a * 0.25, 0 }, { look.line, 0.058, 0.65 + a * 0.3, 0.005 }, { look.line, 0.036, 0.5 + a * 0.4, 0.01 },
+		{ look.line, 0.02, a, 0.015 }, { look.core, 0.009, math.max(a - 0.2, 0.05), 0.02 } } do
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1, b.CurveSize0, b.CurveSize1 = a0, a1, arcLen / 3, arcLen / 3
 		b.FaceCamera, b.Segments, b.LightEmission, b.LightInfluence = true, 12, 1, 0
-		b.Color, b.Brightness, b.ZOffset = ColorSequence.new(spec[1]), i == 1 and 1.4 or 2, spec[4]
+		b.Color, b.Brightness, b.ZOffset = ColorSequence.new(spec[1]), i < 5 and 1.4 or 2, spec[4]
 		b.Transparency = keys(0, 1, 0.18, spec[3], 0.85, spec[3], 1, 0.8)
-		b.Width0, b.Width1 = spec[2] * k, spec[2] * k * 0.6
+		b.Width0, b.Width1 = spec[2] * big, spec[2] * big * 0.6
 		b.Parent = folder
-		beams[i] = { b, spec[2] * k }
+		beams[i] = { b, spec[2] * big }
 	end
 	local conns = {}
 	folder.Destroying:Connect(function()
@@ -803,7 +806,7 @@ local function applyBlade(model: Model, gun: string, element: string, tier: numb
 
 	local light = Instance.new("PointLight")
 	light.Color, light.Range, light.Shadows = look.light, ({ 2, 3, 4 })[tier], false
-	local glow = ({ 0.3, 0.6, 1 })[tier] * (element == "Metal" and 0.4 or 1)
+	local glow = ({ 0.2, 0.35, 0.5 })[tier] * (element == "Metal" and 0.4 or 1)
 	light.Brightness = glow
 	light.Parent = spot(0.6)
 

@@ -6,9 +6,8 @@ import bw_dress as D
 B = []
 for l in open(sys.argv[sys.argv.index('--') + 1], encoding='utf-8'):
     n, a, b = l.strip().split(';'); B.append((n, [float(v) + .12 for v in a.split(',')], [float(v) - .12 for v in b.split(',')]))
-for fn, _ in list(D.JOBS) + list(D.JOBS2):
+for fn, _ in list(D.JOBS) + list(D.JOBS2) + list(D.JOBS3):
     P = fn(); V = P.solid.V
     for n, a, b in B:
-        if 'Pipe' in n or 'PowerBox' in n and 'Gen' not in P.name: pass
         c = sum(1 for v in V if all(a[k] < v[k] < b[k] for k in range(3)))
         if c > 3: print('CLASH', P.name, n, a, c)

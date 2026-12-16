@@ -223,11 +223,16 @@ local function draw(board)
 		f.BackgroundColor3 = CHALK
 		f.BackgroundTransparency = rng:NextNumber(0.86, 0.93)
 		f.BorderSizePixel = 0
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = CHALK
-		stroke.Thickness = rng:NextNumber(1.4, 2.4)
-		stroke.Transparency = rng:NextNumber(0.2, 0.45)
-		stroke.Parent = f
+		-- its chalk edge: four plain bars, not a UIStroke. Strokes don't batch: a board was ~175 draws (500 of the hall's
+		-- 1,170, through the walls too), plain frames of one gun go out together: ~6
+		local t, faint = rng:NextNumber(1.4, 2.4), rng:NextNumber(0.2, 0.45)
+		local w, h = f.Size.X.Offset, f.Size.Y.Offset
+		for _, r in { { -t, -t, w + 2 * t, t }, { -t, h, w + 2 * t, t }, { -t, 0, t, h }, { w, 0, t, h } } do
+			local bar = Instance.new("Frame")
+			bar.Position, bar.Size = UDim2.fromOffset(r[1], r[2]), UDim2.fromOffset(r[3], r[4])
+			bar.BackgroundColor3, bar.BackgroundTransparency, bar.BorderSizePixel = CHALK, faint, 0
+			bar.Parent = f
+		end
 		f.Parent = art
 	end
 

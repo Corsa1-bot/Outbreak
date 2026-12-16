@@ -190,13 +190,7 @@ end
 function MapCull.start()
 	local level = workspace:WaitForChild("Map"):WaitForChild("Level1")
 	local structure = level:WaitForChild("Structure")
-	if level:GetAttribute("Map") == "Blackwell" then
-		structure:WaitForChild("Blackwell")
-		task.wait(1)
-		require(script.Parent.RoomSight).start(structure, paint) -- Map 2: by what its doors and windows let you see
-		return
-	end
-	local stop = structure:WaitForChild("LastStop", 10)
+	local stop = structure:WaitForChild("LastStop", 10) -- Map 2 has none: nothing to do there
 	if not stop then
 		return
 	end

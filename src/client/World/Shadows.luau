@@ -106,8 +106,16 @@ local function nearestOn(p: BasePart, at: Vector3): number -- studs from the par
 	return Vector3.new(math.max(math.abs(d.X) - h.X, 0), math.max(math.abs(d.Y) - h.Y, 0), math.max(math.abs(d.Z) - h.Z, 0)).Magnitude
 end
 
+-- a fixed spot (headlights, work lamps) only throws what stands in its cone; generous, the part's whole ball counts.
+-- Not the flashlight: it turns faster than STEP
+local function inCone(p: BasePart, at: Vector3, dir: Vector3, slope: number): boolean
+	local v, ball = p.Position - at, p.Size.Magnitude / 2 + 2
+	local along = v:Dot(dir)
+	return along > -ball and (v - dir * along).Magnitude < math.max(along + ball, 0) * slope + ball
+end
+
 local function pass()
-	local reach: { { at: Vector3, far: number, bodies: boolean } } = {}
+	local reach: { { at: Vector3, far: number, bodies: boolean, dir: Vector3?, slope: number } } = {}
 	local all = workspace:GetAttribute("DevAllShadows") == true
 	if not me:GetAttribute("PerfMode") then
 		for l, ofMap in lights do
@@ -115,7 +123,12 @@ local function pass()
 				local h = l.Parent
 				local at = h and (if h:IsA("BasePart") then h.Position elseif h:IsA("Attachment") then h.WorldPosition else nil)
 				if at then
-					table.insert(reach, { at = at, far = (l :: any).Range, bodies = ofMap and lampsForBodies })
+					local dir, slope = nil, 0
+					if ofMap and l:IsA("SpotLight") and l.Angle < 150 and (h :: Instance):IsA("BasePart") then
+						dir = (h :: BasePart).CFrame:VectorToWorldSpace(Vector3.fromNormalId(l.Face))
+						slope = math.tan(math.rad(l.Angle / 2))
+					end
+					table.insert(reach, { at = at, far = (l :: any).Range, bodies = ofMap and lampsForBodies, dir = dir, slope = slope })
 				end
 			end
 		end
@@ -127,7 +140,9 @@ local function pass()
 				break
 			elseif not (l.bodies and u.still) then
 				local far = l.far + (if u.on then BAND else 0)
-				on = if u.still then nearestOn(u.main, l.at) < far else (u.main.Position - l.at).Magnitude - u.r < far
+				on = if u.still
+					then nearestOn(u.main, l.at) < far and (l.dir == nil or inCone(u.main, l.at, l.dir, l.slope))
+					else (u.main.Position - l.at).Magnitude - u.r < far
 			end
 		end
 		if on ~= u.on then

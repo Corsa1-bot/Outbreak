@@ -113,11 +113,19 @@ function Gunsmith.vaultApply(cfg, gun: string, element: string?, tier: number?, 
 	cfg = table.clone(cfg)
 	tier = tier or 1
 	local t = Vault.Tier1
-	if cfg.Melee then
-		scale(cfg, t.Melee)
-		for n = 2, tier do
-			scale(cfg, { Damage = Vault["Tier" .. n].Damage })
+	if cfg.Melee or cfg.KnifeSlot then
+		local base, mm = cfg.Damage, Vault.Melee
+		for n = 1, tier do
+			cfg.Damage *= cfg.KnifeSlot and t.Knife.Damage or (n == 1 and t.Melee or Vault["Tier" .. n]).Damage
 		end
+		if perk2 == "HeavyMag" then
+			cfg.Damage *= mm.HeavyMag.Damage
+			cfg.Burn = cfg.Burn and cfg.Burn * mm.HeavyMag.Burn
+		end
+		-- the one-shot floor (share of max health) grows too, or it would hide the boost
+		cfg.OneShot = if cfg.KnifeSlot then t.Knife.OneShot[math.min(tier, 3)] else cfg.OneShot and cfg.OneShot * cfg.Damage / base
+		cfg.Cleave = (element == "Metal" and 1 or 0) + (perk2 == "Tungsten" and 1 or 0)
+		cfg.CleaveShare = perk2 == "Tungsten" and 1 or mm.Cleave.Share
 		return cfg
 	end
 	scale(cfg, t.All)

@@ -17,6 +17,25 @@ function KnifeSlot.cfg(player: Player)
 	return Weapons[KnifeSlot.key(player)]
 end
 
+-- the real key of a held weapon name: slot 3 is always called "Knife", its Vault Cell attrs sit on the knife it really is
+-- (Cell_Hawk ...). name nil = the one in the player's hands.
+function KnifeSlot.real(player: Player, name: string?): string?
+	name = name or player:GetAttribute("Weapon")
+	return if name == "Knife" then KnifeSlot.key(player) else name
+end
+
+-- is this weapon (slot name or key) inside the Vault Cell? (attr InVault = the real key)
+function KnifeSlot.inVault(player: Player, name: string?): boolean
+	local vault = player:GetAttribute("InVault")
+	return vault ~= nil and vault == KnifeSlot.real(player, name)
+end
+
+-- swung, not shot: a main-slot melee or a knife-slot pick
+function KnifeSlot.isBlade(name: string?): boolean
+	local c = name and Weapons[name]
+	return type(c) == "table" and (c.Melee == true or c.KnifeSlot == true)
+end
+
 function KnifeSlot.isMelee(name: string?): boolean
 	local c = name and Weapons[name]
 	return type(c) == "table" and c.Melee == true

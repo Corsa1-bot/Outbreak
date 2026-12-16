@@ -140,8 +140,8 @@ local function refreshTitle()
 	local cfg = Weapons[shown(current)]
 	local name = type(cfg) == "table" and cfg.Name or tostring(current)
 	-- the Vault Cell tier rides the name in its element's colour: "PATRIOT II" (user 2026-12-08)
-	local tier = player:GetAttribute("Cell_" .. tostring(current))
-	local el = VaultCell.Elements[player:GetAttribute("Element_" .. tostring(current)) or ""]
+	local tier = player:GetAttribute("Cell_" .. tostring(shown(current)))
+	local el = VaultCell.Elements[player:GetAttribute("Element_" .. tostring(shown(current))) or ""]
 	local numeral = type(tier) == "number" and ({ "I", "II", "III" })[tier]
 	local tag = ""
 	if numeral then
@@ -180,7 +180,7 @@ local function paintSlots()
 	local vault = player:GetAttribute("InVault")
 	for _, s in slots do
 		local on = s.weapon == current
-		local locked = (downed and s.weapon == "Knife") or (vault ~= nil and s.weapon == vault)
+		local locked = (downed and s.weapon == "Knife") or (vault ~= nil and s.weapon ~= nil and shown(s.weapon) == vault)
 		s.number.TextColor3 = locked and Theme.Red or on and Theme.Khaki or Theme.Dim
 		s.underline.Visible = on
 		s.vp.ImageTransparency = locked and 0.9 or on and 0 or 0.55
@@ -231,7 +231,7 @@ player.AttributeChanged:Connect(function(attr)
 	if attr:sub(1, 5) == "Cell_" or attr:sub(1, 8) == "Element_" then
 		refreshTitle()
 		refreshAmmo()
-		if attr == "Cell_" .. tostring(current) and (player:GetAttribute(attr) or 0) >= 1 then
+		if attr == "Cell_" .. tostring(shown(current)) and (player:GetAttribute(attr) or 0) >= 1 then
 			-- a new Vault Cell tier: the name pops
 			title.TextSize = 30
 			TweenService:Create(title, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = 18 }):Play()

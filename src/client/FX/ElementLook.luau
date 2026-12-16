@@ -709,6 +709,206 @@ local function applyElectric(model: Model, gun: string, tier: number, lite: bool
 	end)
 end
 
+-- Melees ----------------------------------------------------------------------------------------------------------------
+-- (user 2026-12-16 "pack-a-punching on melees": nothing was made for them.) One look on every blade: the element runs along
+-- the CUTTING EDGE. A soft line of light on the edge itself, the element's living particles coming off it, arcs jumping
+-- along it, and a trail off the edge while it swings (your own view). More of the edge and more of everything per tier.
+-- The edge per weapon = a Bezier in grip space (the parts' own numbers, tools/anim/melee_dump); big = particle size.
+local EDGES = {
+	Tsukiyo = { big = 1.3, Vector3.new(0, -0.055, -0.3), Vector3.new(0, -0.045, -1.05), Vector3.new(0, 0, -1.85), Vector3.new(0, 0.16, -2.53) },
+	Firebreak = { big = 1.9, Vector3.new(0, -0.775, -1.2), Vector3.new(0, -0.775, -1.42), Vector3.new(0, -0.775, -1.66), Vector3.new(0, -0.775, -1.88) },
+	Hawk = { big = 1.2, Vector3.new(0, -0.35, -0.55), Vector3.new(0, -0.41, -0.64), Vector3.new(0, -0.41, -0.76), Vector3.new(0, -0.345, -0.86) },
+	Karambit = { big = 0.9, Vector3.new(0, -0.07, -0.1), Vector3.new(0, -0.07, -0.22), Vector3.new(0, -0.13, -0.34), Vector3.new(0, -0.27, -0.404) },
+	Knife = { big = 1, Vector3.new(0, -0.05, -0.24), Vector3.new(0, -0.05, -0.4), Vector3.new(0, -0.04, -0.58), Vector3.new(0, 0, -0.675) },
+	Ripsaw = { big = 1.4, Vector3.new(0, -0.095, -0.58), Vector3.new(0, -0.095, -0.95), Vector3.new(0, -0.095, -1.32), Vector3.new(0, -0.095, -1.68) },
+}
+-- line = the halo's colour, core = the thin middle, alpha = halo transparency per tier
+local EDGE_LOOK = {
+	Ice = { line = rgb(70, 170, 255), core = rgb(215, 242, 255), light = rgb(150, 205, 255), alpha = { 0.55, 0.4, 0.25 } },
+	Electric = { line = VOLT_HALO, core = VOLT_CORE, light = VOLT_HALO, alpha = { 0.55, 0.4, 0.25 } },
+	Fire = { line = rgb(255, 96, 24), core = rgb(255, 214, 140), light = rgb(255, 120, 50), alpha = { 0.5, 0.35, 0.2 } },
+	Metal = { line = rgb(190, 205, 225), core = rgb(255, 255, 255), light = rgb(220, 228, 240), alpha = { 0.75, 0.65, 0.5 } },
+}
+local TRAIL_SPEED = 24 -- studs / s of the tip across the view before the trail shows (a swing, not a walk)
+
+local function bezier(e, t: number): (Vector3, Vector3)
+	local u = 1 - t
+	return e[1] * (u * u * u) + e[2] * (3 * u * u * t) + e[3] * (3 * u * t * t) + e[4] * (t * t * t),
+		((e[2] - e[1]) * (u * u) + (e[3] - e[2]) * (2 * u * t) + (e[4] - e[3]) * (t * t)).Unit
+end
+local function scaled(seq: NumberSequence, k: number): NumberSequence
+	local list = {}
+	for i, kp in seq.Keypoints do
+		list[i] = NumberSequenceKeypoint.new(kp.Time, kp.Value * k, kp.Envelope * k)
+	end
+	return NumberSequence.new(list)
+end
+
+local function applyBlade(model: Model, gun: string, element: string, tier: number, lite: boolean?, folder: Folder)
+	local edge, look, src = EDGES[gun], EDGE_LOOK[element], sourceModel(gun)
+	local grip = src and src:FindFirstChild("Grip", true)
+	if not edge or not look or not src or not (grip and grip:IsA("Attachment")) then
+		return
+	end
+	local main = nearestMain(src, grip.WorldCFrame * edge[1], nil)
+	local holder, k = nil, 1
+	if main then
+		holder, k = mainScale(model, src, main.Name)
+	end
+	if not main or not holder then
+		return
+	end
+	local toMain = main.CFrame:ToObjectSpace(grip.WorldCFrame)
+	local own = model:IsDescendantOf(workspace.CurrentCamera) or not lite
+	local made = {}
+	-- a spot on the edge (t 0 guard .. 1 tip): X along the edge, Y out of it (the way it cuts)
+	local function spot(t: number): Attachment
+		local at, tan = bezier(edge, t)
+		local cf = toMain * CFrame.fromMatrix(at, tan, Vector3.xAxis:Cross(tan))
+		local a = Instance.new("Attachment")
+		a.CFrame = cf.Rotation + cf.Position * k
+		a.Parent = holder
+		table.insert(made, a)
+		return a
+	end
+	local from = ({ 0.45, 0.2, 0 })[tier] -- tier I: the last half of the edge; III: all of it
+	local big = edge.big * k
+
+	-- the line of light on the edge
+	local a0, a1 = spot(from), spot(1)
+	local arcLen = (a1.Position - a0.Position).Magnitude
+	local beams = {}
+	-- (the halo is four widths on top of each other: one flat strip showed its hard edge, review 2026-12-16)
+	local a = look.alpha[tier]
+	for i, spec in { { look.line, 0.085, 0.75 + a * 0.25, 0 }, { look.line, 0.058, 0.65 + a * 0.3, 0.005 }, { look.line, 0.036, 0.5 + a * 0.4, 0.01 },
+		{ look.line, 0.02, a, 0.015 }, { look.core, 0.009, math.max(a - 0.2, 0.05), 0.02 } } do
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1, b.CurveSize0, b.CurveSize1 = a0, a1, arcLen / 3, arcLen / 3
+		b.FaceCamera, b.Segments, b.LightEmission, b.LightInfluence = true, 12, 1, 0
+		b.Color, b.Brightness, b.ZOffset = ColorSequence.new(spec[1]), i < 5 and 1.4 or 2, spec[4]
+		b.Transparency = keys(0, 1, 0.18, spec[3], 0.85, spec[3], 1, 0.8)
+		b.Width0, b.Width1 = spec[2] * big, spec[2] * big * 0.6
+		b.Parent = folder
+		beams[i] = { b, spec[2] * big }
+	end
+	local conns = {}
+	folder.Destroying:Connect(function()
+		for _, c in conns do
+			c:Disconnect()
+		end
+		for _, a in made do
+			a:Destroy()
+		end
+	end)
+	if lite or Quality.scale() < 0.5 then
+		return
+	end
+
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Shadows = look.light, ({ 2, 3, 4 })[tier], false
+	local glow = ({ 0.2, 0.35, 0.5 })[tier] * (element == "Metal" and 0.4 or 1)
+	light.Brightness = glow
+	light.Parent = spot(0.6)
+
+	-- what comes off the edge
+	local flames = {}
+	local n = ({ 3, 5, 7 })[tier]
+	for i = 1, n do
+		local a = spot(from + (1 - from) * (i - 0.5) / n)
+		local function add(template: ParticleEmitter, rate: number, size: number?)
+			local e = template:Clone()
+			e.Size = scaled(e.Size, big * (size or 1))
+			e.Rate, e.LockedToPart, e.Enabled = rate, true, true
+			e.Parent = a
+			return e
+		end
+		if element == "Fire" then
+			for _, e in { add(FIRE.flame, 12), add(FIRE.flame, 5, 1.5), add(FIRE.ember, 1.2), add(FIRE.smoke, 0.7) } do
+				flames[e] = e.Acceleration.Y
+			end
+		elseif element == "Ice" then
+			flames[add(LIVING.Ice.Vapour[1], ({ 2, 3, 4 })[tier], 0.9)] = -0.6
+			add(LIVING.Ice.Glint[1], ({ 0.8, 1.2, 1.8 })[tier], 1.3)
+		elseif element == "Metal" then
+			add(LIVING.Metal.Shine[1], ({ 0.7, 1.1, 1.6 })[tier], 1.5)
+			add(LIVING.Metal.Filings[1], ({ 1, 2, 3 })[tier])
+		else
+			add(SPARK, ({ 1, 1.6, 2.4 })[tier], 0.8)
+		end
+	end
+
+	-- arcs jumping along the edge
+	if element == "Electric" then
+		for j = 1, tier == 3 and 2 or 1 do
+			local arc = newArc(holder)
+			for i = 0, SEGS do
+				table.insert(made, arc.atts[i])
+			end
+			for _, list in { arc.cores, arc.halos } do
+				for _, b in list do
+					b.Parent = folder
+				end
+			end
+			for _, b in arc.halos do
+				b.Transparency = NumberSequence.new(0.8) -- (on a long blade the halo's flat joints read as violet blocks)
+			end
+			task.spawn(function()
+				task.wait(j * 0.1)
+				while folder.Parent do
+					local t = rng:NextNumber(from, 0.8)
+					local pair = {}
+					for q, at in { t, math.min(t + rng:NextNumber(0.15, 0.35), 1) } do
+						local p, tan = bezier(edge, at)
+						local side = Vector3.xAxis * rng:NextNumber(-0.03, 0.03) + tan:Cross(Vector3.xAxis) * rng:NextNumber(-0.05, 0.06)
+						pair[q] = { main = main.Name, rel = toMain * (p + side) }
+					end
+					fireArc(arc, model, src, pair, nil, own)
+					task.wait(rng:NextNumber(ARC_GAP[tier][1], ARC_GAP[tier][2]) * 0.6)
+				end
+			end)
+		end
+	end
+
+	-- the swing's trail: the sheet the edge sweeps
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a1, spot(0.12)
+	trail.Color = ColorSequence.new(look.core, look.line)
+	trail.Transparency = keys(0, ({ 0.72, 0.6, 0.48 })[tier], 0.5, 0.88, 1, 1)
+	trail.LightEmission, trail.LightInfluence, trail.Brightness = 0.9, 0, 1
+	trail.Lifetime, trail.MinLength, trail.Enabled = ({ 0.07, 0.085, 0.1 })[tier], 0.01, false
+	trail.Parent = folder
+
+	local lastAt, speed = nil, 0
+	table.insert(conns, RunService.RenderStepped:Connect(function(dt)
+		if not holder.Parent or not model:IsDescendantOf(workspace) or dt <= 0 then
+			lastAt, trail.Enabled = nil, false
+			return
+		end
+		-- the tip's speed ACROSS THE VIEW (turning or running doesn't count)
+		local at = workspace.CurrentCamera.CFrame:PointToObjectSpace(a1.WorldPosition)
+		speed = lastAt and (at - lastAt).Magnitude / dt or 0
+		lastAt = at
+		trail.Enabled = speed > TRAIL_SPEED and speed < 300
+		-- flames climb and cold sinks whichever way the blade is turned
+		local up = holder.CFrame:VectorToObjectSpace(Vector3.yAxis)
+		for e, pull in flames do
+			e.Acceleration = up * pull * 1.4
+		end
+		-- the light breathes; fire and lightning flicker
+		local now = os.clock()
+		local f = if element == "Fire" then 0.85 + 0.25 * math.noise(now * 9, 3)
+			elseif element == "Electric" then 0.8 + 0.45 * math.max(0, math.noise(now * 16, 7))
+			else 0.92 + 0.08 * math.sin(now * 2.4)
+		if speed > TRAIL_SPEED then
+			f *= 1.35
+		end
+		light.Brightness = glow * f
+		for _, b in beams do
+			b[1].Width0, b[1].Width1 = b[2] * f, b[2] * f * 0.6
+		end
+	end))
+end
+
 local PROCEDURAL = { Fire = applyFire, Electric = applyElectric }
 
 function ElementLook.apply(model: Model?, gun: string?, tier: number?, element: string?, lite: boolean?)
@@ -717,6 +917,14 @@ function ElementLook.apply(model: Model?, gun: string?, tier: number?, element: 
 	end
 	clear(model)
 	if not gun or not element or not tier or tier < 1 then
+		return
+	end
+	if EDGES[gun] then
+		local folder = Instance.new("Folder")
+		folder.Name = FOLDER
+		folder.Parent = model
+		live[model] = {}
+		applyBlade(model, gun, element, math.clamp(tier, 1, 3), lite, folder)
 		return
 	end
 	local procedural = PROCEDURAL[element]

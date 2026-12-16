@@ -19,234 +19,50 @@ end
 
 local MeleeMoves = {}
 
+-- The Firebreak, Tsukiyo and Hawk swings are FRAMES, 60 a second (user 2026-12-16 "60fps framing ... accurate angles"):
+-- Combat/MeleeFrames, baked by tools/anim/melee_swing.py from weapon poses in camera space. The solved keys they replace
+-- went through Euler angles, so an arm flipped sideways for a frame or two at contact.
+local Frames = require(script.Parent.MeleeFrames)
+local function framed(name)
+	return { frames = Frames[name] }
+end
+-- the pose at u: Catmull-Rom through the frames, so it stays smooth above 60 fps too
+local function frameAt(f, u: number, side: number): CFrame
+	local n = #f // 7
+	local x = math.clamp(u, 0, 1) * (n - 1)
+	local i = math.min(math.floor(x), n - 2)
+	local t = x - i
+	local t2, t3 = t * t, t * t * t
+	local w0, w1, w2, w3 = (-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2
+	local a, b, c, d = math.max(i - 1, 0) * 7, i * 7, (i + 1) * 7, math.min(i + 2, n - 1) * 7
+	local function v(k)
+		return f[a + k] * w0 + f[b + k] * w1 + f[c + k] * w2 + f[d + k] * w3
+	end
+	local qx, qy, qz, qw = v(4), v(5) * side, v(6) * side, v(7)
+	local m = math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+	return CFrame.new(v(1) * side, v(2), v(3), qx / m, qy / m, qz / m, qw / m)
+end
+
 -- FIRE AXE: hauled up over the right shoulder (a little dip first), a heavy chop down through the target, the head
 -- carries on low, then comes back up and settles. Every strike spends 3+ frames in view (review: a strike that
 -- crossed the screen in one frame read as a pop): the peak sits ~0.08 before contact with a key between.
-MeleeMoves.AxeOverhead = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; contact: through the crosshair
-	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.06, -0.157, -0.196, -0.030, -7.1, 12.3, -10.8),
-	K(0.12, -0.301, -0.403, -0.080, -12.0, 25.6, -20.8), -- a small sink, the head tips back
-	K(0.21, -0.289, -0.475, -0.088, -4.5, 24.1, -4.5),
-	K(0.3, -0.264, -0.504, -0.111, 3.2, 24.5, 11.8), -- lifted and cocked over the right shoulder
-	K(0.38, -0.242, -0.502, -0.133, 5.9, 25.1, 17.4), -- held: the weight at the top
-	K(0.405, -0.244, -0.484, -0.119, -2.8, 24.3, 3.1),
-	K(0.43, -0.255, -0.455, -0.122, -8.7, 24.7, -13.4), -- the drive down: the arms lead, the head trails
-	K(0.45, -0.243, -0.403, -0.118, -18.5, 29.1, -30.5),
-	K(0.47, -0.238, -0.347, -0.143, -23.8, 33.0, -50.5), -- contact: through the crosshair
-	K(0.485, 0.045, -0.300, -0.282, -47.5, 53.2, -29.0),
-	K(0.5, 0.238, -0.276, -0.538, -94.8, 60.7, 16.5),
-	K(0.515, 0.066, -0.331, -0.311, -52.1, 60.2, -42.2),
-	K(0.53, -0.188, -0.329, -0.192, -30.3, 44.2, -80.7), -- follow-through down
-	K(0.5525, -0.043, -0.312, -0.268, -28.2, 60.5, -100.5),
-	K(0.575, 0.094, -0.374, -0.372, -3.7, 74.3, -141.5),
-	K(0.62, -0.172, -0.375, -0.206, -29.3, 53.4, -107.1), -- the weight carries it below the screen
-	K(0.665, -0.310, -0.345, -0.123, -9.3, 41.6, -150.3),
-	K(0.71, -0.800, -0.646, 0.049, -6.7, 14.0, -100.8), -- carried back across low, out of view
-	K(0.765, -1.150, -0.598, -0.231, -6.4, -41.3, -92.8),
-	K(0.82, -0.616, -0.529, 0.356, -6.8, 5.5, -69.3), -- recovery: hauled back up from below on the right
-	K(0.88, -0.414, -0.576, 0.143, 7.6, -6.6, -24.9),
-	K(0.94, -0.213, -0.254, 0.106, -0.5, -0.1, -18.7),
-	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-}
+MeleeMoves.AxeOverhead = framed("AxeOverhead")
 -- a flat cleave: laid over on its side, swept from the right across to the left
-MeleeMoves.AxeCleave = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; follow-through down-left
-	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.0333, -0.075, -0.285, -0.062, 9.5, 12.0, -14.8),
-	K(0.0667, -0.154, -0.552, -0.145, 21.6, 24.0, -30.6),
-	K(0.1, -0.238, -0.799, -0.246, 37.5, 35.1, -48.9), -- anticipation
-	K(0.15, -0.234, -0.833, -0.274, 40.8, 32.6, -33.8),
-	K(0.2, -0.234, -0.853, -0.307, 46.8, 29.7, -20.6),
-	K(0.25, -0.238, -0.857, -0.344, 55.0, 26.8, -9.0), -- wound up high right, the head trailing
-	K(0.285, -0.229, -0.853, -0.323, 45.1, 30.3, -24.9),
-	K(0.32, -0.226, -0.822, -0.310, 39.3, 33.5, -43.8), -- the drive
-	K(0.3545, -0.069, -0.787, -0.376, 28.3, 43.0, -31.1),
-	K(0.389, 0.078, -0.705, -0.451, 11.4, 58.2, -25.5),
-	K(0.4235, -0.158, -0.744, -0.318, 29.7, 49.6, -87.7), -- contact: through the crosshair
-	K(0.4426, 0.023, -0.712, -0.431, 45.8, 70.7, -117.8),
-	K(0.4617, 0.144, -0.702, -0.643, 125.8, 74.4, -211.0),
-	K(0.4809, 0.029, -0.739, -0.514, 72.9, 73.2, -165.8),
-	K(0.5, -0.116, -0.747, -0.411, 41.9, 64.0, -142.7), -- follow-through down-left
-	K(0.55, -0.127, -0.769, -0.424, 56.3, 66.4, -173.7),
-	K(0.6, -0.146, -0.816, -0.467, 72.0, 65.3, -206.0), -- off the bottom left
-	K(0.6275, -0.242, -0.815, -0.269, 48.2, 57.8, -176.7),
-	K(0.655, -0.325, -0.786, -0.128, 39.1, 45.6, -173.2),
-	K(0.6825, -0.614, -0.594, 0.011, 16.8, 19.0, -163.3),
-	K(0.71, -0.892, -0.962, -0.046, 25.5, 6.0, -106.6), -- carried back across low, out of view
-	K(0.765, -1.053, -0.936, -0.328, 37.2, -34.2, -65.1),
-	K(0.82, -0.514, -0.867, 0.205, 29.0, 16.7, -76.4), -- recovery: back up from below on the right
-	K(0.865, -0.291, -0.788, 0.019, 26.3, 10.5, -30.3),
-	K(0.91, -0.180, -0.521, 0.041, 15.0, 11.2, -24.8),
-	K(0.955, -0.104, -0.244, 0.043, 4.6, 7.5, -17.8),
-	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-}
+MeleeMoves.AxeCleave = framed("AxeCleave")
 -- one hand: a short, quick chop off the wrist (hand and forearm kept in view)
-MeleeMoves.AxeJab = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; carried on across
-	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.0333, -0.021, -0.324, -0.083, 12.9, 15.6, -14.0),
-	K(0.0667, -0.110, -0.630, -0.201, 30.7, 27.0, -32.9),
-	K(0.1, -0.269, -0.899, -0.328, 53.3, 31.7, -56.3), -- drawn back to the right
-	K(0.14, -0.270, -0.926, -0.352, 56.1, 28.8, -40.5),
-	K(0.18, -0.273, -0.936, -0.379, 61.5, 25.3, -26.3),
-	K(0.22, -0.279, -0.929, -0.407, 69.3, 21.6, -13.6), -- wound back out right, the head trailing
-	K(0.24, -0.268, -0.937, -0.398, 61.4, 25.4, -26.5),
-	K(0.26, -0.260, -0.928, -0.390, 55.9, 29.0, -40.9),
-	K(0.28, -0.255, -0.901, -0.384, 53.1, 31.9, -57.1), -- the sweep: the arms lead
-	K(0.2933, -0.228, -0.895, -0.383, 50.0, 39.1, -70.5),
-	K(0.3067, -0.203, -0.875, -0.390, 48.7, 44.8, -85.6),
-	K(0.32, -0.183, -0.843, -0.406, 49.2, 48.5, -102.5), -- contact: level through the crosshair
-	K(0.3333, -0.005, -0.811, -0.519, 71.8, 66.3, -134.5),
-	K(0.3467, 0.111, -0.770, -0.714, 129.3, 68.8, -200.9),
-	K(0.3733, 0.006, -0.827, -0.642, 105.0, 62.4, -196.8),
-	K(0.4, -0.154, -0.846, -0.519, 70.4, 60.7, -168.8), -- carried on across
-	K(0.45, -0.171, -0.865, -0.532, 83.7, 60.2, -198.7),
-	K(0.5, -0.204, -0.906, -0.576, 94.4, 56.7, -225.9), -- off the left
-	K(0.528, -0.290, -0.899, -0.345, 66.3, 56.4, -188.1),
-	K(0.556, -0.330, -0.905, -0.228, 57.6, 48.9, -180.8),
-	K(0.584, -0.412, -0.850, -0.092, 45.4, 37.3, -176.1),
-	K(0.612, -0.736, -0.608, 0.017, 19.1, 8.8, -163.7),
-	K(0.64, -0.919, -1.030, -0.099, 33.7, 3.5, -107.3), -- carried back across low, out of view
-	K(0.71, -0.997, -1.017, -0.386, 48.3, -29.1, -59.2),
-	K(0.78, -0.495, -0.956, 0.105, 42.1, 19.2, -80.5), -- recovery: back up from below on the right
-	K(0.835, -0.233, -0.823, -0.049, 32.7, 17.2, -32.3),
-	K(0.89, -0.143, -0.554, -0.003, 19.4, 15.7, -26.4),
-	K(0.945, -0.079, -0.267, 0.022, 7.0, 9.9, -17.9),
-	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-}
+MeleeMoves.AxeJab = framed("AxeJab")
 
 -- KATANA: a fast diagonal draw from high right to low left (twice in the combo, round a flat cut)
-MeleeMoves.KatanaDiag = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): DI2 katana (623 rest, 632.4 mid-cut)
-	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.0932, -0.002, 0.193, -0.444, -8.1, -1.0, 11.5), -- anticipation
-	K(0.1491, -0.216, 0.250, -0.432, 11.7, -8.5, 4.6),
-	K(0.205, -0.301, 0.397, -0.464, 26.4, -8.4, -2.7), -- raised high right
-	K(0.2422, -0.201, 0.387, -0.557, 26.3, -8.5, 0.9),
-	K(0.2795, -0.210, 0.332, -0.631, 24.8, -3.0, 1.5), -- strike
-	K(0.3114, -0.340, 0.259, -0.770, 26.7, -18.6, 0.7),
-	K(0.3377, -0.349, 0.214, -0.786, 25.4, -11.1, -3.0, 0, 0.000, -0.025, 0.000, 0.0, -20.0),
-	K(0.364, -0.321, 0.149, -0.844, 28.5, -3.7, -0.3, 0, 0.000, -0.050, 0.000, 0.0, -40.0), -- contact (DI2 632.4)
-	K(0.4109, -0.345, -0.084, -1.037, 40.5, -9.5, -11.1, 0, 0.000, -0.050, 0.000, 0.0, -20.0),
-	K(0.4579, -0.354, -0.263, -1.269, 54.7, -17.5, -16.1, 0, 0.000, -0.050, 0.000),
-	K(0.4929, -0.383, -0.406, -1.417, 66.2, -16.2, -26.1, 0, -0.350, -0.725, 0.150),
-	K(0.527, -0.414, -0.505, -1.584, 80.6, -18.0, -31.5, 0, -0.700, -1.400, 0.300), -- follow-through: the blade swings down through the cut and out the bottom
-	K(0.5883, -0.341, -0.715, -1.639, 82.9, -19.5, -32.9, 0, -0.700, -1.400, 0.300),
-	K(0.6496, -0.233, -0.994, -1.596, 76.7, -15.4, -36.9, 0, -0.700, -1.400, 0.300, 10.0, 0.0), -- held low
-	K(0.6978, -0.119, -0.907, -1.185, 61.0, -8.4, -28.3, 0, -0.700, -1.400, 0.300, 10.0, 0.0),
-	K(0.746, -0.017, -0.748, -0.770, 45.9, -5.5, -15.8, 0, -0.700, -1.400, 0.300, 10.0, 0.0),
-	K(0.7942, 0.102, -0.566, -0.375, 31.1, -3.4, -11.6, 0, -0.350, -0.700, 0.150, 10.0, 0.0),
-	K(0.8423, 0.223, -0.358, -0.027, 19.5, -4.6, -1.7, 0, 0.000, 0.000, 0.000, 10.0, 0.0), -- recovery from below, the blade kept low on the right (2026-12-01: it swept up the whole right side)
-	K(0.9212, 0.111, -0.186, -0.005, 9.8, -2.2, -1.0, 0, 0.000, 0.000, 0.000, 5.0, 0.0),
-	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-}
+MeleeMoves.KatanaDiag = framed("KatanaDiag")
 -- a flat horizontal cut across the view, the blade laid on its side (the Firebreak's cleave path)
-MeleeMoves.KatanaFlat = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): flat cut right to left
-	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.0352, -0.017, 0.200, -0.317, 12.3, 1.6, 7.0), -- anticipation (a smaller dip, 2026-12-01: the start jerked)
-	K(0.0579, -0.183, 0.229, -0.306, 20.6, -7.2, 3.7),
-	K(0.0799, -0.176, 0.327, -0.291, 27.3, -16.5, 0.4), -- drawn out right
-	K(0.0872, -0.122, 0.255, -0.297, 25.5, -16.0, 1.4),
-	K(0.1071, -0.134, 0.161, -0.313, 23.0, -5.4, -0.9, 0, -0.050, 0.000, 0.000), -- accelerating
-	K(0.1512, -0.111, 0.334, -0.204, 1.6, -7.5, 8.7, 0, -0.050, 0.000, 0.000),
-	K(0.1753, -0.114, 0.459, -0.179, -10.4, -10.8, 12.4, 0, -0.025, 0.000, 0.000),
-	K(0.2001, -0.110, 0.584, -0.190, -20.4, -14.7, 19.2), -- sweep
-	K(0.2321, -0.458, 0.620, -0.278, -22.4, -46.9, 25.1, 0, 0.000, 0.000, 0.000, 0.0, 20.0),
-	K(0.2501, -0.587, 0.587, -0.363, -14.1, -62.3, 39.3, 0, 0.000, 0.000, 0.000, 0.0, 30.0),
-	K(0.2681, -0.672, 0.518, -0.453, 17.8, -72.8, 77.2, 0, 0.000, 0.000, 0.000, 0.0, 40.0),
-	K(0.2841, -0.705, 0.427, -0.531, 63.7, -69.5, 128.0, 0, 0.000, 0.000, 0.000, 0.0, 50.0),
-	K(0.3, -0.660, 0.326, -0.560, 77.2, -55.2, 146.9, 0, 0.000, 0.000, 0.000, 0.0, 60.0),
-	K(0.335, -0.752, 0.319, -0.724, 97.0, -49.0, 179.4, 0, 0.000, 0.000, 0.000, 13.3, 60.0),
-	K(0.369, -0.779, 0.296, -0.851, 102.6, -39.2, 198.1, 0, 0.000, 0.000, 0.000, 26.7, 60.0),
-	K(0.403, -0.783, 0.267, -0.976, 103.9, -29.1, 213.9, 0, 0.000, 0.000, 0.000, 40.0, 60.0), -- contact: level across the centre
-	K(0.437, -0.628, 0.171, -0.821, 86.5, -18.0, 199.3, 0, 0.000, 0.000, 0.000, 26.7, 60.0),
-	K(0.471, -0.430, 0.147, -0.699, 73.1, -3.8, 189.2, 0, 0.000, 0.000, 0.000, 13.3, 60.0),
-	K(0.5049, -0.216, 0.193, -0.632, 62.1, 12.2, 182.4, 0, 0.000, 0.000, 0.000, 0.0, 60.0),
-	K(0.5331, -0.206, -0.037, -0.818, 73.8, 6.3, 171.5, 0, -0.050, -1.400, 0.300, 0.0, 60.0), -- out left
-	K(0.5824, -0.206, -0.099, -0.815, 71.8, 11.4, 172.5, 0, -0.050, -1.400, 0.300, 0.0, 60.0),
-	K(0.6317, -0.179, -0.161, -0.835, 67.5, 15.7, 180.1, 0, -0.050, -1.400, 0.300, 0.0, 60.0), -- held left, low
-	K(0.6762, -0.123, -0.358, -0.896, 91.6, 9.2, 170.4, 0, -0.050, -1.400, 0.300, 0.0, 60.0),
-	K(0.7207, -0.120, -0.459, -1.005, 114.0, -0.6, 164.2, 0, -0.050, -1.400, 0.300, 0.0, 60.0),
-	K(0.7651, -0.159, -0.448, -1.113, 135.8, -12.0, 162.2, 0, -0.050, -1.400, 0.300, 0.0, 60.0),
-	K(0.8003, -0.378, -0.369, -0.852, 131.0, -45.4, 156.9, 0, -0.038, -1.050, 0.225, 0.0, 45.0),
-	K(0.8215, -0.431, -0.301, -0.682, 122.8, -62.8, 145.4, 0, -0.031, -0.875, 0.188, 0.0, 37.5),
-	K(0.8427, -0.423, -0.240, -0.492, 86.1, -75.7, 104.9, 0, -0.025, -0.700, 0.150, 0.0, 30.0),
-	K(0.8644, -0.352, -0.200, -0.299, 24.6, -70.4, 39.1, 0, -0.019, -0.525, 0.113, 0.0, 22.5),
-	K(0.8861, -0.224, -0.190, -0.125, 8.2, -54.3, 17.9, 0, -0.012, -0.350, 0.075, 0.0, 15.0),
-	K(0.9233, 0.157, -0.234, 0.098, 7.7, -20.2, 11.2), -- recovery from below
-	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-}
+MeleeMoves.KatanaFlat = framed("KatanaFlat")
 -- one hand: a straight thrust, the left hand off the grip
-MeleeMoves.KatanaThrust = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): one-hand thrust
-	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.0679, 0.077, 0.337, 0.027, -19.7, -2.0, 10.9),
-	K(0.1358, 0.104, 0.690, -0.035, -38.8, -7.5, 20.5), -- drawn back
-	K(0.1765, 0.115, 0.691, -0.034, -38.9, -7.5, 20.5),
-	K(0.2172, 0.072, 0.676, -0.021, -37.0, -12.8, 20.9), -- held
-	K(0.2579, -0.055, 0.655, 0.091, -39.4, -29.1, 20.3),
-	K(0.311, 0.044, 0.747, 0.135, -55.2, -1.6, -0.6, 0, 0.000, 0.000, 0.000, 0.0, -20.0), -- contact: point driven in toward the crosshair
-	K(0.3655, 0.044, 0.747, 0.135, -55.2, -1.7, -0.6, 0, 0.000, 0.000, 0.000, 0.0, -20.0),
-	K(0.42, 0.043, 0.747, 0.135, -55.2, -1.7, -0.6), -- hold
-	K(0.49, 0.079, 0.653, 0.018, -44.5, -3.4, 9.5),
-	K(0.56, 0.131, 0.563, -0.122, -33.6, -3.2, 19.8),
-	K(0.63, -0.051, 0.402, -0.264, -19.8, -11.7, 14.8),
-	K(0.7, -0.203, 0.238, -0.472, -4.3, -20.2, 16.0), -- recovery
-	K(0.85, -0.096, 0.123, -0.229, -2.8, -10.0, 8.1),
-	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-}
+MeleeMoves.KatanaThrust = framed("KatanaThrust")
 
 -- TOMAHAWK: a quick overhead chop (the Firebreak's, shorter, the head in view all the way down), and a hook that
 -- bites side-on, carries through to the left and pulls back toward you
-MeleeMoves.HawkChop = { -- authored in camera space (tools/anim/melee_clips/Hawk.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the right shoulder in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; contact: the head through the crosshair, arm out
-	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.03, 0.049, -0.034, -0.034, 0.1, 18.2, -11.0),
-	K(0.06, 0.095, -0.056, -0.087, 0.3, 36.7, -21.5),
-	K(0.09, 0.132, -0.066, -0.160, 0.7, 55.2, -32.1), -- the elbow lifts, the head tips back
-	K(0.16, 0.124, -0.212, -0.195, 22.9, 53.9, -29.8), -- wind-up: cocked high, the fist kept in view at the right (user 2026-12-01: arm residue)
-	K(0.2, 0.133, -0.094, -0.212, 10.0, 54.6, -31.3), -- the drive starts: the elbow leads
-	K(0.225, 0.139, -0.010, -0.218, -8.9, 56.0, -32.9), -- the head still behind
-	K(0.245, 0.147, 0.095, -0.246, -32.4, 57.8, -33.7), -- contact: the head through the crosshair, arm out
-	K(0.265, 0.165, 0.155, -0.287, -51.8, 60.3, -31.5),
-	K(0.285, 0.159, 0.209, -0.355, -69.1, 60.5, -32.1), -- follow-through: the wrist snaps over
-	K(0.3125, 0.290, 0.155, -0.578, -127.9, 65.5, 9.9),
-	K(0.34, 0.162, 0.183, -0.451, -101.8, 62.0, -28.3), -- off the bottom left
-	K(0.5, 0.161, 0.205, -0.401, -115.7, 62.2, -26.2), -- below the screen
-	K(0.544, 0.295, 0.117, -0.336, -128.9, 66.2, 3.2),
-	K(0.588, 0.371, 0.034, -0.230, -117.6, 65.2, 20.4),
-	K(0.632, 0.384, -0.085, -0.062, -72.8, 64.2, 10.5),
-	K(0.676, 0.313, -0.253, 0.095, -23.1, 56.2, -15.0),
-	K(0.72, 0.152, -0.367, 0.218, 4.1, 42.9, -39.0), -- recovery: back up from below on the right
-	K(0.8133, 0.101, -0.249, 0.154, 1.0, 28.5, -25.2),
-	K(0.9067, 0.050, -0.126, 0.080, -0.2, 14.1, -12.6),
-	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-}
-MeleeMoves.HawkHook = { -- authored in camera space (tools/anim/melee_clips/Hawk.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the right shoulder in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; carried on, the wrist rolls over
-	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.02, 0.078, -0.112, -0.055, 8.4, 16.7, -15.6),
-	K(0.04, 0.101, -0.226, -0.134, 22.6, 30.1, -35.7),
-	K(0.06, 0.066, -0.325, -0.221, 43.3, 37.3, -61.6),
-	K(0.08, -0.020, -0.397, -0.294, 66.5, 35.8, -90.0), -- drawn back out right
-	K(0.115, -0.076, -0.452, -0.352, 72.9, 28.7, -76.7),
-	K(0.15, -0.133, -0.468, -0.413, 80.3, 20.0, -64.3), -- the body turns: the fist kept in view at the right, the head trails
-	K(0.17, -0.080, -0.447, -0.391, 72.4, 29.6, -77.7),
-	K(0.19, -0.028, -0.379, -0.374, 65.7, 37.3, -92.0), -- accelerating
-	K(0.2003, 0.025, -0.363, -0.363, 64.5, 47.8, -104.8),
-	K(0.2107, 0.069, -0.320, -0.366, 64.2, 56.7, -119.2),
-	K(0.221, 0.098, -0.253, -0.385, 64.6, 64.0, -135.2), -- contact: across the crosshair
-	K(0.2455, 0.136, -0.226, -0.454, 95.9, 72.8, -184.0),
-	K(0.27, 0.123, -0.175, -0.553, 133.5, 72.7, -241.7), -- carried on, the wrist rolls over
-	K(0.3, 0.104, -0.195, -0.599, 148.5, 64.3, -269.7),
-	K(0.33, 0.053, -0.212, -0.649, 154.3, 56.5, -289.9), -- off the left
-	K(0.5, 0.077, -0.197, -0.620, 154.0, 48.7, -302.2), -- below the screen
-	K(0.5367, 0.156, -0.288, -0.548, 154.8, 46.6, -280.2),
-	K(0.5733, 0.208, -0.378, -0.469, 154.4, 48.5, -257.3),
-	K(0.61, 0.230, -0.463, -0.386, 149.6, 53.4, -231.6),
-	K(0.6467, 0.224, -0.536, -0.304, 136.1, 59.0, -199.6),
-	K(0.6833, 0.191, -0.590, -0.225, 111.4, 60.9, -159.1),
-	K(0.72, 0.137, -0.619, -0.152, 84.9, 55.0, -119.6), -- recovery: back up from below on the right
-	K(0.776, 0.199, -0.489, -0.109, 51.8, 58.6, -80.6),
-	K(0.832, 0.213, -0.353, -0.059, 23.3, 50.3, -46.3),
-	K(0.888, 0.180, -0.221, -0.014, 8.6, 35.5, -25.2),
-	K(0.944, 0.105, -0.101, 0.009, 2.0, 18.2, -11.3),
-	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-}
+MeleeMoves.HawkChop = framed("HawkChop")
+MeleeMoves.HawkHook = framed("HawkHook")
 
 -- TRENCH KNIFE: a straight stab and a punch that turns the knuckle guard into the face, both up through the crosshair
 MeleeMoves.KarambitSlash = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): the user's video Cod83-AX3WA 10.20-10.90 s: dips below the screen, comes up low left with the claw out left, rises across to the right and off, back up from the bottom right (its key poses, smooth)
@@ -533,6 +349,11 @@ end
 
 -- Viewmodel action pose: arg = { keys, side }
 function MeleeMoves.pose(u: number, arg)
+	if arg.keys.frames then
+		MeleeMoves.spin, MeleeMoves.spinBlend, MeleeMoves.spinAxis = 0, 0, nil
+		MeleeMoves.twist, MeleeMoves.flex, MeleeMoves.flexY, MeleeMoves.leftSlide = 0, 0, 0, Vector3.zero
+		return frameAt(arg.keys.frames, u, arg.side or 1), CFrame.identity, 0, false, false
+	end
 	local p, r, tw, l, wf, wy = MeleeMoves.sample(arg.keys, u)
 	local side = arg.side or 1
 	if arg.spin then

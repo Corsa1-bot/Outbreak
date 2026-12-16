@@ -24,6 +24,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
 local Fx = require(script.Parent.Fx)
 local Quality = require(script.Parent.Quality)
@@ -258,7 +259,7 @@ function fx.Lance(d)
 	end
 	local mine = d.shooter == player
 	if mine then
-		from = ElementFX.muzzle(player:GetAttribute("Weapon") or "") or from
+		from = ElementFX.muzzle(KnifeSlot.real(player) or "") or from
 	end
 	local dir = to - from
 	local len = dir.Magnitude
@@ -529,7 +530,7 @@ function fx.Dynamo(d)
 	burstAt(kit.sparks, from, Vector3.yAxis, 4)
 	mote(from, function()
 		if mine then
-			return ElementFX.muzzle(player:GetAttribute("Weapon") or "") or root.Position
+			return ElementFX.muzzle(KnifeSlot.real(player) or "") or root.Position
 		end
 		return root.Parent and root.Position + Vector3.yAxis * 0.5 or from
 	end, ELEC_BODY, 0.3, 1.5, function(at)
@@ -736,7 +737,7 @@ end
 local frostAt, frostK = 0, 0
 local glaze: Highlight? = nil
 RunService.RenderStepped:Connect(function(dt)
-	local gun = player:GetAttribute("Weapon")
+	local gun = KnifeSlot.real(player)
 	local on = type(gun) == "string" and player:GetAttribute("Lance_" .. gun) == true and Gunsmith.perk(player, gun, 3) == "CryoLance"
 	local cam = workspace.CurrentCamera
 	local model = on and cam:FindFirstChild("Arms") and cam.Arms:FindFirstChild(gun)

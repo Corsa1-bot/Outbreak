@@ -202,3 +202,11 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
 - 0.5 rest; 0.6-1.5 the arm rises while the knife flips round the index finger in the ring ~3 times (blade arcing up over the fist), swaying left (1.2) and back; 1.6 presented (handle level over the fist, claw down-right); 1.7-3.4 the wrist turns it over (handle up the side, claw out lower-left), slow drift; 3.6 lowering; 3.8 a flat whip spin; 4.0-4.2 caught, rest.
 - Ours: MeleeMoves.inspectSpin SPINS {0.06-0.28: 1080 deg, 0.845-0.915: 360 deg} about the ring's hole axis (the knife 0.05 out along the finger, the hand open: GRIPS KarambitOpen, index still curled in the ring); KarambitInspect arm keys 3.8 s (roll -110 for the look, author midpoints keep a key's roll). The flips pass behind the wrist for a few frames (cuff 0.05-0.06), like the video.
 - Karambit grip re-fit to the Claude Design model (0629e5e): fist at z 0.10, middle/ring/pinky in the three handle grooves, index in the ring (0.103 up, 0.032 forward); rest + all moves re-authored. Re-fit the grip whenever Lane A reshapes a melee (dump from MeleeKit, Grip at the origin). (2026-11-30)
+
+## Melee swings as frames (2026-12-16; user: "60fps framing ... accurate angles", Firebreak / Tsukiyo / Hawk)
+- Cause of the "off" angles: solved keys joined through EULER angles flipped the arm 100-180 deg for a frame or two at contact.
+- Now: `tools/anim/melee_swing.py` holds a few WEAPON poses per move in camera space (fist, haft direction, edge direction),
+  joins them by quaternion, smooths over time, bakes 60 fps into `Combat/MeleeFrames` (generated; edit the tool). Give it a
+  folder to get review sheets. `MeleeMoves.pose` samples them Catmull-Rom. Time / Hit in Config/Weapons must match the tool.
+- The edge direction always faces the travel of the strike. The right arm hangs from a fixed shoulder (Viewmodel R6_HANG), so
+  the weapon can turn freely. Knife, Karambit and Ripsaw keep their own keys.

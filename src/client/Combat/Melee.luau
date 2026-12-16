@@ -260,7 +260,7 @@ local function cut(weapon, move)
 	end
 	local head = false
 	for _, h in sent do
-		Impact.hit({ Instance = h[1], Position = h[2], Normal = -cam.LookVector }, true, cam.LookVector)
+		Impact.hit({ Instance = h[1], Position = h[2], Normal = -cam.LookVector }, true, cam.LookVector, weapon)
 		head = head or h[1].Name == "Head"
 	end
 	-- the hit: the weapon's own impact (a head gets its heavier lodge / crunch take), a layer under it, the zombie's pain

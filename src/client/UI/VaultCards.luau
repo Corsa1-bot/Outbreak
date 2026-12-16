@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Config = require(ReplicatedStorage.Shared.Config.VaultCell)
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
@@ -200,17 +201,19 @@ UserInputService.InputBegan:Connect(function(input)
 	end
 end)
 
-local function options(tier: number, element: string?)
+local function options(tier: number, element: string?, gun: string?)
 	local list = {}
+	local blade = KnifeSlot.isBlade(gun) and Config.MeleeCards or {} -- a melee's own wording
 	if tier == 1 then
 		for _, key in Config.Order do
 			local e = Config.Elements[key]
-			table.insert(list, { id = key, name = e.Name, desc = e.Tag, color = e.Color, deep = e.Deep, icon = e.Icon, glow = e.Glow })
+			table.insert(list, { id = key, name = e.Name, desc = blade[key] and blade[key].Desc or e.Tag, color = e.Color, deep = e.Deep, icon = e.Icon, glow = e.Glow })
 		end
 	else
 		local e = element and Config.Elements[element]
 		for _, perk in (e and Config.Perks[element][tier]) or {} do
-			table.insert(list, { id = perk.Id, name = perk.Name, desc = perk.Desc, color = e.Color, deep = e.Deep, icon = e.Icon, glow = e.Glow, plus = true })
+			local b = blade[perk.Id] or {}
+			table.insert(list, { id = perk.Id, name = b.Name or perk.Name, desc = b.Desc or perk.Desc, color = e.Color, deep = e.Deep, icon = e.Icon, glow = e.Glow, plus = true })
 		end
 	end
 	return list
@@ -218,7 +221,7 @@ end
 
 function VaultCards.show(data)
 	local tier = tonumber(data.tier) or 1
-	local list = options(tier, data.element)
+	local list = options(tier, data.element, data.gun)
 	if #list == 0 then
 		return
 	end

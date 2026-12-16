@@ -685,10 +685,13 @@ local FORE_GRIP = Vector3.new(0.989, 0.102, 0.107).Unit
 -- (the Knife's arm, user 2026-12-02 "change the hold": it ran straight back at the camera, so only the end of the fist
 -- showed and the glove couldn't be seen. It now comes up from the bottom right with the back of the hand turned to the
 -- camera; the knife itself doesn't move. Measured live in Play: camera-space arm (0.6, -0.5, 0.62).)
-local R6_FORE = { Knife = Vector3.new(0.389, 0.906, -0.167).Unit, Hawk = Vector3.new(-0.166, 0.412, -0.726).Unit }
+local R6_FORE = { Knife = Vector3.new(0.389, 0.906, -0.167).Unit, Hawk = Vector3.new(-0.166, 0.412, -0.726).Unit,
+	Firebreak = Vector3.new(-0.166, 0.412, -0.726).Unit, Tsukiyo = Vector3.new(-0.166, 0.412, -0.726).Unit }
+-- (2026-12-16) the two-handers hang from the shoulder too, so a swing turns the weapon freely and the arm follows the
+-- hand (the same block glove as their left hand)
 -- the back of the hand per R6 weapon (grip space; the block's +X, where Combat/GloveKit puts the glove's back)
 local R6_BACK = { Knife = Vector3.new(-0.900, 0.335, -0.280) }
-local R6_HANG = { Hawk = 1.6 } -- (R6_SHOULDER below) how far back along the rest line the shoulder sits
+local R6_HANG = { Hawk = 1.6, Firebreak = 1.6, Tsukiyo = 1.6 } -- (R6_SHOULDER below) how far back along the rest line the shoulder sits
 local R6_THIN = { Hawk = 0.9 } -- the block's cross-section per weapon (user 2026-12-01: the Hawk's arm ~10 % thinner)
 local r6Right, r6RightEnd
 local r6Line -- (fg) lays both blocks along a weapon's line
@@ -2833,7 +2836,8 @@ local function update(dt)
 		end
 		showShell(shell and at + SHELL_IN_HAND or nil)
 		local holdAt = gun.simple.hold
-		if gun.carryShoulder then
+		if gun.carryShoulder and not (action and action.pose == MeleeMoves.pose and action.arg.keys.frames) then
+			-- (a framed swing: the shoulder stays put, only the hand travels)
 			holdAt = cam:PointToObjectSpace(g:PointToWorldSpace(gun.carryShoulder))
 			holdAt = Vector3.new(holdAt.X, math.min(holdAt.Y, -1.2), holdAt.Z) -- kept below the screen: the arm rises from the bottom
 		end

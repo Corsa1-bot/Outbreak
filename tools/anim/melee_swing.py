@@ -238,7 +238,7 @@ def sheets(res, out):
             arm(p, sh, (74, 92, 52))
             if sm and "LeftGrip" in marks and name != "KatanaThrust":
                 fo, ho = [np.array([float(x) for x in g.split(",")]) for g in sm.groups()]
-                gp = np.append((hold @ np.append(marks["LeftGrip"], 1))[:3] + fo, 1); lp = (G @ gp)[:3]; dl = lp - (hip @ gp)[:3]
+                gp = np.append((hold @ np.append(marks["LeftGrip"], 1))[:3] + (fo if i in (0, len(fr) - 1) else 0), 1); lp = (G @ gp)[:3]; dl = lp - (hip @ gp)[:3]
                 ho = np.array([ho[0] + dl[0] * .6, min(ho[1] + dl[1] * .45, -1.15), ho[2] + dl[2] * .5]); arm(lp, ho, (60, 80, 60), 2)  # as Viewmodel
             for _, pts, col in sorted(faces, key=lambda f: -f[0]): d.polygon(pts, fill=col)
             d.line((TW / 2 - 6, TH / 2, TW / 2 + 6, TH / 2), fill=(255, 255, 255)); d.line((TW / 2, TH / 2 - 6, TW / 2, TH / 2 + 6), fill=(255, 255, 255))

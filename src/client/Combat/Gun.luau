@@ -295,7 +295,9 @@ local function shoot(now, inBurst)
 		return false
 	end
 	-- held autos keep an even cadence instead of snapping to frame times
-	lastShot = now - lastShot < interval * 1.5 and lastShot + interval or now
+	-- (a Charge gun's shots are interval + Charge apart: the even cadence booked each one Charge s early, so held fire ran
+	-- ahead of the server's schedule and it threw every few Arc Coil shots away, 2026-12-16)
+	lastShot = not cfg.Charge and now - lastShot < interval * 1.5 and lastShot + interval or now
 	if mag <= 0 then
 		call("dry", Viewmodel.dry)
 		Gun.reload()

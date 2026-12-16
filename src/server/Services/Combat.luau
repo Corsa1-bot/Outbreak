@@ -326,6 +326,10 @@ local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 	-- the shooter saw the zombie up to ~a round trip + the interpolation buffer ago: a running one has moved on since
 	-- (co-op desync 2026-12-03: hits on runners were thrown away on a laggy connection). Allow its speed x 0.35 s.
 	local moved = math.min(hit.AssemblyLinearVelocity.Magnitude * 0.35, 12)
+	local owner = Damage.zombieOf(hit)
+	if owner and owner:GetAttribute("Boss") ~= nil then
+		moved = 12 -- (he leaps anchored, velocity 0, and his limbs swing wide)
+	end
 	if (hit.Position - hitPos).Magnitude > hit.Size.Magnitude + 5 + moved then
 		ClientLog.reject(player, "hitFar")
 		return false
@@ -357,6 +361,7 @@ local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 end
 
 -- Damage + gun kill credit for area weapons (Blast): same scaling as a bullet, kind "blast"/"bullet".
+-- Also returns that scaling (level x upgrades), for the map pieces Blast hits itself.
 local function dealer(player, name, cfg)
 	local lvl = (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult")
 	return function(part, amount, pos, dir, kind)
@@ -384,7 +389,7 @@ local function dealer(player, name, cfg)
 		else
 			Elements.hit(player, name, zombie, amount * lvl)
 		end
-	end
+	end, lvl
 end
 
 -- The client predicts Mag / Reserve / Weapon with its own local attribute writes, and those stick until the server's
@@ -534,17 +539,31 @@ local function onFire(player, name, origin, shots)
 		if not Blast.clear(head.Position, origin) then
 			return
 		end
-		local deal = dealer(player, name, cfg)
+		local deal, mult = dealer(player, name, cfg)
 		if cfg.Projectile then
-			Blast.launch(player, cfg, name, origin, dir, scale, deal)
+			Blast.launch(player, cfg, name, origin, dir, scale, deal, mult)
 		elseif cfg.Cone then
-			Blast.cone(player, cfg, name, origin, dir, scale, deal)
+			Blast.cone(player, cfg, name, origin, dir, scale, deal, mult)
 		elseif cfg.Chain then
 			-- the first target is a checked bullet hit; the arcs are the server's own pick
-			local hit = s[2]
-			local zombie = typeof(hit) == "Instance" and Damage.zombieOf(hit)
-			local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
-			if hum and hum.Health > 0 and bulletHit(player, cfg, name, origin, dir, hit, s[3], scale) then
+			local hit, hitPos = s[2], s[3]
+			local function land(): boolean
+				local z = typeof(hit) == "Instance" and Damage.zombieOf(hit)
+				local hum = z and z:FindFirstChildOfClass("Humanoid")
+				return hum ~= nil and hum.Health > 0 and bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
+			end
+			local piece = typeof(hit) == "Instance" and Shootables.of(hit)
+			local struck = not piece and land()
+			if not piece and not struck then
+				-- a near miss, or fired from inside a boss's body (a ray finds nothing there): lightning jumps to it
+				hit, hitPos = Blast.sweep(origin, dir, cfg.Range, 0.8)
+				struck = hit ~= nil and land()
+			end
+			local zombie = struck and Damage.zombieOf(hit)
+			if piece and typeof(hitPos) == "Vector3" then -- the bunker door (Services/Shootables)
+				shootableHit(player, cfg, name, origin, dir, hit, hitPos, scale)
+				Remotes.get("WeaponFX"):FireAllClients({ kind = "Arc", gun = name, shooter = player, points = { origin, hitPos } })
+			elseif zombie then
 				Blast.chain(player, cfg, name, origin, zombie, cfg.Damage * scale, deal) -- deal adds the level / upgrade scaling
 			else
 				Remotes.get("WeaponFX"):FireAllClients({ kind = "Arc", gun = name, shooter = player, points = { origin, origin + dir * math.min(cfg.Range, 40) } })

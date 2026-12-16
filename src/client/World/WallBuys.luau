@@ -136,6 +136,7 @@ end
 -- Last Stop (user 2026-12-16: "the backdrop of all weapons on wall should be black like the ones in the diner"): a
 -- black board in a steel frame behind the chalk, like ls_diner_dress.py's chalkboard. The other four have theirs modelled.
 local BACKED = { SMG = true, Shotgun = true, Ranger = true, Speakeasy = true }
+local SNUG = { SMG = 0.84 } -- between the coffee bar and the fire extinguisher
 local function backing(cf: CFrame, size: Vector2)
 	local function slab(name, w, h, d, x, y, z, color, material)
 		local p = ghost(name, Vector3.new(w, h, d), cf * CFrame.new(x, y, z))
@@ -161,6 +162,9 @@ local function draw(board)
 	model:Destroy()
 
 	local canvasCF, size = fit(board)
+	if SNUG[name] and workspace:FindFirstChild("LastStop", true) then
+		size *= SNUG[name]
+	end
 	if BACKED[name] and workspace:FindFirstChild("LastStop", true) then
 		backing(canvasCF, size)
 	end

@@ -16,6 +16,7 @@ local me = game:GetService("Players").LocalPlayer
 local STEP = 0.25 -- s between passes; a camera cut (cutscenes, respawn) runs one at once
 local CUT = 10 -- studs in one frame
 local FAR, NEAREST = 26, 85
+local CARD = 55 -- stain and blood cards: see-through layers are dear, and nothing at this range
 local BAND = 6 -- studs between hiding and showing again, so nothing flickers on the line
 local INDOORS = 14 -- from inside one room, the next room's inside shows only this near (an open door)
 local SHADOW_NEAR = 60
@@ -23,7 +24,7 @@ local BUNKER_SEE = 45
 local SMALL_LIMB = 0.9 -- studs
 local DEEP = -9 -- camera below this in the bunker: no outdoors
 
-type Unit = { root: Instance, at: Vector3, r: number, room: any?, bunker: boolean?, on: boolean }
+type Unit = { root: Instance, at: Vector3, r: number, far: number, room: any?, bunker: boolean?, on: boolean }
 
 local units: { Unit } = {}
 local lamps: { { light: any, at: Vector3 } } = {}
@@ -62,7 +63,9 @@ local function add(root: Instance, room: any?, isBunker: boolean?)
 	if s.Magnitude < 0.05 and not room then
 		return
 	end
-	table.insert(units, { root = root, at = c, r = s.Magnitude / 2, room = room, bunker = isBunker, on = true })
+	local r = s.Magnitude / 2
+	local card = root:IsA("BasePart") and root.Transparency == 1 and r < 12
+	table.insert(units, { root = root, at = c, r = r, far = if card then CARD else math.max(NEAREST, r * FAR), room = room, bunker = isBunker, on = true })
 end
 
 local function collect(level: Instance, structure: Instance, stop: Instance)
@@ -82,7 +85,7 @@ local function collect(level: Instance, structure: Instance, stop: Instance)
 			end
 		end
 	end
-	for _, name in { "PumpsDress", "ShopSidesDress", "MotelDress", "YardDress", "Ruin" } do
+	for _, name in { "PumpsDress", "ShopSidesDress", "MotelDress", "RuinDress", "Ruin" } do
 		local dress = structure:FindFirstChild(name)
 		for _, m in dress and dress:GetChildren() or {} do
 			if m:IsA("Model") then
@@ -121,7 +124,7 @@ local function collect(level: Instance, structure: Instance, stop: Instance)
 		bunker = { c = cf.Position, h = size / 2 }
 		for _, m in b:GetChildren() do
 			if m:IsA("Model") or m:IsA("Folder") then
-				table.insert(units, { root = m, at = cf.Position, r = 0, bunker = true, on = true })
+				table.insert(units, { root = m, at = cf.Position, r = 0, far = 0, bunker = true, on = true })
 			end
 		end
 	end
@@ -154,7 +157,7 @@ local function pass(at: Vector3)
 		elseif deep then
 			on = false
 		else
-			on = (u.at - at).Magnitude - u.r < math.max(NEAREST, u.r * FAR) + band
+			on = (u.at - at).Magnitude - u.r < u.far + band
 			if on and u.room and u.room ~= inRoom then
 				on = boxDistance(at, u.room.Box) < (if inRoom then INDOORS else u.room.See) + band
 			end

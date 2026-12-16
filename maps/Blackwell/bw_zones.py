@@ -327,8 +327,6 @@ def z5_iso():
         # its long side 0.6 off the east bars, clear of the door gap; the slop bucket in the back west corner
         it.append(prop(A.iron_bed(70 + k, k == 1), (cx + (bx1 - bx0) / 2 - 2.2, 0, z1 - 3.7), 0))
         it.append(prop(_bucket(20 + k), (cx - (bx1 - bx0) / 2 + 1.4, 0, z1 - 1.4)))
-    for k, x in enumerate((-94, -78)):                     # restraint beds: heads to the south wall, one between each pair of
-        it.append(prop(A.iron_bed(80 + k, False), (x, 0, -3 + 3.7), 180))    # cell doors (the MG wall-buy keeps x -63..-57 clear)
     d = prop(A.desk(7), (-42.4, 0, 26), 90); it.append(d); it.append(prop(A.office_chair(7), (-44.6, 0, 26), -90))   # outside the cage lattice (x -45.9)
     fuse(4, (-40.0, 0.0, 21.5)); fuse(4, (-94.0, 0.0, 7.5)); fuse(4, (-62.0, 0.0, 8.0))   # the desk; the floor past the restraint beds (clear of the cell doors)
     it.append(W(A.filing_cabinet(15), 'ward', 'E', 30)); it.append(W(HP.notice_board(4), 'ward', 'E', 22, 4.2, .005))

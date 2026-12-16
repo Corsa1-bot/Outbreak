@@ -1,10 +1,10 @@
 # The pieces the Blackwell dressing is made of (bw_dress.py = the rooms, bw_facade.py = the courtyard side).
 # Roblox space, WORLD coordinates (= bw_plan). At / W = a spot on a wall: items face -Z, back on z 0, feet on y 0.
 from bw_kit import *
-import bw_plan as PN, bw_place as BP
+import bw_kit, bw_plan as PN, bw_place as BP
 import math, random
 
-N_ = 'BwDress'
+N_ = 'BwDress'; bw_kit.ROUND = 2
 BOXES = {}                                  # room: [(name, x0, x1, top, z0, z1)], written out for Build/BlackwellDress
 PL = lambda b=.6, s=0: S('plaster', base=b, up=.06, jit=.03, seed=s)
 PT = lambda b=.5, s=0: S('paint', base=b, up=.08, jit=.03, seed=s)

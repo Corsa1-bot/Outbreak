@@ -644,6 +644,32 @@ local function weaponRow(keys, order: number, h: number)
 	end
 end
 
+-- a picked skin shows at once (the attribute is set here, the server sets the same a moment later). The server drops Shop
+-- calls closer than 0.25 s, so quick clicks are held back and only the last pick per weapon goes out.
+local SEND_GAP = 0.3
+local toSend, sending, sentAt = {}, false, 0
+local function wearSkin(weapon: string, key: string?)
+	player:SetAttribute("Skin_" .. weapon, key)
+	toSend[weapon] = key or "None"
+	if sending then
+		return
+	end
+	sending = true
+	task.spawn(function()
+		while next(toSend) do
+			local left = SEND_GAP - (os.clock() - sentAt)
+			if left > 0 then
+				task.wait(left)
+			end
+			local w, k = next(toSend)
+			toSend[w] = nil
+			sentAt = os.clock()
+			Net.fire("Shop", "skin", w, k)
+		end
+		sending = false
+	end)
+end
+
 -- the skins you own for one weapon: NONE, each owned skin (best first), GET SKINS; EQUIP ON ALL on the header
 local CHIP = Vector2.new(118, 128)
 local RANK = { Exclusive = 6, Legendary = 5, Epic = 4, Unique = 3, Uncommon = 2, Basic = 1 }
@@ -691,8 +717,7 @@ local function skinGrid(weapon: string, order: number, set)
 		lift(b, nil)
 		b.Activated:Connect(function()
 			Sfx.play("MenuClick")
-			Net.fire("Shop", "skin", weapon, if sk then sk.Key else "None")
-			player:SetAttribute("Skin_" .. weapon, sk and sk.Key) -- shown at once: the server sets the same a moment later
+			wearSkin(weapon, sk and sk.Key)
 		end)
 		table.insert(marks, function()
 			selStroke(b, stroke, player:GetAttribute("Skin_" .. weapon) == (sk and sk.Key))

@@ -16,7 +16,7 @@ local me = Players.LocalPlayer
 local STEP = 0.2
 local BAND = 5 -- studs between on and off, so nothing flickers on the line
 local SMALL_LIMB = 0.9 -- studs: a horde's fingers, teeth and buckles never cast
-local KEEP = { "BwShadowCore", "Static_Roofs", "Static_Walls", "HallColumns" }
+local KEEP = { "Static_Roofs", "Static_Walls", "Shell_", "Roof_", "HallWalls", "HallColumns" }
 
 type Unit = { parts: { [BasePart]: boolean }, n: number, main: BasePart, r: number, still: boolean, on: boolean }
 
@@ -28,6 +28,9 @@ local lampsForBodies = false -- Blackwell's two lamps were set up with the furni
 
 local function kept(p: BasePart): boolean
 	local parent = p.Parent
+	if p.ExtentsCFrame.Position.Y + p.ExtentsSize.Y / 2 < 0.3 then
+		return false -- underground there is no sky to keep out
+	end
 	for _, name in KEEP do
 		if p.Name:find(name, 1, true) or (parent and parent.Name:find(name, 1, true)) then
 			return true

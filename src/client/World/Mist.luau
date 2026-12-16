@@ -560,10 +560,11 @@ function Mist.start()
 					beam.Color = ColorSequence.new(MOON)
 					-- the shaft texture is already faint (gaussian across, fading down): near-opaque here still reads soft;
 					-- 0.55+ vanished against the lamp-lit walls in Play
-					-- the texture fades hard toward the floor, so the top carries it: a short fade in only
-					beam.Transparency = seq(0, 0.7, 0.06, 0, 0.5, 0.15, 1, 1)
+					-- eases in off the pane, then the straight run down to nothing it always had (user 2026-12-16: "its the
+					-- start of the beam that doesnt ease, the ending of it is nice")
+					beam.Transparency = seq(0, 1, 0.06, 0.975, 0.14, 0.89, 0.22, 0.81, 0.3, 0.79, 1, 1)
 					beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 6 -- 3 invisible (review), 8 a hard wedge
-					beam.Segments = 1
+					beam.Segments = 24 -- a beam reads its Transparency only at segment ends: 1 skipped the fade in (a hard edge)
 					beam.Enabled = false
 					beam.Parent = part
 					local dust = SHAFT_DUST:Clone()

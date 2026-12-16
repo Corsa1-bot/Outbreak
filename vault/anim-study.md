@@ -210,3 +210,9 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
   folder to get review sheets. `MeleeMoves.pose` samples them Catmull-Rom. Time / Hit in Config/Weapons must match the tool.
 - The edge direction always faces the travel of the strike. The right arm hangs from a fixed shoulder (Viewmodel R6_HANG), so
   the weapon can turn freely. Knife, Karambit and Ripsaw keep their own keys.
+- 2026-12-16 round 2 (user): after the hit every melee slows down little by little (`MeleeMoves.at` / `length`, EASE); Config's
+  Time stays the pace, so a click chains at the same moment. Hit-stop eases back to speed; only a lodged blade stands still.
+- The left arm of a two-hander follows the swing: shoulder part of the way with the hand, roll part of the way with the haft, the
+  fist closes sideways onto the haft. Keep the haft pointing level or up after a cut, else the pommel (and the left fist) rises
+  into the middle of the view.
+- Tsukiyo: Diag, Back (left to right), Flat, Thrust. One-handed picks need SIMPLE `away`, else the posed left arm swings into view.

@@ -122,7 +122,13 @@ local function grime(level: Instance, m: Model): number
 	f.Parent = m
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { level.Structure }
+	local walls = {}
+	for _, c in level.Structure:GetChildren() do
+		if c ~= m then
+			table.insert(walls, c) -- (not our own furniture boxes: a stain would hang on their air)
+		end
+	end
+	params.FilterDescendantsInstances = walls
 	local clear = {} -- nothing over a wall buy, a window or the writing
 	for _, name in { "Buyables", "Windows", "WallBuys", "Decals" } do
 		local g = level:FindFirstChild(name)

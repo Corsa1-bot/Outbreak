@@ -263,6 +263,7 @@ end
 -- Rip every plank off a window and squeeze through it.
 local function breach(model: Model, root: BasePart, w, standHeight: number)
 	face(root, root.Position + w.outside.LookVector)
+	Windows.tearing(w)
 	play(model, "Smash")
 	task.wait(0.85)
 	while Windows.tear(w) do

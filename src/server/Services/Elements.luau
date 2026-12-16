@@ -325,6 +325,48 @@ function Elements.hit(player: Player, gun: string, zombie: Model?, amount: numbe
 	end
 end
 
+-- a blade's killing blow (Services/Combat): most melee hits kill outright, so nothing is left to burn / chill / arc from.
+-- The element jumps off the body onto the zombies beside it instead, and the kill perks count it as burning / frozen.
+local felledAt = {} -- player -> os.clock() of the last burst (Shatter / Absolute Zero)
+Players.PlayerRemoving:Connect(function(p)
+	felledAt[p] = nil
+end)
+function Elements.felled(player: Player, gun: string, zombie: Model, amount: number, head: boolean?)
+	local el, part = Elements.of(player, gun), body(zombie)
+	if not el or not part then
+		return
+	end
+	local c = Vault.Melee.Felled
+	local beside = Elements.near(part.Position, c.Radius, { [zombie] = true }, c.Max)
+	local third = Gunsmith.perk(player, gun, 3)
+	if el == "Electric" then
+		arc(player, gun, zombie, amount)
+	elseif el == "Fire" then
+		local heat = third == "Cinder" and head and Vault.Perk3.Cinder.Heat or 1
+		for _, z in beside do
+			Elements.burn(player, gun, z, amount * heat)
+		end
+		Perks3.inferno(player, gun, zombie, part.Position)
+	elseif el == "Ice" then
+		for _, z in beside do
+			Elements.chill(z, player, gun, c.Chill)
+		end
+		if os.clock() - (felledAt[player] or 0) >= c.Gap then
+			felledAt[player] = os.clock()
+			if Gunsmith.perk(player, gun, 2) == "Shatter" then
+				Perks.shatter(player, gun, zombie, part.Position)
+			end
+			if Perks3.marks(player, gun) then
+				Perks3.zero(player, gun, zombie, part.Position)
+			end
+		end
+	end
+	Perks.hit(player, gun, zombie, amount) -- (Overcharge counts it, Napalm spills where it stood)
+	if third == "Permafrost" then
+		Perks3.hit(player, gun, zombie, amount, head, el)
+	end
+end
+
 -- Wildfire: a burning zombie lights its neighbours (not burning yet) once per Tick, Depth jumps from the first one
 local function spread(zombie: Model, b, part: BasePart, t: number)
 	local w = P.Wildfire

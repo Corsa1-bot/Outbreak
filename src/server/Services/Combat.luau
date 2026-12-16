@@ -657,14 +657,16 @@ end
 local function bladeLanded(player, key: string, cfg, zombie, hum, dealt: number, dir: Vector3, root, isHead: boolean, seen)
 	local at = Elements.body(zombie)
 	local from = at and at.Position
+	local spread = math.min(dealt, hum.MaxHealth * 1.05) -- (shares of the hit, without its overkill)
 	if hum.Health > 0 then
-		Elements.hit(player, key, zombie, dealt, isHead)
+		Elements.hit(player, key, zombie, spread, isHead)
 		if Gunsmith.perk(player, key, 2) == "HeavyMag" then
 			Elements.shove(zombie, dir, Vault.Melee.HeavyMag.Push)
 		end
 	else
 		addKill(player, key)
 		Elements.killed(player, key, zombie, "knife", isHead)
+		Elements.felled(player, key, zombie, spread, isHead)
 	end
 	if Elements.of(player, key) then
 		ElementPerks.reload(player, key) -- (Frost Nova: a landed hit stands in for the reload, same cooldown)

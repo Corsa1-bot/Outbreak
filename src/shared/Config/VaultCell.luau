@@ -162,10 +162,19 @@ return {
 		Cleave = { Share = 0.75, Reach = 7 }, -- Metal + Tungsten: the cut carries on into the zombies beside the one hit
 		HeavyMag = { Damage = 1.35, Push = 30, Burn = 0.67 }, -- harder, throws them back; the Ripsaw burns less fuel
 		Ricochet = { Range = 24, Share = 0.6, Gap = 0.4 }, -- every swing also throws a shard at a zombie ahead
+		-- a killing blow passes the element to the Max nearest within Radius (Ice: Chill stacks); Shatter / Absolute Zero
+		-- go off on it at most once per Gap s
+		Felled = { Radius = 8, Max = 3, Chill = 2, Gap = 0.8 },
 		LanceGap = 0.4, -- the Ripsaw's ticks don't all count as swings
 		Dynamo = { Mult = 2, Fuel = 8 }, -- an arc kill: the next hit x Mult (the Ripsaw: fuel back)
 	},
 	MeleeCards = {
+		Ice = { Desc = "Hits chill and freeze zombies. A kill chills the ones beside it." },
+		Electric = { Desc = "Every hit and kill arcs to a nearby zombie." },
+		Fire = { Desc = "Hits set zombies burning. A kill sets the ones beside it alight." },
+		Shatter = { Desc = "Kills burst into ice shards that hit the zombies around." },
+		AbsoluteZero = { Desc = "A kill freezes the zombies next to it." },
+		Inferno = { Desc = "Kills explode in a fireball." },
 		Metal = { Desc = "Cuts carry into 1 more zombie. Double damage to armour." },
 		FrostNova = { Desc = "Landing a hit blasts a ring of frost around you, every 5 seconds." },
 		CryoLance = { Desc = "Every 5th swing throws an ice spike that pierces a line." },

@@ -729,7 +729,7 @@ local EDGE_LOOK = {
 	Fire = { line = rgb(255, 96, 24), core = rgb(255, 214, 140), light = rgb(255, 120, 50), alpha = { 0.5, 0.35, 0.2 } },
 	Metal = { line = rgb(190, 205, 225), core = rgb(255, 255, 255), light = rgb(220, 228, 240), alpha = { 0.75, 0.65, 0.5 } },
 }
-local TRAIL_SPEED = 9 -- studs / s of the tip across the view before the trail shows (a swing, not a walk)
+local TRAIL_SPEED = 24 -- studs / s of the tip across the view before the trail shows (a swing, not a walk)
 
 local function bezier(e, t: number): (Vector3, Vector3)
 	local u = 1 - t

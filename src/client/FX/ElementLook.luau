@@ -849,6 +849,9 @@ local function applyBlade(model: Model, gun: string, element: string, tier: numb
 					b.Parent = folder
 				end
 			end
+			for _, b in arc.halos do
+				b.Transparency = NumberSequence.new(0.8) -- (on a long blade the halo's flat joints read as violet blocks)
+			end
 			task.spawn(function()
 				task.wait(j * 0.1)
 				while folder.Parent do

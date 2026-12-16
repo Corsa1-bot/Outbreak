@@ -7,6 +7,8 @@
 --   after adding props, by hand in Edit:                 BlackwellShadows.apply(workspace.Map.Level1)  -- only writes CastShadow
 local Centres = require(script.Parent.BlackwellCore)
 
+local BlackwellShadows = {}
+
 local CORE = "BwShadowCore"
 local SHAPERS, BIG_SHAPERS = 2, 4 -- pieces a prop / a landmark or a dressed wall casts with (its colours lie over each other)
 local BIG = { "Gazebo", "Fountain", "GrandArch", "Colonnade", "DeadTree", "IronGate", "BwDress", "Cage" }

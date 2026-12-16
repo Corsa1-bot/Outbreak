@@ -286,12 +286,23 @@ local function fences(folder, level)
 	return n
 end
 
+local function capPart(name, cf, size, parent)
+	local w = Instance.new("Part")
+	w.Name = name
+	w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.Transparency, w.CastShadow = true, true, false, false, 1, false
+	w.Size, w.CFrame = size, cf
+	w.CollisionGroup = "PlayerWall"
+	local modifier = Instance.new("PathfindingModifier")
+	modifier.PassThrough = true
+	modifier.Parent = w
+	w.Parent = parent
+	return w
+end
+
 local function backbar(folder, level)
 	for _, old in level.Structure.LastStop:GetDescendants() do
 		if old:IsA("Model") and old.Name:match("^Backbar_[sb]") then
 			local cf = old:GetPivot()
-			local ref = firstPart(old)
-			local collide = ref and ref.CanCollide
 			local new = swap(folder, old, "Backbar_b", cf)
 			if new then
 				for _, p in new:GetChildren() do
@@ -300,10 +311,11 @@ local function backbar(folder, level)
 				for _, b in { { Vector3.new(20, 3.3, 2.3), Vector3.new(0, 1.65, -1.15) }, { Vector3.new(4.2, 3, 2.2), Vector3.new(-7.5, 4.8, -1.15) } } do
 					local box = Instance.new("Part")
 					box.Name = "BarBox"
-					box.Anchored, box.CanTouch, box.Transparency, box.CastShadow, box.CanCollide = true, false, 1, false, collide == true
+					box.Anchored, box.CanTouch, box.Transparency, box.CastShadow, box.CanCollide = true, false, 1, false, true -- never read off the old bar: a second run read its own looks-only mesh and left players walking through
 					box.Size, box.CFrame = b[1], cf * CFrame.new(b[2])
 					box.Parent = new
 				end
+				capPart("BarCap", cf * CFrame.new(0, 6.15, -1.15), Vector3.new(20, 5.7, 2.3), new) -- nobody perches on the worktop
 			end
 		end
 	end
@@ -1071,18 +1083,6 @@ local CLIMB_CAPS = { -- name, centre, size
 	{ "Edge_LaundryN", Vector3.new(95, 17, -40), Vector3.new(23, 14, 1) }, -- dryer stacks -> over the 10-high north wall, off the map
 	{ "Edge_DriveSE", Vector3.new(166.75, 12, 47.3), Vector3.new(1.7, 24, 2.6) }, -- drive-in SE corner: 1.5 gap behind the motel
 }
-local function capPart(name, cf, size, parent)
-	local w = Instance.new("Part")
-	w.Name = name
-	w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.Transparency, w.CastShadow = true, true, false, false, 1, false
-	w.Size, w.CFrame = size, cf
-	w.CollisionGroup = "PlayerWall"
-	local modifier = Instance.new("PathfindingModifier")
-	modifier.PassThrough = true
-	modifier.Parent = w
-	w.Parent = parent
-	return w
-end
 local function climbCaps(level)
 	for _, name in SEAL_CAPS do
 		local target = level.Structure:FindFirstChild(name)

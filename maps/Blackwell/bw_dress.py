@@ -418,7 +418,7 @@ def records_items():
     for e in (-1, 1): a.b((.2, 11.4, .34), (66.0 + e * .8, 5.7, -2.95), s, 0, (7.5, 0, 0)); a.c(.2, .14, (66.0 + e * .8 - .07, .2, -3.65), IR(.4), 8, (0, 0, -90))
     for k in range(9): y = 1.0 + k * 1.1; a.b((1.6, .12, .4), (66.0, y, -2.95 - (5.7 - y) * .1317), s)
     e = W(P, 'records', 'E')
-    for z, m in ((54.5, 1), (56.3, 2), (58.1, 1), (61.5, 2), (65.1, 1), (66.9, 2)): [filebox(e, e.u(z), 4.8 + j * .86, -1.3, rng) for j in range(m)]
+    for z, m in ((54.5, 1), (65.1, 1), (66.9, 2)): [filebox(e, e.u(z), 4.8 + j * .86, -1.3, rng) for j in range(m)]
     n = W(P, 'records', 'N')
     for x, m in ((-48.4, 4), (-46.9, 3), (-45.4, 2)): [filebox(n, x, j * .86, -1.2, rng) for j in range(m)]
     n.hold('Boxes', -49.2, -44.6, 2.8, 2.0)

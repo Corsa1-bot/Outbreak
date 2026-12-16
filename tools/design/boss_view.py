@@ -1,3 +1,4 @@
+import os
 # Offline look at the boss models in real poses (boss_poses.luau), old blocks or the new meshes:
 #   blender -b --factory-startup --python tools/design/boss_view.py -- out.png <old|new|both> <Model,Model|all> <Pose,Pose> [yaw] [limb filter]
 import bpy, json, math, sys, re
@@ -46,7 +47,7 @@ def prim(sh):
     return base[sh]
 def put(me, m, w):
     me = me.copy(); me.materials.clear(); me.materials.append(m); o = bpy.data.objects.new('o', me); o.matrix_world = w; S.collection.objects.link(o)
-W, H = 14, 17.5
+W, H = int(os.environ.get('CELL', 14)), 17.5
 cells = [(m, w, p) for m in only for w in which for p in poses]; cols = len(poses) * len(which) if len(only) > 1 else max(len(poses), 1)
 if len(cells) // cols > cols and len(only) > 1: cols *= 2
 cols = min(cols, len(cells))

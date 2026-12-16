@@ -9,9 +9,9 @@ local DinerDress = {}
 
 -- name, x0, x1, height, z0, z1 on the floor
 local BOXES = {
-	{ "Bench", 68.3, 78.7, 4.1, -20.6, -18.5 }, { "TableW", 69.7, 72.4, 2.9, -24.4, -20.6 }, { "TableE", 74.6, 77.3, 2.9, -24.4, -20.6 },
+	{ "Bench", 68.4, 75.2, 4.1, -20.6, -18.5 }, { "Table", 70.5, 73.1, 2.9, -24.5, -20.6 },
 	{ "PieCooler", 61.2, 64, 6.5, -39.5, -37.4 }, { "CoatStand", 72.7, 73.7, 6, -38.8, -37.8 }, { "Sacks", 68.9, 71.1, 1.9, -8.3, -6.5 },
-	{ "NewsBoxes", 37.8, 39.5, 3.6, -18.2, -14.7 }, { "StreetBench", 37.4, 39.5, 3.2, -13.4, -7.8 },
+	{ "NewsBoxes", 37.8, 39.5, 3.6, -18.2, -14.7 }, { "StreetBench", 37.4, 39.5, 3.2, -35, -29.4 },
 }
 
 local Y = RoomDress.YAW
@@ -35,6 +35,8 @@ local function tone(p: MeshPart)
 	local hue, sat, v = p.Color:ToHSV()
 	if p.Material == Enum.Material.Concrete then
 		p.Color = Color3.fromHSV(0.12, 0.08, math.min(0.72, v * 1.25))
+	elseif p.Material == Enum.Material.Plaster then -- enamel panels, repainted walls
+		p.Color, p.Material, p.MaterialVariant = Color3.fromRGB(196, 180, 152), Enum.Material.SmoothPlastic, ""
 	elseif p.Material == Enum.Material.Fabric then -- flour sacks
 		p.Color = Color3.fromHSV(0.1, 0.28, 0.62)
 	elseif p.Material == Enum.Material.WoodPlanks then

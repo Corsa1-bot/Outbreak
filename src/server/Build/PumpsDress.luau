@@ -51,6 +51,8 @@ local function tone(p: MeshPart)
 		p.Color = if sat > 0.3 then Color3.fromHSV(0.03, 0.42, math.min(0.6, v * 1.25)) else Color3.fromHSV(0.12, 0.08, math.min(0.72, v * 1.25))
 	elseif p.Material == Enum.Material.SmoothPlastic and v > 0.3 and sat > 0.05 and sat < 0.4 and hue < 0.3 then
 		p.Color = Color3.fromHSV(0.12, 0.14, 0.46 + 0.4 * v)
+	elseif p.Material == Enum.Material.SmoothPlastic and v > 0.25 and sat < 0.3 then -- one steel: the export splits it into blues and greys
+		p.Color = Color3.fromHSV(0.55, 0.06, math.clamp(v * 1.2, 0.5, 0.8))
 	elseif p.Material == Enum.Material.SmoothPlastic and v > 0.15 then
 		p.Color = Color3.fromHSV(hue, sat * 0.85, math.min(1, v * 1.3))
 	end

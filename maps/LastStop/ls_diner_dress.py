@@ -55,11 +55,17 @@ def frame(a, u0, u1, y0, y1):
         for u in (u0 + m, u1 - m): a.b((w, y1 - y0 - 2 * m, d), (u, (y0 + y1) / 2, -d / 2), sh, 0)
 
 
+def chalkboard(a, x, y, w=6.1, h=4.0):
+    """the dark board a wall weapon's chalk is drawn on, in a steel frame (thinner than the chalk card's gap)"""
+    a.b((w, h, .03), (x, y, -.015), RB(.2), 0)
+    for e in (-1, 1): a.b((.12, h + .24, .14), (x + e * (w / 2 + .06), y, -.07), CHR(.7), 0); a.b((w, .12, .14), (x, y + e * (h / 2 + .06), -.07), CHR(.7), 0)
+
+
 DADO = 2.9
 INN = {'N': [(40.5, 48.5, 0), (48.5, 55.5, 2.2), (55.5, 64.5, 0), (64.5, 71.5, 2.2), (71.5, 79.5, 0)], 'W': [(-39.5, -28.5, 0), (-19.5, -6.5, 0)], 'E': [(-39.5, -34.5, 0), (-25.5, -18.5, 0)],
        'S': [(40.5, 47.5, 2.2)], 'K': [(-18.5, -16.5, 0)], 'B': [(67.5, 79.5, 0)]}
-PIL = {'N': [40.95, 48.0, 56.0, 64.0, 72.0, 79.05], 'W': [-39.05, -28.9, -19.1, -7.0], 'E': [-39.05, -34.9, -25.1, -18.95], 'S': [40.95, 48.0, 67.05], 'K': [-18.1], 'B': [67.95, 79.05]}
-PAN = {'N': [(41.6, 47.4), (56.6, 63.4), (72.6, 78.4)], 'W': [(-38.4, -34.3), (-33.7, -29.6), (-18.5, -7.6)], 'E': [(-38.4, -35.5), (-24.5, -19.6)], 'B': [(68.6, 73.2), (73.8, 78.4)]}
+PIL = {'N': [40.95, 48.0, 56.0, 64.0, 72.0, 79.05], 'W': [-39.05, -28.9, -19.1, -7.0], 'E': [-39.05], 'S': [40.95, 48.0, 67.05], 'B': [79.05]}
+PAN = {'N': [(41.6, 47.4), (56.6, 63.4), (72.6, 78.4)], 'W': [(-38.4, -34.3), (-33.7, -29.6), (-18.5, -7.6)], 'E': [(-38.4, -35.2)], 'B': [(68.6, 73.2), (73.8, 78.4)]}
 
 
 def diner_walls():
@@ -67,10 +73,16 @@ def diner_walls():
     for side in 'NWESKB':
         a = Wall(P, side)
         for w0, w1, sill in INN[side]: tiles_(a, *a.span(w0, w1), sill or DADO, rng)
-        for x in PIL[side]: pilaster(a, a.u(x))
+        for x in PIL.get(side, ()): pilaster(a, a.u(x))
         for w0, w1 in PAN.get(side, ()): frame(a, *a.span(w0, w1), 3.9, 9.1)
         e0, e1 = {'N': (40.5, 79.5), 'S': (40.5, 67.5), 'W': (-39.5, -6.5), 'E': (-39.5, -18.5), 'K': (-18.5, -6.5), 'B': (67.5, 79.5)}[side]; u0, u1 = a.span(e0, e1); c = (u0 + u1) / 2
         for y, h, d, sh in ((12.02, .32, .62, CR(.66)), (11.78, .2, .44, CR(.56)), (11.62, .14, .3, TEAL(.34)), (11.5, .1, .2, CHR())): a.b((u1 - u0, h, d), (c, y, -d / 2), sh, 0)
+    a = Wall(P, 'E'); chalkboard(a, a.u(-22), 6.4)                           # the Grinder's chalk (a wall buy: nothing in front of it)
+    PAINT = S('tile', base=.64, up=0, jit=0); a = Wall(P, 'B'); a.b((12, 8.6, .03), (73.5, 7.3, -.015), PAINT, 0); a = Wall(P, 'K')         # the storeroom's grey walls take the room's paint
+    for w0, w1, y0 in ((-18.5, -16.2, 3), (-16.2, -7.8, 7.7), (-7.8, -6.5, 3)): u0, u1 = a.span(w0, w1); a.b((u1 - u0, 11.6 - y0, .03), ((u0 + u1) / 2, (y0 + 11.6) / 2, -.015), PAINT, 0)
+    c = At(P, 67.5, 0, -18.5, 0); c.b((.72, 11.4, .72), (.06, 5.7, .06), CR(.6), .06); c.b((.84, .5, .84), (.06, .25, .06), TEAL(.24), .03)      # the corner post
+    for y in (3.5, 10.9): c.b((.82, .3, .82), (.06, y, .06), CHR(.66), .03)
+    for k in (-.18, 0, .18): c.b((.07, 6.8, .05), (.06 + k, 7.2, -.32), CHR(), 0); c.b((.05, 6.8, .07), (-.32, 7.2, .06 + k), CHR(), 0)
     for side, w0, w1 in (('N', 40.5, 79.5), ('W', -39.5, -28.5), ('W', -19.5, -6.5), ('E', -25.5, -18.5), ('E', -39.5, -34.5), ('B', 67.5, 79.5)): a = Wall(P, side); u0, u1 = a.span(w0, w1); a.b((u1 - u0, .16, .14), ((u0 + u1) / 2, 9.55, -.07), CHR(.66), 0)
     return P
 
@@ -114,7 +126,7 @@ def diner_counter():
     for k, x in enumerate((50.6, 55.6)):                                      # two reflector lamps over the machine, off the wall
         a.c(.17, .06, (x, 10.6, 0), CHR(.5), 12, FWD); a.t(curve([(x, 10.6, -.05), (x, 10.75, -.5), (x, 10.6, -.95), (x, 10.2, -1.05)]), .045, CHR(.5), 6); a.add(at(lathe([(.08, .46), (.15, .42), (.42, .08), (.46, 0), (.41, .04), (.12, .36)], 16), (x, 9.72, -1.05)), TEAL(.34), True); a.add(at(sphere(.13, 10, 6), (x, 9.82, -1.05)), CR(.95), True)
     # a steel order shelf between the board and the corner, plates on edge
-    f = At(P, 0, 0, -16.55, 0)                                                # the customers' side of the counter
+    f = At(P, 0, 0, -16.73, 0)                                                # the customers' side of the counter
     n = 46
     for k in range(n): f.b((.2, 2.5, .07), (45.15 + (k + .5) * 14.7 / n, 1.85, -.05), CHR(.56 + .08 * (k % 2)), 0)
     f.b((15.0, .5, .12), (52.5, .28, -.04), TEAL(.22), 0); strip3(f, 45.0, 60.0, 3.22, .12)
@@ -158,10 +170,10 @@ def setting(a, x, z, seed):
 
 def diner_bench():
     """the empty east side: a long tufted bench on the storeroom's back wall, two tables, chairs"""
-    P = Prop('DinerDressBench'); a = Wall(P, 'B'); u0, u1 = 68.5, 78.5; c, L = (u0 + u1) / 2, u1 - u0
+    P = Prop('DinerDressBench'); a = Wall(P, 'B'); u0, u1 = 68.6, 75.0; c, L = (u0 + u1) / 2, u1 - u0
     a.b((L, 1.0, 1.7), (c, .62, -1.05), CR(.6), .03); a.b((L, .22, 1.5), (c, .12, -.95), TEAL(.22), 0)
     for k in range(3): a.b((L + .02, .05, .04), (c, .55 + k * .2, -1.92), CHR(), 0)
-    n = 6
+    n = 4
     for k in range(n):
         x = u0 + (k + .5) * L / n
         a.b((L / n - .05, .46, 1.9), (x, 1.34, -1.15), TEAL(.36, k), .13)
@@ -169,10 +181,13 @@ def diner_bench():
     a.add(tube([V(u0, 4.02, -.36), V(u1, 4.02, -.36)], .13, 10), CHR(.78), True)
     for e in (u0, u1): a.b((.2, 3.9, 1.0), (e, 1.95, -.55), CR(.66), .05); a.b((.2, 1.9, 2.1), (e, .95, -1.1), CR(.66), .05); a.b((.24, .08, 2.15), (e, 1.92, -1.12), CHR(), .02)
     w = At(P, 0, .03, 0, 0)
-    for k, x in enumerate((71.0, 76.0)): table(w, x, -21.7); setting(w, x, -21.7, k + 1)
-    chair(w, 71.1, 0, -23.7, 184); chair(w, 75.8, 0, -23.75, 168)
-    f = Wall(P, 'B')                                                         # two plates of brushed steel with a mirror each, in the wall panels
-    for x in (70.9, 76.1): f.b((3.5, 3.1, .1), (x, 6.5, -.1), CHR(.7), .04); f.b((3.1, 2.7, .03), (x, 6.5, -.16), S('glass', base=.5, up=.2, jit=0), 0); [f.b((.1, 3.1, .05), (x + e * 1.85, 6.5, -.1), TEAL(.36), 0) for e in (-1, 1)]
+    for k, x in enumerate((71.8,)): table(w, x, -21.7); setting(w, x, -21.7, k + 1)
+    chair(w, 71.7, 0, -23.75, 172)
+    f = Wall(P, 'B')                                                         # a sunburst mirror in each wall panel
+    for x, r in ((70.9, .72), (76.1, .72)):
+        m = det.Sub(f, x, 6.6, -.06, 0)
+        for k in range(24): t = k * math.tau / 24; l = (.95, .5)[k % 2]; q = r + l / 2; m.b((.09, l, .05), (math.sin(t) * q, math.cos(t) * q, -.03), (BRS(.6), CHR(.7))[k % 2], 0, (0, 0, -math.degrees(t)))
+        m.add(at(cyl(r, .07, 24), (0, 0, 0), FWD), CHR(.6), True); m.add(at(ring_tube(V(0, 0, 0), r, .07, 24, 6, 'Z'), (0, 0, -.07)), BRS(.6), True); m.add(at(cyl(r - .06, .02, 24), (0, 0, -.07), FWD), S('glass', base=.5, up=.2, jit=0), True)
     return P
 
 
@@ -235,7 +250,7 @@ def enamel(a, u0, u1, y0, y1, pitch=3.3):
     """enamel panels: each a tone of its own, steel joints between"""
     if u1 - u0 < .3: return
     n = max(1, round((u1 - u0) / pitch)); w = (u1 - u0) / n
-    for k in range(n): a.b((w - .1, y1 - y0 - .06, .09), (u0 + (k + .5) * w, (y0 + y1) / 2, -.045), CR(.66 + .04 * ((k * 5) % 3), k), 0)
+    for k in range(n): a.b((w - .1, y1 - y0 - .06, .09), (u0 + (k + .5) * w, (y0 + y1) / 2, -.045), S('tile', base=.64, up=0, jit=0), 0)
     for k in range(n + 1): a.b((.09, y1 - y0, .12), (u0 + k * w, (y0 + y1) / 2, -.06), CHR(.6), 0)
 
 
@@ -275,7 +290,9 @@ def diner_outside():
             u0, u1 = a.span(w0, w1); t = next((h for p, q, h in under if p == w0), 3.0); flutes(a, u0, u1, .4, t); a.b((u1 - u0, .4, .2), ((u0 + u1) / 2, .2, -.1), TEAL(.2), 0)
             if t == 3.0: a.b((u1 - u0, .14, .24), ((u0 + u1) / 2, 3.04, -.12), CHR(.78), .02)
         for w0, w1 in solid:
-            if w1 - w0 > 1: enamel(a, *a.span(w0, w1), 3.12, 9.86)
+            if w0 == -19.2:                                                  # round the Coachgun's chalk (a wall buy, z -13..-7)
+                enamel(a, *a.span(-19.2, -13.2), 3.12, 9.86, 3); enamel(a, *a.span(-13.2, -6.8), 7.7, 9.86, 3.2); a.b((6.4, .22, .09), (a.u(-10), 3.28, -.045), S('tile', base=.64, up=0, jit=0), 0); chalkboard(a, a.u(-10), 5.5)
+            elif w1 - w0 > 1: enamel(a, *a.span(w0, w1), 3.12, 9.86)
         u0, u1 = a.span(*full); c = (u0 + u1) / 2
         enamel(a, u0, u1, 10.74, 12.95, 3.3)
         for y in (9.9, 10.7): a.b((u1 - u0, .1, .3), (c, y, -.15), CHR(.78), .02)
@@ -292,7 +309,7 @@ def diner_outside():
         for k in range(16): t = k * math.tau / 16; w.b((.12, 12.9, .07), (x + math.sin(t) * .64, 6.47, z + math.cos(t) * .64), CHR(.7), 0, (0, math.degrees(t), 0))
         for y in (3.04, 9.9, 10.7): w.add(at(lathe([(.64, 0), (.74, 0), (.74, .14), (.64, .14)], 16), (x, y - .07, z)), CHR(.8), True)
     for k, sh in enumerate((BL(.36), YE(.46))): newsbox(a, a.u(-17.3 + k * 1.75), -.95, sh)         # by the door, under the enamel wall
-    x = a.u(-10.6)                                                           # a slatted bench
+    x = a.u(-32.2)                                                           # a slatted bench
     for e in (-1, 1): a.t(curve([(x + e * 2.2, 0, -1.9), (x + e * 2.2, 1.5, -1.8), (x + e * 2.2, 1.6, -.9), (x + e * 2.2, 3.2, -.45)], 2), .09, BLK(.26), 7); a.t([(x + e * 2.2, 0, -.5), (x + e * 2.2, 1.55, -.8)], .08, BLK(.26), 7)
     for k in range(4): a.b((5.4, .12, .3), (x, 1.72, -1.8 + k * .33), WD(.46, k), .02)
     for k in range(3): a.b((5.4, .3, .1), (x, 2.2 + k * .42, -.72 + k * .1), WD(.44, k + 4), .02, (14, 0, 0))

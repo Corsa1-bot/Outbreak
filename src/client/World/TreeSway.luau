@@ -2,6 +2,8 @@
 -- A pine leans as one from its foot; its three bough layers then swing a little further round the trunk, each later and
 -- further than the one under it, so it ripples upward instead of tipping like a board. Gusts roll along the road (the
 -- phase runs with X), and the evac helicopter's wash throws the trees it hangs over.
+-- The flat pines behind them (PineCard*, 2 triangles each) turn on the spot to face the camera, so none is ever seen edge on
+-- (user 2026-12-16): the near ones every frame, the far ones a few at a time.
 -- Looks only, local: the collision (TrunkBlock) never moves, and trees out of range or out of sight are left alone.
 local RunService = game:GetService("RunService")
 
@@ -44,6 +46,12 @@ local function gust(t: number, phase: number): number
 	local slow = math.noise(t * 0.16 - phase, 3.7) * 1.1 + 0.35
 	return slow + math.sin(t * 1.35 - phase * 6) * 0.28 + math.sin(t * 2.9 - phase * 11) * 0.09
 end
+
+local CARD_NEAR = 75 -- studs
+local CARD_TURNS = 45 -- far cards turned per frame
+local cards: { { part: BasePart, at: Vector3 } } = {}
+local nextCard = 0
+local lastEye = Vector3.zero
 
 local parts: { BasePart } = {}
 local cfs: { CFrame } = {}
@@ -89,6 +97,20 @@ local function step()
 			table.insert(cfs, cf * p.off)
 		end
 	end
+	-- the cards
+	local n = #cards
+	local all = (eye.Position - lastEye).Magnitude > 12 -- (a cut: every one at once)
+	lastEye = eye.Position
+	for i, c in cards do
+		local dx, dz = eye.X - c.at.X, eye.Z - c.at.Z
+		if all or dx * dx + dz * dz < CARD_NEAR * CARD_NEAR or (i - 1 - nextCard) % n < CARD_TURNS then
+			table.insert(parts, c.part)
+			table.insert(cfs, CFrame.new(c.at) * CFrame.Angles(0, math.atan2(dx, dz), 0))
+		end
+	end
+	if n > 0 then
+		nextCard = (nextCard + CARD_TURNS) % n
+	end
 	if #parts > 0 then
 		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
@@ -107,7 +129,16 @@ function TreeSway.start()
 			add(m)
 		end
 	end
-	if #trees > 0 then
+	local forest = stop:FindFirstChild("Forest")
+	for _, f in { folder, forest } do
+		for _, m in f:GetChildren() do
+			local p = m.Name:match("^PineCard") and m:FindFirstChildWhichIsA("MeshPart", true)
+			if p then
+				table.insert(cards, { part = p, at = p.Position })
+			end
+		end
+	end
+	if #trees + #cards > 0 then
 		RunService.RenderStepped:Connect(step)
 	end
 end

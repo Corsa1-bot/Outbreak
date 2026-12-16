@@ -1138,6 +1138,29 @@ function leftGuis.sync()
 		end
 	end
 end
+-- A loading arm comes in from a shoulder out to the left. When the hand dips for a magazine it goes further back than that
+-- shoulder, so the arm turned round and its cut end stood in view at the far left, like a stick (user 2026-12-16; worst at
+-- a run). Camera space: the shoulder slides down and back, only as far as it takes to keep that end off the screen.
+local ARM_LEN = 3.5 -- studs, fist to the sleeve's far end
+function Viewmodel.hideEnd(cam, hand, shoulder)
+	local view = workspace.CurrentCamera
+	local tall = math.tan(rad(view.FieldOfView / 2))
+	local wide = tall * view.ViewportSize.X / math.max(view.ViewportSize.Y, 1)
+	local safe = hand + Vector3.new(-0.55, -1, 0.75) * 2
+	local function seen(k)
+		local far = hand + (shoulder:Lerp(safe, k) - hand).Unit * ARM_LEN
+		local z = -far.Z + 0.35 -- (a margin for the sleeve's own width and the bob)
+		return z > 0 and -far.Y < z * tall + 0.3 and -far.X < z * wide + 0.3
+	end
+	local k = 0
+	while k < 1 and seen(k) do
+		k += 0.1
+	end
+	local gait = Viewmodel.gait
+	gait.duck = math.max(k, (gait.duck or 0) - 0.06) -- at once out of sight, eased back
+	return shoulder:Lerp(safe, math.min(gait.duck, 1))
+end
+
 local function simpleArm(shown, point, load, cam, reach, holdAt, roll)
 	local m = arms.LeftArm
 	shown = shown and m ~= nil and leftFist ~= nil
@@ -1164,7 +1187,13 @@ local function simpleArm(shown, point, load, cam, reach, holdAt, roll)
 		return
 	end
 	local hold = player:GetAttribute("DevShoulderHold") or holdAt or ARM_HOLD
-	local dir = (point - cam:PointToWorldSpace(hold:Lerp(player:GetAttribute("DevShoulder") or reach or ARM_SHOULDER, load))).Unit
+	local from = hold:Lerp(player:GetAttribute("DevShoulder") or reach or ARM_SHOULDER, load)
+	if load > 0.5 then
+		from = Viewmodel.hideEnd(cam, cam:PointToObjectSpace(point), from)
+	else
+		Viewmodel.gait.duck = 0
+	end
+	local dir = (point - cam:PointToWorldSpace(from)).Unit
 	-- forearm +Z runs to the hand; the watch side (+Y) stays up
 	local x = cam.UpVector:Cross(dir).Unit
 	if roll then

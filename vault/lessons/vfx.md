@@ -27,7 +27,6 @@
 - Cutscene shots: before any capture, ray every shot's eye -> look against the map AND the moving prop's end pose (the vault door swung onto a hinge-side camera; a Sub-Level B pillar blocked the next): grid-search clear eyes once, pick from them. Turning pickups: push off walls by their sweep radius (a drop against a wall spun through it).
 ## Electricity
 - FX/Lightning.bolt: jagged path pinned at both ends, core + halo beams, forks, re-formed ~22/s; ONE lamp at a time (>= 0.2 s apart); sparks + crackle flipbook on the end; arc gap shrinks with k (1.4 s -> 0.05 s); zaps throttled >= 0.1 s. Lit bolts carry a PointLight: >= 0.5 s apart, the first after the beacon light is out. Tower-scale (World/RadioTower, seen from 60 studs): strikes width 1.8-2.6 (1.5 read as nothing), continuous re-strikes node -> surge head so DevFxFreeze stills live, leg glow = a Stretch soft line (box beam textures wrapped on 9-stud legs drew stripes).
-
 ## Budget + culling
 - Status on a body (burning, frost): emit from the part's SURFACE (Shape Box, ShapeStyle Surface, Outward) + ZOffset ~0.6-0.8; from an attachment at the torso centre the body hid the flames. Firelight goes on an attachment IN FRONT of the torso.
 - Night scenes: Glass material reads near black (use Ice, T 0.3 + a Highlight for frozen); a LightInfluence 1 vapour trail vanishes (give it ~0.4 emission). Exception the user OK'd: a brief build-up cue (Cryo Lance frost Highlight, one shot long) may tint the whole gun (2026-12-09).

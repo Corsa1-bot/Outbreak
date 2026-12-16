@@ -54,7 +54,7 @@ local function plankSound(w, plank: BasePart, on: boolean)
 end
 
 local function refresh(w)
-	w.prompt.Enabled = w.count < MAX and not w.sealed
+	w.prompt.Enabled = w.count < MAX and not w.sealed and not w.blocked
 	w.model:SetAttribute("Planks", w.count)
 end
 
@@ -64,6 +64,9 @@ local function repair(player, w)
 	end
 	if w.climbing and os.clock() - (w.climbStarted or 0) < 4 then
 		return -- no boards nailed through a zombie halfway over the sill
+	end
+	if w.blocked then
+		return -- a zombie is tearing at it (user 2026-12-16: no spamming E while it breaks it): kill it first
 	end
 	w.count += 1
 	showPlank(w.planks[w.count], true)
@@ -100,6 +103,31 @@ local function startRepair(player, w)
 		end
 	end)
 end
+
+-- A zombie is at this window tearing planks: repair is locked (prompt hidden) until none has torn at it for
+-- TEAR_HOLD s. Brain calls it every tick in its Tear state, the boss breach once.
+local TEAR_HOLD = 0.6
+local blocked = {}
+function Windows.tearing(w)
+	w.tearAt = os.clock()
+	if not w.blocked then
+		w.blocked = true
+		blocked[w] = true
+		refresh(w)
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.15)
+		for w in blocked do
+			if os.clock() - (w.tearAt or 0) > TEAR_HOLD then
+				w.blocked, blocked[w] = false, nil
+				refresh(w)
+			end
+		end
+	end
+end)
 
 -- Pull one plank off. Returns false if the window is already open.
 function Windows.tear(w): boolean

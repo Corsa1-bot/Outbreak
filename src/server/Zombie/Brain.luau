@@ -365,6 +365,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 			lastMoved = now
 			move.face(root.Position + w.outside.LookVector * 5)
 			if w.count > 0 then
+				Windows.tearing(w)
 				if now - lastSwing >= stats.tearTime then
 					lastSwing = now
 					anim:attack()

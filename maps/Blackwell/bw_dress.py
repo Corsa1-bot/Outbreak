@@ -177,7 +177,7 @@ def chapel_walls():
     for side, us, up in (('W', (-34, -15.6, -1.4, 18.6), (-28, -15.6, -1.4, 18.6)), ('E', (-34, -14.2, -1.2, 11.6, 25.4), (-28, -14.2, -1.2, 11.6, 24.4))):
         a = W(P, 'chapel', side)
         for x in us: pier(a, a.u(x), 0, 13.4, sh, ft, 1.5, .55, cp)
-        for x in up: brace(a, a.u(x), 15.9, 28.2, 5.4, OK(.36))
+        for x in up: brace(a, a.u(x), 15.9, 29.0, 5.4, OK(.36))
     a = W(P, 'chapel', 'W')
     for z in (-24.8, -8.5): lancet(a, z, 4.4, 5.6, 8.6, PL(.66), PL(.36))
     for z in (-21.8, -8.5, 8.6): lancet(a, z, 4.8, 16.4, 21.6, PL(.6), PL(.34))
@@ -453,5 +453,5 @@ def hall_walls():
     return P
 
 
-JOBS = [(scrub_walls, 7), (scrub_items, 8), (suite_walls, 8), (suite_items, 10), (theatre_walls, 8), (theatre_items, 10), (chapel_walls, 7), (chapel_items, 8), (loggia_walls, 8), (loggia_items, 8),
+JOBS = [(scrub_walls, 7), (scrub_items, 8), (suite_walls, 8), (suite_items, 13), (theatre_walls, 8), (theatre_items, 11), (chapel_walls, 7), (chapel_items, 9), (loggia_walls, 8), (loggia_items, 8),
         (rec_walls, 7), (rec_items, 7), (ward_walls, 8), (ward_items, 9), (laundry_walls, 6), (laundry_items, 9), (work_walls, 8), (work_items, 8), (records_walls, 6), (records_items, 7), (rear_walls, 5), (hall_walls, 6)]

@@ -12,6 +12,9 @@ MAP = json.load(open('material_map.json')); KIT = os.environ.get('KIT', 'A'); OU
 jobs = {'A': D.JOBS[:10], 'B': D.JOBS[10:], 'C': F.JOBS}[KIT]; PARTS, done, TRIS = {}, [], 0
 
 
+def warm(c): return c[0] - c[2]                                            # brass never joins steel
+
+
 def split(ob, limit):
     me = ob.data; img = me.materials[0].node_tree.nodes['Image Texture'].image; w, h = img.size; px = list(img.pixels); uvl = me.uv_layers.active.data; groups = {}
     for p in me.polygons:
@@ -19,7 +22,7 @@ def split(ob, limit):
         i = (int(min(.999, max(0, uv.y)) * (h - 1)) * w + int(min(.999, max(0, uv.x)) * (w - 1))) * 4
         groups.setdefault((mat, tuple(min(255, round(px[i + k] * 255 / 18) * 18) for k in range(3))), []).append(p.index)
     while len(groups) > limit:                                             # merge the two closest groups, same material first, small ones first
-        keys = list(groups); pair = min(((a, b) for i, a in enumerate(keys) for b in keys[:i]), key=lambda ab: (0 if ab[0][0] == ab[1][0] else 200) + sum(abs(x - y) for x, y in zip(ab[0][1], ab[1][1])) + min(len(groups[ab[0]]), len(groups[ab[1]])) * .05)
+        keys = list(groups); pair = min(((a, b) for i, a in enumerate(keys) for b in keys[:i]), key=lambda ab: (0 if ab[0][0] == ab[1][0] else 200) + (150 if abs(warm(ab[0][1]) - warm(ab[1][1])) > 22 else 0) + sum(abs(x - y) for x, y in zip(ab[0][1], ab[1][1])) + min(len(groups[ab[0]]), len(groups[ab[1]])) * .05)
         a, b = sorted(pair, key=lambda k: -len(groups[k])); groups[a] += groups.pop(b)
     for ci, key in enumerate(sorted(groups, key=lambda k: -len(groups[k]))):
         bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); keep = set(groups[key]); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context='FACES')

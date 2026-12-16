@@ -181,6 +181,9 @@ require(script.Parent.Parent.Preload).later("skins", function()
 			local t = Instance.new("Texture")
 			t.Texture = d.Texture
 			t.Face = Enum.NormalId.Back
+			-- stretched far past the part: the engine loads a texture only as sharp as it is drawn, and a small tile kept
+			-- every skin at its blurry size until a gun wore it (blurred for a second or more after the pick)
+			t.StudsPerTileU, t.StudsPerTileV = 2000, 2000
 			t.Parent = p
 			p.Parent = warm
 		end

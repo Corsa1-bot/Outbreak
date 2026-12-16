@@ -2857,7 +2857,9 @@ local function update(dt)
 			-- and the fist closes right onto the haft for the swing (at rest it sits a little off it, for the look)
 			local u = action.hitAt and MeleeMoves.at(now - action.start, action.dur, action.hitAt) or 0
 			u = dev.poseU or u
-			at -= gun.simple.fist * (smooth(u / 0.12) * (1 - smooth((u - 0.78) / 0.22)))
+			local haft = HOLD[gun.name].LookVector -- (only sideways: along the haft the hands keep their distance)
+			local off = gun.simple.fist - haft * gun.simple.fist:Dot(haft)
+			at -= off * (smooth(u / 0.12) * (1 - smooth((u - 0.78) / 0.22)))
 			local hand = inCam * at
 			local d = hand - rest * at
 			holdAt = Vector3.new(holdAt.X + d.X * 0.6, math.min(holdAt.Y + d.Y * 0.45, -1.15), holdAt.Z + d.Z * 0.5)

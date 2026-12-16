@@ -1,14 +1,15 @@
 -- Blackwell: who casts a shadow. The moon is the only light that casts across the map, and it draws every caster again for
 -- each of its shadow layers, so casters were most of the frame (2026-12-16: 1,500-2,100 draws beside 460-1,000 for the
--- picture). The building's shadow now comes from ONE hidden mesh sunk inside its walls, floors and roofs (BwShadowCore,
+-- picture). The building's shadow now comes from one hidden mesh a room, sunk inside its walls, floor and roof (BwShadowCore,
 -- maps/Blackwell/bw_core.py); the ~390 visible wall pieces, every colour of every room, cast nothing.
 --   core (asset 106188565982920): rebuild when a wall, window or roof moves:  .placeCore(workspace.Map.Level1, imported)
 --   props: after adding any, by hand in Edit:            BlackwellShadows.apply(workspace.Map.Level1)  -- only writes CastShadow
 -- Props: only in the garden and the loggia, where the moon falls, and only the pieces that shape a prop's shadow.
 local BlackwellShadows = {}
 
+local Centres = require(script.Parent.BlackwellCore)
+
 local CORE = "BwShadowCore"
-local CENTRE, SIZE = Vector3.new(30.147, 32.429, 40.000), Vector3.new(281.854, 66.659, 174.760) -- printed by bw_core.py
 local GARDEN = { 36, 141, -93, -35 } -- x0, x1, z0, z1
 local LOGGIA = { 36, 140, -36, -10 } -- open arches: the moon reaches in
 local SHAPERS, BIG_SHAPERS = 2, 4 -- pieces a prop / a landmark casts with
@@ -20,7 +21,7 @@ end
 
 local function keeps(p: BasePart, path: string): boolean
 	local c, s = p.ExtentsCFrame.Position, p.ExtentsSize
-	if p.Name == CORE then
+	if p.Name:find(CORE) then
 		return true
 	elseif path:find("BlackwellDress") then
 		return path:find("Facade") ~= nil and s.Magnitude > 8
@@ -83,29 +84,38 @@ end
 
 -- `imported` = the uploaded BlackwellCore model
 function BlackwellShadows.placeCore(level: Instance, imported: Instance): string
-	local mesh = imported:FindFirstChildWhichIsA("MeshPart", true)
-	assert(mesh, "no mesh in " .. imported:GetFullName())
-	local k = SIZE / mesh.Size
-	assert(math.abs(k.X - k.Z) < 0.001 and math.abs(k.X - k.Y) < 0.001, "the core's size changed: copy the line bw_core.py prints")
+	local static = level:FindFirstChild("Blackwell", true):FindFirstChild("Static")
+	local brick, n = nil, 0 -- (worn as the outer walls: one old gap in the theatre's back wall shows it)
+	for _, p in static:GetDescendants() do
+		if p:IsA("BasePart") and p.Name:find("Shell_theatre_brick") and (not brick or p.Size.Magnitude > brick.Size.Magnitude) then
+			brick = p
+		end
+	end
 	local old = level:FindFirstChild(CORE, true)
 	if old then
-		(if old.Parent:IsA("Model") and old.Parent.Name == CORE then old.Parent else old):Destroy()
+		old:Destroy()
 	end
 	local holder = Instance.new("Model")
 	holder.Name = CORE
 	holder.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- never streamed out: without it every room glows
-	local p = mesh:Clone()
-	p:ClearAllChildren()
-	p.Name = CORE
-	p.Size = SIZE
-	p.CFrame = CFrame.new(CENTRE) * mesh.CFrame.Rotation
-	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
-	p.CastShadow = true
-	p.Material, p.Color = Enum.Material.Concrete, Color3.fromRGB(40, 40, 40)
-	p.RenderFidelity = Enum.RenderFidelity.Precise
-	p.Parent = holder
-	holder.Parent = level:FindFirstChild("Blackwell", true)
-	return "core placed"
+	for _, mesh in imported:GetDescendants() do
+		local at = mesh:IsA("MeshPart") and Centres[mesh.Name:gsub("^" .. CORE .. "_", "")]
+		if at then
+			local p = mesh:Clone()
+			p:ClearAllChildren()
+			p.CFrame = CFrame.new(at) * mesh.CFrame.Rotation
+			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, true
+			p.Material, p.Color = brick.Material, brick.Color
+			p.RenderFidelity = Enum.RenderFidelity.Precise
+			p.Parent = holder
+			n += 1
+		end
+	end
+	for name in Centres do
+		assert(holder:FindFirstChild(CORE .. "_" .. name), "no core for " .. name)
+	end
+	holder.Parent = static.Parent
+	return ("core placed: %d rooms"):format(n)
 end
 
 return BlackwellShadows

@@ -1,7 +1,8 @@
-# Blackwell's shadow core: ONE simple mesh hidden inside the walls, floors and roofs. It casts the building's shadow, so the
+# Blackwell's shadow core: one simple mesh a room hidden inside the walls, floors and roofs. It casts the building's shadow, so the
 # ~390 visible wall / roof pieces (brick, stone, plaster, paint, tile: each drawn again per shadow layer) don't have to.
 # Built from the same plan as bw_shell (same openings), every face sunk INSET into the solid it stands for: never seen.
 #   OUT_DIR=<upload-approved folder> blender -b --factory-startup --python bw_core.py  -> BlackwellCore.glb
+# (One mesh for the lot cast fine, but let the sky's light in: Roblox blurs so big a mesh away. Rooms, then.)
 # In Studio: Build/BlackwellShadows.placeCore(imported). Rebuild it when bw_plan's rooms, doors, windows or roofs change.
 import sys, os, random
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.chdir(HERE)
@@ -9,11 +10,11 @@ import bpy, bmesh
 from mathutils import Vector, Matrix
 import bw_plan as PN, bw_shell as SH
 INSET, OPEN = .22, .07                                                     # into a wall's face; back from an opening's edge
-T = SH.T; BOX = []; OUT = os.environ.get('OUT_DIR', 'out'); os.makedirs(OUT, exist_ok=True)
+T = SH.T; BMS, CUR = {}, ['']; OUT = os.environ.get('OUT_DIR', 'out'); os.makedirs(OUT, exist_ok=True)
 
 
 def slab(x0, x1, y0, y1, z0, z1):
-    if min(x1 - x0, y1 - y0, z1 - z0) > .03: BOX.append((x0, x1, y0, y1, z0, z1))
+    if min(x1 - x0, y1 - y0, z1 - z0) > .03: BMS.setdefault(CUR[0], bmesh.new()); bmesh.ops.create_cube(BMS[CUR[0]], size=1, matrix=Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)) @ Matrix.Diagonal((x1 - x0, y1 - y0, z1 - z0, 1)))
 
 
 def put(sd, a0, a1, y0, y1, d0, d1):
@@ -45,19 +46,15 @@ def side(r, w, skin_only=False):
 for r in PN.ROOMS:
     lo, hi = PN.ybox(r)
     if isinstance(r[5], tuple) or hi <= 0: continue                         # underground: the ground's own business
+    CUR[0] = r[0]
     for w in 'SNWE': side(r, w, r[0] == 'hall')
     if lo >= 10: slab(r[1] + .2, r[2] - .2, lo - .8, lo - INSET, r[3] + .2, r[4] - .2)      # an upper floor's slab
-
-bm = bmesh.new()
-for x0, x1, y0, y1, z0, z1 in BOX:
-    bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)) @ Matrix.Diagonal((x1 - x0, y1 - y0, z1 - z0, 1)))
-
 
 def sink(src):                                                             # each convex piece of a roof: every plane moves in by INSET
     seen = set()
     for v0 in src.verts:
         if v0 in seen: continue
-        isle, todo = [], [v0]; seen.add(v0)
+        bm, isle, todo = BMS[CUR[0]], [], [v0]; seen.add(v0)
         while todo:
             v = todo.pop(); isle.append(v)
             for e in v.link_edges:
@@ -89,14 +86,18 @@ class Catch:                                                               # sta
 
 
 SH.Prop = Catch
-for i, rf in enumerate(PN.ROOFS): SH.roof(*rf, i=i)
-for v in bm.verts: v.co = Vector((-v.co.x, v.co.z, v.co.y))                 # Roblox -> Blender (a turn, not a mirror: faces stay outward)
-cs = [v.co for v in bm.verts]; lo, hi = [[f(c[i] for c in cs) for i in range(3)] for f in (min, max)]
-me = bpy.data.meshes.new('BwShadowCore'); bm.to_mesh(me)
-m = bpy.data.materials.new('core'); m.diffuse_color = (.2, .2, .2, 1); me.materials.append(m)
-ob = bpy.data.objects.new('BwShadowCore', me); bpy.context.scene.collection.objects.link(ob)
-for o in bpy.context.scene.objects: o.select_set(o is ob)
-bpy.context.view_layer.objects.active = ob
+for i, rf in enumerate(PN.ROOFS):
+    r = PN.room_at((rf[0] + rf[1]) / 2, (rf[2] + rf[3]) / 2, rf[4] - 3); CUR[0] = r[0] if r and r[0] in BMS else 'theatre'
+    SH.roof(*rf, i=i)
+
+m = bpy.data.materials.new('core'); m.diffuse_color = (.2, .2, .2, 1); objs, rows, tris = [], [], 0
+for n, bm in BMS.items():
+    for v in bm.verts: v.co = Vector((-v.co.x, v.co.z, v.co.y))             # Roblox -> Blender (a turn, not a mirror: faces stay outward)
+    cs = [v.co for v in bm.verts]; c = [(min(v[i] for v in cs) + max(v[i] for v in cs)) / 2 for i in range(3)]
+    me = bpy.data.meshes.new('BwShadowCore_' + n); bm.to_mesh(me); me.materials.append(m); tris += sum(len(p.vertices) - 2 for p in me.polygons)
+    ob = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(ob); objs.append(ob); rows.append('\t%s = Vector3.new(%.4f, %.4f, %.4f),' % (n, -c[0], c[2], c[1]))
+for o in bpy.context.scene.objects: o.select_set(o in objs)
+bpy.context.view_layer.objects.active = objs[0]
 bpy.ops.export_scene.gltf(filepath=OUT + '/BlackwellCore.glb', export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_normals=True)
-c = [(lo[i] + hi[i]) / 2 for i in range(3)]
-print('CORE boxes %d tris %d centre (%.3f, %.3f, %.3f) size (%.3f, %.3f, %.3f)' % (len(BOX), sum(len(p.vertices) - 2 for p in me.polygons), -c[0], c[2], c[1], hi[0] - lo[0], hi[2] - lo[2], hi[1] - lo[1]))
+open('../../src/server/Build/BlackwellCore.luau', 'w', encoding='utf-8', newline='\n').write('\n'.join(['-- generated by maps/Blackwell/bw_core.py: the centre of each room\'s shadow core', 'return {'] + rows + ['}', '']))
+print('CORE rooms %d tris %d' % (len(objs), tris))

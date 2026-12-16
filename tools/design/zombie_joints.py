@@ -8,6 +8,7 @@ import numpy as np
 D = 'assets/design/ZombieMesh/'
 HINGES = ('Elbow', 'Knee', 'Hip', 'Waist', 'Wrist')
 STEPS = 6
+WRIST = 0.16
 ANKLES = {}  # boss_meshes.py: (model, side) -> how deep the leg's round end sits in the foot
 
 def hull(p):
@@ -90,7 +91,7 @@ def main():
         m, j, p0, p1, c0, c1 = l.strip().split('|')
         if any(h in j for h in HINGES):
             a, b = [float(v) for v in c0.split(',')[:3]], [float(v) for v in c1.split(',')[:3]]
-            deep = {'Waist': 0.6}.get(j, 0.16 if 'Wrist' in j else 9)  # a wrist bends little and the fist is flat
+            deep = {'Waist': 0.6}.get(j, WRIST if 'Wrist' in j else 9)  # a wrist bends little and the fist is flat
             if p0 != 'LowerTorso': ends.setdefault((m, p0), []).append((np.array(a), -1, deep))
             if 'Wrist' not in j: ends.setdefault((m, p1), []).append((np.array(b), -1 if j == 'Waist' else 1, deep))  # waist: only the torso is round, it turns inside the belt
         elif (m, j[:-5]) in ANKLES: ends.setdefault((m, p0), []).append((np.array([float(v) for v in c0.split(',')[:3]]), -1, ANKLES[m, j[:-5]]))

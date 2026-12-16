@@ -212,5 +212,5 @@ def main():
         print(name, len(ps), 'parts ->', len(row['meshes']), 'meshes +', len(row['keeps']), 'kept,', tris, 'tris')
     os.makedirs(D + 'out', exist_ok=True)
     json.dump(geo, open(D + 'out/geo.json', 'w')); json.dump(kit, open(D + 'out/kit.json', 'w'))
-    zj.D = D; zj.main()
+    zj.D, zj.WRIST = D, 0.42; zj.main()
 if __name__ == '__main__': main()

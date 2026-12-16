@@ -8,7 +8,8 @@ local Rooms = require(game:GetService("ReplicatedStorage").Shared.Config.LastSto
 local MapShadows = {}
 
 local EDGE = { -75, 172, -72, 126 } -- x0, x1, z0, z1: nobody walks past these
-local SMALL, THIN = 3, 0.5
+local SMALL, THIN = 4, 0.5
+local FLUSH = { "MotelUnit", "DoorFrame", "WinFrame", "Planks", "StringLights", "PoolFacing", "TerraceFloor" } -- flat on a wall or the ground
 
 local function roofed(a: Vector3, b: Vector3): boolean
 	for _, r in Rooms do
@@ -25,6 +26,11 @@ local function keeps(p: BasePart, path: string): boolean
 		return true -- the buildings themselves
 	elseif path:find("Static") then
 		return false
+	end
+	for _, f in FLUSH do
+		if path:find(f) then
+			return false
+		end
 	end
 	local s, c = p.ExtentsSize, p.ExtentsCFrame.Position
 	if c.Y < -2 or roofed(c - s / 2, c + s / 2) then

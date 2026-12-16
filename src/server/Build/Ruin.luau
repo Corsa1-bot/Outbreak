@@ -123,7 +123,7 @@ local function grime(level: Instance, f: Instance): number
 	local rng = Random.new(SEED)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { level.Structure.LastStop.Static }
+	params.FilterDescendantsInstances = { level.Structure.LastStop.Static, level.Structure.Colliders } -- (wall meshes are one-sided to rays)
 	local clear = {} -- nothing over a wall buy, a window or the writing
 	for _, name in { "Buyables", "Windows" } do
 		for _, d in level[name]:GetChildren() do
@@ -199,8 +199,16 @@ end
 local function blood(level: Instance, f: Instance): number
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { level.Structure.LastStop.Static }
+	local ground, walls = { level.Structure.LastStop.Static }, { level.Structure.LastStop.Static, level.Structure.Colliders }
+	params.FilterDescendantsInstances = ground
 	local n = 0
+	-- the blood already on the map dries to the same dark (its bright red read as paint)
+	for _, p in level.Decals:GetChildren() do
+		local d = p.Name:find("^Blood_") and not p.Name:find("oil") and p:FindFirstChildOfClass("Decal")
+		if d then
+			d.Color3 = DARK
+		end
+	end
 	for i, b in FLOOR do
 		local hit = workspace:Raycast(Vector3.new(b[2], 4, b[3]), Vector3.yAxis * -8, params)
 		if hit then
@@ -209,6 +217,7 @@ local function blood(level: Instance, f: Instance): number
 			n += 1
 		end
 	end
+	params.FilterDescendantsInstances = walls
 	for _, w in WALL do
 		local hit = workspace:Raycast(w[1], w[2].Unit * 40, params)
 		if hit then

@@ -33,7 +33,8 @@ for n, files in groups.items():
         for o in got:
             if o.type == 'MESH':
                 me = o.data.copy(); me.transform(o.matrix_world); one = bmesh.new()
-                move = Vector((at[0], -at[2], at[1])) - (Vector(own[0]) + Vector(own[1])) / 2
+                # (an import turns half round: Roblox x, y, z = -x, z, y here)
+                move = Vector((-at[0], at[2], at[1])) - (Vector(own[0]) + Vector(own[1])) / 2
                 for v in me.vertices: v.co += move
                 one.from_mesh(me)
                 bmesh.ops.remove_doubles(one, verts=one.verts, dist=1e-4); one.normal_update(); seen = set()
@@ -57,7 +58,7 @@ for n, files in groups.items():
     for p in me.polygons: p.material_index = 0
     t = sum(len(p.vertices) - 2 for p in me.polygons); tris += t
     ob = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(ob); objs.append(ob)
-    c = [(a + b) / 2 for a, b in zip(lo, hi)]; rows.append('\t%s = Vector3.new(%.4f, %.4f, %.4f),' % (n, c[0], c[2], -c[1]))
+    c = [(a + b) / 2 for a, b in zip(lo, hi)]; rows.append('\t%s = Vector3.new(%.4f, %.4f, %.4f),' % (n, -c[0], c[2], c[1]))
     print('CORE', n, t, [round(b - a, 2) for a, b in zip(lo, hi)])
 for o in bpy.context.scene.objects: o.select_set(o in objs)
 bpy.context.view_layer.objects.active = objs[0]

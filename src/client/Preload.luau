@@ -251,7 +251,7 @@ function Preload.gui(roots: { Instance })
 end
 
 -- a background job: runs after the priority set, one at a time, lowest rank first (then in the order queued).
--- Ranks: 1 match sounds, 2 match FX, 3 zombie voices, 9 menu extras (shop skins)
+-- Ranks: 0 skins in the lobby, 1 match sounds, 2 match FX, 3 zombie voices, 9 menu extras (skins in a match)
 function Preload.later(label: string, fn: () -> (), rank: number?)
 	if priorityDone then
 		task.spawn(fn)

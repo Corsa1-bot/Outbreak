@@ -692,6 +692,7 @@ local function skinGrid(weapon: string, order: number, set)
 		b.Activated:Connect(function()
 			Sfx.play("MenuClick")
 			Net.fire("Shop", "skin", weapon, if sk then sk.Key else "None")
+			player:SetAttribute("Skin_" .. weapon, sk and sk.Key) -- shown at once: the server sets the same a moment later
 		end)
 		table.insert(marks, function()
 			selStroke(b, stroke, player:GetAttribute("Skin_" .. weapon) == (sk and sk.Key))

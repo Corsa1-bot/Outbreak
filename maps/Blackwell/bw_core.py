@@ -1,103 +1,66 @@
-# Blackwell's shadow core: one simple mesh a room hidden inside the walls, floors and roofs. It casts the building's shadow, so the
-# ~390 visible wall / roof pieces (brick, stone, plaster, paint, tile: each drawn again per shadow layer) don't have to.
-# Built from the same plan as bw_shell (same openings), every face sunk INSET into the solid it stands for: never seen.
-#   OUT_DIR=<upload-approved folder> blender -b --factory-startup --python bw_core.py  -> BlackwellCore.glb
-# (One mesh for the lot cast fine, but let the sky's light in: Roblox blurs so big a mesh away. Rooms, then.)
-# In Studio: Build/BlackwellShadows.placeCore(imported). Rebuild it when bw_plan's rooms, doors, windows or roofs change.
-import sys, os, random
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.chdir(HERE)
+# Blackwell's shadow core: each room's walls (and each roof) as ONE hidden mesh. It casts the building's shadow, so the ~350
+# visible pieces (brick, stone, plaster, paint, tile: each drawn again per shadow layer) don't have to.
+# It is the very same geometry, every face moved IN a hair: the rooms get the light they always had. (A simpler sealed
+# shape cost as little but darkened the rooms 6-16%: the real walls let some of the sky's light by.)
+#   STATIC=<.../Blackwell/roblox/static> OUT_DIR=<upload-approved folder> blender -b --factory-startup --python bw_core.py
+# In Studio: Build/BlackwellShadows.placeCore(imported). Rebuild it when bw_shell's walls, windows or roofs change.
+import os, re
 import bpy, bmesh
-from mathutils import Vector, Matrix
-import bw_plan as PN, bw_shell as SH
-INSET, OPEN = .22, .07                                                     # into a wall's face; back from an opening's edge
-T = SH.T; BMS, CUR = {}, ['']; OUT = os.environ.get('OUT_DIR', 'out'); os.makedirs(OUT, exist_ok=True)
+from mathutils import Vector
+HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
+STATIC, OUT = os.environ['STATIC'].split(';'), os.environ['OUT_DIR']                  # several exports: the one that fits the place wins
+IN = .03
+# where each piece stands in the place (its export is centred on itself) and how big it is there: name, centre, size
+AT = {r[0]: [float(x) for x in r[1:]] for r in (l.strip().split(',') for l in open('bw_core_at.csv')) if len(r) == 7}
 
+groups = {}
+for n in AT: groups.setdefault(re.match(r'(?:Shell_)?(Roof_\d+|[A-Za-z]+\d?)_', n).group(1), []).append(n)
 
-def slab(x0, x1, y0, y1, z0, z1):
-    if min(x1 - x0, y1 - y0, z1 - z0) > .03: BMS.setdefault(CUR[0], bmesh.new()); bmesh.ops.create_cube(BMS[CUR[0]], size=1, matrix=Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)) @ Matrix.Diagonal((x1 - x0, y1 - y0, z1 - z0, 1)))
-
-
-def put(sd, a0, a1, y0, y1, d0, d1):
-    c0, c1 = sorted((sd.inner + sd.n * d0, sd.inner + sd.n * d1))
-    slab(a0, a1, y0, y1, c0, c1) if sd.ax == 'x' else slab(c0, c1, y0, y1, a0, a1)
-
-
-def side(r, w, skin_only=False):
-    sd = SH.Side(r, w); st = SH.STY[r[7]]; lo, hi = PN.ybox(r); yb, yt = max(lo - .8, -.9), hi + 1.9   # (outside reaches the ground)
-    ops = [(o[0] - OPEN, o[1] + OPEN, o[2] - OPEN, o[3] + OPEN) for o in SH.openings(sd) + ([] if skin_only else SH.auto_windows(sd, st))]
-    edges = [lo - 1.0] + [lo + 16 * k for k in range(1, 8) if lo + 16 * k < hi + 1.5] + [hi + 2.0]
-    ext = [(a, b, SH.exterior_spans(sd, a + 1, b - 1)) for a, b in zip(edges, edges[1:])]
-    ys = sorted({yb, yt} | {y for o in ops for y in o[2:4] if yb < y < yt} | {b for _a, b, _s in ext if yb < b < yt})
-    cb, cs = SH._caps(sd, hi, -T / 2), SH._caps(sd, hi, -1.5 * T)
-    for y0, y1 in zip(ys, ys[1:]):
-        cuts = [(o[0], o[1]) for o in ops if o[2] < y1 - 1e-3 and o[3] > y0 + 1e-3]
-        for a0, a1 in SH.gaps(sd.A[0], sd.A[1], cuts):
-            if not skin_only:
-                for c0, c1, top in SH._capped(max(a0, sd.A[0] + INSET), min(a1, sd.A[1] - INSET), cb): put(sd, c0, c1, y0, min(y1, top), -T, -INSET)
-            ym = (y0 + y1) / 2
-            for b0, b1, spans in ext:
-                if not b0 <= ym <= b1: continue
-                for e0, e1 in spans:
-                    s0, s1 = max(a0, e0), min(a1, e1); k0, k1 = SH._outer_corner(sd, s0, 0, (b0 + b1) / 2), SH._outer_corner(sd, s1, 1, (b0 + b1) / 2)
-                    for c0, c1, top in SH._capped(s0 - (T - INSET) * k0, s1 + (T - INSET) * k1, cs):
-                        put(sd, c0, c1, y0, min(y1, top), INSET - 2 * T, (-T - .3 if skin_only else -T) + .01)
-
-
-for r in PN.ROOMS:
-    lo, hi = PN.ybox(r)
-    if isinstance(r[5], tuple) or hi <= 0: continue                         # underground: the ground's own business
-    CUR[0] = r[0]
-    for w in 'SNWE': side(r, w, r[0] == 'hall')
-    if lo >= 10: slab(r[1] + .2, r[2] - .2, lo - .8, lo - INSET, r[3] + .2, r[4] - .2)      # an upper floor's slab
-
-def sink(src):                                                             # each convex piece of a roof: every plane moves in by INSET
-    seen = set()
-    for v0 in src.verts:
-        if v0 in seen: continue
-        bm, isle, todo = BMS[CUR[0]], [], [v0]; seen.add(v0)
-        while todo:
-            v = todo.pop(); isle.append(v)
-            for e in v.link_edges:
-                o = e.other_vert(v)
-                if o not in seen: seen.add(o); todo.append(o)
-        size = [max(v.co[i] for v in isle) - min(v.co[i] for v in isle) for i in range(3)]
-        if min(size) < .75: continue                                        # ridge caps, trims
-        mid = sum((v.co for v in isle), Vector()) / len(isle); new = {}
-        for v in isle:
-            ns = []
-            for f in v.link_faces:
-                n = f.normal if f.normal.dot(f.calc_center_median() - mid) > 0 else -f.normal
-                if not any(n.dot(m) > .999 for m in ns): ns.append(n.copy())
-            A = Matrix(((0,) * 3,) * 3); b = Vector((0, 0, 0))              # least squares: n . d = -INSET for each plane
-            for n in ns:
-                for i in range(3):
-                    b[i] -= n[i] * INSET
-                    for j in range(3): A[i][j] += n[i] * n[j]
-            for i in range(3): A[i][i] += 1e-4
-            new[v] = bm.verts.new(v.co + A.inverted() @ b)
-        for f in {f for v in isle for f in v.link_faces}:
-            out = f.normal.dot(f.calc_center_median() - mid) > 0
-            bm.faces.new([new[v] for v in (f.verts if out else reversed(f.verts))])
-
-
-class Catch:                                                               # stands in for Prop: hands the raw pieces over
-    def __init__(self, _name): pass
-    def add(self, piece, *_a, **_k): piece.normal_update(); sink(piece)
-
-
-SH.Prop = Catch
-for i, rf in enumerate(PN.ROOFS):
-    r = PN.room_at((rf[0] + rf[1]) / 2, (rf[2] + rf[3]) / 2, rf[4] - 3); CUR[0] = r[0] if r and r[0] in BMS else 'theatre'
-    SH.roof(*rf, i=i)
-
-m = bpy.data.materials.new('core'); m.diffuse_color = (.2, .2, .2, 1); objs, rows, tris = [], [], 0
-for n, bm in BMS.items():
-    for v in bm.verts: v.co = Vector((-v.co.x, v.co.z, v.co.y))             # Roblox -> Blender (a turn, not a mirror: faces stay outward)
-    cs = [v.co for v in bm.verts]; c = [(min(v[i] for v in cs) + max(v[i] for v in cs)) / 2 for i in range(3)]
-    me = bpy.data.meshes.new('BwShadowCore_' + n); bm.to_mesh(me); me.materials.append(m); tris += sum(len(p.vertices) - 2 for p in me.polygons)
-    ob = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(ob); objs.append(ob); rows.append('\t%s = Vector3.new(%.4f, %.4f, %.4f),' % (n, -c[0], c[2], c[1]))
+bpy.ops.wm.read_factory_settings(use_empty=True)
+mat = bpy.data.materials.new('core'); objs, rows, tris = [], [], 0
+for n, files in groups.items():
+    bm = bmesh.new()
+    for f in files:
+        at = AT[f]
+        for d in STATIC:
+            before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath='%s/%s.glb' % (d, f)); got = list(set(bpy.data.objects) - before)
+            cs = [o.matrix_world @ v.co for o in got if o.type == 'MESH' for v in o.data.vertices]
+            own = [[fn(c[i] for c in cs) for i in range(3)] for fn in (min, max)]; size = [b - a for a, b in zip(*own)]
+            fits = max(abs(size[0] - at[3]), abs(size[2] - at[4]), abs(size[1] - at[5])) < .06
+            if fits: break
+            for o in got: bpy.data.objects.remove(o)
+        if not fits: print('CORE no export fits', f, size, at); continue
+        for o in got:
+            if o.type == 'MESH':
+                me = o.data.copy(); me.transform(o.matrix_world); one = bmesh.new()
+                move = Vector((at[0], -at[2], at[1])) - (Vector(own[0]) + Vector(own[1])) / 2
+                for v in me.vertices: v.co += move
+                one.from_mesh(me)
+                bmesh.ops.remove_doubles(one, verts=one.verts, dist=1e-4); one.normal_update(); seen = set()
+                for v0 in one.verts:                                        # thin pieces move in less, so none turns inside out
+                    if v0 in seen: continue
+                    isle, todo = [], [v0]; seen.add(v0)
+                    while todo:
+                        v = todo.pop(); isle.append(v)
+                        for e in v.link_edges:
+                            w = e.other_vert(v)
+                            if w not in seen: seen.add(w); todo.append(w)
+                    thin = min(max(v.co[i] for v in isle) - min(v.co[i] for v in isle) for i in range(3))
+                    d = min(IN, thin * .3) if thin > 1e-3 else IN; new = [(v, v.co - v.normal * d * min(v.calc_shell_factor(), 3)) for v in isle]
+                    for v, c in new: v.co = c
+                one.to_mesh(me); one.free(); bm.from_mesh(me)
+            bpy.data.objects.remove(o)
+    if not bm.verts: continue
+    cs = [v.co for v in bm.verts]; lo, hi = ([fn(v[i] for v in cs) for i in range(3)] for fn in (min, max))
+    for l in list(bm.loops.layers.uv): bm.loops.layers.uv.remove(l)
+    me = bpy.data.meshes.new('BwShadowCore_' + n); bm.to_mesh(me); bm.free(); me.materials.clear(); me.materials.append(mat)
+    for p in me.polygons: p.material_index = 0
+    t = sum(len(p.vertices) - 2 for p in me.polygons); tris += t
+    ob = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(ob); objs.append(ob)
+    c = [(a + b) / 2 for a, b in zip(lo, hi)]; rows.append('\t%s = Vector3.new(%.4f, %.4f, %.4f),' % (n, c[0], c[2], -c[1]))
+    print('CORE', n, t, [round(b - a, 2) for a, b in zip(lo, hi)])
 for o in bpy.context.scene.objects: o.select_set(o in objs)
 bpy.context.view_layer.objects.active = objs[0]
 bpy.ops.export_scene.gltf(filepath=OUT + '/BlackwellCore.glb', export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_normals=True)
-open('../../src/server/Build/BlackwellCore.luau', 'w', encoding='utf-8', newline='\n').write('\n'.join(['-- generated by maps/Blackwell/bw_core.py: the centre of each room\'s shadow core', 'return {'] + rows + ['}', '']))
-print('CORE rooms %d tris %d' % (len(objs), tris))
+open('../../src/server/Build/BlackwellCore.luau', 'w', encoding='utf-8', newline='\n').write('\n'.join(['-- generated by maps/Blackwell/bw_core.py: the centre of each shadow core piece', 'return {'] + rows + ['}', '']))
+print('CORE pieces %d tris %d' % (len(objs), tris))

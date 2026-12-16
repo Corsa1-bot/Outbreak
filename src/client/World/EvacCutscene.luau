@@ -250,8 +250,10 @@ local function cardSkips(): () -> ()
 	end
 	look()
 	cardBtn.Visible = true
+	Players.LocalPlayer:SetAttribute("InCard", true) -- the cursor shows (Camera/FirstPerson)
 	return function()
 		cardBtn.Visible = false
+		Players.LocalPlayer:SetAttribute("InCard", nil)
 		for _, c in conns do
 			c:Disconnect()
 		end

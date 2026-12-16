@@ -37,6 +37,7 @@ local function mouseFree()
 		or player:GetAttribute("InResults") == true or player:GetAttribute("InAdmin") == true
 		or player:GetAttribute("InGunsmith") == true or player:GetAttribute("InVote") == true
 		or player:GetAttribute("InRevive") == true -- (UI/ReviveOffer: its buttons are up)
+		or player:GetAttribute("InCard") == true -- (World/EvacCutscene: the ESCAPED card's SKIP)
 end
 
 local function sync()
@@ -45,7 +46,7 @@ local function sync()
 	UserInputService.MouseIconEnabled = inMenu or mouseFree()
 	workspace.CurrentCamera.FieldOfView = inMenu and 70 or Settings.get("Fov")
 end
-for _, name in { "InMenu", "Choosing", "InSettings", "InResults", "InAdmin", "InGunsmith", "InVote", "InRevive" } do
+for _, name in { "InMenu", "Choosing", "InSettings", "InResults", "InAdmin", "InGunsmith", "InVote", "InRevive", "InCard" } do
 	player:GetAttributeChangedSignal(name):Connect(sync)
 end
 sync()

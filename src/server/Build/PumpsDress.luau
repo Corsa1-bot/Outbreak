@@ -8,8 +8,10 @@ local PumpsDress = {}
 
 -- name, x0, x1, height, z0, z1 on the floor
 local BOXES: { { any } } = {
-	{ "PropaneTank", -60.8, -54.9, 4.6, -26.7, -15.3 }, { "AirIsland", 29.9, 33.1, 4, -19.3, -5.7 }, { "RoadBed", -4.1, 11.1, 1.7, -43.9, -40.7 },
-	{ "PylonBedW", -27.1, -23.5, 2, -43.1, -38.5 }, { "PylonBed", -23.8, -20.2, 2, -44.3, -39.7 }, { "PylonBedE", -20.5, -16.9, 2, -45.5, -40.9 },
+	{ "PropaneTank", -60.8, -54.9, 4.6, -26.7, -15.3 }, { "AirIsland", 29.9, 33.1, 4, -19.3, -5.7 },
+	-- the flower beds are the real brick, stepped over (user 2026-12-16: "super low down but it has an invisible barrier"); only the sign's piers block
+	{ "RoadBed", -4.05, 11.05, 0.92, -43.85, -40.75, 0, true }, { "PylonBed", -27.25, -16.75, 1.12, -44.15, -39.85, 20, true },
+	{ "PylonPier", -26.207, -23.807, 3.86, -42.106, -39.706, 20 }, { "PylonPier", -20.193, -17.793, 3.86, -44.294, -41.894, 20 },
 }
 for _, x in { -14.95, -4.05, 10.05, 20.95 } do
 	for _, z in { -26, -16 } do
@@ -58,8 +60,15 @@ local function tone(p: MeshPart)
 	end
 end
 
+local SPEC = { Name = "PumpsDress", Ceil = 15.4, Boxes = BOXES, Lamps = LAMPS, Text = TEXT, Stains = STAINS, Tone = tone }
+
 function PumpsDress.apply(level: Instance): string
-	return RoomDress.apply(level, { Name = "PumpsDress", Ceil = 15.4, Boxes = BOXES, Lamps = LAMPS, Text = TEXT, Stains = STAINS, Tone = tone })
+	return RoomDress.apply(level, SPEC)
+end
+
+-- only the invisible boxes again, the looks stay as they are
+function PumpsDress.colliders(level: any)
+	RoomDress.colliders(level.Structure.PumpsDress, SPEC)
 end
 
 return PumpsDress

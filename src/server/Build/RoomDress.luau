@@ -10,7 +10,7 @@ local invisible = BunkerDress.invisible
 export type Spec = {
 	Name: string, -- "SpawnDress": props SpawnDress*, kit ServerStorage.SpawnDressKit
 	Ceil: number,
-	Boxes: { { any } }, -- name, x0, x1, height, z0, z1 on the floor
+	Boxes: { { any } }, -- name, x0, x1, height, z0, z1 on the floor, yaw (nil = 0), low: no cap, players walk over it
 	Lamps: { { any } }, -- pos, spot angle (nil = all round), brightness, range, colour, waits for the power?
 	Text: { { any } }, -- pos, yaw, w, h, lines { text, colour }
 	Stains: { { any } }, -- image, x, y, z, yaw (nil = flat on the floor), w, h, colour, transparency
@@ -39,14 +39,22 @@ local function turn(yaw: number): CFrame
 	return CFrame.Angles(0, math.rad(yaw), 0)
 end
 
-local function colliders(m: Model, spec: Spec)
+function RoomDress.colliders(m: Model, spec: Spec)
+	local old = m:FindFirstChild("Colliders")
+	if old then
+		old:Destroy()
+	end
 	local f = folder(m, "Colliders")
 	for _, b in spec.Boxes do
 		local x0, x1, h, z0, z1 = b[2], b[3], b[4], b[5], b[6]
 		local size = Vector3.new(x1 - x0, h, z1 - z0)
-		invisible(b[1], CFrame.new((x0 + x1) / 2, h / 2, (z0 + z1) / 2), size, f)
+		local at = CFrame.new((x0 + x1) / 2, 0, (z0 + z1) / 2) * turn(b[7] or 0)
+		invisible(b[1], at * CFrame.new(0, h / 2, 0), size, f)
+		if b[8] then
+			continue
+		end
 		-- nobody perches on the furniture out of the zombies' reach (shots and zombies pass)
-		local cap = invisible(b[1] .. "Cap", CFrame.new((x0 + x1) / 2, (h + spec.Ceil) / 2, (z0 + z1) / 2), Vector3.new(size.X, spec.Ceil - h, size.Z), f)
+		local cap = invisible(b[1] .. "Cap", at * CFrame.new(0, (h + spec.Ceil) / 2, 0), Vector3.new(size.X, spec.Ceil - h, size.Z), f)
 		cap.CollisionGroup, cap.CanQuery = "PlayerWall", false
 		local pass = Instance.new("PathfindingModifier")
 		pass.PassThrough = true
@@ -126,7 +134,7 @@ function RoomDress.apply(level: Instance, spec: Spec): string
 			end
 		end
 	end
-	colliders(m, spec)
+	RoomDress.colliders(m, spec)
 	lamps(m, spec)
 	text(m, spec)
 	stains(m, spec)

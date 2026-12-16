@@ -25,7 +25,7 @@ M.Parts = {
 	["DinerDressCorners_C10"] = { "WoodPlanks", 66, 44, 44, 68.1373, 4.0485, -38.4197 },
 	["DinerDressCorners_C11"] = { "SmoothPlastic", 176, 132, 22, 62.6000, 3.3700, -38.3600 },
 	["DinerDressCorners_C12"] = { "SmoothPlastic", 132, 22, 44, 41.1491, 5.4420, -21.2223 },
-	["DinerDressCorners_C13"] = { "SmoothPlastic", 110, 22, 22, 41.1491, 5.3843, -21.1777 },
+	["DinerDressCorners_C13"] = { "SmoothPlastic", 110, 22, 22, 41.1491, 5.3952, -21.1927 },
 	["DinerDressCorners_C2"] = { "WoodPlanks", 88, 66, 44, 57.2335, 4.1527, -28.5964 },
 	["DinerDressCorners_C3"] = { "SmoothPlastic", 154, 154, 154, 57.2200, 5.8400, -31.1900 },
 	["DinerDressCorners_C4"] = { "SmoothPlastic", 198, 198, 154, 52.2700, 5.7881, -31.3616 },
@@ -72,7 +72,7 @@ M.Parts = {
 	["DinerDressWalls_C6"] = { "SmoothPlastic", 132, 132, 154, 60.0000, 6.8475, -23.0000 },
 	["DinerDressWalls_C7"] = { "Concrete", 88, 88, 66, 60.0000, 1.4500, -23.0000 },
 	["DinerDressWalls_C8"] = { "Plaster", 132, 132, 132, 73.4850, 7.3000, -12.5150 },
-	["DinerDressWalls_C9"] = { "SmoothPlastic", 22, 22, 22, 79.4850, 6.4000, -22.0000 },
+	["DinerDressWalls_C9"] = { "SmoothPlastic", 22, 22, 22, 79.4850, 5.4500, -22.0000 },
 }
 M.Tips = {
 }

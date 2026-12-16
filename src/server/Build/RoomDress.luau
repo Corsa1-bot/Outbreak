@@ -121,6 +121,9 @@ function RoomDress.apply(level: Instance, spec: Spec): string
 		if p:IsA("MeshPart") then
 			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false -- the boxes do the colliding
 			spec.Tone(p)
+			if p.Name:find("Walls") or p.Name:find("Ceiling") or p.Name:find("Ground") or p.Name:find("Counter") then
+				p.CastShadow = false -- flat on its wall or floor: the wall behind already casts, and each caster is a draw call
+			end
 		end
 	end
 	colliders(m, spec)

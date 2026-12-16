@@ -77,7 +77,7 @@ def diner_walls():
         for w0, w1 in PAN.get(side, ()): frame(a, *a.span(w0, w1), 3.9, 9.1)
         e0, e1 = {'N': (40.5, 79.5), 'S': (40.5, 67.5), 'W': (-39.5, -6.5), 'E': (-39.5, -18.5), 'K': (-18.5, -6.5), 'B': (67.5, 79.5)}[side]; u0, u1 = a.span(e0, e1); c = (u0 + u1) / 2
         for y, h, d, sh in ((12.02, .32, .62, CR(.66)), (11.78, .2, .44, CR(.56)), (11.62, .14, .3, TEAL(.34)), (11.5, .1, .2, CHR())): a.b((u1 - u0, h, d), (c, y, -d / 2), sh, 0)
-    a = Wall(P, 'E'); chalkboard(a, a.u(-22), 6.4)                           # the Grinder's chalk (a wall buy: nothing in front of it)
+    a = Wall(P, 'E'); chalkboard(a, a.u(-22), 5.45)                          # the Grinder's chalk (a wall buy: nothing in front of it)
     PAINT = S('tile', base=.64, up=0, jit=0); a = Wall(P, 'B'); a.b((12, 8.6, .03), (73.5, 7.3, -.015), PAINT, 0); a = Wall(P, 'K')         # the storeroom's grey walls take the room's paint
     for w0, w1, y0 in ((-18.5, -16.2, 3), (-16.2, -7.8, 7.7), (-7.8, -6.5, 3)): u0, u1 = a.span(w0, w1); a.b((u1 - u0, 11.6 - y0, .03), ((u0 + u1) / 2, (y0 + 11.6) / 2, -.015), PAINT, 0)
     c = At(P, 67.5, 0, -18.5, 0); c.b((.72, 11.4, .72), (.06, 5.7, .06), CR(.6), .06); c.b((.84, .5, .84), (.06, .25, .06), TEAL(.24), .03)      # the corner post

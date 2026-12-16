@@ -1,8 +1,8 @@
-# Preview of the car wash's fit-out: blender -b --factory-startup --python carwash_preview.py -- <shot> ... -> studio/<Room>_<shot>.png
+# Preview of the car wash's fit-out and the shop's outside walls: blender -b --factory-startup --python carwash_preview.py -- <carwash|shopsides> <shot> ... -> studio/<Room>_<shot>.png
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-A = sys.argv[sys.argv.index('--') + 1:]; ROOM = 'carwash'
+A = sys.argv[sys.argv.index('--') + 1:]; ROOM = A.pop(0)
 import importlib
 D = importlib.import_module('ls_%s_dress' % ROOM)
 from ls_bunker_dress import G, S, Prop, at, box
@@ -25,6 +25,8 @@ walls('z', 6, 32.5, 47.5, [(36, 44, 0, 9)], WL); walls('z', 50, 32.5, 47.5, [], 
 B(32, 48, 13, 14, 5, 51, S('steel', base=.4, up=0, jit=0)); B(31.8, 48.2, 12.5, 15.5, 4.5, 5.1, S('blue', base=.3, up=0, jit=0))
 for x0, x1, z0, z1 in ((33.5, 33.6, 6.5, 40.8), (46.4, 46.5, 6.5, 49.5), (33.6, 46.4, 49.4, 49.5)): B(x0, x1, 0, 4, z0, z1, S('cream', base=.7, up=0, jit=0))
 B(37, 43, 6.7, 8.5, 49.4, 49.5, S('red', base=.4, up=0, jit=0))
+walls('z', 8, -25.5, 25.5, [], WL); walls('z', 48, -25.5, 25.5, [(13, 21, 0, 9)], WL); walls('x', 25, 8, 48, [(33, 39, 3, 9)], WL); walls('x', -25, 8, 48, [(39, 45, 3, 9)], WL); B(-62, -25, 0, 16, 8, 30.5, WL); B(-26, 26, 13, 14.4, 7, 49, S('steel', base=.4, up=0, jit=0))
+B(-13, -3, 6.5, 9.5, 48.5, 48.55, S('rubber', base=.3, up=0, jit=0)); B(-10.5, -3.5, 0, 2.6, 48.7, 51.3, S('teal', base=.5, up=0, jit=0))
 G.to_kit(P, sc.collection)
 def put(Q, x, z):
     n = set(bpy.data.objects); G.to_kit(Q, sc.collection)
@@ -37,8 +39,8 @@ print('TOTAL', tot)
 def light(p, e):
     L = bpy.data.objects.new('L', bpy.data.lights.new('L', 'POINT')); L.data.energy = e; L.data.color = (1, .95, .85); L.data.shadow_soft_size = .6; L.location = r2b(p); sc.collection.objects.link(L)
 for z in (9, 14.5, 21.5, 28, 34.5, 44): light((40, 10, z), 420)
-for p in ((40, 9, -3), (28, 9, 14), (28, 9, 34), (40, 10, 57), (30, 10, 56)): light(p, 1500)
-SH = {'in': ((41.5, 6, 8.5), (40, 6, 30)), 'east': ((36, 6, 23), (46.5, 6.5, 14)), 'pump': ((37, 6.5, 40.5), (45, 5, 48)), 'back': ((42.5, 6, 41), (36, 6, 49.5)), 'start': ((41, 6, 14), (34, 5, 7)), 'front': ((36, 6, -8), (40, 8, 5.5)), 'alley': ((27, 6, 9), (32.5, 6, 26)), 'rear': ((30, 6.5, 60), (39, 6, 50.5))}
+for p in ((40, 9, -3), (28, 9, 14), (28, 9, 34), (40, 10, 57), (30, 10, 56), (-40, 11, 44), (-32, 9, 40), (-20, 10, 60), (-4, 10, 60), (14, 10, 60), (28, 9, 24)): light(p, 1500)
+SH = {'sback': ((-6, 7, 70), (-6, 6, 48)), 'sdoor': ((10, 6, 62), (18, 6, 48)), 'salley': ((30.5, 6, 52), (25.5, 6, 30)), 'swest': ((-40, 6.5, 50), (-25, 6, 38)), 'in': ((41.5, 6, 8.5), (40, 6, 30)), 'east': ((36, 6, 23), (46.5, 6.5, 14)), 'pump': ((37, 6.5, 40.5), (45, 5, 48)), 'back': ((42.5, 6, 41), (36, 6, 49.5)), 'start': ((41, 6, 14), (34, 5, 7)), 'front': ((36, 6, -8), (40, 8, 5.5)), 'alley': ((27, 6, 9), (32.5, 6, 26)), 'rear': ((30, 6.5, 60), (39, 6, 50.5))}
 for n in (A or SH):
     loc, tgt = SH[n]; cam = bpy.data.objects.new('C', bpy.data.cameras.new('C')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 19
     cam.location = r2b(loc); cam.rotation_euler = (r2b(tgt) - r2b(loc)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = os.path.join(OUT, '%s_%s.png' % (ROOM.title(), n)); bpy.ops.render.render(write_still=True)

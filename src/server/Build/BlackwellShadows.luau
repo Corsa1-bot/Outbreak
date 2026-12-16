@@ -23,7 +23,7 @@ local function may(p: BasePart, path: string): boolean
 	elseif path:find("Shell_") or path:find("Roof_") or path:find("HallWalls") or path:find("Ground") then
 		-- the core's job; below ground it has none, so there the rooms' own walls stop the flashlight
 		return top < 0.3 and s.Y > 4 and path:find("Shell_") ~= nil
-	elseif s.Y < 0.3 or path:find("Decal") or path:find("Collider") then
+	elseif s.Y < 0.3 or path:find("Decal") or path:find("Collider") or path:find("WardenSecret") then
 		return false -- flat on the floor
 	end
 	return math.max(s.X, s.Y, s.Z) > SMALL

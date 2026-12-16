@@ -16,14 +16,15 @@ local me = Players.LocalPlayer
 local STEP = 0.2
 local BAND = 5 -- studs between on and off, so nothing flickers on the line
 local SMALL_LIMB = 0.9 -- studs: a horde's fingers, teeth and buckles never cast
-local KEEP = { "BwShadowCore", "Static_Roofs", "Static_Walls" }
-local HOLDERS = { "Map", "Level1", "Structure", "LastStop", "Blackwell", "BlackwellDress", "Bunker" } -- models that are only folders
+local KEEP = { "BwShadowCore", "Static_Roofs", "Static_Walls", "HallColumns" }
 
-type Unit = { parts: { [BasePart]: boolean }, n: number, main: BasePart, r: number, on: boolean }
+type Unit = { parts: { [BasePart]: boolean }, n: number, main: BasePart, r: number, still: boolean, on: boolean }
 
 local units: { [Instance]: Unit } = {}
 local unitOf: { [BasePart]: Instance } = {}
-local lights: { [Light]: boolean } = {}
+local lights: { [Light]: boolean } = {} -- true: a lamp of the map
+local map: Instance
+local lampsForBodies = false -- Blackwell's two lamps were set up with the furniture casting nothing: only bodies cast there
 
 local function kept(p: BasePart): boolean
 	local parent = p.Parent
@@ -39,13 +40,10 @@ local function adopt(p: Instance, key: Instance?)
 	if not p:IsA("BasePart") or not p.CastShadow or unitOf[p] or kept(p) then
 		return
 	end
-	local k = key or p:FindFirstAncestorWhichIsA("Model") or p
-	if not key and table.find(HOLDERS, k.Name) then
-		k = p -- a loose part of the map stands for itself
-	end
+	local k = key or (if p.Anchored then p else p:FindFirstAncestorWhichIsA("Model") or p) -- what stands still goes piece by piece
 	local u = units[k]
 	if not u then
-		u = { parts = {}, n = 0, main = p, r = 0, on = false }
+		u = { parts = {}, n = 0, main = p, r = 0, still = k == p, on = false }
 		units[k] = u
 	end
 	u.parts[p] = true
@@ -99,31 +97,38 @@ end
 
 local function light(d: Instance)
 	if d:IsA("Light") then
-		lights[d] = true
+		lights[d] = d:IsDescendantOf(map)
 	end
 end
 
+local function nearestOn(p: BasePart, at: Vector3): number -- studs from the part's box
+	local d, h = p.CFrame:PointToObjectSpace(at), p.Size / 2
+	return Vector3.new(math.max(math.abs(d.X) - h.X, 0), math.max(math.abs(d.Y) - h.Y, 0), math.max(math.abs(d.Z) - h.Z, 0)).Magnitude
+end
+
 local function pass()
-	local reach: { { at: Vector3, far: number } } = {}
+	local reach: { { at: Vector3, far: number, bodies: boolean } } = {}
 	local all = workspace:GetAttribute("DevAllShadows") == true
 	if not me:GetAttribute("PerfMode") then
-		for l in lights do
+		for l, ofMap in lights do
 			if l.Enabled and (l :: any).Shadows and l.Brightness > 0.02 then
 				local h = l.Parent
 				local at = h and (if h:IsA("BasePart") then h.Position elseif h:IsA("Attachment") then h.WorldPosition else nil)
 				if at then
-					table.insert(reach, { at = at, far = (l :: any).Range })
+					table.insert(reach, { at = at, far = (l :: any).Range, bodies = ofMap and lampsForBodies })
 				end
 			end
 		end
 	end
 	for _, u in units do
-		local at, on = u.main.Position, all
+		local on = all
 		for _, l in reach do
 			if on then
 				break
+			elseif not (l.bodies and u.still) then
+				local far = l.far + (if u.on then BAND else 0)
+				on = if u.still then nearestOn(u.main, l.at) < far else (u.main.Position - l.at).Magnitude - u.r < far
 			end
-			on = (at - l.at).Magnitude < l.far + u.r + (if u.on then BAND else 0)
 		end
 		if on ~= u.on then
 			u.on = on
@@ -135,8 +140,8 @@ local function pass()
 end
 
 function Shadows.start()
-	local map = workspace:WaitForChild("Map")
-	map:WaitForChild("Level1")
+	map = workspace:WaitForChild("Map")
+	lampsForBodies = map:WaitForChild("Level1"):GetAttribute("Map") == "Blackwell"
 	task.wait(1) -- client dressing settles first
 	for _, d in workspace:GetDescendants() do
 		light(d)

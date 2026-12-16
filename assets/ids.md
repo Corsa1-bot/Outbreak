@@ -167,3 +167,5 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - ArmSleeves (Model, 2026-12-15, first-person cloth sleeves SleeveLong / SleeveMid / SleeveFore with baked maps, tools/arms, Build/ArmSleeves): 138272720541903 (before: 140555281343189)
 - LastStopSpawnDress (Model, spawn shop fit-out, KIT=spawndress): 132165910845981 (2026-12-15 ducts joined; before: 115287289712325, 94772528840452, 88000545023762)
 - LastStopGarageDress (Model, garage fit-out inside + out, KIT=garagedress): 139248503543414 (2026-12-15; before: 113872473926473)
+- LastStopPumpsDress (Model, forecourt fit-out, KIT=pumpsdress): 73699441810729 (2026-12-16)
+- LastStopDinerDress (Model, diner fit-out inside + out, KIT=dinerdress): 82545737687205 (2026-12-16; before: 78948008062287, 120914677189599)

@@ -189,7 +189,10 @@ local function eyes(model: Model): BasePart?
 		e.Material = Enum.Material.Neon
 		e.Color = COLD
 		e.CanCollide, e.CanQuery, e.CanTouch, e.Massless, e.CastShadow = false, false, false, true, false
-		e.CFrame = head.CFrame * CFrame.new(x * head.Size.X / 1.2, head.Size.Y * 0.08, -head.Size.Z * 0.49)
+		-- PatientBoss: the head box also spans his horns, so by its size an eye hung in the air: on the (tilted) blindfold
+		e.CFrame = head.CFrame * (if model:GetAttribute("ModelKey") == "PatientBoss"
+			then CFrame.new(0.115, -0.007, -0.87) * CFrame.Angles(0, 0, math.rad(19.5)) * CFrame.new(x * 1.3, 0, 0)
+			else CFrame.new(x * head.Size.X / 1.2, head.Size.Y * 0.08, -head.Size.Z * 0.49))
 		local w = Instance.new("WeldConstraint")
 		w.Part0, w.Part1 = head, e
 		w.Parent = e

@@ -22,7 +22,8 @@
 --     climber's only) EVERYONE counts as boarded: the heli leaves (Config.LeaveTime) and the run is WON once
 --     (EndChoice.win -> Match, "ESCAPED!"). The climber leaving mid-climb changes nothing. Nobody climbed within
 --     Config.BoardWait s of the ladder being down = won anyway.
---   Radio LsHeli1-5 (Config/Radio) at Config.RadioAt: inbound, over the screen, ladder down, then the Blackwell link.
+--   Radio LsHeli1-3 (Config/Radio) at Config.RadioAt: inbound, over the screen, ladder down. The Blackwell link plays on the
+--   ESCAPED card (client). SKIP on that card (remote "CardSkip"): once everyone watching has pressed it, the win comes now.
 -- Studio hook: workspace attr DevHeli = "call" (the real call + arrival cinematic) | "ladder" (from the hover: the
 --   cinematic's ladder shot on) | "here" (the arrival over: ladder down, horde called, play) | "board"
 --   (player 1 climbs: the real prompt path) | "reset". The prompt also answers DevPrompt = "EvacLadder".
@@ -58,6 +59,7 @@ local gen = 0
 local called = false
 local aboard: { [Player]: boolean } = {} -- safe in the climb (Aboard attr set by us: cleared by us)
 local climb = Climb.new() -- the ONE shared climb (Services/EvacClimb)
+local cardSkips: { [Player]: boolean } = {} -- pressed SKIP on the ESCAPED card
 local froze = false -- the arrival cinematic turned the freeze on (so it turns it off)
 
 local function unfreeze()
@@ -135,9 +137,10 @@ local function clear()
 	end
 	table.clear(aboard)
 	climb = Climb.new()
+	table.clear(cardSkips)
 	called = false
 	stage = ""
-	for _, k in { "Stage", "T0", "Hover", "LadderAt", "DownAt", "GoneAt", "ArriveEnd" } do
+	for _, k in { "Stage", "T0", "Hover", "LadderAt", "DownAt", "GoneAt", "ArriveEnd", "CardSkips", "CardNeed" } do
 		state:SetAttribute(k, nil)
 	end
 	state:SetAttribute("Stage", "")
@@ -193,6 +196,29 @@ local function cutDone(why: string)
 	end
 	print(("[EvacHeli] climb over (%s): everyone is aboard"):format(why))
 	leave("everyone is aboard (" .. why .. ")")
+end
+
+-- SKIP on the ESCAPED card: everyone watching has to press it (a solo player's press is enough), then the run is won now
+local function cardSkip(p: Player?)
+	if not climb.start or not playing() or not (climb.done or now() >= climb.start + Config.CardAt) then
+		return
+	end
+	local need, have = 0, 0
+	if p and table.find(climb.viewers, p) then
+		cardSkips[p] = true
+	end
+	for _, v in climb.viewers do
+		if v.Parent == Players then
+			need += 1
+			have += if cardSkips[v] then 1 else 0
+		end
+	end
+	state:SetAttribute("CardNeed", need)
+	state:SetAttribute("CardSkips", have)
+	if have > 0 and have >= need then
+		cutDone("card skipped")
+		win("the ESCAPED card was skipped")
+	end
 end
 
 local function promptOff()
@@ -554,11 +580,17 @@ function EvacHeli.start()
 	end)
 	Players.PlayerRemoving:Connect(function(p)
 		aboard[p] = nil -- (the climber leaving mid-climb: the climb still ends on its timer and the win stands)
+		if next(cardSkips) then
+			cardSkips[p] = nil
+			task.defer(cardSkip, nil) -- (the one the others were waiting for)
+		end
 	end)
 	-- the climber's client: the climb skipped (seen before). Nobody else's "CutDone" counts
 	Remotes.get("EvacHeli").OnServerEvent:Connect(function(p, what)
 		if what == "CutDone" and Climb.canSkip(climb, p, now(), Config.CutMinSkip) then
 			cutDone("skipped by " .. p.Name)
+		elseif what == "CardSkip" then
+			cardSkip(p)
 		end
 	end)
 	if RunService:IsStudio() then

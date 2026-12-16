@@ -1138,6 +1138,29 @@ function leftGuis.sync()
 		end
 	end
 end
+-- A loading arm comes in from a shoulder out to the left. When the hand dips for a magazine it goes further back than that
+-- shoulder, so the arm turned round and its cut end stood in view at the far left, like a stick (user 2026-12-16; worst at
+-- a run). Camera space: the shoulder slides down and back, only as far as it takes to keep that end off the screen.
+local ARM_LEN = 3.5 -- studs, fist to the sleeve's far end
+function Viewmodel.hideEnd(cam, hand, shoulder)
+	local view = workspace.CurrentCamera
+	local tall = math.tan(rad(view.FieldOfView / 2))
+	local wide = tall * view.ViewportSize.X / math.max(view.ViewportSize.Y, 1)
+	local safe = hand + Vector3.new(-0.55, -1, 0.75) * 2
+	local function seen(k)
+		local far = hand + (shoulder:Lerp(safe, k) - hand).Unit * ARM_LEN
+		local z = -far.Z + 0.35 -- (a margin for the sleeve's own width and the bob)
+		return z > 0 and -far.Y < z * tall + 0.3 and -far.X < z * wide + 0.3
+	end
+	local k = 0
+	while k < 1 and seen(k) do
+		k += 0.1
+	end
+	local gait = Viewmodel.gait
+	gait.duck = math.max(k, (gait.duck or 0) - 0.06) -- at once out of sight, eased back
+	return shoulder:Lerp(safe, math.min(gait.duck, 1))
+end
+
 local function simpleArm(shown, point, load, cam, reach, holdAt, roll)
 	local m = arms.LeftArm
 	shown = shown and m ~= nil and leftFist ~= nil
@@ -1164,7 +1187,13 @@ local function simpleArm(shown, point, load, cam, reach, holdAt, roll)
 		return
 	end
 	local hold = player:GetAttribute("DevShoulderHold") or holdAt or ARM_HOLD
-	local dir = (point - cam:PointToWorldSpace(hold:Lerp(player:GetAttribute("DevShoulder") or reach or ARM_SHOULDER, load))).Unit
+	local from = hold:Lerp(player:GetAttribute("DevShoulder") or reach or ARM_SHOULDER, load)
+	if load > 0.5 then
+		from = Viewmodel.hideEnd(cam, cam:PointToObjectSpace(point), from)
+	else
+		Viewmodel.gait.duck = 0
+	end
+	local dir = (point - cam:PointToWorldSpace(from)).Unit
 	-- forearm +Z runs to the hand; the watch side (+Y) stays up
 	local x = cam.UpVector:Cross(dir).Unit
 	if roll then
@@ -1918,7 +1947,8 @@ local kickRot = Spring.new(Vector3.zero, 18, 0.5)
 local bob = Spring.new(0, 8, 1)
 local fall = Spring.new(0, 12, 0.45)
 local strafe = Spring.new(Vector3.zero, 8, 0.8)
-local bobT = 0
+local bobT = 0 -- pi per footstep; |sin| = 1 as a boot lands
+Viewmodel.gait = { t = 0, load = 0, steps = nil } -- strides taken; how far a reload has the gun up out of the run pose; World/Footsteps (required on first use: it requires Combat/Ability)
 local quickW = 0 -- quick-knife: how far below the screen (0 = up)
 local abilityCF = CFrame.identity -- camera space, set every frame by Combat/Ability (Viewmodel.setAbility)
 local calm = 1 -- melee sway: 1 at rest, 0 under a swing (eased)
@@ -2300,7 +2330,14 @@ local function update(dt)
 	fall.target = grounded and 0 or math.clamp(vel.Y * 0.003, -0.08, 0.05)
 	local b = bob:update(dt) * (1 - 0.85 * a) * (1 + 0.9 * sprint) * Settings.get("Bob")
 	local f = fall:update(dt) * steady
-	bobT += dt * speed * 0.42
+	-- on the beat of the footsteps (it ran on its own clock: 7.5 studs a dip against the sprint's 9 a step): lowest, and
+	-- furthest to a side, as a boot lands
+	local gait = Viewmodel.gait
+	gait.steps = gait.steps or require(script.Parent.Parent.World.Footsteps)
+	if grounded then
+		gait.t = gait.steps.follow(gait.t, speed, dt)
+	end
+	bobT = (gait.t - 0.5) * math.pi
 	-- inertia: lean into strafes, drift back when running forward
 	local relVel = cam:VectorToObjectSpace(vel)
 	strafe.target = Vector3.new(
@@ -2498,7 +2535,11 @@ local function update(dt)
 		gunNow.aimWas = a
 	end
 	local meleeRun = MELEE_RUN[gunNow.name]
-	hold = hold * (meleeRun and ID or ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint)) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
+	-- reloading at a run: the run's cant swings the whole reload left, and the cut end of the left sleeve came into view
+	-- out at the edge like a stick (user 2026-12-16). The gun comes up to the normal reload pose and goes back after.
+	local busy = player:GetAttribute("Reloading") == true or loading.target > 0
+	gait.load += ((busy and 1 or 0) - gait.load) * math.min(1, dt * (busy and 16 or 6))
+	hold = hold * (meleeRun and ID or ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint * (1 - gait.load))) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
 	local drop, tip = ID, ID
 	if low > 0.001 then
 		local at = action.arg.lowAt
@@ -2538,7 +2579,7 @@ local function update(dt)
 		if runW > 0.001 then
 			local hp = hold.Position
 			local pump = math.sin(bobT)
-			local stride = CFrame.new(pump * 0.035, -math.abs(math.cos(bobT)) * 0.03, 0)
+			local stride = CFrame.new(pump * 0.035, -math.abs(pump) * 0.03, 0)
 				* CFrame.new(hp) * CFrame.Angles(rad(pump * 5), 0, rad(pump * 4)) * CFrame.new(-hp)
 			local pose = CFrame.new(meleeRun.at) * CFrame.new(hp) * meleeRun.turn * CFrame.new(-hp)
 			drop = drop * ID:Lerp(pose * stride, runW)

@@ -16,11 +16,22 @@ local SLIDE_FLAG = 4 -- FX/Others FLAGS.Slide in char attr Pose
 local OFF_MOVES = { Slide = true, Dash = true }
 
 -- ownPhase: the local player's stride count + how far into the next one (a step lands on each whole number);
--- Camera/SprintCam locks its head bob to it
-local Footsteps = { ownPhase = 0 }
+-- Camera/SprintCam (the head bob) and Combat/Viewmodel (the gun's bob, the run's arm pump) lock to it
+local Footsteps = { ownPhase = 0, ownStride = Config.Stride.Walk }
+
+-- a smooth per-frame copy of ownPhase (which moves with the physics): on by the ground covered, pulled toward it by the
+-- shortest way, never so hard that the stride runs backwards
+function Footsteps.follow(phase: number, speed: number, dt: number): number
+	phase += speed * dt / Footsteps.ownStride
+	local d = (Footsteps.ownPhase - phase) % 1
+	if d > 0.5 then
+		d -= 1
+	end
+	return phase + math.clamp(d * dt * 6, -dt * 0.8, dt * 0.8)
+end
 
 local me = Players.LocalPlayer
-local walkers = {} -- character -> { hum, root, last, travelled }
+local walkers = {} -- character -> { hum, root, last, phase (strides taken) }
 
 local function style()
 	return Config.Styles[workspace:GetAttribute("StepStyle") or ""] or Config.Styles[Config.Default]
@@ -78,7 +89,7 @@ local function hook(player, character)
 		muteRunning(s)
 	end
 	root.ChildAdded:Connect(muteRunning)
-	walkers[character] = { player = player, hum = hum, root = root, last = root.Position, travelled = 0, steps = 0 }
+	walkers[character] = { player = player, hum = hum, root = root, last = root.Position, phase = 0 }
 	character.AncestryChanged:Connect(function()
 		if not character.Parent then
 			walkers[character] = nil
@@ -115,22 +126,21 @@ function Footsteps.start()
 				or speed > base * Movement.SprintMult * 1.4 -- (no stride is that fast: a dash or a slide's burst)
 			if not grounded or gliding or speed < Config.MinSpeed or moved > 6 then -- (a teleport is not a stride)
 				-- half a stride banked: the first step after starting comes quickly
-				w.travelled = math.min(w.travelled, (Config.Stride.Walk or 7) * 0.5)
+				w.phase = math.floor(w.phase) + math.min(w.phase % 1, 0.5)
 				continue
 			end
 			if w.player ~= me and (pos - camPos).Magnitude > Config.OthersFar then
 				continue
 			end
 			local st = state(w.player, speed)
-			w.travelled += moved
 			local stride = Config.Stride[st] or 7
-			if w.travelled >= stride then
-				w.travelled -= stride
-				w.steps += 1
+			local before = w.phase
+			w.phase += moved / stride -- (in strides, not studs: walk -> sprint never jumps the beat)
+			if math.floor(w.phase) > math.floor(before) then
 				step(w.player, w, st)
 			end
-			if w.player == me then
-				Footsteps.ownPhase = w.steps + w.travelled / stride
+			if own then
+				Footsteps.ownPhase, Footsteps.ownStride = w.phase, stride
 			end
 		end
 	end)

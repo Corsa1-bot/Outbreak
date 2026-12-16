@@ -46,9 +46,11 @@ return {
 	CutTime = 12.6, -- s (real time): the climb's length, its 0.55 s slow-mo leap included (the end card starts at ~11.2)
 	CutHide = 0.6, -- s after the press the body goes into the cabin (the cutscene draws its own arms meanwhile)
 	CutMinSkip = 1, -- s: a skip earlier than this is ignored
-	-- radio (Config/Radio LsHeli1-5, all Must) at s from the call: 1-3 over the arrival cinematic (inbound, over the
-	-- screen, ladder down), then the Blackwell link while the team fights to the ladder
-	RadioAt = { LsHeli1 = 0.15, LsHeli2 = 5.2, LsHeli3 = 9.6, LsHeli4 = 24, LsHeli5 = 33 },
+	CardAt = 10.7, -- s (real time) into the climb the screen is black (the ESCAPED card next): SKIP there counts from here
+	-- radio (Config/Radio LsHeli1-3, all Must) at s from the call, over the arrival cinematic (inbound, over the screen,
+	-- ladder down). The Blackwell link (LsHeli4, or the short LsHeli5 after a skipped climb) is not the radio panel's: the
+	-- ESCAPED card speaks it itself, voice + subtitle only (client World/EvacCutscene; user 2026-12-16)
+	RadioAt = { LsHeli1 = 0.15, LsHeli2 = 5.2, LsHeli3 = 9.6 },
 	-- downwash (client)
 	RotorR = 20,
 	WashTop = 120, -- rotor height over the ground where the wash first touches it (ground effect 0 -> 1 at the hover)

@@ -264,6 +264,7 @@ local function setOpen(open)
 	dark:Play()
 	dark.Completed:Wait()
 	gui.Enabled = open
+	gui.Parent = if open then playerGui else nil -- out of the game during a match: 16,000 instances, 64 viewports
 	if open then
 		Menu.show(Menu.landing)
 	end

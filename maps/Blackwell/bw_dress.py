@@ -93,8 +93,8 @@ def suite_items():
     a = W(P, 'suite', 'W'); a.put(Bp.switchboard(), 76.0, 0, 0, 0, 'Switchboard')
     for x in (70.9, 81.1): a.t([(x, 10.4, -.5), (x, 12.6, -.5), (x, 12.8, -.3), (x, 12.8, 0)], .16, IR(.5), 6); a.c(.32, .12, (x, 12.8, 0), IR(.4), 8, FWD)
     a.put(A.lockers(4, 5), 54.0, None, 0, 0, 'Lockers')
-    a = W(P, 'suite', 'S')                                                         # a recovery bay: three beds behind curtains on rails
-    for k, x in enumerate((-100.6, -92.7, -85.6)):
+    a = W(P, 'suite', 'S')                                                         # a recovery bay: two beds behind curtains (a third by the desk walled off the corner)
+    for k, x in enumerate((-92.7, -85.6), 1):
         u = a.u(x); a.put(A.iron_bed(30 + k, k != 1), u, 4.2, 0, 180 + (0, 0, 7)[k], 'Bed%d' % k)
         a.t([(u - 2.7, 8.6, -.02), (u - 2.7, 8.6, -6.6), (u + 2.7, 8.6, -6.6), (u + 2.7, 8.6, -.02)], .08, ST(.6), 6)
         for e in (-1, 1): a.c(.2, .1, (u + e * 2.7, 8.6, 0), ST(.5), 8, FWD); a.t([(u + e * 2.7, 8.6, -6.6), (u + e * 2.7, 13.0, 0)], .035, ST(.5), 4)

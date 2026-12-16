@@ -133,6 +133,23 @@ local function fit(board)
 	return CFrame.new(hit.Position + n * OFF_WALL) * cf.Rotation, Vector2.new(w, h)
 end
 
+-- Last Stop (user 2026-12-16: "the backdrop of all weapons on wall should be black like the ones in the diner"): a
+-- black board in a steel frame behind the chalk, like ls_diner_dress.py's chalkboard. The other four have theirs modelled.
+local BACKED = { SMG = true, Shotgun = true, Ranger = true, Speakeasy = true }
+local function backing(cf: CFrame, size: Vector2)
+	local function slab(name, w, h, d, x, y, z, color, material)
+		local p = ghost(name, Vector3.new(w, h, d), cf * CFrame.new(x, y, z))
+		p.Transparency, p.Color, p.Material = 0, color, material
+	end
+	local black, steel = Color3.fromRGB(15, 16, 17), Color3.fromRGB(62, 64, 66)
+	local w, h = size.X + 0.1, size.Y + 0.1
+	slab("BoardBack", w, h, 0.3, 0, 0, 0.18, black, Enum.Material.SmoothPlastic)
+	for e = -1, 1, 2 do
+		slab("BoardFrame", 0.13, h + 0.26, 0.42, e * (w / 2 + 0.065), 0, 0.15, steel, Enum.Material.Metal)
+		slab("BoardFrame", w, 0.13, 0.42, 0, e * (h / 2 + 0.065), 0.15, steel, Enum.Material.Metal)
+	end
+end
+
 local function draw(board)
 	local name = board:GetAttribute("Weapon")
 	local cfg = Weapons[name]
@@ -144,6 +161,9 @@ local function draw(board)
 	model:Destroy()
 
 	local canvasCF, size = fit(board)
+	if BACKED[name] and workspace:FindFirstChild("LastStop", true) then
+		backing(canvasCF, size)
+	end
 	local canvas = ghost("Canvas_" .. name, Vector3.new(size.X, size.Y, 0.05), canvasCF)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Chalk"

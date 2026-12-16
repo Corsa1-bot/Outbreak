@@ -285,6 +285,10 @@ M.Fires = {
 	Vector3.new(-138, 2, -61),
 }
 -- roofed buildings: { x0, x1, z0, z1, roof y } (ash thins under these)
+-- rooms plaster can sift down in: x0, x1, z0, z1, floor, ceiling
+M.Ceilings = {
+	{ -25, 25, 8, 48, 0, 12.8 }, { -62, -25, -12, 30, 0, 14.5 }, { 40, 80, -40, -6, 0, 11.6 }, { 33, 47, 6, 50, 0, 11.8 }, { 84, 106, -40, -16, 0, 9.4 },
+}
 M.Roofs = {
 	{ -25, 25, 8, 48, 14 },
 	{ -62, -25, -12, 30, 16 },

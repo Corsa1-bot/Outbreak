@@ -1,0 +1,223 @@
+-- Last Stop draws only what can be seen (perf pass 2026-12-16; replaces NearOnly). Looks only, all local:
+--   * a room's inside is drawn from in and round that room (Config/LastStopRooms), not from across the map
+--   * a prop goes when it is too far away to matter for its size (FAR x its radius, never nearer than NEAREST)
+--   * the bunker only from near its box; from deep inside it, nothing above ground
+--   * a lamp casts shadows only with the camera near it
+-- Hiding = LocalTransparencyModifier 1: not drawn, no shadow; collision, prompts and scripts don't notice.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Rooms = require(ReplicatedStorage.Shared.Config.LastStopRooms)
+
+local MapCull = {}
+
+local me = game:GetService("Players").LocalPlayer
+
+local STEP = 0.25 -- s between passes; a camera cut (cutscenes, respawn) runs one at once
+local CUT = 10 -- studs in one frame
+local FAR, NEAREST = 26, 85
+local BAND = 6 -- studs between hiding and showing again, so nothing flickers on the line
+local INDOORS = 14 -- from inside one room, the next room's inside shows only this near (an open door)
+local SHADOW_NEAR = 60
+local BUNKER_SEE = 45
+local SMALL_LIMB = 0.9 -- studs
+local DEEP = -9 -- camera below this in the bunker: no outdoors
+
+type Unit = { root: Instance, at: Vector3, r: number, room: any?, bunker: boolean?, on: boolean }
+
+local units: { Unit } = {}
+local lamps: { { light: any, at: Vector3 } } = {}
+local bunker: { c: Vector3, h: Vector3 }? = nil
+
+local function paint(root: Instance, on: boolean)
+	local v = on and 0 or 1
+	local function one(d: Instance)
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			(d :: any).LocalTransparencyModifier = v
+		end
+	end
+	one(root)
+	for _, d in root:GetDescendants() do
+		one(d)
+	end
+end
+
+local function boxDistance(p: Vector3, b: { number }): number
+	local dx = math.max(b[1] - p.X, 0, p.X - b[2])
+	local dz = math.max(b[3] - p.Z, 0, p.Z - b[4])
+	local dy = math.max(-1 - p.Y, 0, p.Y - b[5])
+	return math.sqrt(dx * dx + dy * dy + dz * dz)
+end
+
+local function add(root: Instance, room: any?, isBunker: boolean?)
+	local c, s
+	if root:IsA("Model") then
+		local cf, size = root:GetBoundingBox()
+		c, s = cf.Position, size
+	elseif root:IsA("BasePart") then
+		c, s = root.ExtentsCFrame.Position, root.ExtentsSize
+	else
+		return
+	end
+	if s.Magnitude < 0.05 and not room then
+		return
+	end
+	table.insert(units, { root = root, at = c, r = s.Magnitude / 2, room = room, bunker = isBunker, on = true })
+end
+
+local function collect(level: Instance, structure: Instance, stop: Instance)
+	local roomOf = {}
+	for _, r in Rooms do
+		for _, f in r.Folders do
+			roomOf[f] = r
+		end
+		local dress = r.Dress and structure:FindFirstChild(r.Dress)
+		for _, m in dress and dress:GetChildren() or {} do
+			if m:IsA("Model") then
+				add(m, if m.Name:find("Outside") then nil else r)
+			elseif m.Name == "Stains" then
+				for _, p in m:GetChildren() do
+					add(p)
+				end
+			end
+		end
+	end
+	for _, name in { "PumpsDress", "ShopSidesDress", "MotelDress", "YardDress", "Ruin" } do
+		local dress = structure:FindFirstChild(name)
+		for _, m in dress and dress:GetChildren() or {} do
+			if m:IsA("Model") then
+				add(m)
+			elseif m.Name == "Stains" then
+				for _, p in m:GetChildren() do
+					add(p)
+				end
+			end
+		end
+	end
+	for _, f in stop:GetChildren() do
+		if f.Name == "Static" then
+			continue -- the shell of every building and the ground
+		end
+		for _, m in f:GetChildren() do
+			local room = roomOf[f.Name]
+			if room and m:IsA("Model") then -- a folder also holds what stands outside its room
+				local at = m:GetBoundingBox().Position
+				if boxDistance(at, room.Box) > 0 then
+					room = nil
+				end
+			end
+			add(m, room)
+		end
+	end
+	for _, name in { "Decals", "LookDecals" } do
+		local f = level:FindFirstChild(name)
+		for _, p in f and f:GetChildren() or {} do
+			add(p)
+		end
+	end
+	local b = structure:FindFirstChild("Bunker")
+	if b and b:IsA("Model") then
+		local cf, size = b:GetBoundingBox()
+		bunker = { c = cf.Position, h = size / 2 }
+		for _, m in b:GetChildren() do
+			if m:IsA("Model") or m:IsA("Folder") then
+				table.insert(units, { root = m, at = cf.Position, r = 0, bunker = true, on = true })
+			end
+		end
+	end
+	for _, d in level:GetDescendants() do
+		if d:IsA("Light") and (d :: any).Shadows and d.Parent and d.Parent:IsA("BasePart") then
+			table.insert(lamps, { light = d, at = d.Parent.Position })
+		end
+	end
+end
+
+local function pass(at: Vector3)
+	local inRoom = nil
+	for _, r in Rooms do
+		if boxDistance(at, r.Box) == 0 then
+			inRoom = r
+			break
+		end
+	end
+	local toBunker = math.huge
+	if bunker then
+		local d = at - bunker.c
+		toBunker = Vector3.new(math.max(math.abs(d.X) - bunker.h.X, 0), math.max(math.abs(d.Y) - bunker.h.Y, 0), math.max(math.abs(d.Z) - bunker.h.Z, 0)).Magnitude
+	end
+	local deep = toBunker == 0 and at.Y < DEEP
+	for _, u in units do
+		local band = u.on and BAND or 0
+		local on
+		if u.bunker then
+			on = toBunker < BUNKER_SEE + band
+		elseif deep then
+			on = false
+		else
+			on = (u.at - at).Magnitude - u.r < math.max(NEAREST, u.r * FAR) + band
+			if on and u.room and u.room ~= inRoom then
+				on = boxDistance(at, u.room.Box) < (if inRoom then INDOORS else u.room.See) + band
+			end
+		end
+		if on ~= u.on then
+			u.on = on
+			paint(u.root, on)
+		end
+	end
+	if me:GetAttribute("PerfMode") then
+		return -- (FX/PerfMode holds every lamp's shadows off)
+	end
+	for _, l in lamps do
+		local on = (l.at - at).Magnitude < SHADOW_NEAR
+		if l.light.Shadows ~= on then
+			l.light.Shadows = on
+		end
+	end
+end
+
+function MapCull.start()
+	local level = workspace:WaitForChild("Map"):WaitForChild("Level1")
+	local structure = level:WaitForChild("Structure")
+	local stop = structure:WaitForChild("LastStop", 10) -- Map 2 has none: nothing to do there
+	if not stop then
+		return
+	end
+	-- a horde's fingers, teeth and buckles: no shadow of their own (28 casters a zombie -> the ~12 that shape it)
+	local horde = workspace:FindFirstChild("Zombies")
+	if horde then
+		local function trim(d: Instance)
+			if d:IsA("BasePart") and d.CastShadow and math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL_LIMB then
+				d.CastShadow = false
+			end
+		end
+		horde.DescendantAdded:Connect(trim)
+		for _, d in horde:GetDescendants() do
+			trim(d)
+		end
+	end
+	task.wait(1) -- client dressing (BodyTidy, Look) settles first
+	collect(level, structure, stop)
+	local acc, last = STEP, Vector3.zero
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		local at = workspace.CurrentCamera.CFrame.Position
+		if acc < STEP and (at - last).Magnitude < CUT then
+			last = at
+			return
+		end
+		acc, last = 0, at
+		if workspace:GetAttribute("DevNoCull") then
+			at = nil :: any
+			for _, u in units do
+				if not u.on then
+					u.on = true
+					paint(u.root, true)
+				end
+			end
+			return
+		end
+		pass(at)
+	end)
+end
+
+return MapCull

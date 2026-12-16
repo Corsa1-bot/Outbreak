@@ -41,6 +41,7 @@ local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
 local ShotMod = require(script.Parent.ShotMod)
 local ElementFX = require(script.Parent.ElementFX)
 local Diag = require(script.Parent.Parent.Diag)
+local StepCfg = require(ReplicatedStorage.Shared.Config.Footsteps)
 
 local me = Players.LocalPlayer
 local studio = RunService:IsStudio()
@@ -169,6 +170,8 @@ local function stride(p, base, swing, lift, root)
 	end
 	return out
 end
+local LAND = math.pi / 2 + 0.3 -- the phase a running foot comes down at (the hip furthest forward, the knee straight again)
+local steps -- World/Footsteps, required on first use (it requires Combat/Ability)
 local RUN_BASE = { hip = 6, knee = -14, ankle = 6, flat = 0.6, Waist = turn(0, -8), Neck = turn(0, 4) }
 local CWALK_BASE = { hip = 45, knee = -80, ankle = 0, flat = 1, Waist = turn(0, -10), Neck = turn(0, 6) }
 
@@ -585,8 +588,16 @@ local function pose(char, r, src, dt, redo)
 	if legW > 0.001 then
 		local s = speed
 		if w.run > 0.001 or w.cwalk > 0.001 then
-			-- one stride cycle per ~9 studs running, ~4 crouched
-			r.phase = (r.phase + dt * s / (w.cwalk > w.run and 4 or 9) * math.pi * 2) % (math.pi * 2)
+			-- one cycle (two steps) per ~4 studs crouched; running, as far as two of the boots' steps
+			local running = w.run >= w.cwalk
+			r.phase = (r.phase + dt * s / (running and StepCfg.Stride.Sprint * 2 or 4) * math.pi * 2) % (math.pi * 2)
+			-- and pulled onto them: a foot is down (LAND) as each one sounds (it ran its own 4.5 studs a step)
+			steps = steps or require(script.Parent.Parent.World.Footsteps)
+			local at = running and steps.phaseOf(char)
+			if at then
+				local d = (at * math.pi + LAND - r.phase + math.pi) % (math.pi * 2) - math.pi
+				r.phase += d * math.min(1, dt * 8)
+			end
 		end
 		local p = r.phase
 		L = {}

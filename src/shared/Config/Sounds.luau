@@ -176,7 +176,7 @@ return {
 	-- 2026-11-25: was a ringing metal clatter pitched up (read as breaking glass) -> a dull hit on loose ground
 	MagDrop = { Ids = { 9118768545, 9118767941 }, Volume = 0.3, Pitch = 1.15, Vary = 0.08, Length = 0.5 },
 	-- player footsteps, three styles to choose from (Config/Footsteps, World/Footsteps; user 2026-12-02)
-	StepBoots = { Ids = { 9114523161, 9114523351, 9114523345, 9114523358 }, Volume = 0.6, Pitch = 1.05, Vary = 0.03, VolVary = 0.08, Length = 0.25 }, -- foot stomp, hard floor
+	StepBoots = { Ids = { 9114523351, 9114523345, 9114523358 }, Volume = 0.68, Pitch = 1.05, Vary = 0.03, VolVary = 0.08, Length = 0.25 }, -- foot stomp, hard floor (take 9114523161 out: twice as loud as the rest, the run limped)
 	StepTactical = { Ids = { 9118250959, 9118250616, 9118249853, 9118247991 }, Volume = 0.2, Pitch = 0.82, Vary = 0.03, VolVary = 0.08, Length = 0.3 }, -- heavy step on concrete
 	StepGear = { Ids = { 9113823418, 9113823745, 9113823834 }, Volume = 0.12, Pitch = 1, Vary = 0.03, VolVary = 0.1, Length = 0.3 }, -- cloth / kit movement
 	StepScuff = { Ids = { 9118686201, 9118687065 }, Volume = 0.35, Pitch = 1.25, Vary = 0.03, VolVary = 0.1, Length = 0.22 }, -- gritty sole scuff

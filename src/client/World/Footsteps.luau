@@ -33,6 +33,12 @@ end
 local me = Players.LocalPlayer
 local walkers = {} -- character -> { hum, root, last, phase (strides taken) }
 
+-- a character's stride count (FX/Others: its legs land on the step sounds); nil = not walking yet
+function Footsteps.phaseOf(character: Model): number?
+	local w = walkers[character]
+	return w and w.phase
+end
+
 local function style()
 	return Config.Styles[workspace:GetAttribute("StepStyle") or ""] or Config.Styles[Config.Default]
 end
@@ -129,14 +135,11 @@ function Footsteps.start()
 				w.phase = math.floor(w.phase) + math.min(w.phase % 1, 0.5)
 				continue
 			end
-			if w.player ~= me and (pos - camPos).Magnitude > Config.OthersFar then
-				continue
-			end
 			local st = state(w.player, speed)
 			local stride = Config.Stride[st] or 7
 			local before = w.phase
 			w.phase += moved / stride -- (in strides, not studs: walk -> sprint never jumps the beat)
-			if math.floor(w.phase) > math.floor(before) then
+			if math.floor(w.phase) > math.floor(before) and (own or (pos - camPos).Magnitude <= Config.OthersFar) then
 				step(w.player, w, st)
 			end
 			if own then

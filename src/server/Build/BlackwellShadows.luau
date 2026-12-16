@@ -1,55 +1,47 @@
--- Blackwell: who casts a shadow. The moon is the only light that casts across the map, and it draws every caster again for
--- each of its shadow layers, so casters were most of the frame (2026-12-16: 1,500-2,100 draws beside 460-1,000 for the
--- picture). The building's shadow now comes from one hidden mesh a room, sunk inside its walls, floor and roof (BwShadowCore,
--- maps/Blackwell/bw_core.py); the ~390 visible wall pieces, every colour of every room, cast nothing.
---   core (asset 106188565982920): rebuild when a wall, window or roof moves:  .placeCore(workspace.Map.Level1, imported)
---   props: after adding any, by hand in Edit:            BlackwellShadows.apply(workspace.Map.Level1)  -- only writes CastShadow
--- Props: only in the garden and the loggia, where the moon falls, and only the pieces that shape a prop's shadow.
-local BlackwellShadows = {}
-
+-- Blackwell: what MAY cast a shadow (CastShadow in the place). The client (World/Shadows) then lets a thing cast only while
+-- a light that throws visible shadows reaches it: the flashlight, a lamp, a boss or cutscene light.
+-- The building's own shadow comes from one hidden mesh a room, sunk inside its walls, floor and roof (BwShadowCore,
+-- maps/Blackwell/bw_core.py; asset 136467525775974), always on: it keeps the sky's light out of the rooms. The ~390
+-- visible wall pieces (every colour of every room) were each drawn again per shadow layer; they cast nothing now.
+--   core: rebuild it when a wall, window or roof moves:  BlackwellShadows.placeCore(workspace.Map.Level1, imported)
+--   after adding props, by hand in Edit:                 BlackwellShadows.apply(workspace.Map.Level1)  -- only writes CastShadow
 local Centres = require(script.Parent.BlackwellCore)
 
 local CORE = "BwShadowCore"
-local GARDEN = { 36, 141, -93, -35 } -- x0, x1, z0, z1
-local LOGGIA = { 36, 140, -36, -10 } -- open arches: the moon reaches in
-local SHAPERS, BIG_SHAPERS = 2, 4 -- pieces a prop / a landmark casts with
-local BIG = { "Gazebo", "Fountain", "GrandArch", "Colonnade", "DeadTree", "IronGate" }
+local SHAPERS, BIG_SHAPERS = 2, 4 -- pieces a prop / a landmark or a dressed wall casts with (its colours lie over each other)
+local BIG = { "Gazebo", "Fountain", "GrandArch", "Colonnade", "DeadTree", "IronGate", "BwDress", "Cage" }
+local SMALL = 2 -- studs
 
-local function within(c: Vector3, b: { number }): boolean
-	return c.X > b[1] and c.X < b[2] and c.Z > b[3] and c.Z < b[4]
-end
-
-local function keeps(p: BasePart, path: string): boolean
-	local c, s = p.ExtentsCFrame.Position, p.ExtentsSize
+local function may(p: BasePart, path: string): boolean
+	local s, top = p.ExtentsSize, p.ExtentsCFrame.Position.Y + p.ExtentsSize.Y / 2
 	if p.Name:find(CORE) then
 		return true
-	elseif path:find("BlackwellDress") then
-		return path:find("Facade") ~= nil and s.Magnitude > 8
-	elseif c.Y + s.Y / 2 < 0.3 then
-		return false -- floors and everything underground
-	elseif path:find("Roof_") or path:find("Shell_") or path:find("HallWalls") then
-		return false -- the core's job
-	elseif path:find("CageBay") or path:find("HallColumns_iron") then
-		return true
-	elseif within(c, GARDEN) and c.Z < LOGGIA[3] then
-		return math.max(s.X, s.Y, s.Z) > 3
-	elseif within(c, LOGGIA) and c.Y < 14 then
-		return s.Magnitude > 3 and not path:find("Pendant")
+	elseif p.Transparency == 1 or p.Material == Enum.Material.Neon or p.Material == Enum.Material.Glass then
+		return false
+	elseif path:find("Shell_") or path:find("Roof_") or path:find("HallWalls") or path:find("Ground") then
+		-- the core's job; below ground it has none, so there the rooms' own walls stop the flashlight
+		return top < 0.3 and s.Y > 4 and path:find("Shell_") ~= nil
+	elseif s.Y < 0.3 or path:find("Decal") or path:find("Collider") then
+		return false -- flat on the floor
 	end
-	return false
+	return math.max(s.X, s.Y, s.Z) > SMALL
 end
 
--- the few pieces that shape each prop's shadow: its biggest ones (the colours of one prop lie over each other)
+-- per prop, its biggest pieces
 local function shapers(level: Instance): { [BasePart]: boolean }
 	local groups: { [Instance]: { BasePart } } = {}
+	local yes = {}
 	for _, p in level:GetDescendants() do
-		if p:IsA("BasePart") and p.CastShadow and p.Parent:IsA("Model") and not p:GetFullName():find("Static") then
-			local g = groups[p.Parent] or {}
-			groups[p.Parent] = g
-			table.insert(g, p)
+		if p:IsA("BasePart") and may(p, p:GetFullName()) then
+			local m = p.Parent
+			if p:FindFirstAncestor("Static") or not m:IsA("Model") or p.Name:find(CORE) then
+				yes[p] = true
+			else
+				groups[m] = groups[m] or {}
+				table.insert(groups[m], p)
+			end
 		end
 	end
-	local drop = {}
 	for m, g in groups do
 		local n = SHAPERS
 		for _, name in BIG do
@@ -58,28 +50,28 @@ local function shapers(level: Instance): { [BasePart]: boolean }
 		table.sort(g, function(a, b)
 			return a.ExtentsSize.Magnitude > b.ExtentsSize.Magnitude
 		end)
-		for i = n + 1, #g do
-			drop[g[i]] = true
+		for i = 1, math.min(n, #g) do
+			yes[g[i]] = true
 		end
 	end
-	return drop
+	return yes
 end
 
 function BlackwellShadows.apply(level: Instance): string
-	assert(level:FindFirstChild(CORE, true), "no shadow core placed: the moon would shine through the walls")
+	assert(level:FindFirstChild(CORE, true), "no shadow core placed: the sky would light the rooms through the walls")
+	local yes = shapers(level)
 	local off, on = 0, 0
-	local drop = shapers(level)
 	for _, p in level:GetDescendants() do
-		if p:IsA("BasePart") and p.CastShadow then
-			if not drop[p] and keeps(p, p:GetFullName()) then
-				on += 1
-			else
-				p.CastShadow = false
-				off += 1
+		if p:IsA("BasePart") then
+			local cast = yes[p] == true
+			if p.CastShadow ~= cast then
+				p.CastShadow = cast
 			end
+			on += cast and 1 or 0
+			off += cast and 0 or 1
 		end
 	end
-	return ("%d parts stop casting, %d still cast"):format(off, on)
+	return ("%d parts may cast, %d never"):format(on, off)
 end
 
 -- `imported` = the uploaded BlackwellCore model

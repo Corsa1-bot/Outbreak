@@ -20,7 +20,6 @@ local CARD = 75 -- stain and blood cards: see-through layers are dear, and nothi
 local BAND = 6 -- studs between hiding and showing again, so nothing flickers on the line
 local SHADOW_NEAR = 45
 local BUNKER_SEE = 70
-local SMALL_LIMB = 0.9 -- studs
 local DEEP = -9 -- camera below this in the bunker: no outdoors
 
 type Unit = { root: Instance, at: Vector3, r: number, far: number, room: any?, bunker: boolean?, on: boolean }
@@ -194,19 +193,6 @@ function MapCull.start()
 	local stop = structure:WaitForChild("LastStop", 10) -- Map 2 has none: nothing to do there
 	if not stop then
 		return
-	end
-	-- a horde's fingers, teeth and buckles: no shadow of their own (28 casters a zombie -> the ~12 that shape it)
-	local horde = workspace:FindFirstChild("Zombies")
-	if horde then
-		local function trim(d: Instance)
-			if d:IsA("BasePart") and d.CastShadow and math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL_LIMB then
-				d.CastShadow = false
-			end
-		end
-		horde.DescendantAdded:Connect(trim)
-		for _, d in horde:GetDescendants() do
-			trim(d)
-		end
 	end
 	task.wait(1) -- client dressing (BodyTidy, Look) settles first
 	collect(level, structure, stop)

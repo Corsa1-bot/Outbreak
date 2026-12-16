@@ -35,7 +35,7 @@ def siding(a, x0, x1, y0, y1, rng):
         x = x0
         while x < x1 - .02:
             q = min(x1, x + rng.uniform(3.4, 6.2)); q = x1 if x1 - q < 1 else q
-            if rng.random() > .04: a.b((q - x - .03, h + .02, .04), ((x + q) / 2, y0 + (r + .5) * h, -.062), CR(rng.uniform(.4, .5), r * 7 + int(x)), 0, (-11, 0, rng.uniform(-.25, .25)))
+            rng.random(); a.b((q - x - .03, h + .02, .04), ((x + q) / 2, y0 + (r + .5) * h, -.062), CR(rng.uniform(.4, .5), r * 7 + int(x)), 0, (-11, 0, rng.uniform(-.25, .25)))
             x = q
 
 
@@ -60,7 +60,7 @@ def run(a, solid, under, w0, w1, seed, holes=()):
     rng = random.Random(seed)
     for p, q in solid: plinth(a, *a.span(p, q), 2.1, rng); siding(a, *a.span(p, q), 2.25, 9.3, rng)
     for p, q in under: plinth(a, *a.span(p, q), 2.1, rng)
-    u0, u1 = a.span(w0, w1); siding(a, u0, u1, 9.4, TOPS - .1, rng); a.b((u1 - u0, .3, .3), ((u0 + u1) / 2, 9.34, -.15), WD(.34), .03); a.b((u1 - u0, .26, .42), ((u0 + u1) / 2, TOPS, -.2), CR(.6), .03)
+    u0, u1 = a.span(w0, w1); siding(a, u0, u1, 9.4, TOPS - .1, rng); a.b((u1 - u0, .3, .24), ((u0 + u1) / 2, 9.34, -.12), WD(.34), .03); a.b((u1 - u0, .26, .42), ((u0 + u1) / 2, TOPS, -.2), CR(.6), .03)
 
 
 def sides_east():
@@ -80,7 +80,7 @@ def sides_back():
     plinth(a, u0, u1, 2.1, rng); siding(a, u0, u1, 2.25, 6.0, rng)
     for e in (u0, u1): a.b((.26, 3.5, .16), (e, 7.65, -.08), WD(.34), .02)
     a.b((u1 - u0, .24, .18), ((u0 + u1) / 2, 6.0, -.09), WD(.34), .02)
-    v0, v1 = a.span(-25.5, 25.5); siding(a, v0, v1, 9.4, TOPS - .1, rng); a.b((51, .3, .3), (0, 9.34, -.15), WD(.34), .03); a.b((51.2, .26, .42), (0, TOPS, -.2), CR(.6), .03)
+    v0, v1 = a.span(-25.5, 25.5); siding(a, v0, v1, 9.4, TOPS - .1, rng); a.b((51, .3, .24), (0, 9.34, -.12), WD(.34), .03); a.b((51.2, .26, .42), (0, TOPS, -.2), CR(.6), .03)
     for x in (-25.05, -14.2, -1.8, 12.2, 21.8, 25.05): pier(a, a.u(x))
     for x in (-15.0, 11.4): drain(a, a.u(x))
     for x in (-8, 5): sp.gooseneck(a, a.u(x), 11.3)

@@ -953,6 +953,7 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 	end
 	-- a climbing hand: the fist round its rung, off the bars up to the next one, shut on it again; before its first grab
 	-- it comes up from under the view. The arm turns about its shoulder, the reach clamped to the arm (never stretched)
+	local turnedAt: { [string]: number } = {} -- the last moment the head was turned away
 	local function handPose(side: string, t: number, eye: Vector3, ladderCf: CFrame, away: number)
 		local list = GRABS[side]
 		local sz = if side == "RightArm" then -1 else 1 -- (our right = ladder -z)
@@ -973,9 +974,17 @@ local function play(startServer: number, skippable: boolean, preview: boolean, g
 			prev = g[2]
 		end
 		pos += ladderCf.XVector * 0.12 -- (the fist's centre in front of its bar)
-		-- (the head turned down past the shoulder, `away` 0..1: the whole arm rides up out of the top of the view; left on its
-		-- rung it stood across the frame as a slab)
-		local up = ladderCf.YVector * 3.2 * ease(span(away, 0.15, 0.8))
+		-- (the head turned down past the shoulder, `away` 0..1: the turn swings the view right through the arms, and sliding
+		-- them out of its way took them across the frame as a slab (user 2026-12-16, again). Not drawn while it is turned;
+		-- when it comes back the hands rise from under the view, onto their rungs)
+		if away > 0.03 then
+			turnedAt[side] = t
+			placeBlocks(side, nil, nil)
+			placeArm(side, nil, nil)
+			return
+		end
+		local back = turnedAt[side]
+		local up = if back and t >= back then ladderCf.YVector * -2.2 * (1 - ease(span(t, back, back + 0.45))) else Vector3.zero
 		pos += up
 		local shoulder = shoulderOf(side, eye, ladderCf) + up
 		local arm = pos - shoulder

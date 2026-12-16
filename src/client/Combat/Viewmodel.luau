@@ -1001,6 +1001,8 @@ local SIMPLE = {
 	-- hold and both swings
 	Knife = { fist = Vector3.zero, hold = Vector3.new(-1.0, -1.4, -0.2), away = true },
 	Karambit = { fist = Vector3.zero, hold = Vector3.new(-1.0, -1.4, -0.2), away = true }, -- one hand: the left arm (glove, watch, sleeve) hidden every frame (user 2026-11-30: "when swinging you can see arm parts around screen")
+	-- the Hawk: one hand; its posed left arm's watch and sleeve swung in at the far right of the second swing (user 2026-12-16)
+	Hawk = { fist = Vector3.zero, hold = Vector3.new(-1.0, -1.4, -0.2), away = true },
 	-- the Firebreak: two hands apart (user 2026-11-30 "No, two hands", after the one-handed video round): the left block
 	-- fist on the tape below the detailed right hand, its forearm in from the bottom edge
 	Firebreak = { fist = Vector3.new(-0.120, -0.450, -0.040), hold = Vector3.new(-1.6, -1.4, -0.5) },
@@ -1136,7 +1138,7 @@ function leftGuis.sync()
 		end
 	end
 end
-local function simpleArm(shown, point, load, cam, reach, holdAt)
+local function simpleArm(shown, point, load, cam, reach, holdAt, roll)
 	local m = arms.LeftArm
 	shown = shown and m ~= nil and leftFist ~= nil
 	if shown ~= fistShown then
@@ -1165,6 +1167,9 @@ local function simpleArm(shown, point, load, cam, reach, holdAt)
 	local dir = (point - cam:PointToWorldSpace(hold:Lerp(player:GetAttribute("DevShoulder") or reach or ARM_SHOULDER, load))).Unit
 	-- forearm +Z runs to the hand; the watch side (+Y) stays up
 	local x = cam.UpVector:Cross(dir).Unit
+	if roll then
+		x = CFrame.fromAxisAngle(dir, roll) * x -- (a melee swing: the arm turns with the haft)
+	end
 	m.C0 = m.Part0.CFrame:Inverse() * CFrame.fromMatrix(point - dir * FIST_AT.Z, x, dir:Cross(x), dir) * m.C1
 	-- at rest on the gun, the glove pieces inside it are cut off (measured once per gun after it settles)
 	local w = weapons[current]
@@ -2165,7 +2170,7 @@ end
 local QUICK_IN, QUICK_OUT = 0.11, 0.32 -- s rising in; the share of the move's end spent dropping out
 local QUICK_LOW = CFrame.new(0.08, -0.75, 0.15) * CFrame.Angles(rad(-35), 0, rad(-12))
 local QUICK_EXIT = 0.12 -- s: the V slash thrown on off the screen after its cut (MeleeMoves.OFF)
-function Viewmodel.slash(dur, side, move, ownCues)
+function Viewmodel.slash(dur, side, move, ownCues, hit)
 	local fresh = quickBack == nil and current ~= "Knife"
 	quickBack = quickBack or (current ~= "Knife" and current) or nil
 	local back = quickBack
@@ -2179,6 +2184,7 @@ function Viewmodel.slash(dur, side, move, ownCues)
 		swap(back)
 		play(Poses.equip, 0.25)
 	end, (not keys or ownCues) and Poses.cues.slash or nil) -- the picks time their own whoosh (Combat/Knife); the plain knife keeps its cue
+	action.hitAt = keys and hit or nil -- eases out after the hit (MeleeMoves.at)
 	if back then
 		action.quick = true
 		-- V is a slash off the screen (user 2026-12-01: "doesnt come back up ... like a slash off screen"): the move ends
@@ -2217,19 +2223,23 @@ function Viewmodel.inspect(move, dur)
 end
 
 -- Main-slot melee swing (Combat/Melee): a keyed move from MeleeMoves; side -1 mirrors it, oneHand lets the left go.
-function Viewmodel.swing(move, dur, side, oneHand)
+function Viewmodel.swing(move, dur, side, oneHand, hit)
 	local keys = MeleeMoves[move] or MeleeMoves.KatanaDiag
 	play(MeleeMoves.pose, dur, { keys = keys, side = side or 1, oneHand = oneHand == true })
+	action.hitAt = hit -- eases out after the hit (MeleeMoves.at)
 end
 
 -- Hit-stop: the swing holds still for `sec` on contact (weight); stick = a long hold, then the blade yanks free.
-local freezeUntil, yankAt, stuckAt = 0, -10, -10
+local freeze, yankAt, stuckAt = { till = 0, dur = 1 }, -10, -10
 local YANK_TIME = 0.42
 function Viewmodel.hitstop(sec)
-	freezeUntil = math.max(freezeUntil, os.clock() + sec)
+	local now = os.clock()
+	if now + sec > freeze.till then
+		freeze.till, freeze.dur = now + sec, sec
+	end
 end
 function Viewmodel.stick(hold)
-	Viewmodel.hitstop(hold)
+	freeze.till, freeze.dur = os.clock() + hold, hold
 	stuckAt = os.clock()
 	yankAt = stuckAt + hold
 end
@@ -2315,10 +2325,12 @@ local function update(dt)
 		if dev.poseU then
 			action.start = now - dev.poseU * action.dur
 		end
-		if now < freezeUntil then
-			action.start += dt -- hit-stop: the pose holds
+		if now < freeze.till then
+			-- hit-stop: the blade digs in (almost still) and eases back up to speed; a lodged one (stick) holds still
+			action.start += dt * (now < yankAt and 1 or 0.95 * math.sin(math.pi / 2 * math.min((freeze.till - now) / freeze.dur, 1)))
 		end
-		local u = (now - action.start) / action.dur
+		local u = action.hitAt and MeleeMoves.at(now - action.start, action.dur, action.hitAt) or (now - action.start) / action.dur
+		u = dev.poseU or u
 		local cutDone = false
 		if action.cut and u >= action.cut.u then
 			-- quick-knife exit: the pose holds at the cut while the knife is thrown on off the screen (below)
@@ -2836,8 +2848,25 @@ local function update(dt)
 		end
 		showShell(shell and at + SHELL_IN_HAND or nil)
 		local holdAt = gun.simple.hold
-		if gun.carryShoulder and not (action and action.pose == MeleeMoves.pose and action.arg.keys.frames) then
-			-- (a framed swing: the shoulder stays put, only the hand travels)
+		local roll
+		if gun.carryShoulder and action and action.pose == MeleeMoves.pose and action.arg.keys.frames then
+			-- a framed swing (user 2026-12-16 "the left arm doesnt move and rotate with the swing"): the shoulder goes
+			-- part of the way with the hand, and the arm rolls part of the way with the haft about its own line
+			local rest = HIP[gun.name]
+			local inCam = cam:ToObjectSpace(g)
+			-- and the fist closes right onto the haft for the swing (at rest it sits a little off it, for the look)
+			local u = action.hitAt and MeleeMoves.at(now - action.start, action.dur, action.hitAt) or 0
+			u = dev.poseU or u
+			local haft = HOLD[gun.name].LookVector -- (only sideways: along the haft the hands keep their distance)
+			local off = gun.simple.fist - haft * gun.simple.fist:Dot(haft)
+			at -= off * (smooth(u / 0.12) * (1 - smooth((u - 0.78) / 0.22)))
+			local hand = inCam * at
+			local d = hand - rest * at
+			holdAt = Vector3.new(holdAt.X + d.X * 0.6, math.min(holdAt.Y + d.Y * 0.45, -1.15), holdAt.Z + d.Z * 0.5)
+			local axis, angle = (inCam.Rotation * rest.Rotation:Inverse()):ToAxisAngle()
+			-- (its sine: never more than ARM_ROLL = 0.7 rad, and no jump where the haft passes half a turn)
+			roll = 0.7 * math.sin(2 * math.atan2(axis:Dot((hand - holdAt).Unit) * math.sin(angle / 2), math.cos(angle / 2)))
+		elseif gun.carryShoulder then
 			holdAt = cam:PointToObjectSpace(g:PointToWorldSpace(gun.carryShoulder))
 			holdAt = Vector3.new(holdAt.X, math.min(holdAt.Y, -1.2), holdAt.Z) -- kept below the screen: the arm rises from the bottom
 		end
@@ -2846,7 +2875,7 @@ local function update(dt)
 			-- sleeve up across the view (review 2026-11-28, katana follow-through)
 			holdAt += left.Position
 		end
-		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach, holdAt)
+		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach, holdAt, roll)
 	else
 		showShell(nil)
 		local loading = action and (action.pose == Poses.pistol or action.pose == Poses.revolver) and arg.fist

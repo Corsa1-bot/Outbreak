@@ -164,16 +164,17 @@ function Knife.slash()
 	lastEnd = now + (move and move.Time or cfg.Swing)
 	local hitDelay = move and move.Hit or cfg.HitDelay
 	local plain = cfg.Name == "Knife"
-	Viewmodel.slash(move and move.Time or cfg.Swing, move and 1 or side, move and move.Name, plain)
+	Viewmodel.slash(move and move.Time or cfg.Swing, move and 1 or side, move and move.Name, plain, move and move.Hit)
 	if move and not plain then
 		task.delay(math.max(0, hitDelay - 0.08), Sfx.play, (PICK[cfg.Name] or PICK.Karambit).whoosh)
 	end
 	-- the view moves with a keyed move (MeleeCam: Hawk, Karambit); else a tiny wind-up pull, then the arc's punch
 	local camKeys = move and MeleeCam.keys[move.Name]
 	if camKeys then
+		local long = MeleeMoves.length(move.Time, move.Hit)
 		FirstPerson.path(function(u)
-			return MeleeCam.sample(camKeys, u)
-		end, move.Time)
+			return MeleeCam.sample(camKeys, MeleeMoves.at(u * long, move.Time, move.Hit))
+		end, long)
 	else
 		FirstPerson.kick(0.5, -0.8 * side, 1.2 * side)
 	end

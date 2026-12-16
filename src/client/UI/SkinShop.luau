@@ -36,6 +36,7 @@ local ShopCfg = require(ReplicatedStorage.Shared.Config.Shop)
 local SkinCfg = require(ReplicatedStorage.Shared.Config.Skins)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local GlovePreview = require(script.Parent.GlovePreview)
+local GloveSkin = require(ReplicatedStorage.Shared.Modules.GloveSkin)
 
 local player = Players.LocalPlayer
 local LEFT = Enum.TextXAlignment.Left
@@ -132,47 +133,65 @@ local function status(text: string, bad: boolean?)
 	statusText.TextColor3 = if bad then Theme.Alert else Theme.Khaki
 end
 
--- the bundle skins' textures are fetched up front, so a card's gun swaps skins at once instead of loading each one for a
--- few seconds the first time it comes round (user 2026-12-02). The last background job (Client/Preload): the arms,
--- equipped guns, sounds and HUD come first.
+-- every skin's tile (and the gloves') is fetched up front, yours first, so a gun wears a skin the moment you pick it
+-- (user 2026-12-02 bundles, 2026-12-16 "too long to load, should be instant": the 20 crate skins only started to load on
+-- the click). In the lobby the first job once the loader is done; in a match the last (Client/Preload).
 require(script.Parent.Parent.Preload).later("skins", function()
-	local list, seen = {}, {}
-	for _, b in Market.Bundles do
-		for _, item in b.Items do
-			local k = string.match(item, "^Skin:(.+)$")
-			local sk = k and SKIN[k]
-			if sk and sk.Texture and sk.Texture ~= 0 and not seen[sk.Texture] then
-				seen[sk.Texture] = true
-				table.insert(list, "rbxassetid://" .. sk.Texture)
+	local skins, gloves, seen = {}, {}, {}
+	local function add(list, id: string)
+		if not seen[id] then
+			seen[id] = true
+			local d = Instance.new("Decal") -- (a bare id string can read Failure)
+			d.Texture = id
+			table.insert(list, d)
+		end
+	end
+	local set = ownedSet()
+	for _, mine in { true, false } do
+		for _, sk in SkinCfg.List do
+			if sk.Texture and sk.Texture ~= 0 and (set["Skin:" .. sk.Key] == true) == mine then
+				add(skins, "rbxassetid://" .. sk.Texture)
 			end
 		end
 	end
-	table.insert(list, "rbxassetid://98551930641826") -- Skin's sheen layer
-	pcall(function()
-		game:GetService("ContentProvider"):PreloadAsync(list)
-	end)
+	add(skins, "rbxassetid://98551930641826") -- Skin's sheen layer
+	for _, g in Market.Gloves do
+		for _, id in GloveSkin.ids(g) do
+			add(gloves, id)
+		end
+	end
 	-- downloaded is not drawn: a ViewportFrame still shows a texture blank until it has drawn it once. A 2 px viewport on
-	-- the menu root (always on screen in the menu) draws a tile of every one, so the first swap is already instant.
+	-- the menu root (always on screen in the menu) draws a tile of every one as it lands.
 	local warm = new("ViewportFrame", { Name = "SkinWarm", Size = UDim2.fromOffset(2, 2), Position = UDim2.new(1, -2, 1, -2), BackgroundTransparency = 1, ZIndex = 0, Parent = Menu.root })
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 70
 	cam.CFrame = CFrame.new()
 	cam.Parent = warm
 	warm.CurrentCamera = cam
-	local cols = math.ceil(math.sqrt(#list))
-	for i, id in list do
-		local x, y = (i - 1) % cols, (i - 1) // cols
-		local p = Instance.new("Part")
-		p.Anchored = true
-		p.Size = Vector3.new(1, 1, 0.2)
-		p.CFrame = CFrame.new((x - cols / 2) * 1.1, (y - cols / 2) * 1.1, -cols * 2)
-		local t = Instance.new("Texture")
-		t.Texture = id
-		t.Face = Enum.NormalId.Back
-		t.Parent = p
-		p.Parent = warm
+	local cols = math.ceil(math.sqrt(#skins + #gloves))
+	local n = 0
+	for _, list in { skins, gloves } do
+		for _, d in list do
+			local x, y = n % cols, n // cols
+			n += 1
+			local p = Instance.new("Part")
+			p.Anchored = true
+			p.Size = Vector3.new(1, 1, 0.2)
+			p.CFrame = CFrame.new((x - cols / 2) * 1.1, (y - cols / 2) * 1.1, -cols * 2)
+			local t = Instance.new("Texture")
+			t.Texture = d.Texture
+			t.Face = Enum.NormalId.Back
+			-- stretched far past the part: the engine loads a texture only as sharp as it is drawn, and a small tile kept
+			-- every skin at its blurry size until a gun wore it (blurred for a second or more after the pick)
+			t.StudsPerTileU, t.StudsPerTileV = 2000, 2000
+			t.Parent = p
+			p.Parent = warm
+		end
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync(list)
+		end)
 	end
-end, 9)
+end, if workspace:GetAttribute("ServerMode") == "Game" then 9 else 0)
 
 -- ── 3D art in ViewportFrames
 local spinners = {} -- { model, base, t, vp, mode = "bob" | "turn" }: moved each frame while their page shows

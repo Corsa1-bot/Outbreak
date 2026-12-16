@@ -60,7 +60,7 @@ def bath(a, u, k, rng):
     L, w0, zc = 7.0, 3.3, -4.85; o = (u, zc)
     prof = ((2.2, 5.6, .86), (2.65, 6.1, 1.0), (2.98, 6.55, 1.55), (3.18, 6.82, 2.35), (3.28, 6.94, 2.9), (3.56, 7.2, 2.96), (3.74, 7.38, 3.08), (3.66, 7.3, 3.24), (3.4, 7.04, 3.28), (3.12, 6.78, 3.14), (3.02, 6.66, 2.6), (2.8, 6.4, 1.9), (2.3, 5.7, 1.2))
     loft(a, o, [(rrect(w, l, .9 - .25 * (y < 1.1), 4), y) for w, l, y in prof], EN(.82, k))
-    loft(a, o, [(rrect(3.06, 6.7, .88), 2.44), (rrect(3.06, 6.7, .88), 2.47)], GL(.2))                           # the water, and the line it left
+    loft(a, o, [(rrect(3.06, 6.7, .88), 2.44), (rrect(3.06, 6.7, .88), 2.47)], GL(.2), False)                           # the water, and the line it left
     band = [(rrect(3.1, 6.74, .9), y) for y in (2.5, 2.62)]; bm = bmesh.new(); R = [[bm.verts.new((o[0] + x * .985, y, o[1] + z * .99)) for x, z in p] for p, y in band]
     for i in range(len(R[0])):
         f = bm.faces.new((R[0][i], R[0][(i + 1) % len(R[0])], R[1][(i + 1) % len(R[0])], R[1][i])); f.normal_update(); c = f.calc_center_median()

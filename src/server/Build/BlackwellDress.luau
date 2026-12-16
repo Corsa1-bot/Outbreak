@@ -18,10 +18,10 @@ local BlackwellDress = {}
 
 local KITS = { "A", "B", "C", "D" }
 -- the beds outside the cells ("stuck in new props"), the stair's bannisters ("glitches in the walls only the stairs are
--- needed"), the bars-only pens (kit D has the whole cell)
+-- needed": the plaster side body poked through the wall too), the bars-only pens (kit D has the whole cell)
 local REMOVED = {
 	Props = { "IronBed_s80", "IronBed_s81", "CageBay_s0", "CageBay_s2" },
-	Static = { "GrandDescent_oak_0", "GrandDescent_iron_0", "GrandDescent_brass_0" },
+	Static = { "GrandDescent_oak_0", "GrandDescent_iron_0", "GrandDescent_brass_0", "GrandDescent_plaster_0" },
 }
 local GEN = { 36, 72, 48, 96, -18, -6.9 } -- the power room: x0, x1, z0, z1, floor, under the beams
 local CAP = 13.5 -- nobody perches on the furniture (players only, zombies and shots pass)

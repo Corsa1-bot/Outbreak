@@ -1,7 +1,7 @@
 -- Last Stop draws only what can be seen (perf pass 2026-12-16; replaces NearOnly). Looks only, all local:
 --   * a room's inside is drawn from in and round that room (Config/LastStopRooms), not from across the map
 --   * a prop goes when it is too far away to matter for its size (FAR x its radius, never nearer than NEAREST)
---   * the bunker only from near its box; from deep inside it, nothing above ground
+--   * the bunker's underground only from near its box (its outside always: it is a landmark); from deep inside, no outdoors
 --   * a lamp casts shadows only with the camera near it
 -- Hiding = LocalTransparencyModifier 1: not drawn, no shadow; collision, prompts and scripts don't notice.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,12 +15,11 @@ local me = game:GetService("Players").LocalPlayer
 
 local STEP = 0.25 -- s between passes; a camera cut (cutscenes, respawn) runs one at once
 local CUT = 10 -- studs in one frame
-local FAR, NEAREST = 26, 85
-local CARD = 55 -- stain and blood cards: see-through layers are dear, and nothing at this range
+local FAR, NEAREST = 26, 120
+local CARD = 75 -- stain and blood cards: see-through layers are dear, and nothing at this range
 local BAND = 6 -- studs between hiding and showing again, so nothing flickers on the line
-local INDOORS = 14 -- from inside one room, the next room's inside shows only this near (an open door)
 local SHADOW_NEAR = 45
-local BUNKER_SEE = 45
+local BUNKER_SEE = 70
 local SMALL_LIMB = 0.9 -- studs
 local DEEP = -9 -- camera below this in the bunker: no outdoors
 
@@ -28,6 +27,7 @@ type Unit = { root: Instance, at: Vector3, r: number, far: number, room: any?, b
 
 local units: { Unit } = {}
 local lamps: { { light: any, at: Vector3 } } = {}
+local deepX = math.huge -- past the stairs: from the shaft you can still look up and out
 local bunker: { c: Vector3, h: Vector3 }? = nil
 
 local function paint(root: Instance, on: boolean)
@@ -123,7 +123,17 @@ local function collect(level: Instance, structure: Instance, stop: Instance)
 		local cf, size = b:GetBoundingBox()
 		bunker = { c = cf.Position, h = size / 2 }
 		for _, m in b:GetChildren() do
-			if m:IsA("Model") or m:IsA("Folder") then
+			local top = -math.huge
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					top = math.max(top, p.ExtentsCFrame.Position.Y + p.ExtentsSize.Y / 2)
+				end
+			end
+			if m.Name == "BunkerRoom" then
+				local at, s = (m :: Model):GetBoundingBox()
+				deepX = at.Position.X - math.max(s.X, s.Z) / 2
+			end
+			if top > -math.huge and top < 0 then -- all of it below ground
 				table.insert(units, { root = m, at = cf.Position, r = 0, far = 0, bunker = true, on = true })
 			end
 		end
@@ -148,7 +158,7 @@ local function pass(at: Vector3)
 		local d = at - bunker.c
 		toBunker = Vector3.new(math.max(math.abs(d.X) - bunker.h.X, 0), math.max(math.abs(d.Y) - bunker.h.Y, 0), math.max(math.abs(d.Z) - bunker.h.Z, 0)).Magnitude
 	end
-	local deep = toBunker == 0 and at.Y < DEEP
+	local deep = toBunker == 0 and at.Y < DEEP and at.X > deepX + 4
 	for _, u in units do
 		local band = u.on and BAND or 0
 		local on
@@ -159,7 +169,7 @@ local function pass(at: Vector3)
 		else
 			on = (u.at - at).Magnitude - u.r < u.far + band
 			if on and u.room and u.room ~= inRoom then
-				on = boxDistance(at, u.room.Box) < (if inRoom then INDOORS else u.room.See) + band
+				on = boxDistance(at, u.room.Box) < u.room.See + band
 			end
 		end
 		if on ~= u.on then

@@ -138,7 +138,7 @@ return {
 	{ name = "Graffiti_tally", kind = "graffiti", pos = Vector3.new(84.55, 7.3, -23.3), yaw = 270.0, size = Vector3.new(3.5, 1.4, 0.05), attrs = { Color = "#d9d9d0", Rot = 0, Text = "|||| |||| |||| ||" } },
 	{ name = "Graffiti_dont", kind = "graffiti", pos = Vector3.new(40.0, 7.6, 49.45), yaw = 0.0, size = Vector3.new(6, 1.8, 0.05), attrs = { Color = "#c8262a", Rot = 3, Text = "DON'T GO IN" } },
 	{ name = "Graffiti_hear", kind = "graffiti", pos = Vector3.new(105.45, 8.6, -21.5), yaw = 90.0, size = Vector3.new(7, 2.0, 0.05), attrs = { Color = "#c8262a", Rot = -2, Text = "THEY HEAR YOU" } },
-	{ name = "Graffiti_helpB", kind = "graffiti", pos = Vector3.new(-8, 8, 48.55), yaw = 180.0, size = Vector3.new(10, 3, 0.05), attrs = { Color = "#d9d9d0", Rot = 2, Text = "HELP US" } },
+	{ name = "Graffiti_helpB", kind = "graffiti", pos = Vector3.new(-8, 7.64, 48.55), yaw = 180.0, size = Vector3.new(9.6, 2.88, 0.05), attrs = { Color = "#d9d9d0", Rot = 2, Text = "HELP US" } },
 	{ name = "Graffiti_days", kind = "graffiti", pos = Vector3.new(70.3, 6.5, -6.55), yaw = 0.0, size = Vector3.new(3.0, 1.5, 0.05), attrs = { Color = "#d9d9d0", Rot = 0, Text = "DAY 9" } },
 	{ name = "FX_carC", kind = "fx", pos = Vector3.new(-12, 3.5, -60), yaw = 0, size = Vector3.new(4.0, 4.0, 4.0), attrs = { Kind = "Smoke" } },
 	{ name = "FX_carF", kind = "fx", pos = Vector3.new(44, 3.5, 60), yaw = 0, size = Vector3.new(4.0, 4.0, 4.0), attrs = { Kind = "Smoke" } },

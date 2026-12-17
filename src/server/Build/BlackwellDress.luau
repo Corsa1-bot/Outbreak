@@ -206,6 +206,57 @@ local function grime(level: Instance, m: Model): number
 	return count
 end
 
+local function kitOf(k: string): (Instance, any)
+	local name = "BlackwellDressKit" .. k
+	return assert(ServerStorage:FindFirstChild(name), "assemble " .. name .. " first"), require(script.Parent[name]) :: any
+end
+
+local function placed(t: Model, kit, parent: Instance)
+	local c = t:Clone()
+	for _, p in c:GetChildren() do
+		local info = kit.Parts[p.Name]
+		if info and info[1] == "Glass" then
+			p:SetAttribute("Glass", Color3.fromRGB(info[2], info[3], info[4]))
+		end
+	end
+	c:PivotTo(CFrame.identity)
+	c.Parent = parent
+end
+
+-- A re-exported kit goes in without a full apply (user 2026-12-17: sink out, ceiling-hole slats trimmed): only that kit's
+-- Models are swapped, so hand edits in the rest stay; the furniture boxes are rebuilt from every kit.
+--   BlackwellDress.swap(workspace.Map.Level1, { "A", "B", "E" }), then GrimePass.apply + BlackwellShadows.apply
+function BlackwellDress.swap(level: Instance, kits: { string }): string
+	local m = assert(level.Structure:FindFirstChild("BlackwellDress"), "run apply first") :: Model
+	local fresh, n = Instance.new("Model"), 0
+	for _, k in kits do
+		local folder, kit = kitOf(k)
+		for _, t in folder:GetChildren() do
+			if t:IsA("Model") then
+				local old = m:FindFirstChild(t.Name)
+				if old then
+					old:Destroy()
+				end
+				placed(t, kit, fresh)
+				n += 1
+			end
+		end
+	end
+	look(fresh)
+	for _, c in fresh:GetChildren() do
+		c.Parent = m
+	end
+	fresh:Destroy()
+	local cols = m:FindFirstChild("Colliders")
+	if cols then
+		cols:ClearAllChildren()
+	end
+	for _, k in KITS do
+		boxes(m, select(2, kitOf(k)))
+	end
+	return ("%d props swapped, %d boxes"):format(n, #m.Colliders:GetChildren())
+end
+
 function BlackwellDress.apply(level: Instance): string
 	local structure = level.Structure
 	local old = structure:FindFirstChild("BlackwellDress")
@@ -222,20 +273,10 @@ function BlackwellDress.apply(level: Instance): string
 	local m, props = Instance.new("Model"), 0
 	m.Name = "BlackwellDress"
 	for _, k in KITS do
-		local name = "BlackwellDressKit" .. k
-		local folder = assert(ServerStorage:FindFirstChild(name), "assemble " .. name .. " first")
-		local kit = require(script.Parent[name]) :: any
+		local folder, kit = kitOf(k)
 		for _, t in folder:GetChildren() do
 			if t:IsA("Model") then
-				local c = t:Clone()
-				for _, p in c:GetChildren() do
-					local info = kit.Parts[p.Name]
-					if info and info[1] == "Glass" then
-						p:SetAttribute("Glass", Color3.fromRGB(info[2], info[3], info[4]))
-					end
-				end
-				c:PivotTo(CFrame.identity)
-				c.Parent = m
+				placed(t, kit, m)
 				props += 1
 			end
 		end

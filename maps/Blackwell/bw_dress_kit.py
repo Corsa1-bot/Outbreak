@@ -224,9 +224,13 @@ def lath(a, x, z, rx, rz, rng, sh):
     while zz < z + rz * 1.3:
         c = _clip(hole, x - rx * 2, zz, x + rx * 2, zz + .2)
         if c and rng.random() > .14:
-            p0, p1 = min(p[0] for p in c), max(p[0] for p in c)
+            # the slat is as wide as the hole along BOTH its edges (user 2026-12-17: the first and last slats stuck out past the hole)
+            e0, e1 = _clip(hole, x - rx * 2, zz + .01, x + rx * 2, zz + .03), _clip(hole, x - rx * 2, zz + .17, x + rx * 2, zz + .19)
+            p0 = max(min(p[0] for p in e) for e in (e0, e1)) + .06 if e0 and e1 else 0
+            p1 = min(max(p[0] for p in e) for e in (e0, e1)) - .06 if e0 and e1 else 0
             if rng.random() < .25: p1 = p0 + (p1 - p0) * rng.uniform(.3, .7)
-            a.b((p1 - p0, .06, .17), ((p0 + p1) / 2, T_ - .09, zz + .1), OK(.55), 0, (0, 0, rng.uniform(-1.5, 1.5)))
+            r_ = rng.uniform(-1.5, 1.5)
+            if p1 - p0 > .5: a.b((p1 - p0, .06, .17), ((p0 + p1) / 2, T_ - .09, zz + .1), OK(.55), 0, (0, 0, r_))
         zz += .36
     for k, (dx, dz, t) in enumerate(((rx * .95, 0, -38), (-rx * .85, rz * .4, 30))): a.b((1.7, .12, 1.3 - k * .4), (x + dx, T_ - .5 + k * .12, z + dz), sh, 0, (6, k * 20, t))
 

@@ -10,7 +10,7 @@ A. Placement
 - A7 Wall/ceiling fixtures (bulkheads, boxes, signs): back flush on the VISIBLE wall face, facing out along the wall normal; ceiling fixtures reach the ceiling (R2.3).
 - A8 Structure lines up: every pillar/post centred under the beam or gallery edge it carries (within 0.1), foot on the floor, nothing poking past (TheatreGallery_iron, all iron pillars; R2.4). Gate: bw_check COLUMN.
 B. Structure
-- B1 Rails/fences continuous: no gaps, posts on the floor/stairs, never cutting off a walkway or landing.
+- B1 Rails/fences continuous: no gaps, posts on the floor/stairs, never cutting off a walkway or landing. Nothing clips a rail (furniture beside a stair).
 - B1b Stairs connect: walk every flight foot -> landing -> top; nothing across an entry/exit, no step > 1.4, no wedge gap under a flight. Nothing OVER a flight (user 2026-12-14, "AGAIN"): `tools/review/stair_overlay.luau` = STAIR CLEAN in Edit AND in a Play Client with a boss telegraph running on a stair (no lifted copy, visible ramp/collider, level FX strip/disc or floor sheet 0.15-2.5 over the treads).
 - B1c Crowd turns: at every 180-degree stair turn run 8+ chasing zombies through it; none stands still 4 s+ on the landing (2026-12-11 Blackwell jam).
 - B1d Stair chase: player on every upper floor/walkway, 10 chasers from reachable ground: all up, none under it, none still 4 s+; also 2 started mid-flight (they snap to the floor below).

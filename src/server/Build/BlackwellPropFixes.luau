@@ -10,6 +10,8 @@
 -- 2. VaultPlinth10 cable trench grate (user 2026-12-13 "part glitch" on the Vault Cell tray): the grate sat under the
 --    machine's front floor plate, both tops at the same height = z-fight. It moves to the machine's back (plinth edge
 --    to the machine), the way bw_props_b.vault_plinth now builds it.
+-- 3. TubeBatten_d1 dead tube (user 2026-12-17 "ceiling lamp ... bit sticking up"): it was tilted UP through the channel into
+--    the ceiling; it now hangs down from the same socket (bw_props_a.tube_batten builds it at 110 deg for a re-export).
 local M = {}
 
 M.VERSION = "daytank-1"
@@ -325,13 +327,31 @@ function M.generator(root: Instance): string
 	return "generator without the board"
 end
 
+function M.hangTubes(root: Instance): number
+	local n = 0
+	for _, m in root:GetDescendants() do
+		if m:IsA("Model") and m.Name == "TubeBatten_d1" then
+			local pv = m:GetPivot()
+			for _, p in m:GetChildren() do
+				local l = p:IsA("MeshPart") and p.Material == Enum.Material.Glass and pv:ToObjectSpace(p.CFrame)
+				if l and l.Position.Y > -1.0 then -- still tilted up (a re-exported kit already hangs it)
+					local s = CFrame.new(0, -1.1, l.Position.Z) -- the socket line along the batten
+					p.CFrame = pv * s * CFrame.Angles(math.pi, 0, 0) * s:Inverse() * l
+					n += 1
+				end
+			end
+		end
+	end
+	return n
+end
+
 function M.apply(root: Instance?): string
 	root = root or (workspace:FindFirstChild("Map") and workspace.Map.Level1.Structure:FindFirstChild("Blackwell"))
 	assert(root, "no Blackwell root")
 	local History = game:GetService("ChangeHistoryService")
 	local rec = not game:GetService("RunService"):IsRunning() and History:TryBeginRecording("BlackwellPropFixes") or nil
 	local ok, res = pcall(function()
-		return ("day tanks %d, %s, %s"):format(M.dayTanks(root :: Instance), M.vaultTrench(root :: Instance), M.generator(root :: Instance))
+		return ("day tanks %d, %s, %s, %d tubes hung"):format(M.dayTanks(root :: Instance), M.vaultTrench(root :: Instance), M.generator(root :: Instance), M.hangTubes(root :: Instance))
 	end)
 	if rec then
 		History:FinishRecording(rec, ok and Enum.FinishRecordingOperation.Commit or Enum.FinishRecordingOperation.Cancel)

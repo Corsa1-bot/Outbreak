@@ -162,7 +162,7 @@ def morgue_items():
     for x, z in ((-11.2, 70.9), (3.1, 70.9), (-11.2, 85.2), (3.1, 85.2)): insulator(P, x, z, rng)
     for x in (-4, 14): evaporator(s, s.u(x), rng)
     compressor(s, s.u(24.9), rng); cold_door(s, s.u(29.6), rng); stretchers(s, s.u(-17.85), rng)
-    slop_sink(n, -15.6, rng); specimens(e, e.u(71.6), rng); aprons(e, e.u(77.4), rng); tags(e, e.u(94.6), rng)
+    specimens(e, e.u(71.6), rng); aprons(e, e.u(77.4), rng); tags(e, e.u(94.6), rng)
     plates(f, 84.5, 96.4, 'z', 2, rng)(-4.0); plates(f, -2.8, 16.6, 'x', -1, rng)(94.4)                       # board -> machine, board -> transformer
     X0, X1, Z0, Z1 = -10.4, 2.3, 71.7, 84.4                                                                     # worn warning band round the plinth
     for i in range(13): x = X0 + .5 + i * .98; [f.b((.94, .03, .4), (x, .02, z), BS(.8) if i % 2 else IR(.16)) for z in (Z0 - .35, Z1 + .35) if not (z > Z1 and -5.2 < x < -2.8)]

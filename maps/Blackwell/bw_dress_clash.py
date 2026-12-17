@@ -6,7 +6,7 @@ import bw_dress as D
 B = []
 for l in open(sys.argv[sys.argv.index('--') + 1], encoding='utf-8'):
     n, a, b = l.strip().split(';'); B.append((n, [float(v) + .12 for v in a.split(',')], [float(v) - .12 for v in b.split(',')]))
-for fn, _ in list(D.JOBS) + list(D.JOBS2) + list(D.JOBS3):
+for fn, _ in list(D.JOBS) + list(D.JOBS2) + list(D.JOBS3) + list(D.JOBS4):
     P = fn(); V = P.solid.V
     for n, a, b in B:
         c = sum(1 for v in V if all(a[k] < v[k] < b[k] for k in range(3)))

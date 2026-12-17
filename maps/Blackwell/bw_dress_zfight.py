@@ -34,7 +34,7 @@ def clip(p, q):                                                          # area 
     return abs(area(out)), (sum(x for x, _ in out) / len(out), sum(y for _, y in out) / len(out))
 
 
-for fn, _ in list(D.JOBS) + list(D.JOBS2) + list(D.JOBS3):
+for fn, _ in list(D.JOBS) + list(D.JOBS2) + list(D.JOBS3) + list(D.JOBS4):
     if want and not any(w in fn.__name__ for w in want): continue
     P = fn(); M = P.solid; planes = defaultdict(list); bvh = BVHTree.FromPolygons([V(v) for v in M.V], M.F)
     for i, f in enumerate(M.F):

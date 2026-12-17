@@ -103,6 +103,11 @@ Look.LIGHTS = {
 	-- Blackwell Warden's office look pilot (Build/LookPilot): moonlight through the window + the banker's lamp pool
 	LookMoon = { 1.6, 30 },
 	LookDeskLamp = { 2, 10 },
+	-- Sub-Level B (Build/BlackwellSubB): the two caged warning lamps beside the vault, the light leaking round its door
+	SubbWarnL = { 1.4, 16 },
+	SubbWarnR = { 1.4, 16 },
+	SubbLeak = { 1.2, 16 },
+	SubbBoard = { 0.6, 11 },
 }
 Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range
 -- by holder-name pattern (Lane A's FX + car props): { pattern, brightness, range, keep the authored shadows }

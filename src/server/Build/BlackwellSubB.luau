@@ -266,6 +266,18 @@ local function lamps(level: Instance, structure: Instance, m: Model, lights: Ins
 	end
 end
 
+-- the old slab has the same flat seven-sided patches baked in (top at F + .08) that BlackwellFloors took out elsewhere: their
+-- corners poked through the new bays like scraps. The whole layer goes just under the floor's own face.
+function BlackwellSubB.sinkPatches(level: Instance): boolean
+	local p = level.Structure.Blackwell.Static:FindFirstChild("Shell_subb_concrete_0_C1", true)
+	local top = p and p:IsA("BasePart") and p.Position.Y + p.Size.Y / 2
+	if not top or math.abs(top - (F + 0.08)) > 0.02 then
+		return false -- done already, or someone moved it
+	end
+	p.Position -= Vector3.yAxis * 0.09
+	return true
+end
+
 function BlackwellSubB.apply(level: Instance): string
 	local structure = level.Structure
 	local old = structure:FindFirstChild("BlackwellSubB")
@@ -337,6 +349,7 @@ function BlackwellSubB.apply(level: Instance): string
 	m.Parent = structure
 	local aged = age(structure)
 	dullDoor(structure)
+	BlackwellSubB.sinkPatches(level)
 	return ("%d meshes, %d colliders, %d stains, %d aged, %d old pieces out"):format(n, solid, dirt, aged, gone)
 end
 

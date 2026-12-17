@@ -144,14 +144,32 @@ local function collect(level: Instance, structure: Instance, stop: Instance)
 	end
 end
 
--- Blackwell hides nothing but its see-through dirt cards beyond CARD studs (most of them lie behind walls: 27-113 draws a view)
-local function collectCards(structure: Instance)
+-- Blackwell hides nothing but its see-through dirt cards beyond CARD studs (most of them lie behind walls: 27-113 draws a
+-- view). That place streams: the cards arrive (and can leave) long after the start, so follow the folders.
+local function followCards(structure: Instance)
 	for _, name in { "GrimePass", "BlackwellDress", "BlackwellSubB" } do
-		local m = structure:FindFirstChild(name)
-		local f = m and m:FindFirstChild("Stains")
-		for _, p in f and f:GetChildren() or {} do
-			add(p)
-		end
+		task.spawn(function()
+			local m = structure:WaitForChild(name, 30)
+			local f = m and m:WaitForChild("Stains", 30)
+			if not f then
+				return
+			end
+			f.ChildAdded:Connect(function(p)
+				add(p)
+			end)
+			f.ChildRemoved:Connect(function(p)
+				for i, u in units do
+					if u.root == p then
+						units[i] = units[#units]
+						units[#units] = nil
+						break
+					end
+				end
+			end)
+			for _, p in f:GetChildren() do
+				add(p)
+			end
+		end)
 	end
 end
 
@@ -206,10 +224,7 @@ function MapCull.start()
 	if stop then
 		collect(level, structure, stop)
 	else
-		collectCards(structure)
-	end
-	if #units == 0 then
-		return
+		followCards(structure)
 	end
 	local acc, last = STEP, Vector3.zero
 	RunService.Heartbeat:Connect(function(dt)

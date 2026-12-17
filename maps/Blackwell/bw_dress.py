@@ -445,3 +445,4 @@ JOBS = [(scrub_walls, 7), (scrub_items, 8), (suite_walls, 8), (suite_items, 13),
         (rec_walls, 7), (rec_items, 7), (ward_walls, 8), (ward_items, 9), (laundry_walls, 6), (laundry_items, 9), (work_walls, 8), (work_items, 8), (records_walls, 6), (records_items, 7), (rear_walls, 5), (hall_walls, 6)]
 from bw_dress2 import JOBS2
 from bw_dress3 import JOBS3
+from bw_dress4 import JOBS4, CARDS

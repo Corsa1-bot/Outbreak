@@ -274,13 +274,64 @@ function M.vaultTrench(root: Instance): string
 	return "no trench"
 end
 
+-- 3. Generator (user 2026-12-17 "remove this board"): its ten radiator fins were each 3.8 wide and stood fanned out as one
+--    black board. The fixed model (bw_props_b.generator, KIT=G, assembled into ServerStorage.BlackwellDressKitG) takes the
+--    old pieces' place on the same pivot; each new piece wears the aged paint of the old piece closest in clean colour.
+function M.generator(root: Instance): string
+	local kit = game:GetService("ServerStorage"):FindFirstChild("BlackwellDressKitG")
+	local new = kit and kit:FindFirstChild("Generator")
+	local old = root:FindFirstChild("Props") and (root :: any).Props:FindFirstChild("Generator")
+	if not new or not old then
+		return "generator: no kit"
+	elseif old:GetAttribute("Build") == "nofins-2" then
+		return "generator already new"
+	end
+	local info = (require(script.Parent.BlackwellDressKitG) :: any).Parts
+	local pivot, was = old:GetPivot(), {}
+	for _, p in old:GetChildren() do
+		if p:IsA("BasePart") then
+			table.insert(was, p)
+		end
+	end
+	for _, t in new:GetChildren() do
+		local i = t:IsA("MeshPart") and info[t.Name]
+		if i then
+			local want, best, gap = Color3.fromRGB(i[2], i[3], i[4]), nil :: BasePart?, math.huge
+			for _, o in was do
+				local c = o:GetAttribute("Clean") or o.Color
+				local d = (Vector3.new(c.R, c.G, c.B) - Vector3.new(want.R, want.G, want.B)).Magnitude + (if o.Material.Name == i[1] then 0 else 9)
+				if d < gap then
+					best, gap = o, d
+				end
+			end
+			local p, o = t:Clone(), best :: BasePart
+			p.CFrame = pivot * t.CFrame -- (the kit stands at the origin)
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, o.CanCollide, o.CanQuery, o.CanTouch, o.CastShadow
+			p.CollisionGroup = o.CollisionGroup
+			p.Material, p.MaterialVariant, p.Color = o.Material, o.MaterialVariant, o.Color
+			p:SetAttribute("Clean", o:GetAttribute("Clean"))
+			if gap > 0.2 then -- no old piece of that paint (the steel fins came out brass)
+				p.Color = Color3.new(want.R * 0.78, want.G * 0.76, want.B * 0.76)
+				p:SetAttribute("Clean", want)
+			end
+			p.Parent = old
+		end
+	end
+	for _, o in was do
+		o:Destroy()
+	end
+	old.WorldPivot = pivot
+	old:SetAttribute("Build", "nofins-2")
+	return "generator without the board"
+end
+
 function M.apply(root: Instance?): string
 	root = root or (workspace:FindFirstChild("Map") and workspace.Map.Level1.Structure:FindFirstChild("Blackwell"))
 	assert(root, "no Blackwell root")
 	local History = game:GetService("ChangeHistoryService")
 	local rec = not game:GetService("RunService"):IsRunning() and History:TryBeginRecording("BlackwellPropFixes") or nil
 	local ok, res = pcall(function()
-		return ("day tanks %d, %s"):format(M.dayTanks(root :: Instance), M.vaultTrench(root :: Instance))
+		return ("day tanks %d, %s, %s"):format(M.dayTanks(root :: Instance), M.vaultTrench(root :: Instance), M.generator(root :: Instance))
 	end)
 	if rec then
 		History:FinishRecording(rec, ok and Enum.FinishRecordingOperation.Commit or Enum.FinishRecordingOperation.Cancel)

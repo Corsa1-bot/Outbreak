@@ -23,6 +23,9 @@ M.IMAGES = {
 	tide = 75680539006186, damp = 112587427757691, mould = 139299087972365, soot = 80410532247285, rust = 118912228813602,
 	scuff = 128250684808010, fade = 129881008471842, splash = 99794584734421, -- 8 x 512 RGBA: ~2.8 MB GPU (BC3 + mips)
 }
+-- floors only, laid by Build/GrimePass + Build/BlackwellSubB: dirt swept to a wall foot (solid along its top side), trodden
+-- dirt in ragged islands (the round mould / soot images read as "circle stains" on a plain floor)
+M.FLOORS = { edge = 105948291632090, trodden = 99803114854825 }
 M.BLOOD = { splat = 123329288563384, pool = 113257650686403, drag = 94064921820824 } -- Last Stop's (shared ids)
 M.CAP = { Blackwell = 180, LastStop = 70 }
 M.ROOM_CAP = { Blackwell = 8, LastStop = 6 }

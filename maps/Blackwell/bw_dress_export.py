@@ -1,15 +1,15 @@
 # The Blackwell dressing -> GLB + material/colour/centre per part (the same recipe as maps/LastStop/remodel_export.py):
-#   KIT=A (scrub, suite, theatre, chapel, loggia) | B (the other rooms) | C (the garden front) | D (bw_dress2: baths, cells, power room) | E (bw_dress3: the morgue)
+#   KIT=A (scrub, suite, theatre, chapel, loggia) | B (the other rooms) | C (the garden front) | D (bw_dress2: baths, cells, power room) | E (bw_dress3: the morgue) | F (bw_dress4: Sub-Level B) | G (the generator alone, in its own space: Build/BlackwellPropFixes.generator)
 #   OUT_DIR=<upload-approved folder> KIT=A blender -b --factory-startup --python bw_dress_export.py
 # -> BlackwellDress<KIT>.glb + src/server/Build/BlackwellDressKit<KIT>.luau (Parts, Boxes). One upload each (< 100 meshes);
 # Build/Remodel.assemble(imported, kit, "BlackwellDressKitA") groups them, Build/BlackwellDress places them.
 import sys, os, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.chdir(HERE)
 import bpy, bmesh
-import bw_dress as D, bw_facade as F
+import bw_dress as D, bw_facade as F, bw_props_b as BB
 G = D.G; bpy.ops.wm.read_factory_settings(use_empty=True); G.MATS.clear(); sc = bpy.context.scene
 MAP = json.load(open('material_map.json')); KIT = os.environ.get('KIT', 'A'); OUT = os.environ.get('OUT_DIR', 'out'); os.makedirs(OUT, exist_ok=True)
-jobs = {'A': D.JOBS[:10], 'B': D.JOBS[10:], 'C': F.JOBS, 'D': D.JOBS2, 'E': D.JOBS3}[KIT]; PARTS, done, TRIS = {}, [], 0
+jobs = {'A': D.JOBS[:10], 'B': D.JOBS[10:], 'C': F.JOBS, 'D': D.JOBS2, 'E': D.JOBS3, 'F': D.JOBS4, 'G': [(BB.generator, 9)]}[KIT]; PARTS, done, TRIS = {}, [], 0
 
 
 def warm(c): return c[0] - c[2]                                            # brass never joins steel
@@ -18,7 +18,7 @@ def warm(c): return c[0] - c[2]                                            # bra
 def split(ob, limit):
     me = ob.data; img = me.materials[0].node_tree.nodes['Image Texture'].image; w, h = img.size; px = list(img.pixels); uvl = me.uv_layers.active.data; groups = {}
     for p in me.polygons:
-        uv = uvl[p.loop_indices[0]].uv; mat = MAP['columns'].get(str(min(15, int(uv.x * 16))), 'SmoothPlastic'); mat = 'SmoothPlastic' if mat == 'CeramicTiles' and ob.name.startswith(('BwDressBath', 'BwDressCage', 'BwDressGen', 'BwDressMorgueItems')) else mat
+        uv = uvl[p.loop_indices[0]].uv; mat = MAP['columns'].get(str(min(15, int(uv.x * 16))), 'SmoothPlastic'); mat = 'Metal' if KIT == 'F' and mat in ('Brick', 'Plaster') else mat; mat = 'SmoothPlastic' if mat == 'CeramicTiles' and ob.name.startswith(('BwDressBath', 'BwDressCage', 'BwDressGen', 'BwDressMorgueItems')) else mat
         i = (int(min(.999, max(0, uv.y)) * (h - 1)) * w + int(min(.999, max(0, uv.x)) * (w - 1))) * 4
         groups.setdefault((mat, tuple(min(255, round(px[i + k] * 255 / 18) * 18) for k in range(3))), []).append(p.index)
     while len(groups) > limit:                                             # merge the two closest groups, same material first, small ones first
@@ -36,14 +36,34 @@ def split(ob, limit):
     bpy.data.objects.remove(ob)
 
 
+SV, SF = [], []
+
+
+def seat(cards):
+    """stain cards onto the real (battered, stepped) faces: five rays per card, the middle hit decides; none = an old wall, stays"""
+    from mathutils import Vector as V
+    from mathutils.bvhtree import BVHTree
+    bvh, out, moved = BVHTree.FromPolygons(SV, SF), [], 0
+    for k, p, o, u, w, h, t in cards:
+        p, o, u = V(p), V(o), V(u); s = o.cross(u); hits = []
+        for a, b in ((0, 0), (.3, .3), (-.3, .3), (.3, -.3), (-.3, -.3)):
+            q, n, _, d = bvh.ray_cast(p + s * a * w + u * b * h + o * 2.2, -o, 3.4); hits.append((2.2 - d, n) if q else (0, None))
+        d, n = sorted(hits, key=lambda e: e[0])[2]
+        if n is not None and abs(o.y) < .9:
+            n = n if n.dot(o) > 0 else -n
+            if n.dot(o) > .85: p, o, u = p + o * (d + .035), n, (u - n * u.dot(n)).normalized(); moved += abs(d) > .1
+        out.append((k, tuple(p), tuple(o), tuple(u), w, h, t))
+    print('CARDS', len(out), 'moved', moved); return out
+
+
 for fn, lim in jobs:
-    P = fn(); TRIS += P.tris; before = set(bpy.data.objects); G.to_kit(P, sc.collection)
+    P = fn(); TRIS += P.tris; n0 = len(SV); SV += [tuple(v) for v in P.solid.V]; SF += [tuple(n0 + k for k in f) for f in P.solid.F]; before = set(bpy.data.objects); G.to_kit(P, sc.collection)
     for ob in [o for o in bpy.data.objects if o not in before]: split(ob, lim)
 for o in sc.objects: o.select_set(o in done)
 bpy.context.view_layer.objects.active = done[0]
 bpy.ops.export_scene.gltf(filepath=OUT + '/BlackwellDress%s.glb' % KIT, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_texcoords=True, export_normals=True, export_materials='EXPORT')
 print('PARTS', len(PARTS), 'TRIS', TRIS); assert len(PARTS) <= 100
-if KIT in 'DE':                                                             # rounding tints cloth pink, green and blue by turns: back to one worn canvas
+if KIT in 'DEF':                                                             # rounding tints cloth pink, green and blue by turns: back to one worn canvas
     cell = [sum(c) / 3 for n, (m, c, _) in PARTS.items() if m == 'Fabric' and 'CellWalls' in n]; mean = sum(cell) / max(1, len(cell))
     for n, (m, c, p) in list(PARTS.items()):
         if m == 'Fabric': l = sum(c) / 3; l = mean + (l - mean) * .45 if 'CellWalls' in n else l; PARTS[n] = (m, tuple(min(255, round(l * k)) for k in (1.07, 1.0, .85)), p)
@@ -51,4 +71,5 @@ lua = ['-- generated by maps/Blackwell/bw_dress_export.py (KIT=%s): material, co
 for n, (m, c, p) in sorted(PARTS.items()): lua.append('\t["%s"] = { "%s", %d, %d, %d, %.4f, %.4f, %.4f },' % ((n, m) + tuple(c) + p))
 lua += ['}', 'M.Boxes = {']
 for r, bs in D.BOXES.items(): lua += ['\t%s = {' % r] + ['\t\t{ "%s", %.2f, %.2f, %.2f, %.2f, %.2f },' % b for b in bs] + ['\t},']
+if KIT == 'F': lua += ['}', 'M.Cards = { -- image, centre, out, up, w, h, transparency'] + ['\t{ "%s", %s, %.2f, %.2f, %.2f },' % (k, ', '.join('%.3f' % v for v in (*p, *o, *u)), w, h, t) for k, p, o, u, w, h, t in seat(D.CARDS)]
 open('../../src/server/Build/BlackwellDressKit%s.luau' % KIT, 'w', encoding='utf-8', newline='\n').write('\n'.join(lua + ['}', 'return M', '']))

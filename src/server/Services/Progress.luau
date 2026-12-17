@@ -370,12 +370,15 @@ local function openSeal(why: string)
 		return
 	end
 	workspace:SetAttribute("SealPos", seal:GetPivot().Position)
+	workspace:SetAttribute("SealFrame", sealHome) -- the shut slab, for client World/SealFX
+	workspace:SetAttribute("SealSize", sealSize)
 	workspace:SetAttribute("SealOpenAt", workspace:GetServerTimeNow())
 	local home = sealHome
 	task.spawn(function()
 		local t0 = os.clock()
 		while sealGen == my and os.clock() - t0 < Config.SealJudder do -- shudders in its frame
-			seal:PivotTo(home * CFrame.new(rng:NextNumber(-0.05, 0.05), rng:NextNumber(0, 0.06), rng:NextNumber(-0.05, 0.05)))
+			local k = os.clock() - t0 < Config.SealUnseat and 0.25 or 1.3 -- a tremble, then loose in its frame
+			seal:PivotTo(home * CFrame.new(rng:NextNumber(-0.05, 0.05) * k, rng:NextNumber(0, 0.06) * k, rng:NextNumber(-0.05, 0.05) * k))
 			task.wait(0.05)
 		end
 		if sealGen ~= my then
@@ -419,6 +422,8 @@ local function resetSeal(list: { [string]: any })
 	end
 	workspace:SetAttribute("SealOpenAt", nil)
 	workspace:SetAttribute("SealPos", nil)
+	workspace:SetAttribute("SealFrame", nil)
+	workspace:SetAttribute("SealSize", nil)
 end
 
 local function markPowerDoors(list: { [string]: any })

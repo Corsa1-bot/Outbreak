@@ -261,18 +261,7 @@ def hall_floor():
             ff.normal_update()
             if ff.normal.y < 0: ff.normal_flip()
         P.add(bm, S('brass', base=.55 if k % 2 == 0 else .35, up=0, jit=0))
-    # grime: dark wet patches + plaster dust drifts (irregular fans)
-    for k in range(26):
-        x, z = rng.uniform(-HX + 2, HX - 2), rng.uniform(ZF + 2, FOOT - 1)
-        if abs(x) < 7 and abs(z) < 7: continue
-        r = rng.uniform(1.2, 3.5); n = 9; bm = bmesh.new()
-        cc = bm.verts.new((x, y + .01 + k * .0004, z))
-        ring = [bm.verts.new((x + math.cos(t) * r * rng.uniform(.5, 1), y + .01 + k * .0004, z + math.sin(t) * r * rng.uniform(.5, 1))) for t in [i * math.tau / n for i in range(n)]]
-        for i in range(n): bm.faces.new((cc, ring[i], ring[(i + 1) % n]))
-        for f in bm.faces:
-            f.normal_update()
-            if f.normal.y < 0: f.normal_flip()
-        P.add(bm, S('terrazzo', base=.4, up=0, jit=.02, seed=k) if k % 3 else S('plaster', base=.55, up=0, jit=.04, seed=k))
+    # (no flat grime patches: see bw_shell.floor_ceiling)
     return P
 
 

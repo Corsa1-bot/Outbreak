@@ -32,7 +32,7 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   Anchors not in the map yet: in Play, BEFORE joining (or then DevFuse spawn / DevSeal reset), put Parts in a Folder
   `workspace.DevAnchors` named like the hooks: `FuseSpot_<n>` (attr Zone), `SubLevelSeal` (Size = the opening, bottom on
   the floor), a door hook's name with attr `Kind = "power"`. Real R15 kill: NoSpawns off, `DevRound = 15`, Health 0 on
-  the Boss, wait ~8 s (3.2 s death + 4.1 s grind). Seal leak test: crowd_test PRESET `BlackwellSeal` (sealed 0/6, open > 0).
+  the Boss, wait ~9 s (3.2 s death + 5.2 s opening, World/SealFX). Seal leak test: crowd_test PRESET `BlackwellSeal` (sealed 0/6, open > 0).
 - Blackwell zombie types + items (skill dawn-zombie-type): `DevSpawn = "Straitjacket" | "Nurse" | "VentCrawler" | "Sleeper"`
   (vent / bed entrance), `DevWake = true`, `DevItem = "syringe" | "defib" | "file:<n>" | "files" | "spawn" | "drop"`,
   `DevLightsOut = "on" | "off" | "next"` (workspace attrs, Studio only). Join with `("Solo","Blackwell")`; beds sit in

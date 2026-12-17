@@ -1,6 +1,6 @@
 ---
 name: dawn-build
-description: The ONE DAWN building skill set - every map, prop, structure, map feature, shared station kit (gunsmith, power box), the look pass (textured surfaces + lights, memory budget), map rebuild into Studio and map review follows it. Thinking structure (what is it, how is it held, where is it seen from, what moves/sounds), the building rules, the recipe per job (prop, feature, station kit, look, rebuild, check) and the 1-2 quick checks (user rule). Uses the installed roblox-map-builder skill for Blender modelling. Use for ANY build, fix or polish of a map, prop or world feature, even a one-prop fix.
+description: The ONE DAWN building skill set - every map, prop, structure, map feature, shared station kit (gunsmith, power box), the look pass (textured surfaces + lights, memory budget), the depth pass (room wall detail + furniture), map FPS (shadows, culling, draw calls), map rebuild into Studio and map review follows it. Thinking structure (what is it, how is it held, where is it seen from, what moves/sounds), the building rules, the recipe per job (prop, feature, station kit, look, rebuild, check) and the 1-2 quick checks (user rule). Uses the installed roblox-map-builder skill for Blender modelling. Use for ANY build, fix or polish of a map, prop or world feature, even a one-prop fix.
 ---
 
 First: `vault/lessons.md` (core) + the Map row (lessons/map.md + studio.md, review/map.md). Build to the checklist the
@@ -34,6 +34,8 @@ reviewer uses. Then [rules.md](rules.md): the building rules. Every builder AND 
 | The 1-2 quick checks | [check.md](check.md) | - |
 | Whole new map | skill `roblox-map-builder` + vault/map-building.md, then this set | Blackwell BRIEF.md |
 | VFX on a feature (water, sparks) | skill dawn-vfx (+ dawn-sound-pick) | World/VaultCellFX |
+| Depth pass: wall detail, furniture and wear for a finished room | [dress.md](dress.md) | Build/SpawnDress, Build/BlackwellDress |
+| FPS: shadows, culling, draw calls; read it after adding props to a map | [fps.md](fps.md) | Build/MapShadows, World/Shadows |
 | Look pass: textured PBR surfaces + hero lights, map-wide or one room, memory-safe | [look.md](look.md) | Build/LookLibrary.luau, LookPilot (Warden's office) |
 
 ## 2. The installed Blender skill (roblox-map-builder) is the modelling engine

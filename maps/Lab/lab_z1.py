@@ -40,10 +40,10 @@ LOW = -32.0                                                                 # th
 WIN = (-11.0, 11.0, F + 3.6, F + 12.2)
 DOOR2 = (155.0, 162.0)                                                      # decon door, -X wall (z span), 9.2 tall
 VENT = (.5, 143.6)                                                          # where the Subject drops from (airlock ceiling)
-LT = lambda b=.5, s=0: S('tile', base=b, up=.06, jit=.025, seed=s)          # lab white gone grey
+LT = lambda b=.5, s=0: S('tile', base=b * .8, up=.06, jit=.03, seed=s)      # lab white gone grey-brown with years of nobody
 HZ = lambda b=.7, s=0: S('brass', base=b, up=.04, jit=.02, seed=s)          # hazard yellow (the brass ramp's light end, dull)
 RD = lambda b=.8, s=0: S('red', base=b, up=0, jit=0, seed=s)                # lamp lenses only (Neon in Roblox)
-FR = lambda b=.86, s=0: S('glass', base=b, up=.05, jit=.03, seed=s)         # frost, ice
+FR = lambda b=.86, s=0: S('tile', base=b, up=.03, jit=.03, seed=s)          # frost, ice (tile, not the glass ramp: that goes see-through)
 SS = lambda b=.5, s=0: S('steel', base=b * .5, up=.15, jit=.02, seed=s)                                      # stainless (the airlock), a touch brighter than ST
 DK = lambda b=.1, s=0: S('iron', base=b, up=.05, jit=.01, seed=s)           # rubber seals, the dark of a sump
 
@@ -75,22 +75,86 @@ def stripes(a, u0, u1, y0, y1, d0, d1, k=.55):
     """hazard stripes at 45 deg on a face rectangle, d0..d1 out from it (each a convex hull)"""
     for i in range(int((u1 - u0 + y1 - y0) / k) + 2):
         s = u0 - (y1 - y0) + i * k; poly = _clip([(s, y0), (s + k, y0), (s + k + (y1 - y0), y1), (s + (y1 - y0), y1)], u0, y0, u1, y1)
-        if len(poly) >= 3: hx(a, [(u, y, -d) for u, y in poly for d in (d0, d1)], HZ(.72) if i % 2 else IR(.16))
+        if len(poly) >= 3: hx(a, [(u, y, -d) for u, y in poly for d in (d0, d1)], worn(i, u0 + y0))
+
+
+def worn(i, seed, y=.72, scuff=.18):
+    """hazard paint after years: black bands stay, yellow ones scuffed duller or chipped back to the steel"""
+    if not i % 2: return IR(.16)
+    r = random.Random(int(seed * 31) + i).random()
+    return ST(.3) if r < .1 else HZ(y * .62) if r < .1 + scuff + .12 else HZ(y)
 
 
 def floor_stripes(a, x0, x1, z0, z1, k=.6):
     for i in range(int((x1 - x0 + z1 - z0) / k) + 2):
         s = x0 - (z1 - z0) + i * k; poly = _clip([(s, z0), (s + k, z0), (s + k + (z1 - z0), z1), (s + (z1 - z0), z1)], x0, z0, x1, z1)
-        if len(poly) >= 3: hx(a, [(x, F + h, z) for x, z in poly for h in (.0, .06)], HZ(.62) if i % 2 else IR(.16))
+        if len(poly) >= 3: hx(a, [(x, F + h, z) for x, z in poly for h in (.0, .06)], worn(i, x0 + z0, .62, .3))
 
 
-def module(a, u, y, w, h, face, rng, frame=None, d=0.0, b=None):
-    """a panel: raised frame bars + an inset plate ~18% darker + four bolts (the depth the user asked for)"""
-    b = b if b is not None else rng.uniform(.46, .54); fr = frame or face(min(.95, b * 1.2)); t = .16
+def module(a, u, y, w, h, face, rng, frame=None, d=0.0, b=None, st=None):
+    """a panel: raised frame bars + an inset plate ~18% darker + four bolts (the depth the user asked for); st = damage"""
+    b = b if b is not None else rng.uniform(.4, .54); fr = frame or face(min(.95, b * 1.2)); t = .16
+    st = st if st is not None else rng.choice(['ok'] * 14 + ['holes', 'claw', 'dent'])
     for (uu, yy, ww, hh) in ((u, y + h / 2 - .1, w, .2), (u, y - h / 2 + .1, w, .2), (u - w / 2 + .1, y, .2, h - .4), (u + w / 2 - .1, y, .2, h - .4)):
         a.b((ww, hh, t), (uu, yy, -d - t / 2), fr, .03)
-    a.b((w - .4, h - .4, .08), (u, y, -d - .04), face(b), .02)
     bolts(a, [(u + e * (w / 2 - .1), y + f * (h / 2 - .1), -d - t) for e in (-1, 1) for f in (-1, 1)], ST(.55), .06, .04)
+    pw, ph = w - .4, h - .4
+    if st == 'gone':                                                        # torn off: the dark cavity, studs, insulation, a pipe
+        a.b((pw, ph, .04), (u, y, -d + .1), DK(.05))
+        for e in (-.3, .3): a.b((.12, ph, .3), (u + e * pw, y, -d - .05), ST(.3))
+        a.b((pw * .52, ph * .9, .3), (u, y + ph * .02, -d - .04), CV(.5), .12); a.b((pw * .3, ph * .5, .22), (u + pw * .2, y - ph * .2, -d - .12), CV(.44), .1)   # insulation batts
+        a.t([(u - pw / 2 + .1, y - ph * .2, -d - .26), (u + pw / 2 - .1, y - ph * .15, -d - .26)], .09, RB(.32), 6)
+        for e in (-1, 1): hx(a, [(u + e * pw / 2, y + ph / 2 * f, -d - z) for f in (-1, 1) for z in (0, .06)] + [(u + e * (pw / 2 - .25), y + ph * .1, -d - .2)], face(b * .9))   # torn lips left in the frame
+        return
+    if st == 'bent':
+        a.b((pw, ph * .55, .08), (u, y - ph * .22, -d - .04), face(b), .02)
+        hx(a, [(u + e * pw / 2, y + ph * .06, -d - z) for e in (-1, 1) for z in (0, .08)] + [(u - pw / 2, y + ph / 2, -d - .6), (u + pw / 2, y + ph / 2, -d - 1.1), (u + pw / 2 - .06, y + ph / 2, -d - 1.02)], face(b * .92))
+        a.b((pw, ph * .4, .04), (u, y + ph * .3, -d + .1), DK(.05)); return
+    a.b((pw, ph, .08), (u, y, -d - .04), face(b), .02)
+    if st == 'dent': hx(a, [(u + rng.uniform(-.2, .2) * pw + math.cos(k) * r * pw * .2, y + math.sin(k) * r * ph * .2, -d - .085 + (r < .5) * .03) for k in range(0, 7) for r in (.3, 1)], face(b * .8))
+    if st == 'holes':                                                       # a burst of rounds: dark holes in a lighter ring
+        cx, cy = u + rng.uniform(-.25, .25) * pw, y + rng.uniform(-.25, .25) * ph
+        for k in range(rng.randint(3, 6)):
+            x, yy = cx + rng.uniform(-.5, .5), cy + rng.uniform(-.5, .5); a.c(.1, .02, (x, yy, -d - .085), face(b * 1.35), 8, FWD); a.c(.055, .03, (x, yy, -d - .09), DK(.03), 6, FWD)
+    if st == 'claw': claw(a, u + rng.uniform(-.15, .15) * pw, y, min(pw, ph) * .8, -d - .085, rng)
+
+
+def claw(a, u, y, L, z, rng, n=3):
+    """three raking slashes, steel bright at the torn lips (the Subject was in here)"""
+    t = math.radians(rng.uniform(55, 75))
+    for k in range(n):
+        o = (k - (n - 1) / 2) * .28; x0, y0 = u + o * math.sin(t) - math.cos(t) * L / 2, y - o * math.cos(t) - math.sin(t) * L / 2
+        x1, y1 = x0 + math.cos(t) * L * rng.uniform(.8, 1), y0 + math.sin(t) * L * rng.uniform(.8, 1); m = ((x0 + x1) / 2, (y0 + y1) / 2)
+        hx(a, [(x0, y0, z), (x1, y1, z), (m[0] - .05 * math.sin(t), m[1] + .05 * math.cos(t), z), (m[0] + .05 * math.sin(t), m[1] - .05 * math.cos(t), z), (m[0], m[1], z + .03)], DK(.03))
+        hx(a, [(x0 + .02, y0, z - .005), (x1, y1 + .02, z - .005), (m[0] + .09 * math.sin(t), m[1] - .09 * math.cos(t), z - .005), (m[0], m[1], z - .02)], ST(.62))
+
+
+def panel(a, u, y, rng, kind='lock', d=0.0):
+    """a control panel worth a close look: hooded steel box, bezel-ringed pilot lamps (one lit red, one amber, one dead), a
+    mushroom stop on its yellow collar, a key switch, three guarded toggles, a cracked status screen, blank label plates,
+    the conduit down to a junction box; kind 'keypad': 12 raised keys + a card slot instead of the toggles"""
+    W, H, D = 1.7, 2.6, .42; z = -d
+    a.b((W, H, D), (u, y, z - D / 2), IR(.24), .06); a.b((W - .24, H - .24, .05), (u, y, z - D - .02), IR(.17))
+    hx(a, [(u + e * (W / 2 + .06), y + H / 2 + f, z - g) for e in (-1, 1) for f, g in ((0, 0), (0, D + .5), (.18, 0))], IR(.28))    # rain hood
+    for e in (-1, 1): bolts(a, [(u + e * (W / 2 - .12), y + f * (H / 2 - .12), z - D - .02) for f in (-1, 1)], ST(.55), .05, .04)
+    zf = z - D - .05; top = y + H / 2 - .45
+    for i, sh in enumerate((RD(.85), HZ(.8), DK(.15))):                                     # pilot lamps
+        x = u - .5 + i * .5; a.c(.15, .06, (x, top, zf), ST(.6), 12, FWD); a.add(at(lathe([(0, 0), (.11, 0), (.11, .06), (.07, .13), (0, .15)], 10), (x, top, zf - .06), FWD), sh, True)
+    a.b((1.2, .7, .04), (u, top - .65, zf - .02), DK(.04)); a.b((1.3, .8, .03), (u, top - .65, zf), ST(.4))                     # screen + frame
+    for k in range(3): hx(a, [(u - .3 + k * .25, top - .45, zf - .045), (u - .2 + k * .2, top - .9, zf - .045), (u - .18 + k * .2, top - .9, zf - .05)], ST(.55))
+    for k in range(2): a.b((.5, .12, .03), (u - .3 + k * .6, top - 1.12, zf - .015), LT(.75))                                     # label plates (no text)
+    yb = y - H / 2 + .55
+    if kind == 'keypad':
+        for q in range(12): a.b((.2, .16, .08), (u - .5 + (q % 3) * .26, yb + .55 - (q // 3) * .21, zf - .04), ST(.48), .02)
+        a.b((.35, .7, .12), (u + .45, yb + .3, zf - .06), IR(.3), .03); a.b((.05, .5, .05), (u + .45, yb + .35, zf - .12), DK(.03))
+    else:
+        a.b((.55, .55, .04), (u - .35, yb + .25, zf - .02), HZ(.72)); a.c(.17, .12, (u - .35, yb + .25, zf - .06), ST(.5), 12, FWD)       # stop: collar, stem, mushroom
+        a.add(at(lathe([(0, 0), (.24, 0), (.26, .06), (.22, .14), (0, .16)], 14), (u - .35, yb + .25, zf - .12), FWD), RD(.5), True)
+        for q in range(3):
+            x = u + .1 + q * .2; a.b((.16, .3, .06), (x, yb + .45, zf - .03), ST(.4)); a.c(.03, .22, (x, yb + .45, zf - .05), ST(.7), 6, (-90 + (40 if q != 1 else -40), 0, 0))
+        a.c(.11, .08, (u + .35, yb - .1, zf - .04), ST(.6), 10, FWD); a.b((.02, .1, .03), (u + .35, yb - .1, zf - .09), DK(.03))         # key switch
+    a.t([(u + .4, y - H / 2, z - .2), (u + .4, y - H / 2 - .6, z - .2), (u + .45, F + 1.3, z - .2)], .07, IR(.3), 6)
+    a.b((.6, .7, .35), (u + .45, F + 1.0, z - .18), IR(.22), .04); bolts(a, [(u + .45 + e * .2, F + 1.0, z - .36) for e in (-1, 1)], ST(.55), .04, .03)
 
 
 def lamp(a, u, y, lens, d=0.0):
@@ -281,11 +345,12 @@ def wall_a():
         else: boards(w, u, 2.36, F + .4, n, k * 5)
     for x, y in ((-12.0, -30.5), (11.5, -27.0)): spall(w, x, y, 1.5 + rng.random() * .4, 1.1, int(abs(x) * 3), 5)
     lamp(w, -DW - 2.4, F + DH - .6, RD(.85), .12); beacon(w, 0, F + DH + 4.6, RD(.85))
-    ux = -DW - 2.4; w.b((1.2, 2.0, .5), (ux, F + 4.6, -.37), IR(.22), .05)                                                   # interlock: lamp, buttons, a split cable (it sparks)
-    for q in range(4): w.c(.14, .12, (ux - .2 + (q % 2) * .4, F + 4.3 + (q // 2) * .5, -.62), (RD(.8) if q == 0 else ST(.5)), 10, FWD)
-    w.t([(ux + .4, F + 3.6, -.4), (ux + .7, F + 2.6, -.5), (ux + .5, F + 2.1, -.7)], .06, IR(.2), 5)
+    ux = -DW - 2.6; panel(w, ux, F + 4.8, rng, 'lock', .12)                                                                  # the interlock: its conduit split (it sparks)
+    w.b((.5, .4, .3), (ux - .4, F + 3.2, -.75), IR(.2), 0, (0, 0, 30)); w.t([(ux - .4, F + 3.4, -.72), (ux - .7, F + 2.6, -.95), (ux - .5, F + 2.0, -1.1)], .05, RB(.3), 5)
+    soot = (ux, F + 4.6)
     gauge_cluster(w, DW + 5.0, F + 5.6, rng)
-    card(w, 'damp', -11.0, -27.5, .2, 3.6, 5.0, .1); card(w, 'rust', DW + .8, F + DH + 1.0, .5, 2.2, 1.6, .2)
+    card(w, 'damp', -11.0, -27.5, .2, 3.6, 5.0, .1); card(w, 'rust', DW + .8, F + DH + 1.0, .5, 2.2, 1.6, .2); card(w, 'soot', soot[0], soot[1] + 1.6, .6, 2.2, 3.0, .15)
+    claw(w, DW + 1.6, F + 5.6, 2.6, -.66, rng)
     return P
 
 
@@ -313,7 +378,9 @@ def airlock():
         w = wall(P, side, c); backing(w, u0, u1, F - 1.4, AC, 1.2, [], pc(.3)); n = 5; mw = (u1 - u0) / n
         for k in range(n):
             uc = u0 + mw * (k + .5); w.b((mw - .06, .9, .14), (uc, F + .45, -.07), ST(.3))
-            for ya, yb in ((F + .95, F + 5.1), (F + 5.15, F + 9.3)): module(w, uc, (ya + yb) / 2, mw - .06, yb - ya - .05, SS, rng, ST(.5))
+            for ya, yb in ((F + .95, F + 5.1), (F + 5.15, F + 9.3)):
+                st = {('E', 2, 1): 'gone', ('W', 3, 1): 'bent', ('W', 1, 0): 'claw', ('E', 3, 0): 'holes'}.get((side, k, int(ya > F + 3)))
+                module(w, uc, (ya + yb) / 2, mw - .06, yb - ya - .05, SS, rng, ST(.5), st=st)
             w.b((mw - .06, AC - F - 9.35, .12), (uc, (F + 9.35 + AC) / 2, -.06), ST(.28))
         for k in range(n + 1):
             uc = u0 + mw * k
@@ -328,8 +395,7 @@ def airlock():
             p, q = sorted((u(x0, 0), u(x1, 0)))
             for yc in (F + 3.0, F + 7.2): module(w, (p + q) / 2, yc, q - p - .06, 4.1, SS, rng, ST(.5))
         w.b((2 * AW, AC - F - DH - 1.8, .1), (0, (F + DH + 1.8 + AC) / 2, -.05), ST(.28))
-        ux = u(-DW - 1.9, 0); w.b((.95, 1.6, .3), (ux, F + 4.5, -.31), IR(.22), .04)                                       # interlock: status lamp, push button
-        w.c(.2, .14, (ux, F + 5.0, -.48), RD(.8), 12, FWD); w.c(.24, .16, (ux, F + 4.2, -.48), HZ(.7), 12, FWD)
+        panel(w, u(-DW - 2.2, 0), F + 4.6, rng, 'lock', .16)
     a.b((2 * AW + 2.4, .5, L_ + 1.0), (0, F - 1.7, (zA + zB) / 2), pc(.2))                                                 # the sump: floor, water, two pipes
     a.b((2 * AW, .08, L_), (0, F - 1.3, (zA + zB) / 2), DK(.04))
     for x in (-2.8, 3.1): a.t([(x, F - 1.0, zA + .1), (x, F - 1.0, zB - .1)], .26, IR(.25), 10)
@@ -433,8 +499,7 @@ def obs():
         dw.b((.6, 3.0, .1), (uc - s * .7, F + 6.1, -.22), GL(.45)); dw.b((.9, 3.3, .08), (uc - s * .7, F + 6.1, -.2), ST(.4))
         dw.b((.12, 1.0, .14), (uc - s * 1.4, F + 4.0, -.25), ST(.58))
         for k in range(3): dw.b(((d1 - d0) / 2 - .5, .08, .06), (uc, F + 1.0 + k * .35, -.22), ST(.4))
-    dw.b((1.0, 1.4, .3), (d1 + 1.6, F + 4.8, -.15), IR(.22)); dw.b((.5, .25, .08), (d1 + 1.6, F + 5.3, -.32), RD(.8))
-    for q in range(9): dw.b((.16, .16, .08), (d1 + 1.35 + (q % 3) * .25, F + 4.2 + (q // 3) * .26, -.32), ST(.5))
+    panel(dw, d1 + 1.9, F + 4.8, rng, 'keypad')
     lamp(dw, (d0 + d1) / 2, F + 11.2, RD(.85))
     for x in [XR + k * 3.0 for k in range(11)]: a.b((.12, .14, z1 - z0), (x, LOW + .07, (z0 + z1) / 2), ST(.5))             # dropped ceiling
     for z in [z0 + k * 3.0 for k in range(5)]: a.b((XL - XR, .14, .12), (0, LOW + .07, z), ST(.5))
@@ -499,4 +564,43 @@ def wing():
     return P
 
 
-JOBS_Z1 = [(bore, 8), (bay, 14), (wall_a, 10), (wall_b, 8), (airlock, 14), (obs, 14), (wing, 8)]
+# ------------------------------------------------------------------ what was left behind (the post-apocalyptic layer)
+def debris():
+    """loose things on every floor, each with a reason: the last stand at the outer door (casings, a stool, a crate), the
+    decon chamber where it came down (a ceiling panel, a hazmat helmet, a torn glove), the papers and vials of the people
+    who ran; then the placed dirt: trodden paths, decon water lines, rust runs under the nozzles"""
+    P = Prop(N_ + 'LabDebris'); a = At(P, 0, 0, 0); rng = random.Random(61); zA, zB = ZA1, ZW0
+    for k in range(16):                                                                                                     # casings by the outer door
+        x, z = rng.uniform(-6, 3), rng.uniform(ZA0 - 5, ZA0 - 1.6); a.c(.045, .2, (x, F + .1, z), BS(.6, k), 6, (0, rng.uniform(0, 180), 90))
+    s = At(P, 4.2, F, ZA0 - 3.6, 30)                                                                                         # stool on its side
+    s.c(.75, .12, (0, .75, 0), IR(.3), 12, (0, 0, 90)); [s.t([(.7, .75 + math.cos(q * 2.1) * .5, math.sin(q * 2.1) * .5), (-1.6, .75 + math.cos(q * 2.1) * .65, math.sin(q * 2.1) * .65)], .05, ST(.45), 5) for q in range(3)]
+    c = At(P, -10.6, F, ZA0 - 2.4, 12)                                                                                      # crate, lid knocked off
+    c.b((2.6, 1.7, 1.8), (0, .85, 0), CV(.3), .04); [c.b((2.7, .14, .1), (0, y, e * .93), IR(.25)) for y in (.3, 1.4) for e in (-1, 1)]
+    c.b((2.6, .12, 1.8), (.6, .15, -2.0), CV(.32), .03, (0, 25, 4))
+    a.t([(10.6, TOP - 2.3, 131.0), (10.4, TOP - 4.5, 131.4), (10.9, TOP - 6.2, 130.8)], .1, IR(.22), 6); a.t([(10.0, TOP - 2.3, 132.0), (9.8, TOP - 3.6, 132.3)], .08, IR(.28), 6)   # cables torn out of the tray
+    vx, vz = VENT                                                                                                           # the airlock: under the vent
+    a.b((2.46, .06, 2.42), (vx - 2.4, F + .35, vz + 1.6), SS(.38), 0, (14, 32, -9)); a.b((2.46, .06, 2.42), (vx + 1.4, F + .2, vz - 2.6), SS(.36), 0, (-6, -20, 5))
+    h = At(P, -3.0, F + .05, zA + 2.4, 40); h.add(at(lathe([(0, 0), (.55, 0), (.62, .3), (.55, .7), (.3, .95), (0, 1.0)], 14), (0, 0, 0), (0, 0, 70)), HZ(.55), True)
+    h.b((.05, .5, .6), (.45, .55, 0), GL(.4), 0, (0, 0, 70))
+    hx(a, [(2.6 + rng.uniform(-.4, .4), F + .08 + rng.uniform(0, .12), zB - 3.0 + rng.uniform(-.3, .3)) for _ in range(12)], HZ(.5))             # a torn glove
+    for k in range(10):                                                                                                     # papers
+        x, z = (rng.uniform(-AW + .5, AW - .5), rng.uniform(zA + .5, zB - .5)) if k < 3 else (rng.uniform(-13, 13), rng.uniform(ZW1 + 1, ZE - 4))
+        a.b((.85, .02, 1.1), (x, F + .07 + k * .004, z), LT(.82 - k * .01), 0, (rng.uniform(-6, 6), rng.uniform(0, 180), 0))
+    for k in range(12):                                                                                                     # a tray of vials, dropped
+        x, z = -2.0 + rng.uniform(-1.4, 1.4), 160.5 + rng.uniform(-1, 1); a.c(.09, .5, (x, F + .1, z), GL(.65), 6, (0, rng.uniform(0, 180), 90))
+    a.b((1.6, .1, 1.1), (-2.4, F + .25, 160.2), ST(.45), .02, (0, 20, 9))
+    ch = At(P, 4.6, F, 160.8, -50)                                                                                          # office chair, over
+    ch.b((1.6, .25, 1.6), (0, .9, .3), CV(.28), .05, (90, 0, 0)); ch.b((1.6, 1.6, .25), (0, .3, -.6), CV(.26), .05); ch.c(.1, 1.3, (0, .9, .9), ST(.5), 8, (90, 0, 0))
+    for q in range(5): ch.t([(0, .9, 1.55), (math.cos(q * 1.26) * .9, .9 + math.sin(q * 1.26) * .9, 1.6)], .05, ST(.4), 5)
+    # placed dirt (cards; seated on the real faces by the export)
+    floor_card('scuff', 0, 131.5, 12, 6, 4, .15, F + .08); floor_card('splash', -4.5, 133.4, 5, 4, 30, .3, F + .08)
+    floor_card('splash', 0, (zA + zB) / 2, 6, 7, 10, .35, F + .1); floor_card('scuff', 1.0, 158, 12, 8, -6, .2, F + .08)
+    for side, c_, u0 in (('W', -AW, zA), ('E', AW, -zB)):
+        w = wall(P, side, c_); mw = (zB - zA) / 5
+        for k in (1, 3): card(w, 'tide', u0 + mw * (k + .5), F + 1.6, .22, mw - .3, 1.5, .25)
+        for k in (2, 4): card(w, 'rust', u0 + mw * k, F + 4.2, .2, .7, 1.8, .3)
+    for side, c_, u0, u1 in (('W', XR, ZB1, ZA0), ('E', XL, -ZA0, -ZB1)):
+        w = wall(P, side, c_); card(w, 'lime', (u0 + u1) / 2 + 1.5, F + 9.0, .25, 2.6, 4.0, .2)
+    return P
+
+JOBS_Z1 = [(bore, 8), (bay, 14), (wall_a, 10), (wall_b, 8), (airlock, 14), (obs, 14), (wing, 8), (debris, 10)]

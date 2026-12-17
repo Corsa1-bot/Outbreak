@@ -1,40 +1,64 @@
 # Map 3 zone 1, the Vault Antechamber (user 2026-12-17: layout "A · Airlock"; maps/Lab/DESIGN.md; the vault ending's room,
-# assets/design/VaultEnding/SHOTLIST.md). Built in Blackwell's WORLD frame behind Sub-Level B's vault door (door centre
-# (0, -35, 119), floor -46, the vault wall's room face z 121): Map 2 shows it in the cutscene, Map 3 places the same kit
-# from the anchor ANCHOR (door axis on the floor) as its spawn room.
-# Walking in (+Z): the round steel bore through the vault wall -> a tall receiving bay -> the soffit where the ceiling drops
-# (the vent the Subject comes out of) -> the airlock's pressure frame, one leaf jammed -> the observation bay: the long
-# window over the Specimen Wing (zone 3, below) and the sealed door to the Decontamination Halls (zone 2) on the right.
-# Facing +Z your LEFT is +X. Lab white panels gone grey, steel, frost; red emergency lamps (lenses = the 'red' ramp, made
-# Neon in Roblox). No text in geometry; no red streaks (moderation).
-#   blender -b --factory-startup --python lab_z1_preview.py -- <shot>
+# assets/design/VaultEnding/SHOTLIST.md). v2 after the user's notes on v1 ("lacking alot of what we have ... depth",
+# "poorly made ... for an airlock", the blast leaf "past the wall", "add vfx ... mist ... our particles"): built to Sub-Level
+# B's bar (board-cast concrete, steel columns, layered panels, services overhead) and as a REAL airlock.
+# Blackwell WORLD frame, behind Sub-Level B's vault door (door centre (0, -35, 119), floor -46, the vault wall's room face
+# z 121); Map 3 places the same kit from ANCHOR as its spawn room. Facing +Z (walking in) your LEFT is +X.
+#
+# Think-sheet (dawn-build 0):
+# 1 What: the inner side of the vault into a sealed bio-lab: a receiving bay (lockers, suit rack, the door's bolt receivers
+#   and pumps), a decontamination AIRLOCK (two interlocked sliding pressure doors in wall pockets, shower nozzles on every
+#   panel frame, grated sump floor, coiled air hoses from ceiling reels, interlock panels + status lamps, gauges), then the
+#   observation bay (long window over the Specimen Wing, the sealed door to the Decon Halls). Refs: BSL-4 suit airlocks,
+#   bank-vault bolt receivers, Black Mesa / RE lab airlocks.
+# 2 Held: leaves run in slots INSIDE the wall (pocket), framed on both faces; rams on brackets; hoses hang from reels;
+#   nozzles on the panel frames; lockers on the floor against the wall; columns under the girders.
+# 3 Seen: walking in at eye height (the cutscene), from the floor (the Subject pins you: looking UP at the airlock ceiling
+#   + vent), back toward the vault (Map 3 spawn). Undersides of anything you walk under are closed.
+# 4 Alive: red emergency lamps + ONE wall beacon per room, decon mist from the nozzles and over the sump, floor fog, dust
+#   motes, drips, a sparking interlock (client World/LabZ1FX).
+# 5 Story: the outer door jammed a crack, the inner door open, the vent grille torn down, the specimen tank smashed.
+# 7 Gates: lab_z1_preview shots; Studio sweep after placing.
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'Blackwell'))
-from bw_dress4 import *                                                     # Prop, At, hx, cut, rebar, pc, RB, ST, IR, TL, GL, BS, bolts, dial ...
+from bw_dress4 import *                                                     # Prop, At, hx, cut, rebar, pc, RB, ST, IR, GL, CV, boards, spall, card ...
+from bw_dress_kit import _clip
 
-ANCHOR = (0.0, -46.0, 121.0)                                                # the door's axis on the floor, at the vault wall's room face
+ANCHOR = (0.0, -46.0, 121.0)
 F = -46.0
-CX, CY, R = 0.0, -35.0, 10.4                                                # the bore: centre and radius (the door is 10)
-ZB0, ZB1 = 121.0, 127.5                                                     # the bore through the vault wall
-XL, XR = 15.0, -15.0                                                        # +X = your left walking in
-ZE = 157.0                                                                  # the window wall
-TOP, LOW, SOFF = -23.0, -31.0, 134.0                                        # the slab; the dropped ceiling past the soffit
-ZK = 144.0                                                                  # the pressure frame
-DOOR2 = (146.5, 153.5, F, F + 9.2)                                          # the decon door in the -X wall (z0, z1, y0, y1)
-PORTS = [(129.5, 133.5), (148.5, 152.5)]                                    # welded-over ports in the +X wall (z spans), sill +4
-WIN = (-11.0, 11.0, F + 3.6, F + 12.2)                                      # the observation window (x0, x1, y0, y1)
-VENT = (.5, 138.5)                                                          # where the Subject drops from
-FLOOR_TOP = F
-LT = lambda b=.6, s=0: S('tile', base=b, up=.06, jit=.025, seed=s)          # lab white, gone grey
-HZ = lambda b=.72, s=0: S('brass', base=b, up=.05, jit=.02, seed=s)         # hazard yellow (dull, the brass ramp's light end)
-RD = lambda b=.8, s=0: S('red', base=b, up=.0, jit=0, seed=s)               # lamp lenses only
-FR = lambda b=.86, s=0: S('glass', base=b, up=.05, jit=.03, seed=s)         # frost / ice (pale glass ramp)
+CX, CY, R = 0.0, -35.0, 10.4                                                # the bore (the door is 10)
+ZB0, ZB1 = 121.0, 127.5                                                     # through the vault wall
+XL, XR = 15.0, -15.0                                                        # +X = left walking in
+TOP = -23.0                                                                 # slab underside
+ZA0, ZA1 = 136.0, 137.6                                                     # airlock wall A (the outer pressure door)
+ZW0, ZW1 = 150.4, 152.0                                                     # airlock wall B (the inner door)
+AW, AC = 6.5, -35.4                                                         # the airlock chamber: half width, ceiling
+DW, DH = 4.0, 8.6                                                           # door half width, height
+SLOT = .8                                                                   # the leaf's slot in the wall
+ZE = 164.0                                                                  # the window wall
+LOW = -32.0                                                                 # the observation bay's dropped ceiling
+WIN = (-11.0, 11.0, F + 3.6, F + 12.2)
+DOOR2 = (155.0, 162.0)                                                      # decon door, -X wall (z span), 9.2 tall
+VENT = (.5, 143.6)                                                          # where the Subject drops from (airlock ceiling)
+LT = lambda b=.5, s=0: S('tile', base=b, up=.06, jit=.025, seed=s)          # lab white gone grey
+HZ = lambda b=.7, s=0: S('brass', base=b, up=.04, jit=.02, seed=s)          # hazard yellow (the brass ramp's light end, dull)
+RD = lambda b=.8, s=0: S('red', base=b, up=0, jit=0, seed=s)                # lamp lenses only (Neon in Roblox)
+FR = lambda b=.86, s=0: S('glass', base=b, up=.05, jit=.03, seed=s)         # frost, ice
+SS = lambda b=.5, s=0: S('steel', base=b * .5, up=.15, jit=.02, seed=s)                                      # stainless (the airlock), a touch brighter than ST
+DK = lambda b=.1, s=0: S('iron', base=b, up=.05, jit=.01, seed=s)           # rubber seals, the dark of a sump
+
+
+def wall(P, side, c):
+    """a wall face at coordinate c: local (u, y, -d) = d studs out into the room, (u, y, +t) = into the wall"""
+    return {'N': lambda: At(P, 0, 0, c, 0), 'S': lambda: At(P, 0, 0, c, 180), 'W': lambda: At(P, c, 0, 0, -90), 'E': lambda: At(P, c, 0, 0, 90)}[side]()
+
+
+U = {'N': lambda x, z: x, 'S': lambda x, z: -x, 'W': lambda x, z: z, 'E': lambda x, z: -z}   # world -> u on that wall
 
 
 def rects(u0, u1, y0, y1, holes):
-    """a wall face (u, y) minus rectangular holes -> rectangles"""
-    us = sorted({u0, u1} | {h[i] for h in holes for i in (0, 1) if u0 < h[i] < u1})
-    out = []
+    """a face (u, y) minus rectangular holes -> rectangles"""
+    us = sorted({u0, u1} | {h[i] for h in holes for i in (0, 1) if u0 < h[i] < u1}); out = []
     for a, b in zip(us, us[1:]):
         m = (a + b) / 2; ys = [(y0, y1)]
         for h in holes:
@@ -43,241 +67,436 @@ def rects(u0, u1, y0, y1, holes):
     return out
 
 
-def side_wall(a, x, s, holes, rng):
-    """an X wall at x (s = +1: the room is on its -x side): concrete backing 1.2 thick, lab panels on the room face"""
-    for z0, z1, y0, y1 in rects(ZB1, ZE, F, TOP, holes):
-        a.b((1.2, y1 - y0, z1 - z0), (x + s * .6, (y0 + y1) / 2, (z0 + z1) / 2), pc(.42, int(z0)))
-    fx = x - s * .02                                                        # the panel face sits just proud of the backing
-    def free(z0, z1, y0, y1): return not any(h[0] < z1 and z0 < h[1] and h[2] < y1 and y0 < h[3] for h in holes)
-    z = ZB1 + .2
-    while z < ZE - .3:
-        w = min(3.6, ZE - .2 - z); zc = z + w / 2
-        if free(z, z + w, F, F + .95): a.b((.12, .95, w - .06), (fx - s * .06, F + .475, zc), ST(.36, int(z)))                 # kick plate
-        for y0, y1 in ((F + 1.0, F + 4.6), (F + 4.7, F + 8.3)):
-            if not free(z, z + w, y0, y1): continue
-            r = rng.random()
-            if r < .08: bolts(At(a.P, fx, 0, zc, -90 * s), [(q, (y0 + y1) / 2 + e, 0) for q in (-w / 2 + .3, w / 2 - .3) for e in (-1.2, 1.2)], ST(.5), .08, .05); continue   # gone: the backing + its bolts
-            tilt = (0, 0, rng.uniform(-6, 6) * s) if r < .16 else (0, 0, 0)
-            a.b((.1, y1 - y0 - .08, w - .1), (fx - s * .05, (y0 + y1) / 2, zc), LT(.5 + rng.uniform(-.06, .05), int(z * 3 + y0)), .02, tilt)
-        if free(z, z + w, F + 3.9, F + 4.4): a.b((.3, .22, w), (fx - s * .2, F + 4.65, zc), ST(.42))                           # bump rail
-        z += w
-    a.b((.16, .3, ZE - ZB1), (fx - s * .08, F + 8.45, (ZB1 + ZE) / 2), ST(.34))                                                 # panel head
-    for k, y in enumerate((-28.2, -28.9, -29.6)):                                                                              # pipes along the top, frosted at the joints
-        if True:
-            r = .22 if k else .32; a.t([(x - s * (.6 + k * .1 + r), y, ZB1 + .3), (x - s * (.6 + k * .1 + r), y, ZE - .3)], r, IR(.32 + k * .04), 10)
-            for zz in range(int(ZB1) + 3, int(ZE), 5): a.c(r + .07, .5, (x - s * (.6 + k * .1 + r), y, zz), FR(.8, zz), 10, FWD)
-    for zz in range(int(ZB1) + 2, int(ZE), 5): a.b((.9, .2, .3), (x - s * .5, -29.95, zz + .5), ST(.4)); a.b((.15, 2.2, .3), (x - s * .1, -29.0, zz + .5), ST(.4))
+def backing(a, u0, u1, y0, y1, t, holes, sh):
+    for p, q, r, s in rects(u0, u1, y0, y1, holes): a.b((q - p, s - r, t), ((p + q) / 2, (r + s) / 2, t / 2), sh)
 
 
-def lamp(a, x, y, z, s, sh_lens):
-    """a caged red emergency lamp on an X wall (s = the wall side)"""
-    a.b((.4, 1.1, .9), (x - s * .2, y, z), IR(.3), .05); a.add(at(lathe([(0, 0), (.36, 0), (.36, .3), (.26, .55), (0, .62)], 12), (x - s * .4, y, z), (0, 0, 90 * s)), sh_lens, True)
-    for k in range(3): t = math.radians(k * 60); a.t([(x - s * (.4 + h), y + math.cos(t) * g, z + math.sin(t) * g) for g, h in ((.46, .05), (.4, .5), (0, .7), (-.4, .5), (-.46, .05))], .04, ST(.5), 5)
+def stripes(a, u0, u1, y0, y1, d0, d1, k=.55):
+    """hazard stripes at 45 deg on a face rectangle, d0..d1 out from it (each a convex hull)"""
+    for i in range(int((u1 - u0 + y1 - y0) / k) + 2):
+        s = u0 - (y1 - y0) + i * k; poly = _clip([(s, y0), (s + k, y0), (s + k + (y1 - y0), y1), (s + (y1 - y0), y1)], u0, y0, u1, y1)
+        if len(poly) >= 3: hx(a, [(u, y, -d) for u, y in poly for d in (d0, d1)], HZ(.72) if i % 2 else IR(.16))
 
 
-# ------------------------------------------------------------------ the bore through the vault wall
+def floor_stripes(a, x0, x1, z0, z1, k=.6):
+    for i in range(int((x1 - x0 + z1 - z0) / k) + 2):
+        s = x0 - (z1 - z0) + i * k; poly = _clip([(s, z0), (s + k, z0), (s + k + (z1 - z0), z1), (s + (z1 - z0), z1)], x0, z0, x1, z1)
+        if len(poly) >= 3: hx(a, [(x, F + h, z) for x, z in poly for h in (.0, .06)], HZ(.62) if i % 2 else IR(.16))
+
+
+def module(a, u, y, w, h, face, rng, frame=None, d=0.0, b=None):
+    """a panel: raised frame bars + an inset plate ~18% darker + four bolts (the depth the user asked for)"""
+    b = b if b is not None else rng.uniform(.46, .54); fr = frame or face(min(.95, b * 1.2)); t = .16
+    for (uu, yy, ww, hh) in ((u, y + h / 2 - .1, w, .2), (u, y - h / 2 + .1, w, .2), (u - w / 2 + .1, y, .2, h - .4), (u + w / 2 - .1, y, .2, h - .4)):
+        a.b((ww, hh, t), (uu, yy, -d - t / 2), fr, .03)
+    a.b((w - .4, h - .4, .08), (u, y, -d - .04), face(b), .02)
+    bolts(a, [(u + e * (w / 2 - .1), y + f * (h / 2 - .1), -d - t) for e in (-1, 1) for f in (-1, 1)], ST(.55), .06, .04)
+
+
+def lamp(a, u, y, lens, d=0.0):
+    """a caged red emergency lamp on a wall frame"""
+    a.b((.9, 1.1, .4), (u, y, -d - .2), IR(.3), .05); a.add(at(lathe([(0, 0), (.36, 0), (.36, .3), (.26, .55), (0, .62)], 12), (u, y, -d - .4), FWD), lens, True)
+    for k in range(3):
+        t = math.radians(k * 60 + 30); a.t([(u + math.cos(t) * g, y + math.sin(t) * g, -d - .4 - h) for g, h in ((.46, .05), (.4, .5), (0, .7), (-.4, .5), (-.46, .05))], .04, ST(.5), 5)
+
+
+def beacon(a, u, y, lens):
+    """ONE wall beacon per room (lessons/vfx): plate flat on the wall, dome into the room (its light spins in World/LabZ1FX)"""
+    a.b((1.5, 1.5, .2), (u, y, -.1), IR(.3), .05); a.c(.6, .35, (u, y, -.2), ST(.4), 14, FWD)
+    a.add(at(lathe([(0, 0), (.55, 0), (.55, .45), (.42, .8), (0, .92)], 16), (u, y, -.55), FWD), lens, True)
+    for k in range(4): t = k * math.pi / 2 + .4; a.t([(u + math.cos(t) * .62, y + math.sin(t) * .62, -.55), (u + math.cos(t) * .5, y + math.sin(t) * .5, -1.35), (u, y, -1.5)], .04, ST(.5), 5)
+
+
+def gauge_cluster(a, u, y, rng, n=3):
+    a.b((n * .95 + .4, 1.4, .18), (u, y, -.09), ST(.34), .04)
+    for i in range(n): dial(At(a.P, *a.pt(u - (n - 1) * .475 + i * .95, y + .1, -.18), a.yaw), 0, 0, 0, .34, rng, ST(.5))
+    a.t([(u + n * .5, y - .5, -.25), (u + n * .5 + .5, y - 1.0, -.25), (u + n * .5 + .5, F + 1.0, -.25)], .08, IR(.3), 6)
+
+
+# ------------------------------------------------------------------ the bore + the vault's mechanism on its inner face
 def bore():
-    """the vault's own throat: a riveted steel liner (ribs every 1.3), a flat deck where its foot would be, the collar"""
-    P = Prop(N_ + 'LabBore'); a = At(P, 0, 0, 0); n = 32; ymin = F + 1.5
-    pts = [(CX + math.cos(t) * R, CY + math.sin(t) * R) for t in [k * math.tau / n for k in range(n + 1)]]
+    """the vault's throat: riveted liner + ribs, the deck; on the room face the collar with the 12 bolt receivers the door's
+    bolts drive into, two hydraulic pumps that work them, their pipes and gauges"""
+    P = Prop(N_ + 'LabBore'); a = At(P, 0, 0, 0); n = 32; ymin = F + 1.5; rng = random.Random(5)
     def band(z0, z1, r0, r1, sh):
         for k in range(n):
             t0, t1 = k * math.tau / n, (k + 1) * math.tau / n
             if CY + math.sin(t0) * r0 < ymin and CY + math.sin(t1) * r0 < ymin: continue
             hx(a, [(CX + math.cos(t) * r, max(ymin, CY + math.sin(t) * r), z) for t in (t0, t1) for r in (r0, r1) for z in (z0, z1)], sh)
     band(ZB0 - .1, ZB1, R, R + .5, ST(.34))
-    for z in (ZB0 + .6, ZB0 + 1.9, ZB0 + 3.2, ZB0 + 4.5, ZB0 + 5.8): band(z - .18, z + .18, R - .22, R, ST(.42))
+    for z in (ZB0 + .6, ZB0 + 1.9, ZB0 + 3.2, ZB0 + 4.5, ZB0 + 5.8):
+        band(z - .18, z + .18, R - .24, R, ST(.42))
+        for k in range(n):
+            t = (k + .5) * math.tau / n; y = CY + math.sin(t) * (R - .26)
+            if y > ymin + .3: a.c(.06, .05, (CX + math.cos(t) * (R - .26), y, z), ST(.56), 6, (0, 0, math.degrees(t) + 90))
     w = math.sqrt(R * R - (CY - ymin) ** 2)
-    for sx in (-1, 1): a.b((.5, ymin - F, ZB1 - ZB0), (sx * (w + .25), (F + ymin) / 2, (ZB0 + ZB1) / 2), ST(.3))          # the cheeks under the liner
-    a.b((2 * w, .3, ZB1 - ZB0), (0, F + .15, (ZB0 + ZB1) / 2), IR(.3))                                                    # deck, ribbed
-    for i in range(int((ZB1 - ZB0) / .5)): a.b((2 * w - .2, .06, .14), (0, F + .33, ZB0 + .25 + i * .5), ST(.36 + (i % 3) * .02))
-    for s_ in (-1, 1):                                                                                                     # the rails the vault door's back would ride
-        a.b((.25, .12, ZB1 - ZB0), (s_ * (w - .7), F + .4, (ZB0 + ZB1) / 2), HZ(.6))
-    m = 40                                                                                                                 # the collar on the room face: steel ring + hazard band + bolts
+    for sx in (-1, 1): a.b((.5, ymin - F, ZB1 - ZB0), (sx * (w + .25), (F + ymin) / 2, (ZB0 + ZB1) / 2), ST(.3))
+    a.b((2 * w + 1, .3, ZB1 - ZB0), (0, F - .15, (ZB0 + ZB1) / 2), IR(.2))
+    for i in range(int((ZB1 - ZB0) / .5)): a.b((2 * w - .1, .06, .14), (0, F + .03, ZB0 + .25 + i * .5), ST(.34 + (i % 3) * .02))
+    a.t([(-w + .3, ymin + .4, ZB0 + .2), (-w + .3, ymin + .4, ZB1 - .2)], .16, IR(.3), 8)                                   # a conduit along the foot
+    m = 48                                                                                                                  # the collar (room face)
     for k in range(m):
         t0, t1 = k * math.tau / m, (k + 1) * math.tau / m
-        if CY + math.sin(t0) * R < ymin - .3 and CY + math.sin(t1) * R < ymin - .3: continue
-        for r0, r1, d0, d1, sh in ((R, R + 1.5, ZB1 - .05, ZB1 + .45, ST(.4)), (R + 1.5, R + 2.4, ZB1 - .05, ZB1 + .25, (HZ(.7) if k % 4 < 2 else IR(.18)))):
-            hx(a, [(CX + math.cos(t) * r, max(F, CY + math.sin(t) * r), z) for t in (t0, t1) for r in (r0, r1) for z in (d0, d1)], sh)
-        if k % 2 == 0: c = (CX + math.cos(t0) * (R + .75), CY + math.sin(t0) * (R + .75)); (c[1] > F + .4) and a.c(.13, .14, (c[0], c[1], ZB1 + .45), ST(.55), 6, (90, 0, 0))
+        if CY + math.sin(t0) * R < F + .2 and CY + math.sin(t1) * R < F + .2: continue
+        for r0, r1, d0, d1, sh in ((R, R + 1.7, 0, .55, ST(.38)), (R + 1.7, R + 2.5, 0, .3, (HZ(.68) if k % 4 < 2 else IR(.16)))):
+            hx(a, [(CX + math.cos(t) * r, max(F, CY + math.sin(t) * r), ZB1 + d) for t in (t0, t1) for r in (r0, r1) for d in (d0, d1)], sh)
+    for k in range(12):                                                                                                     # bolt receivers: block, socket, gusset
+        t = k * math.tau / 12 + math.tau / 24; x, y = CX + math.cos(t) * (R + 1.0), CY + math.sin(t) * (R + 1.0)
+        if y < F + 1.2: continue
+        rot = (0, 0, math.degrees(t)); a.b((1.5, 1.1, .9), (x, y, ZB1 + .95), ST(.3), .08, rot)
+        a.c(.48, .1, (x, y, ZB1 + 1.4), ST(.5), 12, (90, 0, 0)); a.c(.36, .12, (x, y, ZB1 + 1.42), DK(.05), 12, (90, 0, 0))
+        xo, yo = CX + math.cos(t) * (R + 2.0), CY + math.sin(t) * (R + 2.0)
+        hx(a, [(xo + math.cos(t) * e, yo + math.sin(t) * e, ZB1 + z) for e in (-.5, .6) for z in (.55, .6)] + [(xo - math.cos(t) * .5, yo - math.sin(t) * .5, ZB1 + 1.35)], ST(.34))
+    for s in (-1, 1):                                                                                                       # the pumps: base, tank, motor, pipes to the collar
+        x = s * 12.4; a.b((3.4, .5, 2.6), (x, F + .25, ZB1 + 1.5), IR(.22), .06)
+        a.add(at(lathe([(0, 0), (1.05, 0), (1.15, .2), (1.15, 2.8), (1.0, 3.1), (0, 3.2)], 18), (x, F + .5, ZB1 + 1.5)), SS(.46), True)
+        mx = x - s * 1.8; a.c(.7, 1.6, (mx + .8, F + 1.3, ZB1 + 1.5), IR(.34), 14, (0, 0, 90))
+        for q in range(5): a.c(.76, .08, (mx + .7 - q * .32, F + 1.3, ZB1 + 1.5), IR(.2), 14, (0, 0, 90))
+        dial(At(P, x, F + 3.0, ZB1 + .38, 180), 0, 0, 0, .3, rng, ST(.5))
+        y0 = F + 3.7; xs = s * (R + 2.2)
+        a.t([(x, y0, ZB1 + 1.5), (x, y0 + 1.6, ZB1 + 1.5), (x - s * .6, y0 + 2.2, ZB1 + 1.2), (xs, y0 + 2.2, ZB1 + 1.0)], .17, IR(.34), 8)
+        a.t([(x + s * .5, y0, ZB1 + 1.8), (x + s * .5, y0 + 5.0, ZB1 + 1.8), (x - s * .4, y0 + 6.2, ZB1 + 1.4), (s * (R + 1.6), CY + 6.6, ZB1 + 1.3)], .13, IR(.3), 8)
+        for yy in (y0 + 1.0, y0 + 4.0): a.c(.24, .3, (x + s * .5, yy, ZB1 + 1.8), ST(.5), 10)
     return P
 
 
-# ------------------------------------------------------------------ the room shell
-def shell():
-    """the vault wall's back, two side walls with lab panels, the window wall, the slab, the soffit and the dropped ceiling"""
-    P = Prop(N_ + 'LabShell'); a = At(P, 0, 0, 0); rng = random.Random(3)
-    # the vault wall's room face (z ZB1) round the bore: concrete in board courses, the round hole cut as wedges
-    half = 15.0
-    for x0, x1, y0, y1 in rects(-half, half, F, TOP, [(-R - .2, R + .2, F - 1, CY + R + .2)]): a.b((x1 - x0, y1 - y0, ZB1 - ZB0), ((x0 + x1) / 2, (y0 + y1) / 2, (ZB0 + ZB1) / 2), pc(.4))
-    n = 32
-    for k in range(n):
-        t0, t1 = k * math.tau / n, (k + 1) * math.tau / n; p0 = (math.cos(t0) * R, CY + math.sin(t0) * R); p1 = (math.cos(t1) * R, CY + math.sin(t1) * R)
-        if max(p0[1], p1[1]) < F: continue
-        cx_ = (R + .2) * (1 if math.cos((t0 + t1) / 2) > 0 else -1); cy_ = (CY + R + .2) if math.sin((t0 + t1) / 2) > 0 else F
-        hx(a, [(x, max(F, y), z) for x, y in (p0, p1, (cx_, cy_), (p0[0], cy_), (p1[0], cy_), (cx_, p0[1]), (cx_, p1[1])) if abs(x) <= R + .21 for z in (ZB0, ZB1)], pc(.4))
-    for y in (F + 7.2, F + 14.4):                                                                                       # pour lines, stopping at the collar
-        e = math.sqrt(max(0, (R + 2.5) ** 2 - (y - CY) ** 2))
-        for x0, x1 in ((-half, -e), (e, half)): a.b((x1 - x0, .12, .08), ((x0 + x1) / 2, y, ZB1 + .04), pc(.3))
-    side_wall(a, XL, 1, [(p0, p1, F + 4.0, F + 7.6) for p0, p1 in PORTS], rng)
-    side_wall(a, XR, -1, [(DOOR2[0], DOOR2[1], DOOR2[2], DOOR2[3])], rng)
-    # the window wall
-    for x0, x1, y0, y1 in rects(XR, XL, F, TOP, [WIN]): a.b((x1 - x0, y1 - y0, 1.2), ((x0 + x1) / 2, (y0 + y1) / 2, ZE + .6), pc(.42, int(x0)))
-    for x0, x1, y0, y1 in rects(XR + .2, XL - .2, F, F + 8.3, [(WIN[0] - .6, WIN[1] + .6, WIN[2] - .6, WIN[3] + 1.4)]):
-        if y1 - y0 > .3: a.b((x1 - x0 - .06, y1 - y0 - .06, .1), ((x0 + x1) / 2, (y0 + y1) / 2, ZE - .05), LT(.52, int(x0)), .02)
-    # floor: steel deck plates on a sunk drain down the middle
-    for i in range(8):
-        for j in range(8):
-            x0 = XR + i * 3.75; z0 = ZB1 + j * 3.69
-            if abs(x0 + 1.875) < 1.2: continue
-            a.b((3.69, .2, 3.63), (x0 + 1.875, F - .1, z0 + 1.845), ST(.3 + (i * 7 + j * 3) % 5 * .02, i * 8 + j))
-            for q in range(6): a.b((.3, .03, .07), (x0 + .6 + (q % 3) * 1.25, F + .01, z0 + .9 + (q // 3) * 1.8), ST(.42), 0, (0, 45 if (q + i + j) % 2 else -45, 0))
-    a.b((1.6, .3, ZE - ZB1), (0, F - .45, (ZB1 + ZE) / 2), IR(.1))
-    for i in range(int((ZE - ZB1) / .45)): a.b((1.5, .08, .16), (0, F - .08, ZB1 + .2 + i * .45), ST(.28 + (i % 4) * .02))
-    a.b((XL - XR + 2.4, .6, ZE - ZB0 + 1.2), (0, F - .5, (ZB0 + ZE) / 2), pc(.3))                                           # the slab under it
-    # the roof slab and beams over the tall bay
-    a.b((XL - XR + 2.4, 1.0, ZE - ZB0 + 1.2), (0, TOP + .5, (ZB0 + ZE) / 2), pc(.24))
-    for z in (129.6, 132.4): a.b((XL - XR, 1.6, .8), (0, TOP - .8, z), ST(.28)); a.b((XL - XR, .2, 1.6), (0, TOP - 1.6, z), ST(.3))
-    a.b((XL - XR, TOP - LOW, .8), (0, (TOP + LOW) / 2, SOFF), pc(.36)); a.b((XL - XR, .3, 1.0), (0, LOW - .15, SOFF), ST(.36))   # the soffit
-    # the dropped ceiling: T-bar grid, panels, some gone (the ducts show), one hanging
-    for x in [XR + k * 3.0 for k in range(11)]: a.b((.12, .14, ZE - SOFF), (x, LOW + .07, (SOFF + ZE) / 2), ST(.5))
-    for z in [SOFF + k * 3.0 for k in range(8)]: a.b((XL - XR, .14, .12), (0, LOW + .07, z), ST(.5))
-    for i in range(10):
-        for j in range(7):
-            x0, z0 = XR + i * 3.0, SOFF + j * 3.0
-            if (i, j) in ((4, 1), (5, 1), (4, 2), (5, 2), (2, 4), (7, 3), (8, 5)): continue                        # gone (4-5,1-2 = round the vent)
-            if (i, j) == (2, 3): a.b((2.9, .08, 2.9), (x0 + 1.5, LOW - .9, z0 + 1.5), LT(.44), 0, (38, 0, 9)); continue
-            a.b((2.9, .08, 2.9), (x0 + 1.5, LOW + .1, z0 + 1.5), LT(.46 + rng.uniform(-.08, .05), i * 9 + j))
-    a.b((4.0, 2.4, ZE - SOFF), (VENT[0] + 3.5, LOW + 3.4, (SOFF + ZE) / 2), ST(.32))                                         # the duct over it (the Subject's way)
-    a.b((6.0, 1.8, 4.2), (VENT[0], LOW + 2.8, VENT[1]), ST(.3)); a.b((.2, 1.8, 4.2), (VENT[0] + 3.1, LOW + 2.8, VENT[1]), ST(.3))
-    a.b((3.4, .05, 3.4), (VENT[0], LOW + 1.95, VENT[1]), IR(.05))                                                                  # the dark inside
-    for k in range(6): a.b((.08, .12, 3.1), (VENT[0] - 1.3 + k * .52, LOW + .55, VENT[1] - 1.9), ST(.46), 0, (70, 0, 0))     # the grille hanging off its hinge
-    a.b((3.3, .14, .14), (VENT[0], LOW + .5, VENT[1] - 1.6), ST(.4)); [rebar(a, (VENT[0] + q, LOW + 1.0, VENT[1] + 1.4), (0, -1, -.3), 1.4, rng, ST(.4), .2, .04) for q in (-1.2, .4, 1.3)]
+# ------------------------------------------------------------------ the receiving bay
+def colm(a, x, z, h0, h1, sh=None):
+    """a steel I-column (two flanges, web, base plate on four bolts, cap plate)"""
+    sh = sh or ST(.36)
+    for e in (-.4, .4): a.b((1.1, h1 - h0, .14), (x, (h0 + h1) / 2, z + e), sh)
+    a.b((.12, h1 - h0, .7), (x, (h0 + h1) / 2, z), sh)
+    a.b((1.6, .12, 1.4), (x, h0 + .06, z), IR(.22), .03); bolts(a, [(x + e * .6, h0 + .14, z + f * .55) for e in (-1, 1) for f in (-1, 1)], ST(.5), .07, .08, (0, 0, 0))
+    a.b((1.3, .14, 1.1), (x, h1 - .07, z), sh)
+
+
+def bay():
+    """board-cast concrete on three sides (spalled to the bars once), steel columns, two girders + slab ribs, a cable tray
+    and a duct overhead, lockers and a bench on the right, a suit rack on the left, a poured floor in bays, frost"""
+    P = Prop(N_ + 'LabBay'); a = At(P, 0, 0, 0); rng = random.Random(11)
+    for side, c, u0, u1 in (('W', XR, ZB1, ZA0), ('E', XL, -ZA0, -ZB1)):
+        w = wall(P, side, c); backing(w, u0, u1, F, TOP, 1.2, [], pc(.38)); n = int((TOP - F - .4) / 1.22)
+        for k in range(int((u1 - u0) / 2.4)): boards(w, u0 + 1.2 + k * 2.4, 2.36, F + .4, n, int(abs(u0) + k))
+        w.b((u1 - u0, .4, .3), ((u0 + u1) / 2, F + .2, -.15), pc(.3))
+    sw = wall(P, 'S', ZB1)                                                                                                  # the vault wall's room face round the collar
+    for x0, x1, y0, y1 in rects(-15, 15, F, TOP, [(-R - 2.6, R + 2.6, F - 1, CY + R + 2.6)]):
+        yb = y0 if y0 > F else F + .4; n = int((y1 - yb) / 1.22)
+        for k in range(int((x1 - x0) / 2.4)): boards(sw, -(x0 + 1.2 + k * 2.4), 2.36, yb, n, int(abs(x0) + k + 3))
+    spall(sw, 13.0, -27.0, 1.6, 1.2, 7, 5)
+    for x in (XR + .75, XL - .75):
+        for z in (ZB1 + .9, ZA0 - .9): colm(a, x, z, F, TOP - 1.6)
+    for z in (ZB1 + .9, ZA0 - .9):                                                                                          # girders (I-section) on the columns
+        a.b((XL - XR, .16, 1.2), (0, TOP - .08, z), ST(.32)); a.b((XL - XR, .16, 1.2), (0, TOP - 1.52, z), ST(.32)); a.b((XL - XR, 1.3, .14), (0, TOP - .8, z), ST(.3))
+    a.b((XL - XR + 2.4, 1.2, ZA1 - ZB0 + .4), (0, TOP + .6, (ZB0 + ZA1) / 2), pc(.22))
+    for k in range(4): a.b((XL - XR, .6, .5), (0, TOP - .3, ZB1 + 2.1 + k * 1.5), pc(.28))                               # slab ribs between the girders
+    ty = TOP - 2.2                                                                                                          # cable tray on +X: rails, rungs, cables, hangers
+    for x in (9.0, 12.0): a.b((.1, .5, ZA0 - ZB1), (x, ty, (ZB1 + ZA0) / 2), ST(.42))
+    for z in [ZB1 + .4 + k * .9 for k in range(9)]: a.b((3.0, .08, .14), (10.5, ty - .2, z), ST(.4))
+    for k in range(5): a.t([(9.4 + k * .55, ty - .05, ZB1 + .1), (9.4 + k * .55 + rng.uniform(-.1, .1), ty - .08, (ZB1 + ZA0) / 2), (9.4 + k * .55, ty - .05, ZA0 - .1)], .1 + (k % 2) * .04, IR(.18 + k * .03), 6)
+    for z in (ZB1 + 1.8, ZA0 - 1.8):
+        for x in (9.0, 12.0): a.b((.1, 1.4, .1), (x, ty + .9, z), ST(.4))
+    dx = -9.5; a.b((3.2, 2.0, ZA0 - ZB1), (dx, TOP - 3.4, (ZB1 + ZA0) / 2), ST(.36), .05)                                    # duct on -X, flanged, wall to wall
+    for z in [ZB1 + .6 + k * 2.0 for k in range(5)]: a.b((3.5, 2.3, .22), (dx, TOP - 3.4, z), ST(.42), .03)
+    for z in (ZB1 + 1.6, ZA0 - 1.6):
+        for e in (-1.2, 1.2): a.b((.08, 1.5, .08), (dx + e, TOP - 1.6 - .1, z), ST(.5))
+    a.b((XL - XR + 2.4, .6, ZA0 - ZB1), (0, F - .3, (ZB1 + ZA0) / 2), pc(.36))                                             # floor: poured bays, one patched
+    for i, (x0, x1) in enumerate(((-15, -5), (-5, 5), (5, 15))):
+        a.b((x1 - x0 - .12, .1, ZA0 - ZB1 - .12), ((x0 + x1) / 2, F - .02, (ZB1 + ZA0) / 2), pc(.4 + (.06 if i == 2 else 0) - (i == 1) * .03, i))
+    floor_stripes(a, -DW - 1.4, DW + 1.4, ZA0 - 1.4, ZA0 - .2)
+    for k, (x, z, r) in enumerate(((-3.5, ZA0 - 2.6, 2.4), (5.0, 129.4, 1.6), (-8.2, 133.3, 1.3))):                          # frost where the cold spills out
+        hx(a, [(x + math.cos(t) * r * rng.uniform(.7, 1.1), F + .1, z + math.sin(t) * r * .55 * rng.uniform(.7, 1.1)) for t in [q * .7 for q in range(9)]] + [(x, F + .05, z)], FR(.84, k))
+    for i in range(3):                                                                                                      # lockers between the -X columns, one hanging open
+        z = ZB1 + 2.6 + i * 1.75; ox = XR + 1.25
+        a.b((1.9, 7.2, 1.7), (ox, F + 3.75, z), SS(.4, i), .04); a.b((2.0, .25, 1.8), (ox, F + .12, z), IR(.2))
+        if i == 1:
+            a.b((.08, 6.8, 1.5), (ox + .9, F + 3.8, z), DK(.08)); a.b((.08, 6.8, 1.55), (ox + 1.62, F + 3.8, z - 1.2), SS(.46), 0, (0, -55, 0))
+        else:
+            a.b((.08, 6.8, 1.55), (ox + .98, F + 3.8, z), SS(.48, i))
+            for q in range(3): a.b((.04, .07, 1.0), (ox + 1.03, F + 6.4 + q * .22, z), IR(.08))
+            a.b((.1, .6, .14), (ox + 1.05, F + 3.6, z + .55), ST(.6)); a.b((.06, .7, 1.1), (ox + 1.03, F + 5.0, z), LT(.7))
+    z = ZB1 + 2.6 + 1.75; sx = XR + .9                                                                                      # the suit in the open locker
+    hx(a, [(sx + e, y, z + d) for e in (0, .6) for y, d in ((F + 6.2, -.55), (F + 6.2, .55), (F + 3.0, -.7), (F + 3.0, .7))], HZ(.6)); a.c(.42, .55, (sx + .3, F + 6.25, z), HZ(.62), 12)
+    a.c(.3, .06, (sx + .62, F + 6.5, z), GL(.4), 12, (0, 0, 90))
+    for e in (-1, 1): a.t([(sx + .3, F + 3.0, z + e * .35), (sx + .4, F + .9, z + e * .45)], .25, HZ(.58), 8)
+    a.b((1.4, 1.6, 4.6), (XR + 3.7, F + .8, ZB1 + 4.3), IR(.25), .05); a.b((1.5, .25, 4.8), (XR + 3.7, F + 1.7, ZB1 + 4.3), CV(.34))   # bench
+    rx = XL - 1.4; a.b((.15, .15, 5.2), (rx, F + 7.2, ZB1 + 4.3), ST(.5))                                                  # suit rack on +X
+    for zz in (ZB1 + 1.8, ZB1 + 6.8): a.b((.14, 7.2, .14), (rx, F + 3.6, zz), ST(.48)); a.b((1.2, .12, .8), (rx, F + .06, zz), IR(.2))
+    for k, z in enumerate((ZB1 + 2.8, ZB1 + 4.3, ZB1 + 5.8)):
+        if k == 1: a.t([(rx, F + 7.1, z), (rx - .1, F + 6.5, z)], .04, ST(.5), 5); continue
+        hx(a, [(rx + e, y, z + d) for e in (-.35, .35) for y, d in ((F + 6.5, -.6), (F + 6.5, .6), (F + 3.4, -.75), (F + 3.4, .75))], HZ(.58 + k * .02)); a.c(.42, .5, (rx, F + 6.55, z), HZ(.6), 12)
+        for e in (-1, 1): a.t([(rx, F + 3.4, z + e * .38), (rx + .15, F + 1.4, z + e * .45)], .24, HZ(.56), 8)
+    for x, k in ((13.0, 'rust'), (-12.5, 'damp'), (7.5, 'soot')): card(sw, k, -x, -30.0 if k != 'rust' else -26.5, .2, 3.4, 4.2, .1)
+    floor_card('scuff', 0, 131.5, 10, 7, 10, .2); floor_card('soot', -9, 129, 5, 4, 40, .4)
     return P
 
 
-# ------------------------------------------------------------------ the airlock's pressure frame
-def frame():
-    """a steel bulkhead across the room: the opening with a hazard collar, a port each side, one leaf jammed a third shut"""
-    P = Prop(N_ + 'LabFrame'); a = At(P, 0, 0, 0); hw, top = 5.0, F + 9.4
-    for x0, x1, y0, y1 in rects(XR, XL, F, LOW, [(-hw, hw, F - 1, top), (-10.5, -7.5, F + 4.6, F + 7.4), (7.5, 10.5, F + 4.6, F + 7.4)]):
-        a.b((x1 - x0, y1 - y0, 1.0), ((x0 + x1) / 2, (y0 + y1) / 2, ZK), ST(.3 + abs(x0) % 3 * .01))
-    for x in [XR + 1.5 + k * 3.0 for k in range(10)]: a.b((.5, LOW - F, .3), (x, (F + LOW) / 2, ZK - .62), ST(.36)) if abs(x) > hw + .6 else None
-    for s in (-1, 1):                                                                                                     # collar: hazard jambs and head
-        a.b((.9, top - F, 1.5), (s * (hw + .45), (F + top) / 2, ZK), IR(.2))
-        for k in range(int((top - F) / .9)): a.b((.92, .45, 1.52), (s * (hw + .45), F + .225 + k * .9, ZK), HZ(.7), 0, (0, 0, 0))
-        a.add(at(lathe([(0, 0), (1.5, 0), (1.5, .3), (1.3, .5), (0, .5)], 16), (s * 9, F + 6.0, ZK - .5), FWD), ST(.48), True)
-        a.c(1.2, .08, (s * 9, F + 6.0, ZK - .2), GL(.52), 16, FWD)
-    a.b((2 * hw + 1.8, .9, 1.5), (0, top + .45, ZK), IR(.2))
-    for k in range(int((2 * hw + 1.8) / .9)): a.b((.45, .92, 1.52), (-hw - .9 + .225 + k * .9, top + .45, ZK), HZ(.7))
-    a.b((3.6, top - F - .2, .45), (hw - 1.4, (F + top) / 2 + .1, ZK + .2), ST(.38), .05, (0, 0, -1.5))                         # the jammed leaf (comes from +X)
-    for y in (F + 1.5, F + 4.5, F + 7.5): a.b((3.0, .12, .1), (hw - 1.4, y, ZK - .06), ST(.3))
-    a.b((.4, .5, .4), (hw - 3.3, F + .25, ZK + .2), IR(.2))                                                                    # what jammed it
+# ------------------------------------------------------------------ the two pressure walls (A outer, B inner)
+def pressure_wall(z0, z1, leaf_x0, pk, name):
+    """a 1.6 wall with a DW x DH opening; its leaf runs in a slot INSIDE the wall into a pocket (pk = +1: the +X side);
+    leaf_x0 = where its leading edge stands. Framed on both faces: steel jambs with hazard stripes, rubber seal, head beam,
+    the ram on one face, threshold plate. The leaf: two faces of inset panels, a round port each side, chevrons + a seal
+    down its leading edge."""
+    P = Prop(N_ + name); a = At(P, 0, 0, 0); zm = (z0 + z1) / 2; s0, s1 = zm - SLOT / 2, zm + SLOT / 2
+    px0, px1 = sorted((pk * DW, pk * (3 * DW + 1.0)))                                                                     # the pocket's x span
+    hole = (-DW, DW, F - 1, F + DH)
+    for zz0, zz1 in ((z0, s0), (s1, z1)): backing(At(P, 0, 0, zz0, 0), XR, XL, F, TOP, zz1 - zz0, [hole], pc(.36))           # two skins
+    backing(At(P, 0, 0, s0, 0), XR, XL, F, TOP, SLOT, [hole, (px0, px1, F - 1, F + DH + .4)], pc(.36))                       # the core, cut for the slot
+    lw = 2 * DW + .6; lx1 = leaf_x0 + pk * lw; L = At(P, (leaf_x0 + lx1) / 2, F, zm, 0)
+    L.b((lw, DH + .3, .5), (0, (DH + .3) / 2, 0), SS(.4))
+    port = -pk * (lw / 2 - 1.6)
+    for fz in (-1, 1):
+        for y0, y1 in ((.5, DH / 2 - .1), (DH / 2 + .1, DH - .3)):
+            for x0, x1 in ((-lw / 2 + .5, -.4), (.4, lw / 2 - .5)):
+                if abs((x0 + x1) / 2 - port) < 1.5 and y1 > DH * .6: continue
+                L.b((x1 - x0, y1 - y0, .06), ((x0 + x1) / 2, (y0 + y1) / 2, fz * .28), SS(.3))
+        L.add(at(lathe([(0, 0), (.85, 0), (.85, .12), (.65, .2), (0, .2)], 18), (port, DH * .68, fz * .25), (fz * 90, 0, 0)), ST(.5), True)
+        L.c(.62, .05, (port, DH * .68, fz * .3), GL(.5), 18, (fz * 90, 0, 0))
+    lead = -pk * lw / 2
+    for k in range(int(DH / .7)): hx(L, [(lead + pk * e, .1 + k * .7 + h, z) for e in (.05, .5) for h in (0, .35) for z in (-.27, .27)], HZ(.7) if k % 2 else IR(.16))
+    L.b((.14, DH, .54), (lead + pk * .02, DH / 2, 0), DK(.08))
+    for fz, side in ((-1, 'N'), (1, 'S')):
+        zf = z0 if fz < 0 else z1; w = wall(P, side, zf); u = U[side]
+        for uj in (u(-DW, 0), u(DW, 0)):
+            sg = 1 if uj > 0 else -1; w.b((1.3, DH + .2, .32), (uj + sg * .65, F + (DH + .2) / 2, -.16), ST(.34), .05)
+            stripes(w, min(uj + sg * .1, uj + sg * 1.2), max(uj + sg * .1, uj + sg * 1.2), F + .3, F + DH - .2, .32, .36)
+            w.b((.2, DH, .25), (uj - sg * .02, F + DH / 2, -.12), DK(.06))
+        w.b((2 * DW + 2.8, 1.5, .4), (0, F + DH + .75, -.2), ST(.32), .06); stripes(w, -DW - 1.2, DW + 1.2, F + DH + .2, F + DH + 1.3, .4, .44)
+        w.b((2 * DW + 3.2, .3, .7), (0, F + DH + 1.65, -.35), ST(.4))
+        if (fz < 0) == (name == 'LabWallA'):                                                                               # the ram over the pocket side
+            pu = u(pk * (DW + 3.2), 0); sg = 1 if pu > 0 else -1
+            w.c(.42, 5.6, (pu + sg * 2.8, F + DH + 2.45, -.6), SS(.5), 14, (0, 0, 90 * sg)); w.c(.16, 1.4, (pu - sg * 2.8, F + DH + 2.45, -.6), ST(.66), 8, (0, 0, 90 * sg))
+            for e in (3.0, -3.6): w.b((.5, .9, .7), (pu + sg * e, F + DH + 2.4, -.35), ST(.3))
+            w.t([(pu + sg * 2.4, F + DH + 2.85, -.6), (pu + sg * 2.0, F + DH + 4.0, -.5), (pu + sg * 2.0, TOP - .2, -.4)], .1, IR(.3), 6)
+    a.b((2 * DW + .2, .12, z1 - z0 + .6), (0, F + .06, zm), ST(.5))
+    for q in range(5): a.b((2 * DW, .04, .1), (0, F + .14, z0 - .2 + q * .45), ST(.6))
     return P
 
 
-# ------------------------------------------------------------------ the observation window and the decon door
-def window():
-    """three wired-glass panes in a heavy steel frame, the shutter box over it, the console under it"""
-    P = Prop(N_ + 'LabWindow'); a = At(P, 0, 0, 0); x0, x1, y0, y1 = WIN; rng = random.Random(9)
-    for x in (x0 - .35, x1 + .35): a.b((.7, y1 - y0 + .7, 1.4), (x, (y0 + y1) / 2, ZE + .2), ST(.36))
-    for y in (y0 - .35, y1 + .35): a.b((x1 - x0 + 1.4, .7, 1.4), ((x0 + x1) / 2, y, ZE + .2), ST(.36))
-    for x in (x0 + (x1 - x0) / 3, x0 + 2 * (x1 - x0) / 3): a.b((.5, y1 - y0, 1.2), (x, (y0 + y1) / 2, ZE + .2), ST(.4))
+def wall_a():
+    """outer pressure door (bay side): jammed a crack, 2.6 of the leaf showing at the +X jamb (pocket +X)"""
+    P = pressure_wall(ZA0, ZA1, DW - 2.6, 1, 'LabWallA'); rng = random.Random(21); w = wall(P, 'N', ZA0); n = int((TOP - F - .4) / 1.22)
+    for k in range(12):
+        u = -14.0 + k * 2.4 + 1.2
+        if abs(u) < DW + 3.4: boards(w, u, 2.36, F + DH + 2.0, int((TOP - F - DH - 2.4) / 1.22), k * 7)
+        else: boards(w, u, 2.36, F + .4, n, k * 5)
+    for x, y in ((-12.0, -30.5), (11.5, -27.0)): spall(w, x, y, 1.5 + rng.random() * .4, 1.1, int(abs(x) * 3), 5)
+    lamp(w, -DW - 2.4, F + DH - .6, RD(.85), .12); beacon(w, 0, F + DH + 4.6, RD(.85))
+    ux = -DW - 2.4; w.b((1.2, 2.0, .5), (ux, F + 4.6, -.37), IR(.22), .05)                                                   # interlock: lamp, buttons, a split cable (it sparks)
+    for q in range(4): w.c(.14, .12, (ux - .2 + (q % 2) * .4, F + 4.3 + (q // 2) * .5, -.62), (RD(.8) if q == 0 else ST(.5)), 10, FWD)
+    w.t([(ux + .4, F + 3.6, -.4), (ux + .7, F + 2.6, -.5), (ux + .5, F + 2.1, -.7)], .06, IR(.2), 5)
+    gauge_cluster(w, DW + 5.0, F + 5.6, rng)
+    card(w, 'damp', -11.0, -27.5, .2, 3.6, 5.0, .1); card(w, 'rust', DW + .8, F + DH + 1.0, .5, 2.2, 1.6, .2)
+    return P
+
+
+def wall_b():
+    """inner pressure door: open, its leaf in the -X pocket, chevroned edge at the jamb; lab panels on the observation side"""
+    P = pressure_wall(ZW0, ZW1, -DW - .05, -1, 'LabWallB'); rng = random.Random(23); w = wall(P, 'S', ZW1)
+    for x0, x1, y0, y1 in rects(XR + .2, XL - .2, F + 1.0, F + 9.4, [(-DW - 1.6, DW + 1.6, F - 1, F + DH + 1.9)]):
+        n = max(1, round((x1 - x0) / 2.6)); ww = (x1 - x0) / n
+        for k in range(n):
+            xc = x0 + ww * (k + .5)
+            for ya, yb in ((y0, F + 5.15), (F + 5.25, y1)):
+                if yb - ya > .8: module(w, -xc, (ya + yb) / 2, ww - .06, yb - ya - .05, LT, rng)
+    for x0, x1 in ((XR + .2, -DW - 1.4), (DW + 1.4, XL - .2)): w.b((x1 - x0, .95, .14), (-(x0 + x1) / 2, F + .5, -.07), ST(.34))
+    lamp(w, -(DW + 2.4), F + DH + 2.6, RD(.85))
+    return P
+
+
+# ------------------------------------------------------------------ inside the airlock
+def airlock():
+    """steel chamber: panel modules with shower nozzles on the frame crosses, a grated floor over a sump (pipes, standing
+    water), the ceiling grid with its nozzles, two dead light boxes, the exhaust vent the Subject tore open (fan in the
+    throat, the grille on its last hinge), coiled air hoses on reels, interlock + status lamp at both doors, red corner lamps"""
+    P = Prop(N_ + 'LabAirlock'); a = At(P, 0, 0, 0); rng = random.Random(31); zA, zB = ZA1, ZW0; L_ = zB - zA; vx, vz = VENT
+    for side, c, u0, u1 in (('W', -AW, zA, zB), ('E', AW, -zB, -zA)):
+        w = wall(P, side, c); backing(w, u0, u1, F - 1.4, AC, 1.2, [], pc(.3)); n = 5; mw = (u1 - u0) / n
+        for k in range(n):
+            uc = u0 + mw * (k + .5); w.b((mw - .06, .9, .14), (uc, F + .45, -.07), ST(.3))
+            for ya, yb in ((F + .95, F + 5.1), (F + 5.15, F + 9.3)): module(w, uc, (ya + yb) / 2, mw - .06, yb - ya - .05, SS, rng, ST(.5))
+            w.b((mw - .06, AC - F - 9.35, .12), (uc, (F + 9.35 + AC) / 2, -.06), ST(.28))
+        for k in range(n + 1):
+            uc = u0 + mw * k
+            for y in (F + 2.6, F + 5.12, F + 7.8):                                                                         # nozzles on the frame crosses
+                if not (0 < k < n) and y != F + 5.12: continue
+                w.c(.12, .3, (uc, y, -.16), ST(.6), 8, FWD); w.add(at(cyl(.09, .2, 8, 0, .2), (uc, y, -.46), (-110, 0, 0)), ST(.66), True)
+        w.t([(u0 + .3, F + 9.6, -.35), (u1 - .3, F + 9.6, -.35)], .14, SS(.56), 10)                                       # the feed pipe
+        for k in range(1, n): w.t([(u0 + mw * k, F + 9.6, -.35), (u0 + mw * k, F + 7.95, -.2)], .05, SS(.6), 6)
+    for side, c in (('S', zA), ('N', zB)):                                                                                 # the end faces round each door
+        w = wall(P, side, c); u = U[side]
+        for x0, x1 in ((-AW, -DW - 1.3), (DW + 1.3, AW)):
+            p, q = sorted((u(x0, 0), u(x1, 0)))
+            for yc in (F + 3.0, F + 7.2): module(w, (p + q) / 2, yc, q - p - .06, 4.1, SS, rng, ST(.5))
+        w.b((2 * AW, AC - F - DH - 1.8, .1), (0, (F + DH + 1.8 + AC) / 2, -.05), ST(.28))
+        ux = u(-DW - 1.9, 0); w.b((.95, 1.6, .3), (ux, F + 4.5, -.31), IR(.22), .04)                                       # interlock: status lamp, push button
+        w.c(.2, .14, (ux, F + 5.0, -.48), RD(.8), 12, FWD); w.c(.24, .16, (ux, F + 4.2, -.48), HZ(.7), 12, FWD)
+    a.b((2 * AW + 2.4, .5, L_ + 1.0), (0, F - 1.7, (zA + zB) / 2), pc(.2))                                                 # the sump: floor, water, two pipes
+    a.b((2 * AW, .08, L_), (0, F - 1.3, (zA + zB) / 2), DK(.04))
+    for x in (-2.8, 3.1): a.t([(x, F - 1.0, zA + .1), (x, F - 1.0, zB - .1)], .26, IR(.25), 10)
+    for x in (-AW + 2.6, 0.0, AW - 2.6): a.b((.3, 1.0, L_), (x, F - .7, (zA + zB) / 2), ST(.3))                             # joists
+    for i in range(5):                                                                                                     # grating: bearing bars + cross bars, one panel lifted out
+        x0 = -AW + i * 2.6
+        for j in range(5):
+            z0 = zA + j * 2.56
+            if (i, j) == (3, 2): continue
+            tilt = (0, 0, 3) if (i, j) == (1, 3) else (0, 0, 0)
+            a.b((2.56, .1, 2.5), (x0 + 1.3, F - .14, z0 + 1.28), ST(.34), 0, tilt)
+            for q in range(6): a.b((.08, .14, 2.5), (x0 + .25 + q * .42, F - .02, z0 + 1.28), ST(.4), 0, tilt)
+            for q in range(4): a.b((2.5, .1, .06), (x0 + 1.3, F - .04, z0 + .35 + q * .62), ST(.38), 0, tilt)
+    a.b((2.56, .1, 2.5), (-AW + 3 * 2.6 + 1.0, F + .35, zA + 2 * 2.56 + 3.4), ST(.34), 0, (-22, 15, 0))                     # the lifted panel, leant on the next
+    for zz in (zA + .15, zB - .15): a.b((2 * AW, .2, .3), (0, F - .1, zz), ST(.5))
+    floor_stripes(a, -DW, DW, zA + .35, zA + 1.15); floor_stripes(a, -DW, DW, zB - 1.15, zB - .35)
+    for x0, x1, zz0, zz1 in rects(-AW - 1.2, AW + 1.2, zA - .1, zB + .1, [(vx - 2.0, vx + 2.0, vz - 2.0, vz + 2.0)]):        # ceiling plate, cut for the vent
+        a.b((x1 - x0, .6, zz1 - zz0), ((x0 + x1) / 2, AC + .3, (zz0 + zz1) / 2), pc(.24))
+    for x in [-AW + k * 2.6 for k in range(6)]:
+        for z0_, z1_ in cut(zA, zB, [(vz - 2.0, vz + 2.0)] if abs(x - vx) < 2.0 else []): a.b((.14, .2, z1_ - z0_), (x, AC - .1, (z0_ + z1_) / 2), ST(.4))
+    for z in [zA + k * 2.56 for k in range(6)]:
+        for x0_, x1_ in cut(-AW, AW, [(vx - 2.0, vx + 2.0)] if abs(z - vz) < 2.0 else []): a.b((x1_ - x0_, .2, .14), ((x0_ + x1_) / 2, AC - .1, z), ST(.4))
+    for i in range(5):
+        for j in range(5):
+            x0, z0 = -AW + i * 2.6, zA + j * 2.56
+            if abs(x0 + 1.3 - vx) < 2.2 and abs(z0 + 1.28 - vz) < 2.2: continue
+            a.b((2.46, .06, 2.42), (x0 + 1.3, AC - .05, z0 + 1.28), SS(.42 + rng.uniform(-.05, .05), i * 5 + j))
+            if (i + j) % 2 == 0: a.c(.1, .2, (x0 + 1.3, AC - .25, z0 + 1.28), ST(.6), 8); a.add(at(cyl(.07, .14, 8, 0, .18), (x0 + 1.3, AC - .45, z0 + 1.28)), ST(.66), True)
+    for z in (zA + 1.6, zB - 1.6):                                                                                         # dead light boxes (beside the vent rows)
+        a.b((1.4, .4, 2.2), (-4.2, AC - .25, z), ST(.36), .04); a.b((1.1, .06, 1.9), (-4.2, AC - .47, z), GL(.4))
+    for s in (-1, 1): a.b((.25, 3.0, 4.25), (vx + s * 2.0, AC + 1.5, vz), ST(.3)); a.b((4.25, 3.0, .25), (vx, AC + 1.5, vz + s * 2.0), ST(.3))   # the vent throat
+    a.b((4.0, .1, 4.0), (vx, AC + 2.95, vz), DK(.03)); a.c(.3, .3, (vx, AC + 2.4, vz), ST(.4), 10); a.b((.14, .5, 3.8), (vx, AC + 2.6, vz), ST(.4))
+    for k in range(5): a.b((1.6, .06, .4), (vx + math.cos(k * 1.256) * .8, AC + 2.25, vz + math.sin(k * 1.256) * .8), ST(.44), 0, (12, -math.degrees(k * 1.256), 0))
+    for s in (-1, 1): a.b((4.2, .16, .16), (vx, AC - .08, vz + s * 2.0), ST(.5)); a.b((.16, .16, 4.2), (vx + s * 2.0, AC - .08, vz), ST(.5))
+    g = At(P, vx - 1.9, AC - .1, vz, 0)                                                                                    # the grille, on its last hinge
+    for k in range(7): g.b((.08, 3.4, .12), (.1, -1.75, -1.5 + k * .5), ST(.5), 0, (0, 0, 8))
+    g.b((.1, .14, 3.4), (.35, -3.4, 0), ST(.46), 0, (0, 0, 8)); g.b((.1, .14, 3.4), (.0, -.15, 0), ST(.46))
+    for q in (-1.2, .1, 1.3): rebar(a, (vx + 1.9, AC - .1, vz + q), (.1, -1, .2), 1.0, rng, ST(.5), .25, .035)            # torn tabs on the far side
+    for x, z in ((4.4, zA + 2.6), (-4.4, zB - 2.6)):                                                                        # hose reels + coiled hoses
+        a.b((.3, 1.0, .3), (x, AC - .5, z), ST(.4)); a.c(.75, .9, (x + .45, AC - 1.2, z), IR(.26), 16, (0, 0, 90))
+        for e in (.45, -.45): a.c(.85, .1, (x + e + (.05 if e > 0 else 0), AC - 1.2, z), ST(.5), 16, (0, 0, 90))
+        pts = [(x + math.cos(t * 1.2) * .55, AC - 2.0 - t * .23, z + math.sin(t * 1.2) * .55) for t in [k * .5 for k in range(30)]]
+        a.t([(x, AC - 1.9, z)] + pts + [(x + .3, pts[-1][1] - .8, z + .2), (x + .25, pts[-1][1] - 1.4, z + .1)], .1, HZ(.64), 6)
+        a.c(.17, .45, (x + .25, pts[-1][1] - 1.85, z + .1), ST(.6), 10)
+    for x, z in ((AW - .6, zA + .9), (-AW + .6, zB - .9)):                                                                  # red lamps in two upper corners
+        a.b((.8, .6, .8), (x, AC - .3, z), IR(.3)); a.add(at(lathe([(0, 0), (.34, 0), (.34, .28), (.25, .5), (0, .55)], 12), (x, AC - .6, z), (180, 0, 0)), RD(.85), True)
+    floor_card('splash', 0, (zA + zB) / 2, 6, 9, 0, .45, F - 1.2)
+    return P
+
+
+# ------------------------------------------------------------------ the observation bay
+def obs():
+    """lab panels (frame + inset) on three walls, the window with its shutter part down and the console, the decon door,
+    the dropped ceiling with tiles gone and cables down, the smashed specimen tank, an overturned gurney"""
+    P = Prop(N_ + 'LabObs'); a = At(P, 0, 0, 0); rng = random.Random(41); z0, z1 = ZW1, ZE; d0, d1 = DOOR2
+    for side, c, u0, u1 in (('W', XR, z0, z1), ('E', XL, -z1, -z0)):
+        w = wall(P, side, c); dh = [(d0 - .8, d1 + .8, F - 1, F + 10.6)] if side == 'W' else []
+        backing(w, u0, u1, F, TOP, 1.2, [(d0, d1, F - 1, F + 9.2)] if side == 'W' else [], pc(.36))
+        for p, q, ya, yb in rects(u0 + .1, u1 - .1, F, F + 9.4, dh):
+            n = max(1, round((q - p) / 2.6)); ww = (q - p) / n
+            for k in range(n):
+                uc = p + ww * (k + .5)
+                if ya < F + 1:
+                    w.b((ww - .04, .95, .14), (uc, F + .48, -.07), ST(.34))
+                    for yy0, yy1 in ((F + 1.0, F + 5.15), (F + 5.25, yb)):
+                        if yy1 - yy0 < .8: continue
+                        if rng.random() < .07: bolts(w, [(uc + e * (ww / 2 - .3), (yy0 + yy1) / 2 + f, 0) for e in (-1, 1) for f in (-1.2, 1.2)], ST(.5), .07, .05); continue
+                        module(w, uc, (yy0 + yy1) / 2, ww - .06, yy1 - yy0 - .05, LT, rng)
+                elif yb - ya > .8: module(w, uc, (ya + yb) / 2, ww - .06, yb - ya - .05, LT, rng)
+        for p, q in cut(u0, u1, [(d0 - .9, d1 + .9)] if side == 'W' else []):
+            w.b((q - p, .25, .3), ((p + q) / 2, F + 4.0, -.35), ST(.46)); w.b((q - p, .2, .16), ((p + q) / 2, F + 9.5, -.08), ST(.36))
+            for u_ in [p + 1.0 + k * 3.0 for k in range(int((q - p - .5) / 3.0) + 1) if p + 1.0 + k * 3.0 < q - .3]: w.b((.3, .35, .3), (u_, F + 4.0, -.15), ST(.4))
+        w.b((u1 - u0, TOP - F - 9.6, .1), ((u0 + u1) / 2, (F + 9.6 + TOP) / 2, -.05), pc(.34))
+    nw = wall(P, 'N', ZE); backing(nw, XR, XL, F, TOP, 1.2, [WIN], pc(.36))                                                 # the window wall
+    x0, x1, y0, y1 = WIN
+    for p, q, ya, yb in rects(XR + .1, XL - .1, F, F + 9.4, [(x0 - .8, x1 + .8, F - 1, y1 + 2.6)]):
+        if q - p > .8 and yb - ya > .8: module(nw, (p + q) / 2, (ya + yb) / 2, q - p - .06, yb - ya - .06, LT, rng)
+    for x in (x0 - .4, x1 + .4): nw.b((.8, y1 - y0 + .8, .8), (x, (y0 + y1) / 2, -.2), ST(.34), .05)
+    for y in (y0 - .4, y1 + .4): nw.b((x1 - x0 + 1.6, .8, .8), ((x0 + x1) / 2, y, -.2), ST(.34), .05)
+    for x in (x0 + (x1 - x0) / 3, x0 + 2 * (x1 - x0) / 3): nw.b((.5, y1 - y0, .6), (x, (y0 + y1) / 2, -.1), ST(.38))
     for i in range(3):
-        u0 = x0 + i * (x1 - x0) / 3 + .25; u1 = x0 + (i + 1) * (x1 - x0) / 3 - .25
-        a.b((u1 - u0, y1 - y0 - .1, .12), ((u0 + u1) / 2, (y0 + y1) / 2, ZE + .45), GL(.62, i))
-    a.b((x1 - x0 + 2.4, 2.0, 1.8), ((x0 + x1) / 2, y1 + 1.4, ZE - .4), ST(.28), .06)                                         # the shutter box
-    for k in range(9): a.b((x1 - x0 + 2.2, .12, .1), ((x0 + x1) / 2, y1 + .45 + k * .22, ZE - 1.32), ST(.32))
-    c = At(P, 0, F, ZE - 1.0)                                                                                              # the console
-    hx(c, [(x, y, -d) for x in (-8.0, 8.0) for y, d in ((0, 0), (0, 2.4), (2.4, 2.6), (3.2, 1.6), (3.2, 0))], ST(.3))
-    for i in range(7): dial(At(P, -6 + i * 2.0, F + 2.75, ZE - 1.0 - 2.1, 0), 0, 0, 0, .34, rng, IR(.4)) if i % 2 else c.b((1.2, .14, .7), (-6 + i * 2.0, 3.22, -1.0), IR(.14))
-    return P
-
-
-def decon_door():
-    """the way on (Map 3 zone 2): a white sliding pair with slot windows in a hazard-banded frame, keypad, lamp over it"""
-    P = Prop(N_ + 'LabDecon'); z0, z1, y0, y1 = DOOR2; a = At(P, 0, 0, 0); x = XR; zc = (z0 + z1) / 2
-    for z in (z0 - .5, z1 + .5): a.b((1.6, y1 - y0 + 1.0, 1.0), (x + .3, (y0 + y1 + 1) / 2, z), IR(.22))
-    a.b((1.6, 1.0, z1 - z0 + 2.0), (x + .3, y1 + .5, zc), IR(.22))
-    for k in range(int((y1 - y0 + 1) / .9)):
-        for z in (z0 - .5, z1 + .5): a.b((1.62, .45, 1.02), (x + .3, y0 + .225 + k * .9, z), HZ(.68))
-    for s, w in ((-1, 3.5), (1, 3.5)):
-        zz = zc + s * w / 2; a.b((.4, y1 - y0, w - .04), (x + .7, (y0 + y1) / 2, zz), LT(.66, s + 2), .04)
-        a.b((.1, 3.0, .5), (x + .95, y0 + 5.6, zz + s * .6), GL(.4)); a.b((.1, 3.3, .8), (x + .92, y0 + 5.6, zz + s * .6), ST(.4))
-        a.b((.12, .9, .12), (x + .95, y0 + 3.6, zc + s * .2), ST(.55))
-    a.b((.3, 1.4, 1.0), (x + .25, F + 4.6, z1 + 1.8), IR(.2)); a.b((.1, .25, .5), (x + .42, F + 5.1, z1 + 1.8), RD(.8))       # keypad + its LED
-    for q in range(9): a.b((.08, .16, .16), (x + .42, F + 4.0 + (q // 3) * .26, z1 + 1.55 + (q % 3) * .25), ST(.5))
-    lamp(a, x + 1.2, y1 + 1.7, zc, -1, RD(.85))
-    return P
-
-
-# ------------------------------------------------------------------ the welded ports, the broken tank, the lockers, the lamps
-def items():
-    P = Prop(N_ + 'LabItems'); a = At(P, 0, 0, 0); rng = random.Random(17)
-    for z0, z1 in PORTS:                                                                                                   # +X wall: plates welded over the ports
-        zc = (z0 + z1) / 2; a.b((.5, 4.4, 4.8), (XL - .25, F + 5.8, zc), ST(.32), .04, (0, 0, rng.uniform(-2, 2)))
-        for k in range(10): a.b((.2, .2, .3), (XL - .5, F + 3.7 + (k % 5) * 1.05 if k < 5 else F + 8.0, z0 - .15 + (k - 5) * 1.0 if k >= 5 else z0 - .2), IR(.3))
-        for q in (-1.6, 1.6): a.b((.3, 4.8, .3), (XL - .55, F + 5.8, zc + q), RB(.3))
-    # the smashed specimen tank (left of the walk, near the bore): plinth, glass stumps, cap fallen, tubes hanging
-    tx, tz = 9.2, 137.0
-    a.add(at(lathe([(0, 0), (2.4, 0), (2.4, .6), (2.0, .8), (2.0, 1.3), (0, 1.3)], 20), (tx, F, tz), (0, 0, 0)), ST(.34), True)
-    for k in range(14):
-        t0, t1 = k * math.tau / 14, (k + 1) * math.tau / 14; h = rng.uniform(.2, 2.6) if k % 3 else rng.uniform(.1, .5)
-        hx(a, [(tx + math.cos(t) * r, F + 1.3 + hh, tz + math.sin(t) * r) for t in (t0, t1) for r in (1.82, 1.92) for hh in (0, h * (1 if t == t0 else rng.uniform(.4, 1)))], GL(.7))
-    a.add(at(lathe([(0, 0), (2.25, 0), (2.25, .45), (2.0, .6), (.6, .75), (0, .8)], 20), (tx - 4.4, F + .35, tz + 1.8), (14, 30, -9)), ST(.4), True)
-    for q in (-.8, .8): a.c(.2, .7, (tx - 4.4 + q, F + 1.0, tz + 1.6), IR(.3), 8, (14, 30, -9))
-    a.c(2.05, .06, (tx, F + 1.32, tz), FR(.82), 20)                                                                         # frozen spill in it
-    hx(a, [(tx + math.cos(t) * r, F + .03, tz + 2.2 + math.sin(t) * r * .7) for t in [k * .7 for k in range(9)] for r in (3.2,)] + [(tx, F + .07, tz + 2.2)], FR(.84))
+        u0, u1 = x0 + i * (x1 - x0) / 3 + .25, x0 + (i + 1) * (x1 - x0) / 3 - .25; nw.b((u1 - u0, y1 - y0, .1), ((u0 + u1) / 2, (y0 + y1) / 2, .45), GL(.62, i))
+        for y in (y0 + .2, y1 - .2): nw.b((u1 - u0, .12, .12), ((u0 + u1) / 2, y, .3), DK(.06))
+    nw.b((x1 - x0 + 2.6, 2.2, 2.0), ((x0 + x1) / 2, y1 + 1.5, -1.0), ST(.28), .06)                                           # shutter box + slats part down + guides
+    for k in range(7): nw.b((x1 - x0 + .2, .5, .12), ((x0 + x1) / 2, y1 - .1 - k * .52, -1.6), ST(.3 + (k % 2) * .03))
+    for s in (-1, 1): nw.b((.3, y1 - y0 + 2.0, .4), (s * (x1 - x0 + .6) / 2, (y0 + y1) / 2 + 1.0, -1.6), ST(.4))
+    c = At(P, 0, F, ZE - .2, 0)                                                                                             # the console
+    hx(c, [(x, y, -d) for x in (-8.5, 8.5) for y, d in ((0, .2), (0, 2.6), (2.5, 2.8), (3.3, 1.7), (3.3, .2))], ST(.3))
+    for i in range(8):
+        u = -7.4 + i * 2.1
+        if i % 3 == 1: dial(At(P, u, F + 2.95, ZE - .2 - 2.25, 0), 0, 0, 0, .32, rng, ST(.5))
+        else:
+            c.b((1.3, .1, .8), (u, 3.33, -1.1), DK(.08))
+            for q in range(4): c.c(.09, .08, (u - .45 + q * .3, 3.42, -1.0), (RD(.8) if (i + q) % 5 == 0 else ST(.5)), 8)
+    for k in range(3): c.b((.9, .05, 1.2), (-5 + k * 4.4 + rng.uniform(-.5, .5), 3.36, -.9), LT(.82), 0, (0, rng.uniform(-30, 30), 0))
+    dw = wall(P, 'W', XR)                                                                                                    # the decon door (zone 2)
+    for u_ in (d0 - .4, d1 + .4): dw.b((.8, 9.8, .6), (u_, F + 4.9, -.3), IR(.22), .05); stripes(dw, u_ - .38, u_ + .38, F + .3, F + 9.4, .6, .64)
+    dw.b((d1 - d0 + 1.6, 1.0, .6), ((d0 + d1) / 2, F + 9.7, -.3), IR(.22)); stripes(dw, d0 - .7, d1 + .7, F + 9.3, F + 10.1, .6, .64)
+    for s in (-1, 1):
+        uc = (d0 + d1) / 2 + s * (d1 - d0) / 4; dw.b(((d1 - d0) / 2 - .04, 9.1, .4), (uc, F + 4.55, 0), LT(.6, s + 3), .04)
+        dw.b((.6, 3.0, .1), (uc - s * .7, F + 6.1, -.22), GL(.45)); dw.b((.9, 3.3, .08), (uc - s * .7, F + 6.1, -.2), ST(.4))
+        dw.b((.12, 1.0, .14), (uc - s * 1.4, F + 4.0, -.25), ST(.58))
+        for k in range(3): dw.b(((d1 - d0) / 2 - .5, .08, .06), (uc, F + 1.0 + k * .35, -.22), ST(.4))
+    dw.b((1.0, 1.4, .3), (d1 + 1.6, F + 4.8, -.15), IR(.22)); dw.b((.5, .25, .08), (d1 + 1.6, F + 5.3, -.32), RD(.8))
+    for q in range(9): dw.b((.16, .16, .08), (d1 + 1.35 + (q % 3) * .25, F + 4.2 + (q // 3) * .26, -.32), ST(.5))
+    lamp(dw, (d0 + d1) / 2, F + 11.2, RD(.85))
+    for x in [XR + k * 3.0 for k in range(11)]: a.b((.12, .14, z1 - z0), (x, LOW + .07, (z0 + z1) / 2), ST(.5))             # dropped ceiling
+    for z in [z0 + k * 3.0 for k in range(5)]: a.b((XL - XR, .14, .12), (0, LOW + .07, z), ST(.5))
+    gone = {(2, 1), (6, 2), (7, 2), (4, 3)}
+    for i in range(10):
+        for j in range(4):
+            xa, za = XR + i * 3.0, z0 + j * 3.0
+            if (i, j) in gone: continue
+            if (i, j) == (6, 1): a.b((2.9, .08, 2.9), (xa + 1.5, LOW - 1.0, za + 1.5), LT(.42), 0, (36, 0, 8)); continue
+            a.b((2.9, .08, 2.9), (xa + 1.5, LOW + .1, za + 1.5), LT(.44 + rng.uniform(-.07, .05), i * 9 + j))
+    for i, j in gone:                                                                                                      # above the holes: the slab, cables down
+        xa, za = XR + i * 3.0 + 1.5, z0 + j * 3.0 + 1.5
+        for q in range(2): a.t([(xa - .6 + q, LOW + 3, za), (xa - .4 + q * 1.1, LOW - 1.5 - q * 1.2, za + .4), (xa - .2 + q * .9, LOW - 2.2 - q * 1.6, za + .2)], .07, IR(.2 + q * .1), 6)
+    a.b((XL - XR, 1.6, 2.4), (0, LOW + 2.6, (z0 + z1) / 2), ST(.3))
+    for z in (z0 + 4.5, z1 - 4.5): a.b((1.4, .3, 3.6), (8.0, LOW - .16, z), ST(.36)); a.b((1.2, .05, 3.3), (8.0, LOW - .32, z), GL(.42))
+    a.b((XL - XR + 2.4, .6, z1 - z0), (0, F - .3, (z0 + z1) / 2), pc(.34)); a.b((XL - XR + 2.4, 1.0, z1 - z0 + 1.2), (0, TOP + .5, (z0 + z1) / 2), pc(.2))
+    for i in range(6): a.b((5.0 - .06, .1, z1 - z0 - .06), (XR + 2.5 + i * 5.0, F - .02, (z0 + z1) / 2), LT(.36 + (i % 2) * .03, i))   # epoxy floor in bays
+    tx, tz = 8.2, 157.0                                                                                                     # the smashed specimen tank
+    a.add(at(lathe([(0, 0), (2.5, 0), (2.5, .6), (2.1, .8), (2.1, 1.3), (0, 1.3)], 22), (tx, F, tz)), ST(.34), True)
+    for q in range(6): a.c(.18, .5, (tx + math.cos(q) * 2.3, F + .6, tz + math.sin(q) * 2.3), ST(.5), 8)
+    for k in range(16):
+        t0, t1 = k * math.tau / 16, (k + 1) * math.tau / 16; h = rng.uniform(.3, 2.8) if k % 3 else rng.uniform(.1, .5)
+        hx(a, [(tx + math.cos(t) * r, F + 1.3 + hh, tz + math.sin(t) * r) for t in (t0, t1) for r in (1.9, 2.0) for hh in (0, h * (1 if t == t0 else rng.uniform(.4, 1)))], GL(.7))
+    a.c(1.95, .06, (tx, F + 1.32, tz), FR(.82), 22)
+    a.add(at(lathe([(0, 0), (2.3, 0), (2.3, .45), (2.05, .6), (.7, .78), (0, .82)], 22), (tx - 4.2, F + .4, tz + 2.2), (14, 30, -9)), ST(.4), True)
+    for q in (-.8, .8): a.c(.2, .8, (tx - 4.2 + q, F + 1.1, tz + 2.0), IR(.3), 8, (14, 30, -9))
+    hx(a, [(tx - 1 + math.cos(t) * 3.4, F + .03, tz - 2.4 + math.sin(t) * 2.2) for t in [k * .7 for k in range(9)]] + [(tx - 1, F + .07, tz - 2.4)], FR(.84))
     for q in range(4):
-        x = tx + rng.uniform(-1, 1); z = tz + rng.uniform(-1, 1); a.t([(x, LOW + .2, z), (x + rng.uniform(-.5, .5), LOW - 3.5, z + rng.uniform(-.4, .4)), (x + rng.uniform(-1, 1), F + 4.2 + q * .7, z + rng.uniform(-1, 1))], .1, (CV(.3) if q % 2 else IR(.22)), 6)
-    for k in range(22): x, z = tx + rng.uniform(-4.5, 4.5), tz + rng.uniform(-3.5, 5.5); a.b((rng.uniform(.2, .7), .04, rng.uniform(.15, .5)), (x, F + .03, z), GL(.72), 0, (0, rng.uniform(0, 180), 0))
-    # lockers on the -X wall by the bore: four, one open, a hazmat suit on its hook
-    for i in range(4):
-        z = ZB1 + 1.6 + i * 2.15; ox = XR + 1.2
-        a.b((2.0, 7.4, 2.05), (ox, F + 3.7, z), LT(.55, i), .04); a.b((.1, 6.9, 1.9), (ox + 1.02, F + 3.8, z) if i != 2 else (ox + 1.8, F + 3.8, z - 1.3), ST(.4) if i != 2 else ST(.36), 0, (0, 0 if i != 2 else -62, 0))
-        for y in (F + 6.6, F + 6.9, F + 7.2): a.b((.04, .08, 1.3), (ox + 1.08, y, z), IR(.1)) if i != 2 else None
-    z = ZB1 + 1.6 + 2 * 2.15; a.t([(XR + 1.4, F + 6.6, z), (XR + 1.5, F + 6.2, z)], .05, ST(.5), 5)
-    hx(a, [(XR + 1.0 + e, y, z + d) for e in (0, .7) for y, d in ((F + 6.2, -.6), (F + 6.2, .6), (F + 3.0, -.8), (F + 3.0, .8))], HZ(.62)); a.c(.45, .5, (XR + 1.3, F + 6.5, z), HZ(.64), 10)
-    for s in (-1, 1): a.t([(XR + 1.35, F + 3.0, z + s * .4), (XR + 1.45, F + .9, z + s * .5)], .26, HZ(.6), 8)
-    # an overturned gurney on the +X side past the tank
-    g = At(P, 9.5, F, 150.0, 25)
+        x, z = tx + rng.uniform(-1, 1), tz + rng.uniform(-1, 1)
+        a.t([(x, LOW + .2, z), (x + rng.uniform(-.5, .5), LOW - 3.5, z + rng.uniform(-.4, .4)), (x + rng.uniform(-1, 1), F + 4.0 + q * .8, z + rng.uniform(-1, 1))], .1, (CV(.3) if q % 2 else IR(.22)), 6)
+    for k in range(26): x, z = tx + rng.uniform(-5, 4.5), tz + rng.uniform(-5, 4.5); a.b((rng.uniform(.2, .7), .04, rng.uniform(.15, .5)), (x, F + .03, z), GL(.72), 0, (0, rng.uniform(0, 180), 0))
+    g = At(P, -7.0, F, 156.5, -20)                                                                                          # overturned gurney
     g.b((2.4, .2, 6.2), (0, 1.3, 0), ST(.46), .05, (0, 0, 80)); g.b((2.2, .18, 6.0), (.35, 1.3, 0), CV(.42), 0, (0, 0, 80))
     for z in (-2.6, 2.6): g.t([(-.9, .3, z), (.8, 2.2, z)], .07, ST(.5), 6); g.c(.25, .12, (.9, 2.4, z), IR(.2), 10, (0, 0, 90))
-    # the red lamps: two each side + a beacon over the bore
-    lens = RD(.85)
-    for z in (131.0, 151.0): lamp(a, XL, F + 9.4, z, 1, lens)
-    for z in (131.0, 141.0): lamp(a, XR, F + 9.4, z, -1, lens)
-    a.b((1.2, .6, 1.0), (0, TOP - 2.3, ZB1 + .5), IR(.25)); a.add(at(lathe([(0, 0), (.55, 0), (.55, .6), (.4, .9), (0, 1.0)], 14), (0, TOP - 1.95, ZB1 + .5), (180, 0, 0)), lens, True)
-    for s in (-1, 1): a.b((.12, 1.6, .12), (s * .55, TOP - 1.6, ZB1 + .5), ST(.5))
-    # frost: on the bore collar's foot, the frame's foot, the window sill
-    for x0, x1, z0 in ((-6, 6, ZB1 + .9), (-9, 9, ZK - 1.4), (-10, 10, ZE - 3.3)):
-        hx(a, [(x, F + .02, z0 + d) for x in (x0, x1) for d in (0, .9)] + [(x0 + 1, F + .1, z0 + .4), (x1 - 1, F + .1, z0 + .5)], FR(.86))
+    card(wall(P, 'E', XL), 'damp', -158.0, -36.5, .3, 3.0, 4.5, .15)
+    floor_card('scuff', 0, 158, 12, 8, 5, .25); floor_card('splash', tx - 1, tz - 2.4, 6, 4, 20, .4)
     return P
 
 
-# ------------------------------------------------------------------ the Specimen Wing, seen through the glass (zone 3's first look)
+# ------------------------------------------------------------------ the Specimen Wing below the window (zone 3's first look)
 def wing():
-    """a deep hall below the window: two rows of tanks on a walkway, pale liquid (glow), pipes up into the dark"""
-    P = Prop(N_ + 'LabWing'); a = At(P, 0, 0, 0); f, top, z0, z1 = F - 16.0, TOP - 2.0, ZE + 1.2, ZE + 40.0
-    for x0, x1, y0, y1, z, d in ((-22, 22, f, top, (z0 + z1) / 2, 0),):
-        a.b((44, .6, z1 - z0), (0, f - .3, (z0 + z1) / 2), pc(.3)); a.b((44, .6, z1 - z0), (0, top + .3, (z0 + z1) / 2), pc(.2))
-        for s in (-1, 1): a.b((.6, top - f, z1 - z0), (s * 22.3, (f + top) / 2, (z0 + z1) / 2), LT(.42))
-        a.b((44, top - f, .6), (0, (f + top) / 2, z1 + .3), LT(.4))
-        a.b((44, F - f + 3.6, .6), (0, (f + F + 3.6) / 2, z0 - .3), pc(.32))                                                 # under the window
-    a.b((6.0, .3, z1 - z0), (0, f + .15, (z0 + z1) / 2), ST(.3))
-    for s in (-1, 1): a.b((.12, .12, z1 - z0), (s * 3.0, f + 3.2, (z0 + z1) / 2), ST(.5)); [a.b((.1, 3.2, .1), (s * 3.0, f + 1.6, z), ST(.5)) for z in range(int(z0) + 1, int(z1), 3)]
+    P = Prop(N_ + 'LabWing'); a = At(P, 0, 0, 0); rng = random.Random(51); f, top, z0, z1 = F - 16.0, TOP - 2.0, ZE + 1.2, ZE + 40.0
+    a.b((44, .6, z1 - z0), (0, f - .3, (z0 + z1) / 2), pc(.3)); a.b((44, .6, z1 - z0), (0, top + .3, (z0 + z1) / 2), pc(.2))
     for s in (-1, 1):
+        sd = 'E' if s > 0 else 'W'; w = wall(P, sd, s * 22.0); u0, u1 = sorted((U[sd](0, z0), U[sd](0, z1)))
+        backing(w, u0, u1, f, top, .8, [], LT(.36))
+        for k in range(int((u1 - u0) / 3.2)):
+            for yy in (f + 3.0, f + 8.0, f + 13.0): module(w, u0 + 1.6 + k * 3.2, yy, 3.1, 4.8, LT, rng, ST(.4))
+    a.b((44, top - f, .6), (0, (f + top) / 2, z1 + .3), LT(.36)); a.b((44, F - f + 3.6, .6), (0, (f + F + 3.6) / 2, z0 - .3), pc(.32))
+    a.b((6.0, .3, z1 - z0), (0, f + .15, (z0 + z1) / 2), ST(.3))
+    for s in (-1, 1):
+        a.b((.12, .12, z1 - z0), (s * 3.0, f + 3.2, (z0 + z1) / 2), ST(.5))
+        for z in range(int(z0) + 1, int(z1), 3): a.b((.1, 3.2, .1), (s * 3.0, f + 1.6, z), ST(.5))
         for k in range(5):
             x, z = s * 9.0, z0 + 5.0 + k * 7.5; br = k == 1 and s > 0
-            a.add(at(lathe([(0, 0), (2.6, 0), (2.6, 1.0), (2.2, 1.3), (0, 1.3)], 18), (x, f, z)), ST(.34), True)
-            a.add(at(lathe([(0, 0), (2.4, 0), (2.4, .8), (1.0, 1.6), (0, 1.7)], 18), (x, f + 11.6, z)), ST(.34), True)
-            if not br: a.c(2.05, 10.3, (x, f + 1.3, z), GL(.55), 18)
-            a.c(1.9, 9.2 if not br else 1.2, (x, f + 1.35, z), S('tile', base=.92), 14)                                      # the liquid (lit from below in Roblox)
-            for q in range(3): a.t([(x + (q - 1) * .8, f + 13.3, z), (x + (q - 1) * .9, top - .2, z + rng_off(q))], .14, IR(.25), 6)
+            a.add(at(lathe([(0, 0), (2.7, 0), (2.7, 1.0), (2.3, 1.3), (0, 1.3)], 20), (x, f, z)), ST(.34), True)
+            a.add(at(lathe([(0, 0), (2.5, 0), (2.5, .8), (1.1, 1.6), (0, 1.7)], 20), (x, f + 11.6, z)), ST(.34), True)
+            for q in range(4): a.b((.25, 10.3, .25), (x + math.cos(q * 1.57 + .78) * 2.2, f + 6.45, z + math.sin(q * 1.57 + .78) * 2.2), ST(.44))
+            if not br: a.c(2.05, 10.3, (x, f + 1.3, z), GL(.55), 20)
+            a.c(1.9, 9.2 if not br else 1.2, (x, f + 1.35, z), S('tile', base=.92), 16)
+            for q in range(3): a.t([(x + (q - 1) * .8, f + 13.3, z), (x + (q - 1) * .9, top - .2, z + (q - 1) * .6)], .14, IR(.25), 6)
     return P
 
 
-def rng_off(q): return (q - 1) * .6
-
-
-JOBS_Z1 = [(bore, 6), (shell, 14), (frame, 6), (window, 8), (decon_door, 6), (items, 12), (wing, 8)]
+JOBS_Z1 = [(bore, 8), (bay, 14), (wall_a, 10), (wall_b, 8), (airlock, 14), (obs, 14), (wing, 8)]

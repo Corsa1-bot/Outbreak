@@ -38,8 +38,8 @@ C. Detail
 - C5 Apocalypse feel everywhere: smears, graffiti, damaged cars (doors open, smashed glass, smoke/fire on some, a few headlights on), flickering lights even after power, debris, police tape. (No red streaks that read as blood.)
 D. World
 - D1 Outside the playable area is never flat empty land: tree line with depth (layers, undergrowth, fog), roadside dressing, wrecks, fences, terrain shape, distant lights.
-- D2 Lighting: dark mood but readable, never pure black areas; no glare-white neon.
-- D3 Zombie origins make sense: plank windows / forest edge / fences, never an open gap a player can walk out of.
+- D2 Lighting: dark mood but readable, never pure black areas; no glare-white neon. D3 Zombie origins make sense: plank windows / forest edge / fences, never an open gap a player can walk out of.
+- D4 Grime reads but stays calm (2026-12-17): from the room's middle in Play you can name where each stain came from (under a fixing, above a lamp, at a wall foot, in a walked lane); none buried or floating (pink test); no clean bright floor bay under a lamp; at least one quiet wall per room. Nothing reads as one black slab (D5: the generator's fanned fins).
 - F9 Invisible colliders: list every CanCollide part with Transparency >= 0.9 in the walked zone (Structure.Colliders, PlayerWalls) and match each to a visible wall/fence; one with nothing visible behind it is a bug. F10 Collider ends: every collider's world AABB stays inside the space it bounds (no shaft wall / ceiling poking into the next room); walk the foot and head of every stair and doorway.
 - F11 Interactive props face the way players arrive (front, screen, prompt toward the entrance).
 - F13 A new station or objective prop reads as its own thing, never a second bench / table beside an existing station (2026-12-13: the Key Jig bench read as a 2nd gunsmith); an objective that is only collecting gets no station (HUD checklist), and a removed station leaves no bare marks, floating fixtures or empty wall where it stood.

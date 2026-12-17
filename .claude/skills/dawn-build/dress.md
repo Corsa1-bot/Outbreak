@@ -5,10 +5,10 @@ Last Stop's spawn shop and garage. Asset ids: assets/ids.md. Per-room notes and 
 
 | | Last Stop | Blackwell |
 |---|---|---|
-| Model (Blender, WORLD coordinates) | `maps/LastStop/ls_<room>_dress.py` | `maps/Blackwell/bw_dress.py`, `bw_dress2.py`, `bw_dress3.py`, `bw_facade.py` (pieces: `bw_dress_kit.py`) |
+| Model (Blender, WORLD coordinates) | `maps/LastStop/ls_<room>_dress.py` | `maps/Blackwell/bw_dress.py`, `bw_dress2.py`, `bw_dress3.py`, `bw_dress4.py` (Sub-Level B), `bw_facade.py` (pieces: `bw_dress_kit.py`) |
 | Preview | `<spawn / garage / forecourt / carwash / yard>_preview.py -- <shots>` | `bw_dress_preview.py -- <shots>` |
-| Export | `remodel_export.py`, `KIT=<room>dress` | `bw_dress_export.py`, `KIT=A..E` |
-| Place (Edit) | `Build/<Room>Dress` = a Spec for `Build/RoomDress` | `Build/BlackwellDress` |
+| Export | `remodel_export.py`, `KIT=<room>dress` | `bw_dress_export.py`, `KIT=A..F` |
+| Place (Edit) | `Build/<Room>Dress` = a Spec for `Build/RoomDress` | `Build/BlackwellDress`; Sub-Level B: `Build/BlackwellSubB` |
 | Then, always | `Ruin.apply`, then `MapShadows.apply` | `BlackwellShadows.apply` |
 
 ## Steps
@@ -28,6 +28,17 @@ Last Stop's spawn shop and garage. Asset ids: assets/ids.md. Per-room notes and 
 8. **Colliders**: anything under ~1.2 high is stepped over, so its box is the real height with no cap. Never read CanCollide
    off the prop you replace (a second run reads your own looks-only mesh).
 9. **One Play check**: zombies reach every free spot beside the new furniture (path radius 1.8), bought doors, window entry.
+
+## Grime that reads (Sub-Level B, user 2026-12-17: "remember the GRIME ... darker colours and textures baked"; then "great, implement it across the whole map ... dont do too much")
+- The stain images are soft: ONE layer vanishes on a dark wall. Lay the same card twice (second at .25), wide floor dirt three
+  times, tint near black. On dark concrete every other damp run is pale lime instead.
+- Floor = joints (poured bays), a few bays in another tone, then wide soft dirt (11-17 studs) under small scuffs and oil.
+- Cards on a sloped or stepped face are buried if placed by its formula: `seat()` in `bw_dress_export.py` casts five rays at the
+  real mesh. Check by tinting every card pink in Play once: what does not show is buried.
+- A 4-stud painted-metal tile repeats as a grid on one big disc (the vault door): LK_Steel there.
+- A lamp must reach its floor: range > hang height, else add a SpotLight pointing down (`SubbPool`, no shadow, Look.LIGHTS entry).
+- Judge brightness in Play only (Edit has no grade), with Power on for 8 s before anything that saves lamp levels.
+- Frame times: 66.7 ms flat = Studio throttled because its window is not in front. Measure an empty sky first; if that is 66 too, the number is void.
 
 Look: Last Stop is ruined (`Build/Ruin`: darker paint, grime, dried blood, rubble; `Ruin.restore` undoes the paint).
 Blackwell is only gently aged. The clean colour sits in attribute `Clean` on both.

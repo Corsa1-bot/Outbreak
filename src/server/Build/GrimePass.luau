@@ -12,9 +12,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LookStains = require(script.Parent.LookStains)
 
+local EDGE, FLOOR = LookStains.FLOORS.edge, LookStains.FLOORS.trodden
+
 local GrimePass = {}
 
-local EDGE = 105948291632090 -- image id of lk_stain_edge (assets/ids.md), solid along its top side
 local SEED = 1712
 local STEP = 2 -- studs between the probes that find the walls
 local REACH = 2.3
@@ -190,10 +191,9 @@ local function wide(f: Instance, areas: { { number } }, spec: Map, params: Rayca
 				end
 			end
 			if ok then
-				local kind = if rng:NextNumber() < 0.55 then "mould" else "soot"
 				local t = rng:NextNumber(0, math.tau)
-				card(f, "Grime_" .. kind, Vector3.new(hit.Position.X, top, hit.Position.Z), Vector3.new(math.sin(t), 0, math.cos(t)), s, s * rng:NextNumber(0.75, 1), LookStains.IMAGES[kind],
-					spec.Floor[rng:NextInteger(1, #spec.Floor)], spec.FloorTr, 2)
+				card(f, "Grime_floor", Vector3.new(hit.Position.X, top, hit.Position.Z), Vector3.new(math.sin(t), 0, math.cos(t)), s, s * rng:NextNumber(0.75, 1), FLOOR,
+					spec.Floor[rng:NextInteger(1, #spec.Floor)], spec.FloorTr, 1)
 				table.insert(placed, hit.Position)
 				n += 1
 				want -= 1

@@ -156,13 +156,14 @@ local function cards(m: Model): number
 		end
 		ghost(p)
 		-- the images are soft: one layer vanishes on dark concrete (Play 2026-12-17), so the floor and the dark wall runs are
-		-- laid twice, the wide floor dirt three times
+		-- laid twice; the wide floor dirt has its own ragged image
 		local floor = out.Y > 0.9
-		local layers = if floor then (c[11] > 10 and 3 or 2) elseif c[1] == "lime" then 1 else 2
+		local layers = if floor then 2 elseif c[1] == "lime" then 1 else 2
 		local tint = if floor then TINT[c[1]]:Lerp(Color3.new(), 0.45) else TINT[c[1]]
+		local image = if floor and c[11] > 10 then LookStains.FLOORS.trodden else LookStains.IMAGES[c[1]] or LookStains.IMAGES.damp
 		for k = 1, layers do
 			local d = Instance.new("Decal")
-			d.Texture, d.Face, d.Color3 = "rbxassetid://" .. (LookStains.IMAGES[c[1]] or LookStains.IMAGES.damp), Enum.NormalId.Front, tint
+			d.Texture, d.Face, d.Color3 = "rbxassetid://" .. image, Enum.NormalId.Front, tint
 			d.Transparency = if floor then 0 elseif k == 2 then 0.25 elseif c[1] == "lime" then math.max(0, c[13] - 0.15) else c[13]
 			d.ZIndex = k
 			d.Parent = p

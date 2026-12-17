@@ -362,6 +362,20 @@ def lk_edge():
     Image.fromarray((arr * 255).astype(np.uint8), 'RGBA').resize((512, 512)).save(os.path.join(OUT, 'lk_stain_edge.png'), optimize=True)
 
 
+def lk_floor():
+    """walked-in floor dirt: broken islands with ragged edges and clean gaps, never one round blob (user: "circle stains wayy to many")"""
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    big, mid, fine = noise2(281, 2.2), noise2(282, 1.7, ax=1.0, ay=2.0), noise2(283, .7)
+    body = big * .5 + mid * .36 + fine * .14
+    body = (body - body.mean()) / body.std()
+    far = np.sqrt(((xx - .5) * 2) ** 2 + ((yy - .5) * 2) ** 2)
+    fall = np.clip(1.1 - far, 0, 1)
+    a = np.clip((body + .55 - 2.9 * np.clip(far - .22, 0, 2) ** 1.25) * .62, 0, 1) * (.65 + .35 * fine)   # the edge eats in, it does not fade: no outline
+    a = np.maximum(a, np.clip((noise2(284, .25) - .63) * 7, 0, 1) * fall * .55)   # grit between the islands
+    arr = np.concatenate([np.full((S, S, 3), .95), np.clip(a, 0, 1)[..., None]], -1)
+    Image.fromarray((arr * 255).astype(np.uint8), 'RGBA').resize((512, 512)).save(os.path.join(OUT, 'lk_stain_floor.png'), optimize=True)
+
+
 if __name__ == '__main__':
     import sys
     fs = (lk_wood, lk_concrete, lk_brick, lk_tile, lk_resized, lk_flat, lk_wall) if 'lib' in sys.argv else (wood, wallpaper, paintmetal, brass, leather)
@@ -369,6 +383,7 @@ if __name__ == '__main__':
     if 'woodb' in sys.argv: fs = (lk_wood,)
     if 'brickb' in sys.argv: fs = (lk_brick,)
     if 'stains' in sys.argv: fs = (lk_calm, lk_stains)
+    if 'floor' in sys.argv: fs = (lk_floor,)
     if 'edge' in sys.argv: fs = (lk_edge,)
     for f in fs: f(); print('made', f.__name__)
     print('LOOK_TEX', OUT, len(os.listdir(OUT)))

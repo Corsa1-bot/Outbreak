@@ -34,7 +34,12 @@ Last Stop's spawn shop and garage. Asset ids: assets/ids.md. Per-room notes and 
   times, tint near black. On dark concrete every other damp run is pale lime instead.
 - Floor = joints (poured bays), a few bays in another tone, then wide soft dirt (11-17 studs) under small scuffs and oil.
 - `Build/GrimePass` = the restrained version for every indoor room of both maps, no props, no lights: dirt swept to each wall foot,
-  a few trodden patches, a faint second layer on the stains already there. `GrimePass.remove` takes it out; areas = a pilot room.
+  a knee-high band climbing the wall, a few trodden patches, a faint second layer on the stains already there.
+  Tune it live in Play (change the decals on the client), then write the numbers back. On pale tile floor dirt is mid brown at .5, not black.
+- Dirt is never a flat shape baked into a mesh: hard edges read as a sheet of paper. `bw_floor_strip.py` took 160 out of the shells
+  (edit the old upload pack, refuse a mesh whose size or triangle count differs, swap with `BlackwellFloors`).
+- A card must stand in front of the wall's panelling (Blackwell .16, so .19) and over the floor's overlays (.08); pickups go on top of it.
+  `GrimePass.remove` takes it out; areas = a pilot room.
 - Floor dirt = `LookStains.FLOORS` (ragged islands). The round mould / soot images read as "circle stains" on a plain floor.
 - Find floors by height, not by normal: rays meet the bevels of tiled floors at any angle.
 - Cards on a sloped or stepped face are buried if placed by its formula: `seat()` in `bw_dress_export.py` casts five rays at the

@@ -180,3 +180,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - Blackwell generator (Model, the morgue generator with thin steel radiator fins, KIT=G): 126630623034175 (2026-12-17)
 - 2026-12-16 boss body shapes (group 64639297, Approved; mesh numbers in assets/design/BossMesh/ids.json): CharacterMeshKit12-20 114201256053828, 107060094688533, 133853970051005, 140492774747211, 97485103414128, 87458392293780, 95068995605488, 103446654187722, 113803334752879
 - 2026-12-16 Last Stop trees (tools/trees): RoadPines model 81478485654716, FirBushes model 94255959083452, PineCards mesh 139180873132509, PineCardsAtlas image 70391483939173 (in use; 90741326208145 = old 2k version, unused)
+- 2026-12-17 Blackwell floors without the baked flat patches (32 meshes F_<part>, bw_floor_strip.py; swapped in by Build/BlackwellFloors, the old ids stay in the parts' OldMesh attribute): model asset 85315489395108

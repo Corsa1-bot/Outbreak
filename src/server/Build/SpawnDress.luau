@@ -75,8 +75,61 @@ end
 
 SpawnDress.tone = tone -- Build/ShopSidesDress wears the same paint
 
+-- The 8-stud ceiling squares run x -25..23 but the east wall stands at 24.5: a 1.5 strip showed the dark plenum over the
+-- cornice the whole length of the room (user 2026-12-17, picture over the cigarette wall). Tiles cut to fit, the cross bars
+-- carried on to the wall, in the grid's own colours. Named CeilGrid* so Services/CeilingCaps closes it over the head too.
+local EDGE = { x0 = 23, x1 = 24.55, z0 = 8, z1 = 48, bar = 4 }
+function SpawnDress.ceilingEdge(level: Instance): string
+	local grid
+	for _, d in level.Structure:GetDescendants() do
+		if d:IsA("Model") and d.Name == "CeilGrid" then
+			local at = d:GetPivot().Position
+			if math.abs(at.X - 19) < 0.5 and at.Z > 8 and at.Z < 48 then
+				grid = d
+				break
+			end
+		end
+	end
+	if not grid then
+		return "no shop ceiling grid at x 19"
+	end
+	local old = grid.Parent:FindFirstChild("CeilGridEdge")
+	if old then
+		old:Destroy()
+	end
+	local tile, bar
+	for _, p in grid:GetChildren() do
+		if p:IsA("BasePart") and p.Material == Enum.Material.Metal then
+			bar = p
+		elseif p:IsA("BasePart") then
+			tile = p
+		end
+	end
+	local m = Instance.new("Model")
+	m.Name = "CeilGridEdge"
+	local function piece(like: BasePart?, size: Vector3, at: Vector3)
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.Size, p.CFrame = size, CFrame.new(at)
+		if like then
+			p.Color, p.Material, p.MaterialVariant = like.Color, like.Material, like.MaterialVariant
+		end
+		p.Parent = m
+	end
+	local w = EDGE.x1 - EDGE.x0
+	for z = EDGE.z0, EDGE.z1 - EDGE.bar, EDGE.bar do -- one cut tile per bay, between the bars
+		piece(tile, Vector3.new(w, 0.02, EDGE.bar - 0.1), Vector3.new(EDGE.x0 + w / 2, CEIL - 0.02, z + EDGE.bar / 2))
+	end
+	for z = EDGE.z0, EDGE.z1, EDGE.bar do
+		piece(bar, Vector3.new(w, 0.06, 0.08), Vector3.new(EDGE.x0 + w / 2, CEIL - 0.03, z))
+	end
+	m.Parent = grid.Parent
+	return ("%d ceiling pieces along the east wall"):format(#m:GetChildren())
+end
+
 function SpawnDress.apply(level: Instance): string
-	return RoomDress.apply(level, { Name = "SpawnDress", Ceil = CEIL, Boxes = BOXES, Lamps = LAMPS, Text = TEXT, Stains = STAINS, Tone = tone })
+	local r = RoomDress.apply(level, { Name = "SpawnDress", Ceil = CEIL, Boxes = BOXES, Lamps = LAMPS, Text = TEXT, Stains = STAINS, Tone = tone })
+	return r .. ", " .. SpawnDress.ceilingEdge(level)
 end
 
 return SpawnDress

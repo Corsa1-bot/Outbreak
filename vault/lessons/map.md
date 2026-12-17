@@ -1,6 +1,6 @@
 # Lessons: map, props, lighting, colliders (map pipeline: map-building.md, preship.md)
 
-- CeilGrid ceilings are lattice MeshParts with no collision: the shop has one invisible solid slab (Services/CeilingCaps, 0.9 under the grid). CanQuery can't be off on a colliding part. Thin roof meshes: client World/CeilingGuard stops upward speed.
+- CeilGrid ceilings (whole 8-stud squares: cut the last row to an off-grid wall, SpawnDress.ceilingEdge) are lattice MeshParts with no collision: the shop has one invisible solid slab (Services/CeilingCaps, 0.9 under the grid). CanQuery can't be off on a colliding part. Thin roof meshes: client World/CeilingGuard stops upward speed.
 - Invisible colliders (Colliders.WallNNN) stand in for mesh walls with no collision; treat them as blocking in raycasts. Every invisible collider must stand behind something visible (the pool ring Fence029-032 had nothing): remove from ls_map.py + anchors.json + LastStopHooks AND the place.
 - Climb-over: every edge near a barrier needs player-only cover to y 24 with no gap >= 1 stud (player body 1.46 x 1.0; JumpHeight 4, Ground Slam ~6). Remodel.climbCaps adds SealCaps + edge caps. Scan: Blockcast (CollisionGroup "Players", 0.5-wide box at top+0.2..5) across every thin collider with a top of 4-13 in a Play server.
 - Box spots are hand-placed handles (workspace.Map.BoxSpots): moving one = Edit + save_place + the Config/Box fallback.

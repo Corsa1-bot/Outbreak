@@ -25,8 +25,9 @@ local REMOVED = {
 local AGED = { "^Shell_subb_", "^SubBPillars", "^CellGate10_s[01267]$" }
 local GRIME = Color3.fromRGB(46, 40, 32)
 local VARIANT = { Metal = "LK_PaintMetal", Concrete = "LK_Concrete", Fabric = "LK_Leather", CeramicTiles = "LK_Tile" }
-local TINT = { mould = Color3.fromRGB(44, 50, 34), damp = Color3.fromRGB(42, 34, 25), soot = Color3.fromRGB(18, 17, 15), rust = Color3.fromRGB(82, 50, 30),
+local TINT = { lime = Color3.fromRGB(128, 122, 106), mould = Color3.fromRGB(44, 50, 34), damp = Color3.fromRGB(42, 34, 25), soot = Color3.fromRGB(18, 17, 15), rust = Color3.fromRGB(82, 50, 30),
 	tide = Color3.fromRGB(52, 43, 32), splash = Color3.fromRGB(30, 26, 21), scuff = Color3.fromRGB(26, 24, 21), fade = Color3.fromRGB(58, 48, 36) }
+local LAMP = Color3.fromRGB(255, 218, 178)
 local AMBER, LEAK = Color3.fromRGB(255, 150, 62), Color3.fromRGB(128, 214, 196)
 
 local function ghost(p: BasePart)
@@ -38,7 +39,7 @@ local function paint(p: BasePart)
 	local c, name = p.Color, p.Material.Name
 	local _, sat, v = c:ToHSV()
 	if name == "Concrete" then
-		v = v * 0.8
+		v *= 0.92
 		p.Color = Color3.new(v * 1.01, v * 0.985, v * 0.93)
 	elseif name == "Metal" and sat > 0.4 and v > 0.38 then
 		v *= 0.82
@@ -155,7 +156,7 @@ local function cards(m: Model): number
 		end
 		ghost(p)
 		local d = Instance.new("Decal")
-		d.Texture, d.Face, d.Color3, d.Transparency = "rbxassetid://" .. LookStains.IMAGES[c[1]], Enum.NormalId.Front, TINT[c[1]], c[13]
+		d.Texture, d.Face, d.Color3, d.Transparency = "rbxassetid://" .. (LookStains.IMAGES[c[1]] or LookStains.IMAGES.damp), Enum.NormalId.Front, TINT[c[1]], c[13]
 		d.Parent = p
 		p.Parent = f
 	end
@@ -175,7 +176,7 @@ local function age(structure: Instance): number
 				local clean = p:GetAttribute("Clean") or p.Color
 				p:SetAttribute("Clean", clean)
 				local h, sat, v = (clean :: Color3):ToHSV()
-				p.Color = Color3.fromHSV(h, sat * 0.84, v * 0.76):Lerp(GRIME, 0.1)
+				p.Color = Color3.fromHSV(h, sat * 0.84, v * 0.84):Lerp(GRIME, 0.1)
 				if p.MaterialVariant == "" then
 					p.MaterialVariant = VARIANT[p.Material.Name] or ""
 				end
@@ -195,17 +196,21 @@ local function dullDoor(structure: Instance)
 			local clean = p:GetAttribute("Clean") or p.Color
 			p:SetAttribute("Clean", clean)
 			local h, sat, v = (clean :: Color3):ToHSV()
-			p.MaterialVariant = p.Material == Enum.Material.Concrete and "LK_Concrete" or sat > 0.4 and "LK_Brass" or "LK_PaintMetal"
+			p.MaterialVariant = p.Material == Enum.Material.Concrete and "LK_Concrete" or sat > 0.4 and "LK_Brass" or "LK_Steel" -- the paint's chips repeat as a grid on one big disc
 			p.Color = Color3.fromHSV(h, sat * 0.8, v * 0.74)
 		end
 	end
 end
 
-local function light(f: Instance, name: string, pos: Vector3, color: Color3, brightness: number, range: number, flicker: boolean?)
+local function light(f: Instance, name: string, pos: Vector3, color: Color3, brightness: number, range: number, flicker: boolean?, dir: Vector3?, angle: number?)
 	local p = Instance.new("Part")
 	p.Name, p.Size, p.Position, p.Transparency = name, Vector3.one * 0.4, pos, 1
 	ghost(p)
-	local l = Instance.new("PointLight")
+	local l: any = Instance.new(dir and "SpotLight" or "PointLight")
+	if dir then
+		p.CFrame = CFrame.lookAt(pos, pos + dir)
+		l.Face, l.Angle = Enum.NormalId.Front, angle
+	end
 	l.Color, l.Brightness, l.Range, l.Shadows = color, brightness, range, false
 	l.Parent = p
 	if flicker then
@@ -272,6 +277,14 @@ function BlackwellSubB.apply(level: Instance): string
 	light(lights, "SubbWarnL", Vector3.new(-17.8, F + 13.1, 114.6), AMBER, 1, 15)
 	light(lights, "SubbWarnR", Vector3.new(17.8, F + 13.1, 114.6), AMBER, 1, 15, true)
 	light(lights, "SubbLeak", Vector3.new(0, F + 2.2, 115.6), LEAK, 0.8, 15)
+	-- the four bulkheads hang 23 over the floor with a 16 range: their pools are thrown down here
+	for _, x in { 5, 21 } do
+		for _, z in { 69, 101 } do
+			light(lights, "SubbPool", Vector3.new(x, -23.5, z), LAMP, 1.8, 32, false, Vector3.new(0.01, -1, 0), 110)
+		end
+	end
+	light(lights, "SubbPool", Vector3.new(-24, -24, 110), LAMP, 1.6, 30, false, Vector3.new(0.01, -1, 0), 100)
+	light(lights, "SubbStairWash", Vector3.new(-24, -14, 60), Color3.fromRGB(150, 178, 205), 2.4, 48, false, Vector3.new(0, -0.72, 1), 75) -- the morgue's cold light down the flight
 	light(lights, "SubbBoard", Vector3.new(-31, F + 9.5, 116), AMBER, 0.55, 11)
 	m.Parent = structure
 	local aged = age(structure)

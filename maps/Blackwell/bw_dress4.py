@@ -35,11 +35,12 @@ CARDS = []                                                                  # (i
 
 def card(a, kind, u, y, d, w, h, tr=.2, lean=0.0):
     """a stain card on a face of this frame, d out from its wall; lean = degrees the face tips back"""
+    if kind == 'damp' and len(CARDS) % 2: kind, tr = 'lime', tr + .22         # dark runs vanish on dark concrete: every other one is pale lime
     c = V(*a.pt(u, y, -d)); t = math.radians(lean); out = V(*a.pt(u, y + math.sin(t), -d - math.cos(t))) - c; up = V(*a.pt(u, y + math.cos(t), -d + math.sin(t))) - c
     CARDS.append((kind, tuple(c + out * .035), tuple(out), tuple(up), w, h, tr))
 
 
-def floor_card(kind, x, z, w, h, yaw=0, tr=.2, y=F + .1):
+def floor_card(kind, x, z, w, h, yaw=0, tr=.2, y=F + .13):
     t = math.radians(yaw); CARDS.append((kind, (x, y + len(CARDS) % 7 * .004, z), (0, 1, 0), (math.sin(t), 0, math.cos(t)), w, h, tr))
 
 
@@ -288,8 +289,8 @@ def vault():
         for (x, d), (x2, d2) in zip(pts, pts[1:]): L = math.hypot(x2 - x, d2 - d); n.b((L + .05, .06, w), ((x + x2) / 2, y, -(d + d2) / 2), sh, 0, (0, math.degrees(math.atan2(d2 - d, x2 - x)), 0))
     o = At(P, 0, F, 0)                                                      # two drains that lead the eye to the door
     for x in (-8.2, 8.2):
-        o.b((1.5, .05, 40.0), (x, .1, 72.0), IR(.05)); [o.b((.2, .12, 40.0), (x + e * .8, .1, 72.0), ST(.4)) for e in (-1, 1)]
-        for i in range(50): o.b((1.42, .07, .16), (x, .14, 52.4 + i * .8), ST(.42 + (i % 3) * .03))
+        o.b((1.5, .05, 40.0), (x, .1, 72.0), IR(.03)); [o.b((.16, .1, 40.0), (x + e * .8, .12, 72.0), ST(.3)) for e in (-1, 1)]; [o.b((.1, .1, 40.0), (x + e * .26, .125, 72.0), ST(.26)) for e in (-1, 1)]
+        for i in range(88): o.b((1.42, .07, .2), (x, .145, 52.3 + i * .45), ST(.24 + (i % 5) * .03))
     for s in (-1, 1):                                                       # caged warning lamps (the lit lens: lenses())
         x, y, d = s * 17.8, 13.1, 4.1; n.b((1.5, 1.9, .5), (x, y, -d), IR(.34), .05); n.c(.62, .3, (x, y, -d - .2), IR(.4), 14, FWD)
         for k in range(3): t = k * math.pi / 3; n.t([(x + math.cos(t) * g, y + math.sin(t) * g, -d - h) for g, h in ((.58, .4), (.42, 1.1), (0, 1.25), (-.42, 1.1), (-.58, .4))], .05, ST(.5), 5)
@@ -391,6 +392,10 @@ def debris():
     """what really fell: two ribs and a slab off the roof in the south-east corner, spall at the bitten cheek and the bare
     pillar, grit in the corners. Big pieces where they dropped, small ones thrown further, dust under all of it"""
     P = Prop(N_ + 'SubbDebris'); a = At(P, 0, F, 0); rng = random.Random(77)
+    J = [-39, -26.2, -13.1, 0, 13.1, 26.2, 39]; K = [49.0, 61, 73, 85, 97, 109, 121]                                # the floor was poured in bays: dark joints, some bays patched later
+    for x in J[1:-1]: a.b((.17, .04, 72.0), (x, .08, 85), IR(.03))
+    for z in K[1:-1]: a.b((78.0, .04, .17), (0, .083, z), IR(.03))
+    for i, j, t in ((0, 4, .30), (1, 1, .44), (2, 3, .28), (3, 1, .32), (3, 4, .42), (4, 2, .30), (4, 4, .26), (5, 3, .42), (5, 1, .27), (2, 0, .42)): a.b((J[i + 1] - J[i] - .5, .04, K[j + 1] - K[j] - .5), ((J[i] + J[i + 1]) / 2, .06, (K[j] + K[j + 1]) / 2), pc(t, i + j))
     cx, cz = 31.0, 54.6; patch(a, cx, cz + .4, 6.3, 4.6, rng, pc(.62)); patch(a, cx - .4, cz - .2, 4.6, 3.4, rng, pc(.54), .15)
     P.add(settle(P, at(box((7.4, .8, 5.0), .04), (32.6, 0, 52.2), (38, 8, 0)), .06, F), pc(.6, 1))                           # the slab, leaning back on the wall
     for k, (x, z, L, yaw, tip) in enumerate(((28.0, 56.6, 5.2, 64, 4), (33.6, 57.6, 4.2, -18, -3))):
@@ -414,6 +419,9 @@ def debris():
     for k, x, z, cw, ch, yw, tr in (('scuff', -22.5, 103.5, 8, 6, 20, .05), ('scuff', -14, 108, 8, 6, 60, .1), ('scuff', -3, 111, 9, 6, 85, .1), ('splash', 30.5, 112.5, 7, 5, 10, .05), ('soot', -30.5, 109.8, 7, 5.5, 80, .1), ('tide', -8.6, 88, 5, 7, 0, .1), ('tide', 8.8, 60.5, 5, 6, 15, .1),
                                 ('splash', -3.5, 76, 8, 8, 40, .1), ('soot', 24.5, 60.5, 9, 8, 30, .1), ('damp', 20, 85, 9, 8, 10, .1), ('scuff', 33.0, 84, 6, 8, 5, .1), ('scuff', 33.0, 103.5, 6, 8, 8, .15), ('soot', 1.5, 97, 9, 7, 70, .15), ('splash', -33.5, 90, 6, 7, 0, .1), ('damp', -34.0, 68, 7, 9, 0, .1),
                                 ('damp', 2.5, 56, 9, 7, 90, .1), ('splash', 15.5, 108, 6, 6, 50, .15), ('rust', 13.6, 112.3, 4, 4, 0, .1), ('rust', -13.6, 112.3, 4, 4, 0, .1), ('mould', 17.6, 55.0, 8, 3, 90, .1), ('soot', -26, 51.5, 8, 4, 90, .1)): floor_card(k, x, z, cw, ch, yw, tr)
+    q = random.Random(5)                                                    # wide soft dirt under it all, so no bay reads clean
+    for i in range(6):
+        for j in range(5): floor_card(q.choice(('soot', 'damp', 'mould', 'mould')), -32 + i * 12.8 + q.uniform(-3, 3), 55 + j * 14.5 + q.uniform(-3, 3), q.uniform(11, 17), q.uniform(10, 15), q.uniform(0, 360), q.uniform(.05, .3))
     for k, x, z, cw, ch, tr in (('damp', 21, 72.6, 8, 3.6, .05), ('soot', 5, 69.8, 5, 3.4, .1), ('soot', 21, 103.8, 6, 3.6, .1), ('damp', -5, 88.2, 9, 3.6, .05), ('damp', 5, 104, 7, 3.6, .1), ('mould', 30, 88, 8, 3.6, .1), ('tide', -20, 109, 4, 3.6, .1), ('damp', 0, 62.2, 8, 3.6, .1), ('damp', 30, 62.2, 8, 3.6, .02)):
         CARDS.append((k, (x, TOP - .03, z), (0, -1, 0), (0, 0, 1), cw, ch, tr))                                            # the roof between the ribs
     for nm, u0, u1, h, w0, w1 in (('Fall', 27.6, 36.6, 4.2, 49, 55.6), ('FallA', 25.6, 30.6, 1.5, 54.4, 59.2), ('FallB', 31.4, 35.9, 1.5, 56.4, 58.8)): a.solid(nm, [(x, y, z) for x in (u0, u1) for y in (F, F + h) for z in (w0, w1)])

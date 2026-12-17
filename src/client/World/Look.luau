@@ -107,6 +107,8 @@ Look.LIGHTS = {
 	SubbWarnL = { 1.4, 16 },
 	SubbWarnR = { 1.4, 16 },
 	SubbLeak = { 1.2, 16 },
+	SubbPool = { 1.8, 32 }, -- down from the bulkheads to the floor
+	SubbStairWash = { 2.4, 48 },
 	SubbBoard = { 0.6, 11 },
 }
 Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range

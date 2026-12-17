@@ -84,7 +84,7 @@ def tube_batten(dead=0):
     for x in (-L / 2 + .1, L / 2 - .1): bx(P, (.2, .3, .5), (x, -1.12, 0), STEEL(.4))
     for k, z in enumerate((-.15, .15)):
         if dead and k == 1:
-            P.add(at(cyl(.07, L - .3, 6), (0, 0, 0), (0, 0, 90)) if False else at(cyl(.07, 2.0, 6), (L / 2 - .3, -1.1, z), (0, 0, 70)), S('glass', base=.7, up=0))
+            P.add(at(cyl(.07, L - .3, 6), (0, 0, 0), (0, 0, 90)) if False else at(cyl(.07, 2.0, 6), (L / 2 - .3, -1.1, z), (0, 0, 110)), S('glass', base=.7, up=0))
             continue
         g = at(cyl(.08, L - .3, 6), (0, -(L - .3) / 2, 0)); at(g, (0, 0, 0), (0, 0, 90)); at(g, (0, -1.12, z)); P.gadd(g, 'tube')
     return P

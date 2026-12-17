@@ -175,7 +175,7 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - LastStopLaundryDress (Model, laundromat, KIT=laundrydress): 135259196280847 (2026-12-16)
 - LastStopMotelDress (Model, motel fronts over the pool, KIT=moteldress): 77189016370600 (2026-12-16)
 - LastStopRuinDress (Model, rubble / planks / paper over Map 1, KIT=ruindress): 88162930817887 (2026-12-16)
-- BlackwellDress (Models, depth pass over Map 2, KIT=A / B / C / D / E): 75408515940367, 86979932753964, 93338499860330, 131428794099429, 106639694869696 (2026-12-16, round 3: E = the morgue; A/B/E revision 2 on 2026-12-17: slats, sink)
+- BlackwellDress (Models, depth pass over Map 2, KIT=A / B / C / D / E): 75408515940367, 86979932753964, 93338499860330, 131428794099429, 106639694869696 (2026-12-16, round 3: E = the morgue; 2026-12-17: A/B rev 2 slats, E rev 3 sink + trench corner)
 - BlackwellDressF (Model, Sub-Level B: vault surround, stair, roof, walls, debris, KIT=F): 101624620296671 (2026-12-17, revision 4)
 - Blackwell generator (Model, the morgue generator with thin steel radiator fins, KIT=G): 126630623034175 (2026-12-17)
 - 2026-12-16 boss body shapes (group 64639297, Approved; mesh numbers in assets/design/BossMesh/ids.json): CharacterMeshKit12-20 114201256053828, 107060094688533, 133853970051005, 140492774747211, 97485103414128, 87458392293780, 95068995605488, 103446654187722, 113803334752879

@@ -21,9 +21,9 @@ function BlackwellFloors.apply(level: Instance, imported: Instance): string
 			table.insert(skipped, name)
 			continue
 		end
-		-- the cut only ever shrinks the box: anything else means another mesh or a moved part
-		local grow = row[2] - part.Size
-		if (new.Size - row[2]).Magnitude > 0.05 or math.max(grow.X, grow.Y, grow.Z) > 0.05 or (row[1] - part.Position).Magnitude > 12 then
+		-- the cleaned floor lies inside the old one's box: anything else means another mesh or a moved part
+		local off, room = row[1] - part.Position, (part.Size - row[2]) / 2 + Vector3.one * 0.05
+		if (new.Size - row[2]).Magnitude > 0.05 or math.abs(off.X) > room.X or math.abs(off.Y) > room.Y or math.abs(off.Z) > room.Z then
 			table.insert(skipped, name .. " (differs)")
 			continue
 		end

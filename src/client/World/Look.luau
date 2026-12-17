@@ -111,6 +111,11 @@ Look.LIGHTS = {
 	SubbLamp = { 1, 28 }, -- the added ceiling lamps where the hall was black
 	SubbStairWash = { 2.4, 48 },
 	SubbBoard = { 0.6, 11 },
+	-- the Vault Antechamber behind the vault (Build/LabZ1; its beacon is World/LabZ1FX's)
+	LabRed = { 1, 16 },
+	LabFill = { 0.35, 24 },
+	LabWing = { 1, 24 },
+	LabBeacon = { 2.2, 30 },
 }
 Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range
 -- by holder-name pattern (Lane A's FX + car props): { pattern, brightness, range, keep the authored shadows }
@@ -125,7 +130,7 @@ Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight1 = true, S
 	LookMoon = true, LookDeskLamp = true } -- Blackwell Warden's office look pilot (Build/LookPilot)
 Look.NEON_MAX = 12 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
 -- big glow pieces that stay Neon (prop name before "_Glow_" in the part name) -> their colour peak
-Look.NEON_KEEP = { ScreenGlow = 0.48, GunsmithWorkLight = 0.9 } -- 0.3 read as a dim grey panel (review); #a3b4c4 -> ~106/117/128
+Look.NEON_KEEP = { ScreenGlow = 0.48, GunsmithWorkLight = 0.9, LabLens = 0.8 } -- 0.3 read as a dim grey panel (review); #a3b4c4 -> ~106/117/128
 -- Neon renders its colour as light: bright colours clip to white (the concession lightbox read pure white).
 -- Every Neon part's brightest channel is capped here (hue kept); Power uses the same colour when it lights up.
 Look.NEON_PEAK = 0.55

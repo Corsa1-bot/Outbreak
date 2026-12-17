@@ -21,8 +21,12 @@ def plates(f, p0, p1, axis, gone, rng):
     """chequer plates over a cable trench in the floor, one lifted out"""
     L = p1 - p0; m = max(3, round(L / 2.2)); d = L / m
     def put(size, u, y, c, sh, rot=0): f.b(size if axis == 'z' else (size[2], size[1], size[0]), (c, y, u) if axis == 'z' else (u, y, c), sh, 0, (0, rot, 0))
-    def run(c):
-        for q in (-1, 1): put((.2, .1, L), (p0 + p1) / 2, .05, c + q * 1.0, IR(.42))
+    def run(c, cut=None, cap0=False):
+        # cut = (side, u0, u1): no rail there (another run joins); cap0 = an end rail at p0 (the corner's outside)
+        for q in (-1, 1):
+            for a, b in (((p0, cut[1]), (cut[2], p1)) if cut and cut[0] == q else ((p0, p1),)):
+                if b - a > .05: put((.2, .1, b - a), (a + b) / 2, .05, c + q * 1.0, IR(.42))
+        if cap0: put((2.2, .1, .2), p0 + .1, .05, c, IR(.42))
         put((1.82, .03, L - .06), (p0 + p1) / 2, .02, c, IR(.06))
         for i in range(m):
             u = p0 + (i + .5) * d
@@ -163,7 +167,7 @@ def morgue_items():
     for x in (-4, 14): evaporator(s, s.u(x), rng)
     compressor(s, s.u(24.9), rng); cold_door(s, s.u(29.6), rng); stretchers(s, s.u(-17.85), rng)
     specimens(e, e.u(71.6), rng); aprons(e, e.u(77.4), rng); tags(e, e.u(94.6), rng)
-    plates(f, 84.5, 96.4, 'z', 2, rng)(-4.0); plates(f, -2.8, 16.6, 'x', -1, rng)(94.4)                       # board -> machine, board -> transformer
+    plates(f, 84.5, 93.3, 'z', 2, rng)(-4.0); plates(f, -5.1, 16.6, 'x', -1, rng)(94.4, (-1, -5.1, -2.9), True)  # one L corner (user 2026-12-17)                       # board -> machine, board -> transformer
     X0, X1, Z0, Z1 = -10.4, 2.3, 71.7, 84.4                                                                     # worn warning band round the plinth
     for i in range(13): x = X0 + .5 + i * .98; [f.b((.94, .03, .4), (x, .02, z), BS(.8) if i % 2 else IR(.16)) for z in (Z0 - .35, Z1 + .35) if not (z > Z1 and -5.2 < x < -2.8)]
     for i in range(13): z = Z0 + .5 + i * .98; [f.b((.4, .03, .94), (x, .02, z), BS(.8) if i % 2 else IR(.16)) for x in (X0 - .35, X1 + .35)]

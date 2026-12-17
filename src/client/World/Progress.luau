@@ -21,7 +21,7 @@ local Progress = {}
 function Progress.start()
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		local kind = prompt:GetAttribute("Kind")
-		if kind == "Seal" or kind == "VaultDoor" then
+		if (kind == "Seal" or kind == "VaultDoor") and not prompt:GetAttribute("Open") then
 			Sfx.play("LockRattle")
 			Notice.toast(("%s: %s"):format(tostring(prompt:GetAttribute("Label") or prompt.ActionText), prompt.ObjectText), true)
 		end

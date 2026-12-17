@@ -16,5 +16,9 @@ return {
 	PickupReach = 8,
 	FinalRound = 20, -- the Warden: dying here restarts the round (workspace Hardcore = true: game over)
 	CutsceneTime = 10, -- the vault door (client World/VaultCutscene), then the end card
+	-- the final stand (user 2026-12-17): the key turns, the door draws its 12 bolts over HoldTime s while the horde comes
+	HoldTime = 30,
+	Hold = { Base = 8, PerPlayer = 4, Gap = 0.6, Second = 0.6 }, -- zombies at the turn; Second x that again at half time
+	CutFrom = 5.2, -- after a hold-out the cutscene starts at the door unseating (the key + bolts were the hold-out)
 	EndCardTime = 5,
 }

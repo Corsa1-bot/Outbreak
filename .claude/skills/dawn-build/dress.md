@@ -37,7 +37,8 @@ Last Stop's spawn shop and garage. Asset ids: assets/ids.md. Per-room notes and 
   a knee-high band climbing the wall, a few trodden patches, a faint second layer on the stains already there.
   Tune it live in Play (change the decals on the client), then write the numbers back. On pale tile floor dirt is mid brown at .5, not black.
 - Dirt is never a flat shape baked into a mesh: hard edges read as a sheet of paper. `bw_floor_strip.py` took 160 out of the shells
-  (edit the old upload pack, refuse a mesh whose size or triangle count differs, swap with `BlackwellFloors`).
+  (edit the old upload pack, refuse a mesh whose size or triangle count differs, swap with `BlackwellFloors`). A scrap nobody can explain: hide the room-wide meshes one by one in Play until it goes.
+- The Blackwell place streams: client code that lists map parts once at the start finds almost none. Follow `ChildAdded` (`World/MapCull.followCards`).
 - A card must stand in front of the wall's panelling (Blackwell .16, so .19) and over the floor's overlays (.08); pickups go on top of it.
   `GrimePass.remove` takes it out; areas = a pilot room.
 - Floor dirt = `LookStains.FLOORS` (ragged islands). The round mould / soot images read as "circle stains" on a plain floor.

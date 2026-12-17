@@ -428,20 +428,7 @@ def floor_ceiling(P, r, st, holes=()):
         else: P.add(quad(.8, z1 - z0, 'y', y, x0 + 1.2, (z0 + z1) / 2), S('iron', base=.3, up=0))
     elif pat == 'quilt':
         for z in range(int(z0) + 2, int(z1), 2): P.add(quad(x1 - x0, .1, 'y', y, (x0 + x1) / 2, z), sh(fr, fb - .14, 0, 0))
-    if pat in ('wet', 'slab', 'border', 'plain', 'boards', 'gutter', 'checker'):   # grime + wet patches
-        placed = []
-        for k in range(int((x1 - x0) * (z1 - z0) / 220) + 1):
-            cx, cz = rng.uniform(x0 + 2, x1 - 2), rng.uniform(z0 + 2, z1 - 2)
-            if any(h[0] - 2 < cx < h[1] + 2 and h[2] - 2 < cz < h[3] + 2 for h in holes): continue
-            rr = rng.uniform(1.0, 3.0); n = 7; bm = bmesh.new(); yy = y + .04
-            if any(math.hypot(cx - px, cz - pz) < rr + pr + .1 for px, pz, pr in placed): bm.free(); continue   # one level: never stacked
-            placed.append((cx, cz, rr))
-            cc = bm.verts.new((cx, yy, cz)); ring = [bm.verts.new((cx + math.cos(t) * rr * rng.uniform(.5, 1), yy, cz + math.sin(t) * rr * rng.uniform(.5, 1))) for t in [i * math.tau / n for i in range(n)]]
-            for i in range(n): bm.faces.new((cc, ring[i], ring[(i + 1) % n]))
-            for f in bm.faces:
-                f.normal_update()
-                if f.normal.y < 0: f.normal_flip()
-            P.add(bm, sh(fr, fb - .1 if k % 2 else fb + .06, k, 0))
+    # (no flat grime patches in the mesh: they read as sheets of paper; Build/GrimePass lays soft dirt cards, user 2026-12-17)
     # ceiling (faces down) + plain beams across long rooms
     if True:
         for (a0, a1, c0, c1) in _subtract((x0 - T, x1 + T, z0 - T, z1 + T), CEIL_HOLES.get(r[0], ())):

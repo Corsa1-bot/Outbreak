@@ -3,8 +3,7 @@
 -- dont do too much so its not over the top but just on point").
 -- It adds no props and no lights. Three things, all in Structure.GrimePass (plus second decals on cards already there):
 --   * edges: dirt swept against the foot of every indoor wall, on the floor: the dark line that gives a room its depth
---   * wide:  broad soft patches on the open floor, where people walked and water stood. On Blackwell they lie over the hard-edged
---     patches baked into its floors (BlackwellFloorPatches), which read as sheets of paper
+--   * wide:  broad soft patches on the open floor, where people walked and water stood.
 --   * deeper: the wall stains the maps already have get a faint second layer (one soft layer vanishes in the dark). Never the
 --     rings, fades or blood, and lightly: a heavy drooping stain reads as a bat (lessons/map.md)
 -- Looks only: nothing collides, casts or answers a ray. Safe to run again; GrimePass.remove(level) takes all of it out.
@@ -208,38 +207,6 @@ local function wide(f: Instance, areas: { { number } }, spec: Map, params: Rayca
 	return n
 end
 
--- one ragged card over each baked patch, wide enough to swallow its straight edges, cut off at the walls round it
-local function cover(f: Instance, spec: Map, params: RaycastParams, rng: Random, areas: { { number } }): number
-	local n = 0
-	for _, b in require(script.Parent.BlackwellFloorPatches) :: any do
-		local x, floor, z, r, pale = b[1], b[2], b[3], b[4], b[5]
-		local inside = false
-		for _, a in areas do
-			inside = inside or (a[5] == floor and x > a[1] - 1 and x < a[2] + 1 and z > a[3] - 1 and z < a[4] + 1)
-		end
-		local eye = Vector3.new(x, floor + 2.6, z)
-		local down = inside and workspace:Raycast(eye, Vector3.new(0, -3.4, 0), params)
-		if not down or math.abs((down :: RaycastResult).Position.Y - floor) > FLAT then
-			continue
-		end
-		local out = {}
-		for k, dir in DIRS do
-			local want = r * rng:NextNumber(1.7, 2.1)
-			local low = workspace:Raycast(eye, dir * want, params)
-			local high = low and workspace:Raycast(eye + Vector3.yAxis * 4.4, dir * (want + 0.6), params) -- both: a wall, not furniture
-			out[k] = if low and high then math.min(want, low.Distance + 0.1) else want
-		end
-		local w, h = out[1] + out[2], out[3] + out[4]
-		local pos = Vector3.new(x + (out[1] - out[2]) / 2, floor, z + (out[3] - out[4]) / 2)
-		local up, turned = DIRS[rng:NextInteger(1, 4)], false
-		turned = math.abs(up.X) > 0.5
-		card(f, "Grime_floor", pos, up, if turned then h else w, if turned then w else h, FLOOR, spec.Floor[rng:NextInteger(1, #spec.Floor)], if pale then 0 else 0.1,
-			if pale then 2 else 1, spec.Lift)
-		n += 1
-	end
-	return n
-end
-
 local function deeper(level: Instance, spec: Map): number
 	local n, folders = 0, { level:FindFirstChild("LookDecals") }
 	for _, name in { "BlackwellDress", "Ruin" } do
@@ -282,7 +249,7 @@ function GrimePass.apply(level: Instance, areas: { { number } }?): string
 	local m, f, rng = Instance.new("Model"), Instance.new("Folder"), Random.new(SEED)
 	m.Name, f.Name, f.Parent = "GrimePass", "Stains", m
 	local e = edges(f, list, spec, params, rng)
-	local w = if name == "Blackwell" then cover(f, spec, params, rng, list) else wide(f, list, spec, params, keepClear(level), rng)
+	local w = wide(f, list, spec, params, keepClear(level), rng)
 	m.Parent = level.Structure
 	return ("%s: %d wall edges, %d floor patches, %d stains deeper"):format(name, e, w, deeper(level, spec))
 end

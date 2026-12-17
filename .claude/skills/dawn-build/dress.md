@@ -1,0 +1,33 @@
+# Recipe: the depth pass (a finished room gets wall detail, furniture and wear)
+
+User 2026-12-15/16: Map 1 room by room, "full but spacious"; then the same for the inside of Map 2. Approved samples:
+Last Stop's spawn shop and garage. Asset ids: assets/ids.md. Per-room notes and numbers: vault/map-building.md "Remodel kit".
+
+| | Last Stop | Blackwell |
+|---|---|---|
+| Model (Blender, WORLD coordinates) | `maps/LastStop/ls_<room>_dress.py` | `maps/Blackwell/bw_dress.py`, `bw_dress2.py`, `bw_dress3.py`, `bw_facade.py` (pieces: `bw_dress_kit.py`) |
+| Preview | `<spawn / garage / forecourt / carwash / yard>_preview.py -- <shots>` | `bw_dress_preview.py -- <shots>` |
+| Export | `remodel_export.py`, `KIT=<room>dress` | `bw_dress_export.py`, `KIT=A..E` |
+| Place (Edit) | `Build/<Room>Dress` = a Spec for `Build/RoomDress` | `Build/BlackwellDress` |
+| Then, always | `Ruin.apply`, then `MapShadows.apply` | `BlackwellShadows.apply` |
+
+## Steps
+1. **List what is there first**, in Edit AND in Play: wall weapons, perks, fuses, sprays and the box only exist at runtime.
+   Note doors, window landings, wall writing, lamps. These stay clear (a wall weapon: 4 studs of free wall and floor).
+2. **Design in layers**: skirting, boards or tiles, rail, piers, cornice; one duct run; ONE theme wall per room; furniture
+   against the walls (<= ~2 deep); the middle open. Few signs, no hanging canopy, no loose wires, at most 2 wall holes.
+3. **Every end is held**: ducts and pipes end in a wall, box or machine with a collar. New pillars copy the ones above them.
+   Round parts on hero props, never six-sided. Cloth in one tone.
+4. **Model only what can be seen**: no backs against walls, no tops above eye level, no undersides.
+5. **Preview renders, then the user's OK on one room** before the next rooms.
+6. **Before upload**: pieces that cross differ in depth by .03+ (else they flicker). Blackwell has checks for this:
+   `bw_dress_clash.py` (against a box dump from Studio) and `bw_dress_zfight.py`. Last Stop has none: check by eye.
+7. **Place**: `Remodel.assemble(imported, require(Build.<Kit>), "<Kit>")`, then `<Room>Dress.apply(workspace.Map.Level1)`.
+   A package can come in turned: set `WorldPivot` to a MeshPart's CFrame and pivot to identity first. apply() replaces only
+   its own Model, so hand edits stay. Then the last table row, in that order: the placers put clean, casting parts back.
+8. **Colliders**: anything under ~1.2 high is stepped over, so its box is the real height with no cap. Never read CanCollide
+   off the prop you replace (a second run reads your own looks-only mesh).
+9. **One Play check**: zombies reach every free spot beside the new furniture (path radius 1.8), bought doors, window entry.
+
+Look: Last Stop is ruined (`Build/Ruin`: darker paint, grime, dried blood, rubble; `Ruin.restore` undoes the paint).
+Blackwell is only gently aged. The clean colour sits in attribute `Clean` on both.

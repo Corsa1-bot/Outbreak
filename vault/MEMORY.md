@@ -19,4 +19,4 @@ Read ONLY the file your task needs. Add lessons to the right file in one terse l
 - [sessions/](sessions/): compact handoffs from finished area sessions (bunker, gunsmith, anim-lab, smoke, shop); the routing table in lessons.md names which one your task reads.
 - [review.md](review.md): play-test review scope + order (numbers first, changed area only); checklists in [review/](review/) (map, weapons, anim, feel, ui), history in review/log.md. Before reporting ANY map/visual work done.
 - [anim-study.md](anim-study.md): CoD reload study (beats, timings, what survives our simple arm) + Anim Lab Blender review loop. Any reload/viewmodel anim work.
-- sessions/lead-handoff.md: live lead state at the 2026-12-14 account switch (in-flight PRs, Studio, user to-dos)
+- [sessions/lead-handoff.md](sessions/lead-handoff.md): live lead state (what is merged, open, not checked, user to-dos). Update it at the end of every big batch: the user switches between two Claude accounts.

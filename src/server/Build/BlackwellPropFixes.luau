@@ -283,7 +283,7 @@ function M.generator(root: Instance): string
 	local old = root:FindFirstChild("Props") and (root :: any).Props:FindFirstChild("Generator")
 	if not new or not old then
 		return "generator: no kit"
-	elseif old:GetAttribute("Build") == "nofins-1" then
+	elseif old:GetAttribute("Build") == "nofins-2" then
 		return "generator already new"
 	end
 	local info = (require(script.Parent.BlackwellDressKitG) :: any).Parts
@@ -310,6 +310,10 @@ function M.generator(root: Instance): string
 			p.CollisionGroup = o.CollisionGroup
 			p.Material, p.MaterialVariant, p.Color = o.Material, o.MaterialVariant, o.Color
 			p:SetAttribute("Clean", o:GetAttribute("Clean"))
+			if gap > 0.2 then -- no old piece of that paint (the steel fins came out brass)
+				p.Color = Color3.new(want.R * 0.78, want.G * 0.76, want.B * 0.76)
+				p:SetAttribute("Clean", want)
+			end
 			p.Parent = old
 		end
 	end
@@ -317,7 +321,7 @@ function M.generator(root: Instance): string
 		o:Destroy()
 	end
 	old.WorldPivot = pivot
-	old:SetAttribute("Build", "nofins-1")
+	old:SetAttribute("Build", "nofins-2")
 	return "generator without the board"
 end
 

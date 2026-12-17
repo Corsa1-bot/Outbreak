@@ -36,7 +36,7 @@ local function paint(p: BasePart)
 		p.MaterialVariant = ""
 		return
 	end
-	if (h < 0.03 or h > 0.96) and sat > 0.55 and v > 0.45 then -- the lamp lenses, the status lamps
+	if (h < 0.03 or h > 0.96) and sat > 0.55 and v > 0.65 then -- the lamp lenses, the status lamps (the stop buttons, v .56, stay paint)
 		p.Material, p.MaterialVariant, p.Color = Enum.Material.Neon, "", Color3.fromRGB(200, 34, 22)
 		p.Name = "LabLens_Glow_" .. p.Name -- Look keeps it Neon (NEON_KEEP), its box spans the room
 		return

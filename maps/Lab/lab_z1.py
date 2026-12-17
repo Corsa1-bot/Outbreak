@@ -267,8 +267,7 @@ def bay():
     for i, (x0, x1) in enumerate(((-15, -5), (-5, 5), (5, 15))):
         a.b((x1 - x0 - .12, .1, ZA0 - ZB1 - .12), ((x0 + x1) / 2, F - .02, (ZB1 + ZA0) / 2), pc(.4 + (.06 if i == 2 else 0) - (i == 1) * .03, i))
     floor_stripes(a, -DW - 1.4, DW + 1.4, ZA0 - 1.4, ZA0 - .2)
-    for k, (x, z, r) in enumerate(((-3.5, ZA0 - 2.6, 2.4), (5.0, 129.4, 1.6), (-8.2, 133.3, 1.3))):                          # frost where the cold spills out
-        hx(a, [(x + math.cos(t) * r * rng.uniform(.7, 1.1), F + .1, z + math.sin(t) * r * .55 * rng.uniform(.7, 1.1)) for t in [q * .7 for q in range(9)]] + [(x, F + .05, z)], FR(.84, k))
+    # (no frost sheets on the floor: flat pale shapes read as paper, pink under the red lamps; the floor fog carries the cold)
     for i in range(3):                                                                                                      # lockers between the -X columns, one hanging open
         z = ZB1 + 2.6 + i * 1.75; ox = XR + 1.25
         a.b((1.9, 7.2, 1.7), (ox, F + 3.75, z), SS(.4, i), .04); a.b((2.0, .25, 1.8), (ox, F + .12, z), IR(.2))
@@ -526,7 +525,6 @@ def obs():
     a.c(1.95, .06, (tx, F + 1.32, tz), FR(.82), 22)
     a.add(at(lathe([(0, 0), (2.3, 0), (2.3, .45), (2.05, .6), (.7, .78), (0, .82)], 22), (tx - 4.2, F + .4, tz + 2.2), (14, 30, -9)), ST(.4), True)
     for q in (-.8, .8): a.c(.2, .8, (tx - 4.2 + q, F + 1.1, tz + 2.0), IR(.3), 8, (14, 30, -9))
-    hx(a, [(tx - 1 + math.cos(t) * 3.4, F + .03, tz - 2.4 + math.sin(t) * 2.2) for t in [k * .7 for k in range(9)]] + [(tx - 1, F + .07, tz - 2.4)], FR(.84))
     for q in range(4):
         x, z = tx + rng.uniform(-1, 1), tz + rng.uniform(-1, 1)
         a.t([(x, LOW + .2, z), (x + rng.uniform(-.5, .5), LOW - 3.5, z + rng.uniform(-.4, .4)), (x + rng.uniform(-1, 1), F + 4.0 + q * .8, z + rng.uniform(-1, 1))], .1, (CV(.3) if q % 2 else IR(.22)), 6)

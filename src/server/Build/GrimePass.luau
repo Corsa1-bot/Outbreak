@@ -38,7 +38,7 @@ local MAPS: { [string]: Map } = {
 			{ 37, 71, 49, 95, -18 }, { -35, 35, 49, 99, -18 }, { -35, 35, -31, 35, 0 }, { -61, -37, 49, 71, 0 },
 			{ -61, -37, 37, 47, 16 }, { -35, 35, 37, 47, 16 }, -- the Warden's floor (the rest up there is closed)
 		},
-		Wide = 330, Lift = 0.084, Deep = { 4, 5.4 }, Edge = Color3.fromRGB(27, 25, 20), Rise = Color3.fromRGB(34, 32, 24), Out = 0.19, Buys = "WallBuysBlackwell",
+		Wide = 330, Lift = 0.084, Deep = { 4, 5.4 }, Edge = Color3.fromRGB(27, 25, 20), Rise = Color3.fromRGB(18, 17, 13), Out = 0.19, Buys = "WallBuysBlackwell", -- near black: the image fades upward, mid brown vanished on brick
 		Floor = { Color3.fromRGB(58, 49, 38), Color3.fromRGB(54, 55, 42), Color3.fromRGB(48, 45, 40) }, FloorTr = 0.5, -- darker = black blots on the pale tile
 		Deeper = { damp = 0.5, mould = 0.45, rust = 0.4, scuff = 0.45 }, -- no soot: on white tile it turns into a black smear
 		DryBlood = Color3.fromRGB(62, 36, 27), -- the bright drag marks under the lamps read as red streaks (user taste: none)
@@ -46,8 +46,8 @@ local MAPS: { [string]: Map } = {
 	-- road dust, oil and soot: browner, nothing green
 	LastStop = {
 		Areas = {}, -- Config/LastStopRooms
-		Wide = 260, Lift = 0.035, Deep = { 3.4, 4.6 }, Edge = Color3.fromRGB(30, 24, 17), Rise = Color3.fromRGB(36, 29, 21), Out = 0.19, Buys = "WallBuys", -- the shop's boards stand .12 off its wall
-		Floor = { Color3.fromRGB(56, 46, 34), Color3.fromRGB(40, 36, 32) }, FloorTr = 0.45,
+		Wide = 180, Lift = 0.035, Deep = { 3.4, 4.6 }, Edge = Color3.fromRGB(30, 24, 17), Rise = Color3.fromRGB(20, 16, 12), Out = 0.19, Buys = "WallBuys", -- the shop's boards stand .12 off its wall
+		Floor = { Color3.fromRGB(56, 46, 34), Color3.fromRGB(40, 36, 32) }, FloorTr = 0.4, -- shelves, machines and boards cover most walls here: the floor carries it
 		Deeper = { damp = 0.5, mould = 0.45, soot = 0.5, rust = 0.4, scuff = 0.45 },
 	},
 }
@@ -225,7 +225,7 @@ local function edges(f: Instance, areas: { { number } }, spec: Map, params: Rayc
 					local half = (along * (w + 1.2) / 2 + Vector3.yAxis * high / 2 + run.dir * 0.3)
 					if not touches(at, Vector3.new(math.abs(half.X), half.Y, math.abs(half.Z)), clear, 0.4) then
 						-- two layers, the second darker: one soft layer vanished on brick and painted boards (review 2026-12-17)
-						plate(f, "Grime_rise", CFrame.lookAlong(at, -run.dir, -Vector3.yAxis), w + 1.2, high, EDGE, spec.Rise, { 0.3, 0.55 })
+						plate(f, "Grime_rise", CFrame.lookAlong(at, -run.dir, -Vector3.yAxis), w + 1.2, high, EDGE, spec.Rise, { 0.25, 0.5 })
 						risen += 1
 					end
 				end

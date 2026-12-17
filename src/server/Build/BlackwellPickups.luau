@@ -25,6 +25,7 @@ M.VENTS = {
 -- the user moved from x 79 to 88.4
 M.FILE_MOVES = {
 	FileSpot_2 = Vector3.new(88.4, 5.4, 31.7),
+	FileSpot_7 = Vector3.new(14, -45.83, 112), -- on Sub-Level B's new floor (bays, plate, dirt), not under it
 }
 
 local SIZE = 3.2

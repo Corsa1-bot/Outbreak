@@ -108,6 +108,7 @@ Look.LIGHTS = {
 	SubbWarnR = { 1.4, 16 },
 	SubbLeak = { 1.2, 16 },
 	SubbPool = { 1.8, 32 }, -- down from the bulkheads to the floor
+	SubbLamp = { 1, 28 }, -- the added ceiling lamps where the hall was black
 	SubbStairWash = { 2.4, 48 },
 	SubbBoard = { 0.6, 11 },
 }

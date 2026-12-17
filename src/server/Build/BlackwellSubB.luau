@@ -25,7 +25,7 @@ local REMOVED = {
 local AGED = { "^Shell_subb_", "^SubBPillars", "^CellGate10_s[01267]$" }
 local GRIME = Color3.fromRGB(46, 40, 32)
 local VARIANT = { Metal = "LK_PaintMetal", Concrete = "LK_Concrete", Fabric = "LK_Leather", CeramicTiles = "LK_Tile" }
-local TINT = { lime = Color3.fromRGB(128, 122, 106), mould = Color3.fromRGB(44, 50, 34), damp = Color3.fromRGB(42, 34, 25), soot = Color3.fromRGB(18, 17, 15), rust = Color3.fromRGB(82, 50, 30),
+local TINT = { lime = Color3.fromRGB(128, 122, 106), mould = Color3.fromRGB(44, 50, 34), damp = Color3.fromRGB(42, 34, 25), soot = Color3.fromRGB(18, 17, 15), rust = Color3.fromRGB(62, 42, 28),
 	tide = Color3.fromRGB(52, 43, 32), splash = Color3.fromRGB(30, 26, 21), scuff = Color3.fromRGB(26, 24, 21), fade = Color3.fromRGB(58, 48, 36) }
 local LAMP = Color3.fromRGB(255, 218, 178)
 local AMBER, LEAK = Color3.fromRGB(255, 150, 62), Color3.fromRGB(128, 214, 196)
@@ -132,11 +132,18 @@ local function colliders(m: Model): number
 	-- furniture: the boxes modelled with the kit
 	for room, list in Kit.Boxes do
 		for _, b in list do
+			if b[1]:find("^Fall%u") then
+				continue -- the two fallen beams lie turned: below
+			end
 			local p = box(f, room .. b[1], b[2], b[3], F, b[4], b[5], b[6])
 			if b[4] < CAP - 1 then
 				playersOnly(box(f, p.Name .. "Cap", b[2], b[3], b[4], CAP, b[5], b[6]))
 			end
 		end
+	end
+	for _, b in { { 28, 56.6, 5.2, 64 }, { 33.6, 57.6, 4.2, -18 } } do -- knee high: stepped over, so no cap
+		local p = box(f, "FallenBeam", -b[3] / 2, b[3] / 2, F, F + 1.4, -0.65, 0.65)
+		p.CFrame = CFrame.new(b[1], F + 0.7, b[2]) * CFrame.Angles(0, math.rad(b[4]), 0)
 	end
 	return #f:GetChildren()
 end
@@ -229,6 +236,36 @@ local function light(f: Instance, name: string, pos: Vector3, color: Color3, bri
 	p.Parent = f
 end
 
+-- the old roof was lower: two of the four lamps hung half off the new girder. Four more like them where the hall was black
+-- (review 2026-12-17: 83-96 % of the picture under 40 / 255 at the fall, the stair's open side and the west aisle)
+local GIRDER = { y = -22.6125, z = 70 } -- a lamp's middle when its top touches the underside
+local MORE = { Vector3.new(33, GIRDER.y, 70), Vector3.new(-13.6, GIRDER.y, 70), Vector3.new(-35, GIRDER.y, 70), Vector3.new(-24, -22.265, 101) }
+local function lamps(level: Instance, structure: Instance, m: Model, lights: Instance)
+	local one
+	for _, d in structure.Blackwell.Fixtures:GetChildren() do
+		if d.Name == "Bulkhead" and d:IsA("Model") then
+			local at = d:GetBoundingBox().Position
+			if at.Y < -21 and at.Y > -24 then
+				one = d
+				if math.abs(at.Z - 69.5) < 2 then
+					d:PivotTo(d:GetPivot() + Vector3.new(0, GIRDER.y - at.Y, GIRDER.z - at.Z))
+				end
+			end
+		end
+	end
+	for _, d in level.Lights:GetChildren() do
+		if d.Name:find("^Light_bulk") and d:IsA("BasePart") and d.Position.Y < -22 and math.abs(d.Position.Z - 69.5) < 2 then
+			d.Position = Vector3.new(d.Position.X, -23.45, GIRDER.z)
+		end
+	end
+	for _, at in if one then MORE else {} do
+		local c = one:Clone()
+		c:PivotTo(c:GetPivot() + (at - c:GetBoundingBox().Position))
+		c.Parent = m
+		light(lights, "SubbLamp", at - Vector3.yAxis * 0.9, LAMP, 1, 28)
+	end
+end
+
 function BlackwellSubB.apply(level: Instance): string
 	local structure = level.Structure
 	local old = structure:FindFirstChild("BlackwellSubB")
@@ -293,9 +330,10 @@ function BlackwellSubB.apply(level: Instance): string
 			light(lights, "SubbPool", Vector3.new(x, -23.5, z), LAMP, 1.8, 32, false, Vector3.new(0.01, -1, 0), 110)
 		end
 	end
-	light(lights, "SubbPool", Vector3.new(-24, -24, 110), LAMP, 1.6, 30, false, Vector3.new(0.01, -1, 0), 100)
+	light(lights, "SubbPool", Vector3.new(-24, -23.5, 101), LAMP, 1.6, 30, false, Vector3.new(0.01, -1, 0), 100)
 	light(lights, "SubbStairWash", Vector3.new(-24, -14, 60), Color3.fromRGB(150, 178, 205), 2.4, 48, false, Vector3.new(0, -0.72, 1), 75) -- the morgue's cold light down the flight
 	light(lights, "SubbBoard", Vector3.new(-31, F + 9.5, 116), AMBER, 0.55, 11)
+	lamps(level, structure, m, lights)
 	m.Parent = structure
 	local aged = age(structure)
 	dullDoor(structure)

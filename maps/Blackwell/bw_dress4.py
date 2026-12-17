@@ -41,7 +41,7 @@ def card(a, kind, u, y, d, w, h, tr=.2, lean=0.0):
 
 
 def floor_card(kind, x, z, w, h, yaw=0, tr=.2, y=F + .13):
-    t = math.radians(yaw); CARDS.append((kind, (x, y + len(CARDS) % 7 * .004, z), (0, 1, 0), (math.sin(t), 0, math.cos(t)), w, h, tr))
+    t = math.radians(yaw); CARDS.append((kind, (x, y + len(CARDS) % 31 * .003, z), (0, 1, 0), (math.sin(t), 0, math.cos(t)), w, h, tr))
 
 
 def hx(a, pts, sh): a.add(hull([V(*p) for p in pts]), sh)
@@ -175,9 +175,9 @@ def stair():
     b = bay(76.75); b.b((4.4, 4.2, .3), (0, 7.2, -.15), IR(.3)); b.b((3.7, 3.5, .06), (0, 7.2, -.31), IR(.06)); [b.b((3.7, .1, .5), (0, 5.6 + i * .42, -.42), ST(.36), 0, (-32, 0, 0)) for i in range(9)]
     b = bay(83.25); spall(b, 0, 5.2, 1.9, 2.5, 12)
     k_ = At(P, x1 + 1.1, F, 0, -90)                                         # the cheek's outer face
-    for z, k, cw, ch, tr in ((95.0, 'mould', 3.2, 2.8, .1), (90.5, 'damp', 4.6, 3.3, .05), (87.0, 'rust', 3, 2.9, .1), (77.2, 'damp', 3.6, 3.3, .05), (72.8, 'rust', 3.4, 3.3, .1), (69.2, 'soot', 3.4, 3.2, .2)):
+    for z, k, cw, ch, tr in ((95.0, 'mould', 3.2, 2.8, .1), (90.5, 'damp', 4.6, 3.3, .05), (87.0, 'rust', 2.2, 3.1, .15), (77.2, 'damp', 3.6, 3.3, .05), (72.0, 'damp', 3.0, 3.0, .1)):
         u = z if abs(k_.pt(1, 0, 0)[2] - 1) < .01 else -z; card(k_, k, u, (98 - z) * 2 / 3 + .55, .0, cw * .8, ch * .85, tr)
-    for z, y, k, cw, ch, tr in ((70.25, 13.5, 'damp', 4.6, 6, .1), (76.75, 2.8, 'rust', 4.0, 3.6, .05), (76.75, 11.4, 'soot', 4.4, 3.0, .15), (83.25, 1.9, 'mould', 4.4, 1.8, .1)): card(bay(z), k, 0, y, .02, cw, ch, tr)
+    for z, y, k, cw, ch, tr in ((70.25, 13.5, 'damp', 4.6, 6, .1), (76.75, 2.8, 'damp', 4.0, 3.6, .05), (83.25, 1.9, 'mould', 4.4, 1.8, .1)): card(bay(z), k, 0, y, .02, cw, ch, tr)
     q = At(P, -24, F, 56, 0); boards(q, 0, 11.9, 1.0, 17)                    # the back of the flight, towards the south wall
     for i in (-1, 0, 1): q.b((1.4, 22.8, .9), (i * 5.2, 11.4, -.45), pc(.48))
     return P
@@ -190,7 +190,7 @@ def parapet():
         a.b((w, h, d), (cx, B + h / 2, cz), pc(.56)); a.b((w + (.3 if w < 2 else -.05), .7, d + (.3 if d < 2 else -.05)), (cx, B + .35, cz), pc(.44)); a.b((w + .16 * (w < 2), .22, d + .16 * (d < 2)), (cx, B + h + .1, cz), ST(.36))
     hx(a, [(x + e * .47, B, z) for e in (-1, 1) for z in (79.7, 84.0)] + [(x + e * .47, B + t, z) for e in (-1, 1) for z, t in ((79.7, 2.1), (80.8, 1.5), (82.6, 1.2), (84.0, 1.9))], pc(.66))
     for q, o in ((-.3, 2.2), (.02, 1.95), (.3, 2.3)): a.t([(x + q, B + o, 79.6), (x + q + rng.uniform(-.1, .2), B + o - .1, 81.2), (x + q + rng.uniform(-.2, .2), B + o + .1, 82.7), (x + q, B + o, 84.1)], .07, RB(.27), 5)
-    for cx, cz in ((x, 64.6), (x, 98.16), (-30.1, 98.16)): a.b((1.7, 4.1, 1.7), (cx, B + 2.05, cz), pc(.6), .1); a.b((2.06, .74, 2.06), (cx, B + .37, cz), pc(.46), .06); a.b((1.9, .3, 1.9), (cx, B + 4.2, cz), ST(.38))
+    for cx, cz in ((x, 64.6), (x - .82, 98.16), (-30.1, 98.16)): a.b((1.7, 4.1, 1.7), (cx, B + 2.05, cz), pc(.6), .1); a.b((2.06, .74, 2.06), (cx, B + .37, cz), pc(.46), .06); a.b((1.9, .3, 1.9), (cx, B + 4.2, cz), ST(.38))
     for pts in ([(x, B + 3.6, 65.2), (x, B + 3.6, 97.5)], [(-18.5, B + 3.6, 98.16), (-29.4, B + 3.6, 98.16)]): a.t(pts, .16, ST(.46), 8)
     for z in (70, 75.5, 79.2, 84.6, 91): a.b((.16, .9, .16), (x, B + 3.2, z), ST(.4))
     for u in (-21.5, -26.5): a.b((.16, .9, .16), (u, B + 3.2, 98.16), ST(.4))
@@ -204,7 +204,7 @@ def fin(w, u, half, foot, seed):
     w.b((half * 2 + .4, 1.1, foot + .4), (u, .55, -(foot + .4) / 2), pc(.4), .06)
     q = random.Random(seed * 7 + 1); L = 1.18; f = lambda y: 1.9 - (y - 4.5) * .4 / 19.5
     y = q.uniform(19.5, 20.5); card(w, 'damp', u, y, f(y), half * 1.9, q.uniform(5, 6.5), q.uniform(.05, .2), L)
-    y = 11.2; card(w, q.choice(('rust', 'damp')), u, y, f(y), half * 1.8, 4.2, q.uniform(.05, .25), L)
+    y = q.uniform(10.2, 11.3); card(w, q.choice(('rust', 'damp', 'damp')), u, y, f(y), half * q.uniform(1.2, 1.8), q.uniform(2.6, 4.4), q.uniform(.05, .25), L)
     card(w, 'mould', u, 6.2, f(6.2), half * 1.9, 3.0, q.uniform(.1, .3), L)
 
 
@@ -219,7 +219,7 @@ def walls():
             w.b((11.2, 1.9, 1.5), (c, 13.4, -.75), pc(.58)); w.b((11.2, .5, 2.0), (c, 14.5, -1.0), pc(.64)); bolts(w, [(c + i * 1.9, 13.4, -1.52) for i in range(-2, 3)], ST(.46), .14, .1)
             boards(w, c, 11.0, 14.8, 7)                                     # boards up to the roof, a vent in them
             w.b((4.6, 2.5, .34), (c, 18.9, -.2), IR(.32)); w.b((3.9, 1.8, .04), (c, 18.9, -.39), IR(.06)); [w.b((3.9, .08, .4), (c, 18.2 + i * .36, -.44), ST(.36), 0, (-30, 0, 0)) for i in range(5)]
-            card(w, 'rust', c + .3, 16.6, .13, 4.4, 2.6, .1); card(w, 'soot', c, 21.4, .13, 6.5, 3.4, .15); card(w, 'damp', c - 3.2, 13.3, 1.5, 2.6, 1.8, .1); card(w, 'damp', c + 3.5, 13.35, 1.5, 2.2, 1.7, .25)
+            z == 84 or card(w, 'rust', c + (.5 if z > 84 else -.7), 16.7 if z > 84 else 16.4, .13, 3.0 if z > 84 else 2.1, 2.2 if z > 84 else 3.0, .1); card(w, 'soot', c, 21.4, .13, 6.5, 3.4, .15); card(w, 'damp', c - 3.2, 13.3, 1.5, 2.6, 1.8, .1); card(w, 'damp', c + 3.5, 13.35, 1.5, 2.2, 1.7, .25)
     e = W(P, 'subb', 'E')                                                   # between the portals
     for z in (74.0, 94.0): boards(e, e.u(z), 5.0, 1.0, 18, 2)
     card(e, 'damp', e.u(94.0) + .4, 16.5, .13, 4.4, 5.5, .05); card(e, 'mould', e.u(94.0), 9.6, .13, 4.6, 3.0, .15); card(e, 'damp', e.u(74.0) + 2.0, 15.0, .13, 1.6, 6.0, .1)
@@ -239,10 +239,10 @@ def walls():
     for z in (57.55, 70.45, 77.55, 90.45, 97.55, 110.45):                   # on brackets off the fins
         u = e.u(z); e.b((.5, .4, 3.4), (u, 18.35, -1.8), RB(.3)); e.b((.5, 3.2, .24), (u, 19.7, -3.82), RB(.3)); hx(e, [(u + q, y, d) for q in (-.12, .12) for y, d in ((18.2, -1.4), (18.2, -3.3), (16.2, -1.4))], RB(.28))
     w = W(P, 'subb', 'W')                                                   # the bare stretches of the old walls
-    for z, y, k, cw, ch, tr in ((53.5, 19.5, 'damp', 6, 7.5, .05), (60.5, 4.2, 'mould', 7, 4.5, .1), (67.0, 18.5, 'damp', 7, 8, .1), (72.5, 6.0, 'fade', 6.5, 5.5, .2), (94.0, 18.5, 'damp', 5, 8, .05), (94.2, 4.0, 'mould', 5.4, 4, .1), (116.0, 17.0, 'damp', 6, 8, .1), (115.5, 5.0, 'soot', 6, 5, .2)): card(w, k, w.u(z), y, .0, cw, ch, tr)
+    for z, y, k, cw, ch, tr in ((53.5, 19.5, 'damp', 6, 7.5, .05), (60.5, 4.2, 'mould', 7, 4.5, .1), (67.0, 18.5, 'damp', 7, 8, .1), (72.5, 6.0, 'fade', 6.5, 5.5, .2), (94.0, 18.5, 'damp', 5, 8, .05), (94.2, 4.0, 'mould', 5.4, 4, .1), (116.0, 17.0, 'damp', 6, 8, .1), (115.5, 4.4, 'mould', 6, 4.4, .2)): card(w, k, w.u(z), y, .0, cw, ch, tr)
     for z, y, k, cw, ch, tr in ((52.8, 13.5, 'damp', 5.5, 8, .05), (115.5, 15.0, 'damp', 6.5, 8, .1), (116.2, 4.5, 'mould', 6, 4.5, .1)): card(e, k, e.u(z), y, .0, cw, ch, tr)
     s = W(P, 'subb', 'S'); u = s.u(4.0)
-    for x, y, k, cw, ch, tr in ((-35.0, 17.5, 'damp', 6, 8, .05), (-34.0, 4.0, 'mould', 7, 4.5, .1), (-9.4, 18.0, 'damp', 7.5, 7.5, .05), (-9.6, 5.0, 'mould', 8, 5, .1), (17.6, 18.0, 'damp', 7.5, 7, .1), (28.0, 16.0, 'soot', 7.5, 9, .1), (34.5, 17.5, 'damp', 5.5, 8, .05), (27.5, 8.5, 'fade', 7, 5, .2)): card(s, k, s.u(x), y, .13 if -14 < x < 15 else .0, cw, ch, tr)
+    for x, y, k, cw, ch, tr in ((-35.0, 17.5, 'damp', 6, 8, .05), (-34.0, 4.0, 'mould', 7, 4.5, .1), (-9.4, 18.0, 'damp', 7.5, 7.5, .05), (-9.6, 5.0, 'mould', 8, 5, .1), (17.6, 18.0, 'damp', 7.5, 7, .1), (34.5, 17.5, 'damp', 5.5, 8, .05), (27.5, 8.5, 'fade', 7, 5, .2)): card(s, k, s.u(x), y, .13 if -14 < x < 15 else .0, cw, ch, tr)
     for x, y, k, cw, ch, tr in ((4.0, 19.6, 'soot', 11, 6, .05), (4.6, 4.0, 'rust', 6, 5.0, .05), (9.6, 13.5, 'damp', 4, 6, .15)): card(s, k, s.u(x), y, .15, cw, ch, tr)
     u = s.u(4.0); boards(s, s.u(.5), 30.0, .4, 19, 4)  # the south wall: the blast fan between two fins
     for x in (-14.6, -4.2, 12.2, 22.4): fin(s, s.u(x), 1.0, 2.6, int(x))
@@ -265,13 +265,13 @@ def vault():
         hx(n, [(s * u, y, -d) for u in (20.2, 24.4) for y, t in ((0, 3.4), (13.0, 1.4)) for d in (0, t)] + [(s * 20.2, 19.0, 0), (s * 20.2, 19.0, -1.0), (s * 24.4, 14.5, 0)], pc(.5, 8 + s))                  # a lower step outside
         for y, d in ((4.4, 4.8), (10.2, 4.3), (16.0, 3.9), (21.6, 3.55)):    # riveted straps round the buttress
             n.b((5.3, .9, .2), (s * 17.8, y, -d), RB(.36)); n.b((.2, .9, d), (s * 15.22, y, -d / 2), RB(.34)); n.b((.2, .9, d), (s * 20.38, y, -d / 2), RB(.34)); bolts(n, [(s * 17.8 + i * 1.1, y, -d - .1) for i in range(-2, 3)], ST(.48), .16, .12)
-        hx(n, [(s * u, y, -d) for u, y in ((15.36, 24.2), (15.36, 17.6), (8.6, 24.2)) for d in (0, 2.3)], pc(.5)); hx(n, [(s * u, y, -d) for u, y in ((15.36, 23.9), (15.36, 19.6), (10.8, 23.9)) for d in (2.2, 2.9)], RB(.32))   # corner plates
+        hx(n, [(s * u, y, -d) for u, y in ((15.36, 24.2), (15.36, 17.6), (8.6, 24.2)) for d in (0, 2.3)], pc(.5)); hx(n, [(s * u, y, -d) for u, y in ((15.27, 23.9), (15.27, 19.6), (10.8, 23.9)) for d in (2.2, 2.9)], RB(.32))   # corner plates
         bolts(n, [(s * 14.6, 20.8, -2.92), (s * 14.6, 23.2, -2.92), (s * 12.1, 23.3, -2.92)], ST(.5), .18, .14)
         g = lambda y: 4.5 - (y - 6) * 1.3 / 19.8
-        for y, k, cw, ch, tr in ((19.4, 'rust', 4.4, 3.6, .05), (13.4, 'soot', 4.6, 4.6, .1), (8.0, 'damp', 4.4, 3.8, .05)): card(n, k, s * 17.8 + s * .2, y, g(y), cw, ch, tr, 3.76)
+        for y, k, cw, ch, tr in (((19.2, 'rust', 3.4, 4.4, .05), (13.9, 'soot', 4.6, 4.0, .1), (8.0, 'damp', 4.4, 3.8, .05)) if s < 0 else ((18.9, 'damp', 4.4, 4.2, .0), (13.9, 'soot', 4.4, 3.6, .1), (9.6, 'rust', 2.6, 2.6, .1))): card(n, k, s * 17.8 + s * .2, y, g(y), cw, ch, tr, 3.76)
         card(n, 'mould', s * 17.8, 3.9, 5.4 - 3.9 * .15, 4.7, 2.6, .1, 8.5)
-        card(n, 'damp', s * 29.0, 18.8, .0, 8, 9, .05); card(n, 'soot', s * 35.0, 20.0, .0, 6, 7, .15)
-    for x, k, cw in ((-11, 'damp', 4.5), (-3.2, 'rust', 5), (5.5, 'damp', 5), (12.5, 'rust', 4)): card(n, k, x, 25.1, 4.6, cw, 1.6, .1)
+        card(n, 'damp', s * 29.0, 18.8, .0, 8, 9, .05)
+    for x, k, cw in ((-11, 'damp', 4.5), (-3.2, 'rust', 5), (5.5, 'damp', 5), (12.5, 'damp', 4)): card(n, k, x, 25.1, 4.6, cw, 1.6, .1)
     n.b((31.0, 1.75, 4.6), (0, 25.05, -2.3), pc(.62)); n.b((31.0, .34, 4.9), (0, 24.3, -2.45), RB(.34)); n.b((31.0, .2, .7), (0, 25.95, -4.75), pc(.5))
     for i in range(-7, 8): n.b((.26, 1.5, .5), (i * 2.0, 25.1, -4.75), RB(.3))
     ends = []                                                               # the clamps: jaw on the ring, rod, cylinder, bracket; hoses between them
@@ -329,7 +329,7 @@ def items():
         for y in (2.4, 6.6, 10.8): n.add(at(lathe([(1.5, 0), (1.66, 0), (1.66, .45), (1.5, .45)], 20), (x, y, zc)), RB(.34), True); n.b((.8, .45, 1.4), (x, y + .22, zc + 1.9), IR(.36))
         dial(n, x, 5.2, zc - 1.62, .5, rng); n.c(.3, 1.2, (x, 13.3, zc), IR(.42), 10); n.t([(x, 14.4, zc), (x, 15.6, zc)], .22, RB(.38), 8); n.c(.16, .9, (x + 1.0, 1.0, zc - 1.4), BS(.5), 8)
         for i in range(8): t = i * math.tau / 8; n.c(.1, .16, (x + math.cos(t) * 1.75, .86, zc + math.sin(t) * 1.75), ST(.5), 6)
-    n.t([(36.2, 15.6, -2.6), (24.8, 15.6, -2.6), (24.0, 14.8, -2.6), (24.0, 7.4, -4.0), (23.2, 6.8, -5.0), (15.6, 6.8, -5.4), (14.4, 5.6, -3.6), (13.6, 3.6, -2.6)], .26, RB(.38), 8); n.hold('Vessels', 24.9, 37.1, 13.4, 4.6)
+    n.t([(36.2, 15.6, -2.6), (24.8, 15.6, -2.6), (24.0, 14.8, -2.6), (24.0, 7.4, -4.0), (23.2, 6.8, -5.0), (17.6, 6.8, -5.3), (17.2, 6.2, -4.6)], .26, RB(.38), 8); n.hold('Vessels', 24.9, 37.1, 13.4, 4.6)
     for x in (25.2, 33.0): n.b((.5, .3, 2.9), (x, 15.2, -1.5), IR(.36))
     s = W(P, 'subb', 'S')                                                   # bunks, three high
     for i, x in enumerate((15.6, 19.6)):
@@ -358,7 +358,7 @@ def pillars():
             if k == 1 and e < 0 and f < 0: continue
             h = 6.2; a.b((.9, h, .12), (e * 1.36, 2.0 + h / 2, f * 1.8), RB(.34)); a.b((.12, h, .9), (e * 1.8, 2.0 + h / 2, f * 1.36), RB(.34)); bolts(a, [(e * 1.36, 3.0 + i * 1.7, f * 1.87) for i in range(3)], ST(.48), .1, .08, (90 * f, 0, 0))
         for f, yw in enumerate((0, 90, 180, 270)):                          # each face its own dirt
-            s_ = At(P, x, F, z, yw); t = [(16.8 + rng.uniform(-.3, .3), 'damp', 3.2, 3.1), (11.8, rng.choice(('soot', 'damp', 'rust')), 3.2, rng.uniform(3.6, 5.6))]
+            s_ = At(P, x, F, z, yw); t = [(16.8 + rng.uniform(-.3, .3), 'damp', 3.2, 3.1), (11.8, rng.choice(('damp', 'damp', 'rust')), rng.uniform(2.2, 3.2), rng.uniform(3.0, 5.6))]
             for y, kd, cw, ch in t[:1 + (f + k) % 2]: card(s_, kd, 0, y, 1.78, cw, ch, rng.uniform(.02, .2))
             card(s_, 'mould', 0, 3.4, 1.9, 1.7, 2.4, .1)
         for y in (8.6, 15.0): [a.b((3.64, .18, .1), (0, y, f * 1.76), pc(.36)) for f in (-1, 1)]; [a.b((.1, .18, 3.64), (f * 1.76, y, 0), pc(.36)) for f in (-1, 1)]
@@ -396,7 +396,8 @@ def debris():
     for x in J[1:-1]: a.b((.17, .04, 72.0), (x, .08, 85), IR(.03))
     for z in K[1:-1]: a.b((78.0, .04, .17), (0, .083, z), IR(.03))
     for i, j, t in ((0, 4, .30), (1, 1, .44), (2, 3, .28), (3, 1, .32), (3, 4, .42), (4, 2, .30), (4, 4, .26), (5, 3, .42), (5, 1, .27), (2, 0, .42)): a.b((J[i + 1] - J[i] - .5, .04, K[j + 1] - K[j] - .5), ((J[i] + J[i + 1]) / 2, .06, (K[j] + K[j + 1]) / 2), pc(t, i + j))
-    cx, cz = 31.0, 54.6; patch(a, cx, cz + .4, 6.3, 4.6, rng, pc(.62)); patch(a, cx - .4, cz - .2, 4.6, 3.4, rng, pc(.54), .15)
+    cx, cz = 31.0, 54.6; patch(a, cx, cz + .4, 6.3, 4.6, rng, pc(.16)); patch(a, cx - .4, cz - .2, 4.6, 3.4, rng, pc(.1), .15)
+    for x, z, w, h, t in ((cx - 4.6, cz + 2.2, 8, 7, 20), (cx + 3.6, cz + 3.4, 8, 6, 140), (cx - .5, cz + 4.4, 10, 5, 75)): floor_card('soot', x, z, w, h, t, .0, F + .2)
     P.add(settle(P, at(box((7.4, .8, 5.0), .04), (32.6, 0, 52.2), (38, 8, 0)), .06, F), pc(.6, 1))                           # the slab, leaning back on the wall
     for k, (x, z, L, yaw, tip) in enumerate(((28.0, 56.6, 5.2, 64, 4), (33.6, 57.6, 4.2, -18, -3))):
         bm = hull([V(sx * L / 2 + rng.uniform(-.5, .5), y, q) for sx in (-1, 1) for y in (0, 1.35) for q in (-.65, .65)] + [V(L / 2 + .5, .6, .1), V(-L / 2 - .45, .7, -.1)])
@@ -404,7 +405,7 @@ def debris():
         for e in (-1, 1): [rebar(At(P, 0, 0, 0), (x + c * e * L / 2, y + .4 + i * .35, z - s * e * L / 2), (c * e, .15, -s * e), rng.uniform(1.0, 2.2), rng) for i in range(2)]
     for k in range(15): t, d = rng.uniform(0, math.tau), rng.uniform(.5, 1.0); chunk(P, cx - .6 + math.cos(t) * 5.4 * d, max(50.2, cz + 1.0 + math.sin(t) * 3.4 * d), rng.uniform(.4, 1.05), rng, pc(rng.uniform(.5, .66), k))
     def grit(x, z, rx, rz, n, r0=.12, r1=.4, dust=True):
-        if dust: patch(a, x, z, rx * .95, rz * .95, rng, pc(.58))
+        if dust: patch(a, x, z, rx * .95, rz * .95, rng, pc(.14)); floor_card('soot', x, z, rx * 3.0, rz * 3.0, rng.uniform(0, 360), .0, F + .18)
         for k in range(n):
             t, d = rng.uniform(0, math.tau), math.sqrt(rng.random()); q, w = x + math.cos(t) * rx * d, z + math.sin(t) * rz * d
             if X0 + .4 < q < X1 - .4 and Z0 + .4 < w < Z1 - .4: chunk(P, q, w, rng.uniform(r0, r1), rng, pc(rng.uniform(.5, .68), k))

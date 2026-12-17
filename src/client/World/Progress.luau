@@ -1,8 +1,8 @@
 -- Map 2 progression, client side (server Services/Progress, Config/Progress):
 --   workspace attr FusesFound going up: a team toast "FUSE FOUND (NAME) n/3" + the pickup ding (FuseBy = who,
 --     FusesNeed = how many); a late joiner just sees the generator prompt's FUSES n/3.
---   workspace attr SealOpenAt (server time) + SealPos: the Sub-Level B hatch grinds open: the grind and a thud as it
---     stops (the radio call after it: server Services/Radio "SubB"). Only for a fresh open (a late joiner gets silence).
+--   workspace attr SealOpenAt (server time) + SealPos: the Sub-Level B hatch grinds open: World/SealFX (wheel, jets,
+--     sparks, dust up the stair, sounds; the radio call after it: server Services/Radio "SubB"). Only for a fresh open (a late joiner gets silence).
 --   E on a locked gate's prompt (Kind "Seal" = the Sub-Level B hand-wheel, "VaultDoor" = the vault door): a locked
 --     rattle + a toast saying what opens it (the prompt's own two lines), so a press is never silent.
 local Players = game:GetService("Players")
@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config.Progress)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Notice = require(script.Parent.Parent.UI.Notice)
+local SealFX = require(script.Parent.SealFX)
 
 local player = Players.LocalPlayer
 
@@ -42,14 +43,16 @@ function Progress.start()
 	end)
 	workspace:GetAttributeChangedSignal("SealOpenAt"):Connect(function()
 		local at = workspace:GetAttribute("SealOpenAt")
-		if type(at) ~= "number" or workspace:GetServerTimeNow() - at > 3 then
+		if type(at) ~= "number" then
+			SealFX.stop() -- a new match: the hatch is back
 			return
 		end
-		local pos = workspace:GetAttribute("SealPos")
-		pos = typeof(pos) == "Vector3" and pos or nil
-		if pos then
-			Sfx.play("SealGrind", pos)
-			task.delay(Config.SealJudder + Config.SealMove - 0.15, Sfx.play, "SealThud", pos)
+		if workspace:GetServerTimeNow() - at > 3 then
+			return
+		end
+		local home, size = workspace:GetAttribute("SealFrame"), workspace:GetAttribute("SealSize")
+		if typeof(home) == "CFrame" and typeof(size) == "Vector3" then
+			SealFX.play(home, size, at)
 		end
 	end)
 end

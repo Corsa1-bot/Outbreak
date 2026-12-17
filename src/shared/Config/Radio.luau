@@ -77,7 +77,7 @@ return {
 		-- round 15 boss (the Patient) died: the Sub-Level B seal grinds open (workspace SealOpenAt; after the grind)
 		SubB = {
 			Sound = "RadioBwSubB",
-			Delay = 4.6, -- (was Config/Progress RadioDelay on the client)
+			Delay = 6.2, -- after the slam (Config/Progress SealJudder + SealMove)
 			Chunks = {
 				{ 0.22, "Hear that? The Patient's gone, and the seal under the morgue gave way." },
 				{ 4.48, "Sub-Level B is open. The vault's down there." },

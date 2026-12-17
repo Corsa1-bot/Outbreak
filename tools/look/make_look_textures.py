@@ -351,6 +351,17 @@ def lk_stains():
     save_stain('lk_stain_splash', a * .9)
 
 
+def lk_edge():
+    """dirt swept against a wall: solid along the top edge (the wall foot), breaking up into the room, ends fading (Build/GrimePass)"""
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    reach = .42 + .5 * noise2(271, 2.2, ax=1.0, ay=6.0)
+    a = np.clip(1 - yy / reach, 0, 1) ** 1.25 * (.62 + .38 * noise2(272, 1.0)) * np.clip(np.minimum(xx, 1 - xx) / .16, 0, 1) ** .8
+    a = np.maximum(a, np.clip((noise2(273, .3) - .6) * 6, 0, 1) * np.clip(1 - yy * 1.25, 0, 1) * np.clip(np.minimum(xx, 1 - xx) / .2, 0, 1) * .5)
+    a = np.clip(a, 0, 1) * np.clip((1 - yy) / .1, 0, 1)                      # no border(): the top edge stays solid
+    arr = np.concatenate([np.full((S, S, 3), .95), a[..., None]], -1)
+    Image.fromarray((arr * 255).astype(np.uint8), 'RGBA').resize((512, 512)).save(os.path.join(OUT, 'lk_stain_edge.png'), optimize=True)
+
+
 if __name__ == '__main__':
     import sys
     fs = (lk_wood, lk_concrete, lk_brick, lk_tile, lk_resized, lk_flat, lk_wall) if 'lib' in sys.argv else (wood, wallpaper, paintmetal, brass, leather)
@@ -358,5 +369,6 @@ if __name__ == '__main__':
     if 'woodb' in sys.argv: fs = (lk_wood,)
     if 'brickb' in sys.argv: fs = (lk_brick,)
     if 'stains' in sys.argv: fs = (lk_calm, lk_stains)
+    if 'edge' in sys.argv: fs = (lk_edge,)
     for f in fs: f(); print('made', f.__name__)
     print('LOOK_TEX', OUT, len(os.listdir(OUT)))

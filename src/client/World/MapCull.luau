@@ -84,7 +84,7 @@ local function collect(level: Instance, structure: Instance, stop: Instance)
 			end
 		end
 	end
-	for _, name in { "PumpsDress", "ShopSidesDress", "MotelDress", "RuinDress", "Ruin" } do
+	for _, name in { "PumpsDress", "ShopSidesDress", "MotelDress", "RuinDress", "Ruin", "GrimePass" } do
 		local dress = structure:FindFirstChild(name)
 		for _, m in dress and dress:GetChildren() or {} do
 			if m:IsA("Model") then

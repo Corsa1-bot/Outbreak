@@ -14,7 +14,8 @@ function BlackwellFloors.apply(level: Instance, imported: Instance): string
 	local static = level.Structure.Blackwell.Static
 	local n, gone, skipped = 0, 0, {}
 	for name, row in Kit :: any do
-		local new = imported:FindFirstChild("F_" .. name, true) :: MeshPart?
+		local found = imported:FindFirstChild("F_" .. name, true) -- the import wraps each mesh in a Model of the same name
+		local new = if found and not found:IsA("MeshPart") then found:FindFirstChildWhichIsA("MeshPart", true) else found :: MeshPart?
 		local part = static:FindFirstChild(name, true) :: MeshPart?
 		if not new or not part or part:GetAttribute("OldMesh") then
 			table.insert(skipped, name)

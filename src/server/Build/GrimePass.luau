@@ -18,6 +18,7 @@ local EDGE = 105948291632090 -- image id of lk_stain_edge (assets/ids.md), solid
 local SEED = 1712
 local STEP = 2 -- studs between the probes that find the walls
 local REACH = 2.3
+local FLAT = 0.3 -- a floor is this close to its area's level
 local CLEAR = 4.5 -- studs from a buyable, a window landing or floor writing
 local DEEPER = { damp = 0.5, mould = 0.45, soot = 0.5, rust = 0.4, scuff = 0.45 } -- transparency of the second layer
 
@@ -114,8 +115,8 @@ local function edges(f: Instance, areas: { { number } }, spec: Map, params: Rayc
 			for z = a[3] + 1, a[4] - 1, STEP do
 				local eye = Vector3.new(x, floor + 2.6, z)
 				local down = workspace:Raycast(eye, Vector3.new(0, -3.4, 0), params)
-				if not down or down.Normal.Y < 0.95 then
-					continue -- a stair, a hole
+				if not down or math.abs(down.Position.Y - floor) > FLAT then
+					continue -- a stair, a hole (by height: rays meet the bevels of tiled floors at any angle)
 				end
 				for k, dir in DIRS do
 					local low = workspace:Raycast(eye, dir * REACH, params)
@@ -125,6 +126,7 @@ local function edges(f: Instance, areas: { { number } }, spec: Map, params: Rayc
 						local key = k .. ":" .. math.round(plane * 2)
 						local run = runs[key] or { dir = dir, plane = plane, y = down.Position.Y, at = {} }
 						runs[key] = run
+						run.y = math.max(run.y, down.Position.Y) -- on the highest tile, or the card sinks into it
 						table.insert(run.at, if math.abs(dir.X) > 0.5 then z else x)
 					end
 				end
@@ -170,10 +172,10 @@ local function wide(f: Instance, areas: { { number } }, spec: Map, params: Rayca
 			local s = rng:NextNumber(7, 11.5)
 			local eye = Vector3.new(rng:NextNumber(a[1] + s / 2, a[2] - s / 2), a[5] + 2.6, rng:NextNumber(a[3] + s / 2, a[4] - s / 2))
 			local hit = workspace:Raycast(eye, Vector3.new(0, -3.4, 0), params)
-			if not hit or hit.Normal.Y < 0.95 then
+			if not hit or math.abs(hit.Position.Y - a[5]) > FLAT then
 				continue
 			end
-			local ok = true
+			local ok, top = true, hit.Position.Y
 			for _, c in clear do
 				ok = ok and (c - hit.Position).Magnitude > CLEAR + s / 3
 			end
@@ -182,12 +184,15 @@ local function wide(f: Instance, areas: { { number } }, spec: Map, params: Rayca
 			end
 			for _, dir in DIRS do -- flat all the way and not through a wall
 				local h2 = ok and workspace:Raycast(eye + dir * s * 0.4, Vector3.new(0, -3.4, 0), params)
-				ok = h2 and math.abs((h2 :: RaycastResult).Position.Y - hit.Position.Y) < 0.1 and not workspace:Raycast(eye, dir * s * 0.42, params) or false
+				ok = h2 and math.abs((h2 :: RaycastResult).Position.Y - a[5]) < FLAT and not workspace:Raycast(eye, dir * s * 0.42, params) or false
+				if h2 then
+					top = math.max(top, (h2 :: RaycastResult).Position.Y)
+				end
 			end
 			if ok then
 				local kind = if rng:NextNumber() < 0.55 then "mould" else "soot"
 				local t = rng:NextNumber(0, math.tau)
-				card(f, "Grime_" .. kind, hit.Position, Vector3.new(math.sin(t), 0, math.cos(t)), s, s * rng:NextNumber(0.75, 1), LookStains.IMAGES[kind],
+				card(f, "Grime_" .. kind, Vector3.new(hit.Position.X, top, hit.Position.Z), Vector3.new(math.sin(t), 0, math.cos(t)), s, s * rng:NextNumber(0.75, 1), LookStains.IMAGES[kind],
 					spec.Floor[rng:NextInteger(1, #spec.Floor)], spec.FloorTr, 2)
 				table.insert(placed, hit.Position)
 				n += 1

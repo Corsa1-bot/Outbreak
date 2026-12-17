@@ -1,15 +1,15 @@
 # The Blackwell dressing -> GLB + material/colour/centre per part (the same recipe as maps/LastStop/remodel_export.py):
-#   KIT=A (scrub, suite, theatre, chapel, loggia) | B (the other rooms) | C (the garden front) | D (bw_dress2: baths, cells, power room) | E (bw_dress3: the morgue)
+#   KIT=A (scrub, suite, theatre, chapel, loggia) | B (the other rooms) | C (the garden front) | D (bw_dress2: baths, cells, power room) | E (bw_dress3: the morgue) | G (the generator alone, in its own space: Build/BlackwellPropFixes.generator)
 #   OUT_DIR=<upload-approved folder> KIT=A blender -b --factory-startup --python bw_dress_export.py
 # -> BlackwellDress<KIT>.glb + src/server/Build/BlackwellDressKit<KIT>.luau (Parts, Boxes). One upload each (< 100 meshes);
 # Build/Remodel.assemble(imported, kit, "BlackwellDressKitA") groups them, Build/BlackwellDress places them.
 import sys, os, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.chdir(HERE)
 import bpy, bmesh
-import bw_dress as D, bw_facade as F
+import bw_dress as D, bw_facade as F, bw_props_b as BB
 G = D.G; bpy.ops.wm.read_factory_settings(use_empty=True); G.MATS.clear(); sc = bpy.context.scene
 MAP = json.load(open('material_map.json')); KIT = os.environ.get('KIT', 'A'); OUT = os.environ.get('OUT_DIR', 'out'); os.makedirs(OUT, exist_ok=True)
-jobs = {'A': D.JOBS[:10], 'B': D.JOBS[10:], 'C': F.JOBS, 'D': D.JOBS2, 'E': D.JOBS3}[KIT]; PARTS, done, TRIS = {}, [], 0
+jobs = {'A': D.JOBS[:10], 'B': D.JOBS[10:], 'C': F.JOBS, 'D': D.JOBS2, 'E': D.JOBS3, 'G': [(BB.generator, 9)]}[KIT]; PARTS, done, TRIS = {}, [], 0
 
 
 def warm(c): return c[0] - c[2]                                            # brass never joins steel

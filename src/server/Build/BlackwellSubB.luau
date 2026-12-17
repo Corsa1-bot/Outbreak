@@ -155,9 +155,18 @@ local function cards(m: Model): number
 			p.CFrame = CFrame.fromMatrix(pos, out:Cross(up), up)
 		end
 		ghost(p)
-		local d = Instance.new("Decal")
-		d.Texture, d.Face, d.Color3, d.Transparency = "rbxassetid://" .. (LookStains.IMAGES[c[1]] or LookStains.IMAGES.damp), Enum.NormalId.Front, TINT[c[1]], c[13]
-		d.Parent = p
+		-- the images are soft: one layer vanishes on dark concrete (Play 2026-12-17), so the floor and the dark wall runs are
+		-- laid twice, the wide floor dirt three times
+		local floor = out.Y > 0.9
+		local layers = if floor then (c[11] > 10 and 3 or 2) elseif c[1] == "lime" then 1 else 2
+		local tint = if floor then TINT[c[1]]:Lerp(Color3.new(), 0.45) else TINT[c[1]]
+		for k = 1, layers do
+			local d = Instance.new("Decal")
+			d.Texture, d.Face, d.Color3 = "rbxassetid://" .. (LookStains.IMAGES[c[1]] or LookStains.IMAGES.damp), Enum.NormalId.Front, tint
+			d.Transparency = if floor then 0 elseif k == 2 then 0.25 elseif c[1] == "lime" then math.max(0, c[13] - 0.15) else c[13]
+			d.ZIndex = k
+			d.Parent = p
+		end
 		p.Parent = f
 	end
 	return #f:GetChildren()
@@ -176,7 +185,7 @@ local function age(structure: Instance): number
 				local clean = p:GetAttribute("Clean") or p.Color
 				p:SetAttribute("Clean", clean)
 				local h, sat, v = (clean :: Color3):ToHSV()
-				p.Color = Color3.fromHSV(h, sat * 0.84, v * 0.84):Lerp(GRIME, 0.1)
+				p.Color = Color3.fromHSV(h, sat * 0.84, v * (if p.Name:find("concrete_0_C[13]$") then 0.67 else 0.84)):Lerp(GRIME, 0.1) -- C1 / C3 = the floor
 				if p.MaterialVariant == "" then
 					p.MaterialVariant = VARIANT[p.Material.Name] or ""
 				end

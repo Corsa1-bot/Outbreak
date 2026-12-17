@@ -1,8 +1,9 @@
 -- The vault hall's worn look carried over the rest of both maps (user 2026-12-17: "the bunker run down and dark vibe with the
 -- textures post apocalyptic stains baked are great, can we implement it across the whole map nicely and map 1 aswell ...
 -- dont do too much so its not over the top but just on point").
--- It adds no props and no lights. Three things, all in Structure.GrimePass (plus second decals on cards already there):
+-- It adds no props and no lights. Four things, all in Structure.GrimePass (plus second decals on cards already there):
 --   * edges: dirt swept against the foot of every indoor wall, on the floor: the dark line that gives a room its depth
+--   * rise:  the same dirt climbing the wall from the skirting, knee high and faint. Never over a buy, a window or wall writing
 --   * wide:  broad soft patches on the open floor, where people walked and water stood.
 --   * deeper: the wall stains the maps already have get a faint second layer (one soft layer vanishes in the dark). Never the
 --     rings, fades or blood, and lightly: a heavy drooping stain reads as a bat (lessons/map.md)
@@ -24,8 +25,9 @@ local CLEAR = 4.5 -- studs from a buyable, a window landing or floor writing
 
 -- x0, x1, z0, z1, floor: areas under a roof. Walls inside them are found, so one box may hold many rooms.
 -- wide = studs of floor area per broad patch
+-- Deep = how far the edge reaches into the room; Out = how far the rise stands off the wall collider (over tile and panelling)
 -- Lift = the lowest card above the floor: over the floor's own flat overlays, under the top of a patient file (.13)
-type Map = { Areas: { { number } }, Wide: number, Lift: number, Edge: Color3, EdgeTr: number, Floor: { Color3 }, FloorTr: number, Deeper: { [string]: number } }
+type Map = { Areas: { { number } }, Wide: number, Lift: number, Deep: { number }, Edge: Color3, Rise: Color3, Out: number, Floor: { Color3 }, FloorTr: number, Deeper: { [string]: number } }
 local MAPS: { [string]: Map } = {
 	-- damp, plaster dust and mould: greyer, a little green
 	Blackwell = {
@@ -33,17 +35,17 @@ local MAPS: { [string]: Map } = {
 			{ -61, -37, 73, 99, 0 }, { -109, -63, 49, 99, 0 }, { -35, 35, 49, 99, 0 }, { 141, 169, -35, 47, 0 }, { 37, 139, -35, -11, 0 },
 			{ 37, 139, -9, 35, 0 }, { -109, -37, -3, 35, 0 }, { 37, 71, 49, 83, 0 }, { -61, -37, -31, -5, 0 }, { -79, 95, 37, 47, 0 },
 			{ 37, 71, 49, 95, -18 }, { -35, 35, 49, 99, -18 }, { -35, 35, -31, 35, 0 }, { -61, -37, 49, 71, 0 },
-			{ 37, 139, -35, 35, 16 }, { 37, 85, 49, 83, 16 }, { -61, -37, 37, 47, 16 }, { -35, 35, 37, 47, 16 }, -- upstairs
+			{ -61, -37, 37, 47, 16 }, { -35, 35, 37, 47, 16 }, -- the Warden's floor (the rest up there is closed)
 		},
-		Wide = 330, Lift = 0.084, Edge = Color3.fromRGB(27, 25, 20), EdgeTr = 0.18,
-		Floor = { Color3.fromRGB(30, 26, 20), Color3.fromRGB(32, 35, 25), Color3.fromRGB(22, 21, 19) }, FloorTr = 0.15,
+		Wide = 330, Lift = 0.084, Deep = { 4, 5.4 }, Edge = Color3.fromRGB(27, 25, 20), Rise = Color3.fromRGB(44, 42, 31), Out = 0.19,
+		Floor = { Color3.fromRGB(58, 49, 38), Color3.fromRGB(54, 55, 42), Color3.fromRGB(48, 45, 40) }, FloorTr = 0.5, -- darker = black blots on the pale tile
 		Deeper = { damp = 0.5, mould = 0.45, rust = 0.4, scuff = 0.45 }, -- no soot: on white tile it turns into a black smear
 	},
 	-- road dust, oil and soot: browner, nothing green
 	LastStop = {
 		Areas = {}, -- Config/LastStopRooms
-		Wide = 260, Lift = 0.035, Edge = Color3.fromRGB(30, 24, 17), EdgeTr = 0.18,
-		Floor = { Color3.fromRGB(34, 27, 18), Color3.fromRGB(20, 18, 16) }, FloorTr = 0.15,
+		Wide = 260, Lift = 0.035, Deep = { 3.4, 4.6 }, Edge = Color3.fromRGB(30, 24, 17), Rise = Color3.fromRGB(46, 38, 28), Out = 0.08,
+		Floor = { Color3.fromRGB(56, 46, 34), Color3.fromRGB(40, 36, 32) }, FloorTr = 0.45,
 		Deeper = { damp = 0.5, mould = 0.45, soot = 0.5, rust = 0.4, scuff = 0.45 },
 	},
 }
@@ -52,19 +54,23 @@ local function mapOf(level: Instance): string
 	return if level.Structure:FindFirstChild("LastStop") then "LastStop" else "Blackwell"
 end
 
-local function card(f: Instance, name: string, pos: Vector3, up: Vector3, w: number, h: number, image: number, color: Color3, tr: number, layers: number, base: number)
+-- trs: one decal per entry
+local function plate(f: Instance, name: string, cf: CFrame, w: number, h: number, image: number, color: Color3, trs: { number })
 	local p = Instance.new("Part")
-	-- each card a hair higher than the last few, so two that cross never share a plane
-	local lift = base + (#f:GetChildren() % 9) * 0.004
-	p.Name, p.Size, p.Transparency = name, Vector3.new(w, h, 0.02), 1
-	p.CFrame = CFrame.lookAlong(pos + Vector3.yAxis * lift, Vector3.yAxis, up)
+	p.Name, p.Size, p.Transparency, p.CFrame = name, Vector3.new(w, h, 0.02), 1, cf
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	for k = 1, layers do
+	for k, tr in trs do
 		local d = Instance.new("Decal")
 		d.Texture, d.Face, d.Color3, d.Transparency, d.ZIndex = "rbxassetid://" .. image, Enum.NormalId.Front, color, tr, k
 		d.Parent = p
 	end
 	p.Parent = f
+end
+
+local function card(f: Instance, name: string, pos: Vector3, up: Vector3, w: number, h: number, image: number, color: Color3, trs: { number }, base: number)
+	-- each card a hair higher than the last few, so two that cross never share a plane
+	local lift = base + (#f:GetChildren() % 9) * 0.004
+	plate(f, name, CFrame.lookAlong(pos + Vector3.yAxis * lift, Vector3.yAxis, up), w, h, image, color, trs)
 end
 
 -- what the probes may hit: the building's own walls and floors, never furniture or our own cards
@@ -109,8 +115,8 @@ function GrimePass.remove(level: Instance)
 	end
 end
 
-local function edges(f: Instance, areas: { { number } }, spec: Map, params: RaycastParams, rng: Random): number
-	local n = 0
+local function edges(f: Instance, areas: { { number } }, spec: Map, params: RaycastParams, clear: { Vector3 }, rng: Random): (number, number)
+	local n, risen = 0, 0
 	for _, a in areas do
 		local floor = a[5]
 		-- wall plane -> the probes that met it, along the wall
@@ -153,16 +159,27 @@ local function edges(f: Instance, areas: { { number } }, spec: Map, params: Rayc
 				local parts = math.ceil(long / 13)
 				for k = 1, parts do
 					local w = long / parts
-					local u, deep = u0 + w * (k - 0.5), rng:NextNumber(2.2, 3.3)
+					local u, deep = u0 + w * (k - 0.5), rng:NextNumber(spec.Deep[1], spec.Deep[2])
 					local along = if math.abs(run.dir.X) > 0.5 then Vector3.zAxis else Vector3.xAxis
 					local pos = along * u + run.dir * (run.plane - deep / 2 + 0.05) + Vector3.yAxis * run.y
-					card(f, "Grime_edge", pos, run.dir, w + 2.2, deep, EDGE, spec.Edge, spec.EdgeTr, 1, spec.Lift)
+					card(f, "Grime_edge", pos, run.dir, w + 2.2, deep, EDGE, spec.Edge, { 0.1, 0.35 }, spec.Lift)
 					n += 1
+					local free = true
+					for _, c in clear do
+						local low = c.Y > run.y - 1 and c.Y < run.y + 13
+						free = free and not (low and math.abs(c:Dot(run.dir) - run.plane) < 2.5 and math.abs(c:Dot(along) - u) < w / 2 + 2)
+					end
+					if free then
+						local high = rng:NextNumber(3, 4.4)
+						local at = along * u + run.dir * (run.plane - spec.Out - 0.004 * (risen % 4)) + Vector3.yAxis * (run.y + 0.66 + high / 2)
+						plate(f, "Grime_rise", CFrame.lookAlong(at, -run.dir, -Vector3.yAxis), w + 1.2, high, EDGE, spec.Rise, { 0.3 })
+						risen += 1
+					end
 				end
 			end
 		end
 	end
-	return n
+	return n, risen
 end
 
 local function wide(f: Instance, areas: { { number } }, spec: Map, params: RaycastParams, clear: { Vector3 }, rng: Random): number
@@ -196,7 +213,7 @@ local function wide(f: Instance, areas: { { number } }, spec: Map, params: Rayca
 			if ok then
 				local t = rng:NextNumber(0, math.tau)
 				card(f, "Grime_floor", Vector3.new(hit.Position.X, top, hit.Position.Z), Vector3.new(math.sin(t), 0, math.cos(t)), s, s * rng:NextNumber(0.75, 1), FLOOR,
-					spec.Floor[rng:NextInteger(1, #spec.Floor)], spec.FloorTr, 1, spec.Lift)
+					spec.Floor[rng:NextInteger(1, #spec.Floor)], { spec.FloorTr }, spec.Lift)
 				table.insert(placed, hit.Position)
 				n += 1
 				want -= 1
@@ -248,10 +265,11 @@ function GrimePass.apply(level: Instance, areas: { { number } }?): string
 	params.FilterDescendantsInstances = solids(level)
 	local m, f, rng = Instance.new("Model"), Instance.new("Folder"), Random.new(SEED)
 	m.Name, f.Name, f.Parent = "GrimePass", "Stains", m
-	local e = edges(f, list, spec, params, rng)
-	local w = wide(f, list, spec, params, keepClear(level), rng)
+	local clear = keepClear(level)
+	local e, up = edges(f, list, spec, params, clear, rng)
+	local w = wide(f, list, spec, params, clear, rng)
 	m.Parent = level.Structure
-	return ("%s: %d wall edges, %d floor patches, %d stains deeper"):format(name, e, w, deeper(level, spec))
+	return ("%s: %d wall edges, %d of them up the wall, %d floor patches, %d stains deeper"):format(name, e, up, w, deeper(level, spec))
 end
 
 return GrimePass

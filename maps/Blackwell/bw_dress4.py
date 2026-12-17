@@ -369,18 +369,6 @@ def pillars():
 
 
 # ------------------------------------------------------------------ debris
-def patch(a, x, z, rx, rz, rng, sh, y=.115, n=22):
-    """dust on the floor: one ragged flat shape, kept inside the walls"""
-    ph = [rng.uniform(0, 6.28) for _ in range(3)]; bm = bmesh.new(); vs = []
-    for i in range(n):
-        t = i * math.tau / n; r = 1 + .2 * math.sin(2 * t + ph[0]) + .13 * math.sin(3 * t + ph[1]) + .07 * math.sin(7 * t + ph[2])
-        vs.append(bm.verts.new((min(X1 - .1, max(X0 + .1, x + math.cos(t) * rx * r)), y, min(Z1 - .1, max(Z0 + .1, z + math.sin(t) * rz * r)))))
-    bm.faces.new(vs); bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update()
-    for f in bm.faces:
-        if f.normal.y < 0: f.normal_flip()
-    a.add(bm, sh)
-
-
 def chunk(P, x, z, r, rng, sh, flat=.55, floor=F):
     """one broken lump lying on its widest side"""
     bm = hull(rock_pts((r, r * flat, r * rng.uniform(.6, .95)), n=11, seed=rng.randrange(9999))); bm = at(bm, (0, 0, 0), (0, rng.uniform(0, 360), 0)); bm.verts.ensure_lookup_table()
@@ -396,7 +384,7 @@ def debris():
     for x in J[1:-1]: a.b((.17, .04, 72.0), (x, .08, 85), IR(.03))
     for z in K[1:-1]: a.b((78.0, .04, .17), (0, .083, z), IR(.03))
     for i, j, t in ((0, 4, .30), (1, 1, .44), (2, 3, .28), (3, 1, .32), (3, 4, .42), (4, 2, .30), (4, 4, .26), (5, 3, .42), (5, 1, .27), (2, 0, .42)): a.b((J[i + 1] - J[i] - .5, .04, K[j + 1] - K[j] - .5), ((J[i] + J[i + 1]) / 2, .06, (K[j] + K[j + 1]) / 2), pc(t, i + j))
-    cx, cz = 31.0, 54.6; patch(a, cx, cz + .4, 6.3, 4.6, rng, pc(.16)); patch(a, cx - .4, cz - .2, 4.6, 3.4, rng, pc(.1), .15)
+    cx, cz = 31.0, 54.6
     for x, z, w, h, t in ((cx - 4.6, cz + 2.2, 8, 7, 20), (cx + 3.6, cz + 3.4, 8, 6, 140), (cx - .5, cz + 4.4, 10, 5, 75)): floor_card('soot', x, z, w, h, t, .0, F + .2)
     P.add(settle(P, at(box((7.4, .8, 5.0), .04), (32.6, 0, 52.2), (38, 8, 0)), .06, F), pc(.6, 1))                           # the slab, leaning back on the wall
     for k, (x, z, L, yaw, tip) in enumerate(((28.0, 56.6, 5.2, 64, 4), (33.6, 57.6, 4.2, -18, -3))):
@@ -405,7 +393,7 @@ def debris():
         for e in (-1, 1): [rebar(At(P, 0, 0, 0), (x + c * e * L / 2, y + .4 + i * .35, z - s * e * L / 2), (c * e, .15, -s * e), rng.uniform(1.0, 2.2), rng) for i in range(2)]
     for k in range(15): t, d = rng.uniform(0, math.tau), rng.uniform(.5, 1.0); chunk(P, cx - .6 + math.cos(t) * 5.4 * d, max(50.2, cz + 1.0 + math.sin(t) * 3.4 * d), rng.uniform(.4, 1.05), rng, pc(rng.uniform(.5, .66), k))
     def grit(x, z, rx, rz, n, r0=.12, r1=.4, dust=True):
-        if dust: patch(a, x, z, rx * .95, rz * .95, rng, pc(.14)); floor_card('soot', x, z, rx * 3.0, rz * 3.0, rng.uniform(0, 360), .0, F + .18)
+        if dust: floor_card('soot', x, z, rx * 3.0, rz * 3.0, rng.uniform(0, 360), .0, F + .18)
         for k in range(n):
             t, d = rng.uniform(0, math.tau), math.sqrt(rng.random()); q, w = x + math.cos(t) * rx * d, z + math.sin(t) * rz * d
             if X0 + .4 < q < X1 - .4 and Z0 + .4 < w < Z1 - .4: chunk(P, q, w, rng.uniform(r0, r1), rng, pc(rng.uniform(.5, .68), k))
@@ -419,7 +407,7 @@ def debris():
     # the floor: trodden dirt from the stair to the vault, oil under the machines, water stains along the drains, soot by the fall
     for k, x, z, cw, ch, yw, tr in (('scuff', -22.5, 103.5, 8, 6, 20, .05), ('scuff', -14, 108, 8, 6, 60, .1), ('scuff', -3, 111, 9, 6, 85, .1), ('splash', 30.5, 112.5, 7, 5, 10, .05), ('soot', -30.5, 109.8, 7, 5.5, 80, .1), ('tide', -8.6, 88, 5, 7, 0, .1), ('tide', 8.8, 60.5, 5, 6, 15, .1),
                                 ('splash', -3.5, 76, 8, 8, 40, .1), ('soot', 24.5, 60.5, 9, 8, 30, .1), ('damp', 20, 85, 9, 8, 10, .1), ('scuff', 33.0, 84, 6, 8, 5, .1), ('scuff', 33.0, 103.5, 6, 8, 8, .15), ('soot', 1.5, 97, 9, 7, 70, .15), ('splash', -33.5, 90, 6, 7, 0, .1), ('damp', -34.0, 68, 7, 9, 0, .1),
-                                ('damp', 2.5, 56, 9, 7, 90, .1), ('splash', 15.5, 108, 6, 6, 50, .15), ('rust', 13.6, 112.3, 4, 4, 0, .1), ('rust', -13.6, 112.3, 4, 4, 0, .1), ('mould', 17.6, 55.0, 8, 3, 90, .1), ('soot', -26, 51.5, 8, 4, 90, .1)): floor_card(k, x, z, cw, ch, yw, tr)
+                                ('damp', 2.5, 56, 9, 7, 90, .1), ('splash', 15.5, 108, 6, 6, 50, .15), ('rust', -13.6, 112.3, 4, 4, 0, .1), ('mould', 17.6, 55.0, 8, 3, 90, .1), ('soot', -26, 51.5, 8, 4, 90, .1)): floor_card(k, x, z, cw, ch, yw, tr)
     q = random.Random(5)                                                    # wide soft dirt under it all, so no bay reads clean
     for i in range(6):
         for j in range(5): floor_card(q.choice(('soot', 'damp', 'mould', 'mould')), -32 + i * 12.8 + q.uniform(-3, 3), 55 + j * 14.5 + q.uniform(-3, 3), q.uniform(11, 17), q.uniform(10, 15), q.uniform(0, 360), q.uniform(.05, .3))

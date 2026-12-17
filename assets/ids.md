@@ -176,7 +176,7 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - LastStopMotelDress (Model, motel fronts over the pool, KIT=moteldress): 77189016370600 (2026-12-16)
 - LastStopRuinDress (Model, rubble / planks / paper over Map 1, KIT=ruindress): 88162930817887 (2026-12-16)
 - BlackwellDress (Models, depth pass over Map 2, KIT=A / B / C / D / E): 75408515940367, 86979932753964, 93338499860330, 131428794099429, 106639694869696 (2026-12-16, round 3: E = the morgue)
-- BlackwellDressF (Model, Sub-Level B: vault surround, stair, roof, walls, debris, KIT=F): 101624620296671 (2026-12-17, revision 3)
+- BlackwellDressF (Model, Sub-Level B: vault surround, stair, roof, walls, debris, KIT=F): 101624620296671 (2026-12-17, revision 4)
 - Blackwell generator (Model, the morgue generator with thin steel radiator fins, KIT=G): 126630623034175 (2026-12-17)
 - 2026-12-16 boss body shapes (group 64639297, Approved; mesh numbers in assets/design/BossMesh/ids.json): CharacterMeshKit12-20 114201256053828, 107060094688533, 133853970051005, 140492774747211, 97485103414128, 87458392293780, 95068995605488, 103446654187722, 113803334752879
 - 2026-12-16 Last Stop trees (tools/trees): RoadPines model 81478485654716, FirBushes model 94255959083452, PineCards mesh 139180873132509, PineCardsAtlas image 70391483939173 (in use; 90741326208145 = old 2k version, unused)

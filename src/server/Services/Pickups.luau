@@ -123,7 +123,8 @@ end
 -- the surface under a point (props and floors), or the point. No visible part under it (the prop it lay on was taken
 -- out of the place, and a room's floor mesh can be CanQuery off): the floor's invisible collider, so it never hangs in
 -- the air (user 2026-12-14: Patient File 4 floated 3.7 over the records room floor, its desk gone)
-local function surfaceAt(pos: Vector3): Vector3
+-- the point under pos, and whether it is a room's floor (not a prop's top)
+local function surfaceAt(pos: Vector3): (Vector3, boolean)
 	local hit = castVisible(pos + Vector3.new(0, 2, 0), Vector3.new(0, -12, 0))
 	if not hit then
 		local rp = RaycastParams.new()
@@ -132,7 +133,7 @@ local function surfaceAt(pos: Vector3): Vector3
 		rp.RespectCanCollide = true
 		hit = workspace:Raycast(pos + Vector3.new(0, 2, 0), Vector3.new(0, -40, 0), rp)
 	end
-	return hit and hit.Position or pos
+	return hit and hit.Position or pos, hit ~= nil and hit.Instance.Name:find("^Floor") ~= nil
 end
 
 -- ── room for an item (user 2026-12-13 twice: "syringe still spawning in items") ──
@@ -402,8 +403,13 @@ local function makeFile(n: number, at: Vector3, life: number?, yaw: number?): Mo
 	m.Name = "PatientFile_" .. n
 	m:SetAttribute("File", n)
 	m:SetAttribute("Dropped", life ~= nil)
-	local top = if yaw then at else surfaceAt(at) -- (a checked spot comes with its yaw: laid exactly there)
-	local cf = CFrame.new(top + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, yaw or rng:NextNumber(0, math.pi * 2), 0)
+	local top, onFloor = at, false -- (a checked spot comes with its yaw: laid exactly there)
+	if not yaw then
+		top, onFloor = surfaceAt(at)
+	end
+	-- a floor's dirt cards lie up to .12 over it (Build/GrimePass; the vault hall's slabs and cards up to .24): the file on top
+	local lift = if not onFloor then 0.04 elseif at.Y < -40 then 0.27 else 0.15
+	local cf = CFrame.new(top + Vector3.new(0, lift, 0)) * CFrame.Angles(0, yaw or rng:NextNumber(0, math.pi * 2), 0)
 	local body = part("Folder", m, Vector3.new(0.95, 0.05, 1.25), cf, TAN, Enum.Material.Fabric)
 	part("Sheet", m, Vector3.new(0.85, 0.02, 1.15), cf * CFrame.new(0.06, 0.035, -0.12) * CFrame.Angles(0, math.rad(6), 0), PAPER)
 	part("Tab", m, Vector3.new(0.32, 0.05, 0.12), cf * CFrame.new(-0.25, 0, -0.68), TAN, Enum.Material.Fabric)

@@ -1,4 +1,4 @@
--- Last Stop draws only what can be seen (perf pass 2026-12-16; replaces NearOnly). Looks only, all local:
+-- Last Stop draws only what can be seen (perf pass 2026-12-16; replaces NearOnly); Blackwell: its dirt cards. Looks only, all local:
 --   * a room's inside is drawn from in and round that room (Config/LastStopRooms), not from across the map
 --   * a prop goes when it is too far away to matter for its size (FAR x its radius, never nearer than NEAREST)
 --   * the bunker's underground only from near its box (its outside always: it is a landmark); from deep inside, no outdoors
@@ -144,6 +144,17 @@ local function collect(level: Instance, structure: Instance, stop: Instance)
 	end
 end
 
+-- Blackwell hides nothing but its see-through dirt cards beyond CARD studs (most of them lie behind walls: 27-113 draws a view)
+local function collectCards(structure: Instance)
+	for _, name in { "GrimePass", "BlackwellDress", "BlackwellSubB" } do
+		local m = structure:FindFirstChild(name)
+		local f = m and m:FindFirstChild("Stains")
+		for _, p in f and f:GetChildren() or {} do
+			add(p)
+		end
+	end
+end
+
 local function pass(at: Vector3)
 	local inRoom = nil
 	for _, r in Rooms do
@@ -190,12 +201,16 @@ end
 function MapCull.start()
 	local level = workspace:WaitForChild("Map"):WaitForChild("Level1")
 	local structure = level:WaitForChild("Structure")
-	local stop = structure:WaitForChild("LastStop", 10) -- Map 2 has none: nothing to do there
-	if not stop then
+	local stop = structure:WaitForChild("LastStop", 10) -- Map 2 has none: only its dirt cards
+	task.wait(1) -- client dressing (BodyTidy, Look) settles first
+	if stop then
+		collect(level, structure, stop)
+	else
+		collectCards(structure)
+	end
+	if #units == 0 then
 		return
 	end
-	task.wait(1) -- client dressing (BodyTidy, Look) settles first
-	collect(level, structure, stop)
 	local acc, last = STEP, Vector3.zero
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt

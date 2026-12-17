@@ -499,12 +499,12 @@ return {
 	-- dragged on steel over the grind, the gust up the stair, a low boom under the slam, rubble after it
 	SealWheel = { Id = 9114766331, Volume = 0.8, Pitch = 0.9, Length = 1.4, Near = 12, Far = 110 },
 	SealGroan = { Id = 9114882891, Volume = 0.7, Pitch = 0.75, Near = 16, Far = 150 },
-	SealBolts = { Id = 9125681884, Volume = 0.8, Pitch = 0.7, Near = 14, Far = 130 },
+	SealBolts = { Id = 9119633643, Volume = 1, Pitch = 0.7, Near = 14, Far = 130 },
 	SealAir = { Id = 9116495722, Volume = 0.75, Pitch = 0.85, Near = 16, Far = 140 },
-	SealDrag = { Id = 9116624884, Volume = 0.6, Pitch = 0.85, Length = 3, Near = 14, Far = 140 },
+	SealDrag = { Id = 9116621800, Volume = 0.45, Pitch = 0.85, Length = 3, Near = 14, Far = 140 },
 	SealGust = { Id = 9113052976, Volume = 0.8, Pitch = 0.6, Near = 14, Far = 120 },
-	SealBoom = { Id = 9119388187, Volume = 0.9, Pitch = 0.8, Near = 22, Far = 190 },
-	SealDebris = { Id = 9114034406, Volume = 0.5, Pitch = 0.95, Length = 3.5, Near = 12, Far = 110 },
+	SealBoom = { Id = 9116892160, Volume = 0.7, Pitch = 0.75, StartAt = 0.6, Near = 22, Far = 190 },
+	SealDebris = { Id = 9118770617, Volume = 0.5, Pitch = 0.9, Near = 12, Far = 110 },
 	SealThud = { Id = 9120371230, Volume = 0.9, Pitch = 0.42, Length = 1.2, Near = 14, Far = 140 },
 	-- Map 2 Warden's Key (World/WardenKey, World/VaultCutscene): no new uploads, all re-used PSE takes from the library above.
 	-- A lying piece hums (Electric Hum 15, high + quiet); a part ticked off = the Vault Cell reveal swell pitched up; the

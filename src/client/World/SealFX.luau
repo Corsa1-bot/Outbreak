@@ -365,7 +365,7 @@ function SealFX.play(home: CFrame, size: Vector3, startAt: number)
 				emit("side" .. i, { jet = 46, grit = 40 })
 				emit("end" .. i, { jet = 18, grit = 16 })
 			end
-			Kit.flash(centre + Vector3.yAxis * 2, SPECK, 1.4, 16, 0.3)
+			Kit.flash(centre + Vector3.yAxis, SPECK, 1.2, 11, 0.3) -- (range 16 drew a lit disc on the ceiling, Play 2026-12-17)
 			shake(2.2 * felt(60))
 			DustPuff.sift(centre)
 		end)
@@ -374,7 +374,7 @@ function SealFX.play(home: CFrame, size: Vector3, startAt: number)
 			rates("side" .. i, { jet = 70 * jets, grit = 45 * jets })
 			rates("end" .. i, { jet = 26 * jets, grit = 18 * jets })
 		end
-		local pour = t < T_SLIDE and 0 or t < T_SLAM and 0.35 + 0.65 * math.sin(math.pi * math.min(1, u * 1.15)) or (1 - k01(t, T_SLAM + 0.2, T_SLAM + 1.2)) * 0.45
+		local pour = t < T_SLIDE and 0 or t < T_SLAM and 0.35 + 0.65 * math.sin(math.pi * math.min(1, u * 1.15)) or (1 - k01(t, T_SLAM + 0.3, T_SLAM + 1.8)) * 0.6
 		rates("gap", { boil = 34 * pour, curl = 9 * pour, grit = 90 * pour,
 			haze = t > T_GUST and 8 * (1 - k01(t, T_SLAM + 0.6, T_END - 1.4)) or 0 })
 		rates("lip", { boil = 20 * pour, curl = 7 * pour })
@@ -409,17 +409,19 @@ function SealFX.play(home: CFrame, size: Vector3, startAt: number)
 		once("slamfx", t, T_SLAM, function()
 			local edge = at(size.X / 2, 0.2, 0)
 			for i = 1, 2 do
-				emit("side" .. i, { jet = 60, grit = 60 })
+				emit("side" .. i, { jet = 80, grit = 80 })
+				emit("end" .. i, { jet = 30, grit = 24 })
 			end
-			emit("stair", { wall = 12, curl = 5, grit = 40 })
-			emit("lip", { boil = 16, curl = 6 })
+			emit("stair", { wall = 24, curl = 8, grit = 70 })
+			emit("lip", { boil = 30, curl = 12 })
+			emit("gap", { boil = 22, curl = 8, grit = 90, haze = 8 })
 			for i = -2, 2 do
 				local p = at(size.X / 2 - 0.2, 0.15, i * halfL * 0.4)
 				Kit.sparks(p, 4, -slide + Vector3.yAxis, 26, 0.8)
 				Kit.chunks(p - slide * 0.6, 2, 0.45, Color3.fromRGB(120, 116, 106), Enum.Material.Concrete, -slide, 0.7)
 				DustPuff.sift(centre + long * (i * halfL * 0.45) - slide * 6)
 			end
-			Kit.flash(edge + Vector3.yAxis * 1.5, Color3.fromRGB(255, 206, 150), 2.6, 18, 0.35)
+			Kit.flash(edge + Vector3.yAxis, Color3.fromRGB(255, 206, 150), 2.4, 11, 0.3)
 			local f = felt(75)
 			FirstPerson.kick(-4.5 * f, rng:NextNumber(-1.5, 1.5) * f, rng:NextNumber(-2.5, 2.5) * f)
 			Kit.fov(5 * f, 0.6)

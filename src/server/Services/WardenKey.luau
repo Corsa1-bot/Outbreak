@@ -9,19 +9,25 @@
 --     prompt "PICK UP KEY BLADE". A checklist, not a craft (user 2026-12-13: the Key Jig + its 45 s defence were cut as a
 --     "boring step"): a part picked up counts for the whole team at once and for good (never carried, never re-dropped
 --     on a death or a leave), in any order; the HUD ticks it off (UI/KeyTracker).
---   The 4th part = the key is whole straight away: the vault door cutscene for everyone (CutAt), then Match ends the run
---     as a WIN ("TO BE CONTINUED", lobby).
+--   The 4th part = the key is whole (user 2026-12-17, the vault ending, assets/design/VaultEnding/SHOTLIST.md): the
+--     ESCAPE / ENDLESS vote queues for the round break (Services/EndChoice, like Last Stop's tower; attr ChoiceWait).
+--     ESCAPE -> Stage "ready": the vault door says INSERT THE WARDEN'S KEY (HUD: take it to the vault). The first player
+--     to use it starts Stage "cycling" (CycleAt, CutBy = that player = the cutscene's eyes): HoldTime s of the door
+--     drawing its bolts while a horde pours in (Config.Hold). Then the cutscene for everyone (CutAt, CutFrom = how far
+--     in it starts), then Match ends the run as a WIN. ENDLESS -> attr Endless, the door stays shut.
 --   The vault door (map prop VaultDoor, back of Sub-Level B) carries a prompt that says what opens it (user 2026-12-13):
 --     "NEEDS THE WARDEN'S KEY" / "KEY PARTS n/4", Kind "VaultDoor" (client World/Progress: a locked rattle + toast on E);
 --     off once the key is whole (the cutscene opens it).
 --   Dying on round FinalRound restarts it (Match asks WardenKey.retry); workspace attr Hardcore = true: game over.
 -- State for late joiners: ReplicatedStorage.WardenKey attrs: <Piece> = "" | "World" | "Have", <Piece>By (finder's name),
--- <Piece>Id (UserId), Stage = "parts" | "full", CutAt (server time). News: remote WardenKey { kind = "Loot" | "Found" |
+-- <Piece>Id (UserId), Stage = "parts" | "full" | "ready" | "cycling", ChoiceWait, Endless, CycleAt, CutBy (UserId),
+-- CutAt (server time), CutFrom (s into the cutscene). News: remote WardenKey { kind = "Loot" | "Found" |
 -- "Full" | "Retry", piece?, by?, n? }.
 -- Studio hook: workspace attr DevKey = "blade" | "seal" | "chip" | "core" (drop it 8 studs in front of player 1, the boss
 -- drop path) | "take[:Piece]" (player 1 picks up the nearest / named lying piece, the real path) | "parts" (blade, seal,
--- chip dropped + taken) | "cutscene" (the cutscene only, the match goes on) | "win" (all four in: cutscene + the real
--- win) | "reset". A pickup with DevPrompt = "KeyBlade" (etc).
+-- chip dropped + taken) | "cutscene" (the cutscene only, the match goes on) | "win" (all four in: the vote queues) |
+-- "ready" (all four in, the vote skipped: INSERT is live) | "insert" (player 1 inserts the key: the hold-out) |
+-- "end" (the cutscene + the real win now) | "reset". A pickup with DevPrompt = "KeyBlade" (etc).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -36,6 +42,7 @@ local Progress = require(script.Parent.Progress)
 local PlayerData = require(script.Parent.PlayerData)
 local DevPrompt = require(script.Parent.DevPrompt)
 local BossLoot = require(script.Parent.BossLoot)
+local EndChoice = require(script.Parent.EndChoice)
 
 local WardenKey = {}
 local on = false
@@ -47,6 +54,7 @@ local doorPrompt: ProximityPrompt? -- on the vault door: what it needs
 local stage = "parts"
 local won = false
 local endsAt = 0
+local gen = 0 -- a new match / reset stops a hold-out's timers
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -131,6 +139,7 @@ local function makePickup(piece: string, pos: Vector3, height: number?)
 end
 
 local beginEnding -- (below)
+local ready, insert -- (below: the vote and the door prompt call them)
 
 -- the 4th part is in: the key is whole
 local function completeKey(why: string)
@@ -142,7 +151,87 @@ local function completeKey(why: string)
 	news({ kind = "Full" })
 	print("[WardenKey] the key is whole: " .. why)
 	refreshDoor()
-	beginEnding()
+	-- the vote waits for the round break (Match: EndChoice.atBreak); ESCAPE sends the key down to the vault
+	if EndChoice.queue({
+		map = "Blackwell",
+		title = "THE KEY IS WHOLE",
+		escapeLabel = "OPEN THE VAULT",
+		escapeDesc = "TAKE THE KEY DOWN TO THE VAULT AND END THE RUN",
+		endlessDesc = "KEEP FIGHTING FOR MORE XP",
+		onOpen = function()
+			state:SetAttribute("ChoiceWait", nil)
+		end,
+		onEscape = function()
+			ready("ESCAPE voted")
+		end,
+		onEndless = function()
+			state:SetAttribute("Endless", true)
+		end,
+	}) then
+		state:SetAttribute("ChoiceWait", true)
+	else
+		ready("no vote to wait for")
+	end
+end
+
+-- ESCAPE: the door takes the key
+function ready(why: string)
+	if stage ~= "full" then
+		return
+	end
+	stage = "ready"
+	state:SetAttribute("Stage", stage)
+	state:SetAttribute("ChoiceWait", nil)
+	news({ kind = "Ready" })
+	refreshDoor()
+	print("[WardenKey] the key goes down to the vault: " .. why)
+end
+
+local function standingPov(first: Player?): Player?
+	if first and first.Parent and Survivors.standing(first) then
+		return first
+	end
+	for _, p in Survivors.list() do
+		if Survivors.standing(p) then
+			return p
+		end
+	end
+	return nil
+end
+
+-- the key goes in: the door draws its bolts for HoldTime s while the horde comes (the final stand)
+function insert(player: Player)
+	if stage ~= "ready" or won or not Survivors.standing(player) or not playing() then
+		return
+	end
+	stage = "cycling"
+	gen += 1
+	local my = gen
+	state:SetAttribute("Stage", stage)
+	state:SetAttribute("CutBy", player.UserId)
+	state:SetAttribute("CycleAt", now() + 0.2)
+	refreshDoor()
+	news({ kind = "Insert", by = player.DisplayName })
+	local h = Config.Hold
+	local n = h.Base + h.PerPlayer * #Survivors.list()
+	print(("[WardenKey] %s turns the key: %d s hold-out, %d zombies"):format(player.Name, Config.HoldTime, n))
+	Zombies.extra(n, h.Gap)
+	task.delay(Config.HoldTime * 0.5, function()
+		if my == gen and stage == "cycling" and playing() then
+			Zombies.extra(math.ceil(n * h.Second), h.Gap)
+		end
+	end)
+	task.delay(Config.HoldTime, function()
+		if my ~= gen or stage ~= "cycling" or not playing() then
+			return
+		end
+		local pov = standingPov(player)
+		if not pov then
+			return -- everyone is down: Match ends the run as a loss
+		end
+		state:SetAttribute("CutBy", pov.UserId)
+		beginEnding(Config.CutFrom)
+	end)
 end
 
 function pickUp(player: Player, piece: string)
@@ -181,9 +270,12 @@ function refreshDoor()
 	if not doorPrompt then
 		return
 	end
-	doorPrompt.Enabled = stage ~= "full"
-	doorPrompt.ObjectText = ("KEY PARTS %d/%d"):format(secured(), #Config.Parts)
-	local label = "NEEDS THE WARDEN'S KEY"
+	doorPrompt.Enabled = stage == "parts" or stage == "ready"
+	local open = stage == "ready"
+	doorPrompt.ObjectText = if open then "THE VAULT" else ("KEY PARTS %d/%d"):format(secured(), #Config.Parts)
+	doorPrompt.HoldDuration = if open then 0.8 else 0
+	doorPrompt:SetAttribute("Open", open) -- (client World/Progress: no locked rattle)
+	local label = if open then "INSERT THE WARDEN'S KEY" else "NEEDS THE WARDEN'S KEY"
 	doorPrompt.ActionText = label
 	doorPrompt:SetAttribute("Label", label)
 end
@@ -215,18 +307,23 @@ local function setupDoor()
 	pr.KeyboardKeyCode = Enum.KeyCode.E
 	pr:SetAttribute("Kind", "VaultDoor")
 	pr.Parent = spot
+	pr.Triggered:Connect(function(who)
+		insert(who)
+	end)
 	doorPrompt = pr
 	refreshDoor()
 end
 
 -- ---------------------------------------------------------------- the end
 
-function beginEnding()
+function beginEnding(from: number?)
 	if won then
 		return
 	end
 	won = true
-	endsAt = os.clock() + Config.CutsceneTime + Config.EndCardTime
+	EndChoice.win() -- (ends an ESCAPE's hold; Match sees WardenKey.won first and waits out the cutscene)
+	state:SetAttribute("CutFrom", from or 0)
+	endsAt = os.clock() + Config.CutsceneTime - (from or 0) + Config.EndCardTime
 	for _, p in Players:GetPlayers() do
 		-- skippable once seen (saved flag; Studio never saves, so it is always fresh there)
 		p:SetAttribute("VaultCutSkip", PlayerData.flag(p, "SeenVaultCut"))
@@ -271,7 +368,11 @@ function WardenKey.reset()
 	end
 	won = false
 	endsAt = 0
+	gen += 1
 	stage = "parts"
+	for _, a in { "ChoiceWait", "Endless", "CycleAt", "CutBy", "CutFrom" } do
+		state:SetAttribute(a, nil)
+	end
 	for _, m in pickups do
 		m:Destroy()
 	end
@@ -361,6 +462,19 @@ local function devKey(cmd: string)
 			end
 		end
 		completeKey("DevKey win")
+	elseif cmd == "ready" or cmd == "insert" then
+		for _, k in Config.Parts do
+			if not have(k) then
+				setPiece(k, "Have", p)
+			end
+		end
+		stage = if stage == "parts" then "full" else stage
+		ready("DevKey " .. cmd)
+		if cmd == "insert" and p then
+			insert(p)
+		end
+	elseif cmd == "end" then
+		beginEnding()
 	elseif cmd == "reset" then
 		WardenKey.reset()
 		print("[WardenKey] reset")

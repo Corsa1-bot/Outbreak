@@ -329,7 +329,9 @@ local function play(startAt: number)
 	local function once(name: string, t: number, now: number, fn)
 		if now >= t and not fired[name] then
 			fired[name] = true
-			fn()
+			if t >= startAt - 0.05 then -- (a cut that starts late, CutFrom after a hold-out, skips the beats before it)
+				fn()
+			end
 		end
 	end
 	local t0 = os.clock() - startAt
@@ -485,6 +487,75 @@ local function play(startAt: number)
 	running = false
 end
 
+-- ---------------------------------------------------------------- the final stand
+
+-- Services/WardenKey Stage "cycling" (user 2026-12-17): the key sits turned in the hub and the door draws its 12 bolts
+-- one by one over Config.HoldTime (the door is the timer), the wheel creeping round, the room's lamps pulsing red, a
+-- klaxon every 10 s. No camera: the team is fighting. play() takes the door over from CutFrom when CutAt comes.
+local cycleConn: RBXScriptConnection? = nil
+local function stopCycle(keep: boolean)
+	if cycleConn then
+		cycleConn:Disconnect()
+		cycleConn = nil
+		if not keep and not running then
+			restore()
+		end
+	end
+end
+
+local function cycle(at: number)
+	if running or cycleConn then
+		return
+	end
+	local door = findDoor()
+	if not door then
+		return
+	end
+	restore()
+	buildCopy(door)
+	opened = true
+	local D = rig.D
+	grabLights(D.Position)
+	local hubFront = D * CFrame.new(0, 0, -4.05)
+	local keyLen = 3.3 * KEY_SCALE
+	local inserted = CFrame.fromMatrix((hubFront * CFrame.new(0, 0, -(keyLen - 1.9 * KEY_SCALE))).Position, D.LookVector * -1, D.UpVector)
+	local step = Config.HoldTime / 12
+	local fired = {}
+	cycleConn = RunService.Heartbeat:Connect(function()
+		if running or not rig then
+			return stopCycle(true) -- (play() rebuilt the door)
+		end
+		local t = workspace:GetServerTimeNow() - at
+		rig.key:PivotTo(inserted * CFrame.Angles(ease(span(t, 0.3, 0.9)) * math.pi / 2, 0, 0))
+		for i, e in rig.bolts do
+			local b = ease(span(t, (i - 0.6) * step, (i - 0.6) * step + 0.7))
+			e.part.CFrame = D * CFrame.new(-e.dir * 1.3 * b) * e.rest
+			if b > 0 and not fired[i] then
+				fired[i] = true
+				Sfx.play("VaultBoltsBack")
+				local s = rig.steam[(i - 1) % #rig.steam + 1]
+				if s then
+					s:Emit(3)
+				end
+			end
+		end
+		local spin = CFrame.Angles(0, 0, math.clamp(t / Config.HoldTime, 0, 1) * math.pi * 3)
+		for _, e in rig.wheel do
+			e.part.CFrame = D * spin * e.rest
+		end
+		local k = math.floor(t / 10)
+		if t >= 0 and not fired["k" .. k] then
+			fired["k" .. k] = true
+			Sfx.play(if k == 0 then "VaultKeyTurn" else "VaultDoorAlarm")
+		end
+		local alarm = 0.65 + 0.35 * math.sin(t * 7)
+		for l, v in lights do
+			l.Color = v[1]:Lerp(ALARM, alarm * 0.85)
+			l.Brightness = v[2] * (0.6 + 0.6 * alarm)
+		end
+	end)
+end
+
 function VaultCutscene.start()
 	local state = ReplicatedStorage:WaitForChild("WardenKey", 30) :: Folder?
 	if not state or not state:GetAttribute("On") then
@@ -506,11 +577,21 @@ function VaultCutscene.start()
 			if late < 0 then
 				task.wait(-late)
 			end
-			play(math.max(0, late))
+			play(math.max(0, late) + (state:GetAttribute("CutFrom") or 0))
 		end)
 	end
 	state:GetAttributeChangedSignal("CutAt"):Connect(onCut)
 	onCut()
+	local function onCycle()
+		local at = state:GetAttribute("CycleAt")
+		if type(at) == "number" and state:GetAttribute("Stage") == "cycling" and not player:GetAttribute("InMenu") then
+			cycle(at)
+		elseif type(at) ~= "number" then
+			stopCycle(false)
+		end
+	end
+	state:GetAttributeChangedSignal("CycleAt"):Connect(onCycle)
+	onCycle()
 end
 
 return VaultCutscene

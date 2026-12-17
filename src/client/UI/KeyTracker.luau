@@ -196,6 +196,7 @@ local function mount(cfg, state: Folder)
 		Position = UDim2.fromOffset(0, HEAD + n * (ROW + GAP)), Size = UDim2.fromOffset(WIDTH, 18), Parent = box,
 	})
 
+	local lastGot, lastTick = 0, 0
 	local function draw()
 		local got = 0
 		for _, piece in cfg.list do
@@ -226,6 +227,7 @@ local function mount(cfg, state: Folder)
 			end
 			r.had = have
 		end
+		lastGot = got
 		count.Text = ("%d/%d"):format(got, n)
 		count.TextColor3 = if got == n then GLOW else Theme.Dim
 		footer.Text = if cfg.footer then cfg.footer(got, n) elseif got == n then "THE KEY IS WHOLE" else ""
@@ -239,6 +241,10 @@ local function mount(cfg, state: Folder)
 	RunService.Heartbeat:Connect(function()
 		if not hud.Enabled then
 			return
+		end
+		if cfg.ticking and cfg.ticking() and os.clock() - lastTick > 0.25 then -- (a countdown in the footer)
+			lastTick = os.clock()
+			footer.Text = cfg.footer(lastGot, n)
 		end
 		local k = 0.5 + 0.5 * math.sin(os.clock() * 3.2)
 		for _, piece in cfg.list do
@@ -305,6 +311,25 @@ function KeyTracker.start()
 		end,
 		have = function(where)
 			return where == "Have"
+		end,
+		-- the vault ending (Services/WardenKey): vote at the round break -> to the vault -> hold it while the door opens
+		footer = function(got, n)
+			local stage = state:GetAttribute("Stage")
+			if stage == "cycling" then
+				local left = Config.HoldTime - (workspace:GetServerTimeNow() - (state:GetAttribute("CycleAt") or 0))
+				return ("HOLD THE VAULT  0:%02d"):format(math.clamp(math.ceil(left), 0, 59))
+			elseif stage == "ready" then
+				return "TAKE THE KEY TO THE VAULT: SUB-LEVEL B"
+			elseif state:GetAttribute("Endless") then
+				return "ENDLESS: THE VAULT STAYS SHUT"
+			elseif state:GetAttribute("ChoiceWait") then
+				return "KEY WHOLE: HOLD OUT TILL THE ROUND ENDS"
+			end
+			return if got == n then "THE KEY IS WHOLE" else ""
+		end,
+		watch = { "Stage", "ChoiceWait", "Endless" },
+		ticking = function()
+			return state:GetAttribute("Stage") == "cycling"
 		end,
 	}, state)
 end

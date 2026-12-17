@@ -39,7 +39,9 @@ Last Stop's spawn shop and garage. Asset ids: assets/ids.md. Per-room notes and 
 - Dirt is never a flat shape baked into a mesh: hard edges read as a sheet of paper. `bw_floor_strip.py` took 160 out of the shells
   (edit the old upload pack, refuse a mesh whose size or triangle count differs, swap with `BlackwellFloors`). A scrap nobody can explain: hide the room-wide meshes one by one in Play until it goes.
 - The Blackwell place streams: client code that lists map parts once at the start finds almost none. Follow `ChildAdded` (`World/MapCull.followCards`).
-- A card must stand in front of the wall's panelling (Blackwell .16, so .19) and over the floor's overlays (.08); pickups go on top of it.
+- A card must stand in front of the wall's panelling and boards (.19 on both maps) and over the floor's overlays (.08); pickups go on top of it.
+- Too faint or buried? Paint the cards pink, opacity 0, capture, put them back: missing = buried. Keep-clear needs run-time pieces
+  too (wall-buy boards come from Config/WallBuys*, not the place). Where furniture covers the walls (Last Stop), the floor carries it.
   `GrimePass.remove` takes it out; areas = a pilot room.
 - Floor dirt = `LookStains.FLOORS` (ragged islands). The round mould / soot images read as "circle stains" on a plain floor.
 - Find floors by height, not by normal: rays meet the bevels of tiled floors at any angle.

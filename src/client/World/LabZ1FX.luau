@@ -81,13 +81,13 @@ local function build()
 	end
 	-- 1 floor fog: flat sheets lying on the bay floor (VelocityPerpendicular + a tiny up speed)
 	box("BayFog", Vector3.new(0, F + 0.25, 131.6), Vector3.new(27, 0.2, 7.6), with({
-		Size = seq(0, 6, 1, 9), Transparency = seq(0, 1, 0.25, 0.8, 0.75, 0.84, 1, 1), Lifetime = NumberRange.new(9, 13), Rate = 5,
+		Size = seq(0, 7, 1, 11), Transparency = seq(0, 1, 0.25, 0.62, 0.75, 0.7, 1, 1), Lifetime = NumberRange.new(9, 13), Rate = 8, -- (Play: .8 was invisible from eye height)
 		Speed = NumberRange.new(0.05, 0.15), EmissionDirection = Enum.NormalId.Top, Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 		RotSpeed = NumberRange.new(-6, 6), Acceleration = Vector3.new(0.05, 0, -0.04),
 	}))
 	-- 2 the cold rolling out through the gap of the jammed outer door (x -4 .. 1.4), low, toward the vault
 	box("DoorSpill", Vector3.new(-1.3, F + 0.6, 136.6), Vector3.new(5, 1, 0.6), with({
-		Size = seq(0, 1.5, 1, 6), Transparency = seq(0, 1, 0.2, 0.74, 0.7, 0.84, 1, 1), Lifetime = NumberRange.new(4, 6), Rate = 9,
+		Size = seq(0, 1.5, 1, 6), Transparency = seq(0, 1, 0.2, 0.6, 0.7, 0.75, 1, 1), Lifetime = NumberRange.new(4, 6), Rate = 12,
 		Speed = NumberRange.new(1.2, 2.2), EmissionDirection = Enum.NormalId.Back, SpreadAngle = Vector2.new(25, 8), Drag = 0.6,
 		Acceleration = Vector3.new(0, -0.08, 0), RotSpeed = NumberRange.new(-12, 12),
 	}), CFrame.lookAt(Vector3.new(-1.3, F + 0.6, 136.6), Vector3.new(-1.3, F + 0.6, 130)))
@@ -115,8 +115,8 @@ local function build()
 	-- 6 dust: only lit things show it (LightInfluence 1), so it lives in the torch beam and round the red lamps
 	box("Dust", Vector3.new(0, F + 5, 140), Vector3.new(28, 10, 24), {
 		Texture = TEX.ash, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random,
-		Color = ColorSequence.new(Color3.fromRGB(200, 196, 188)), LightInfluence = 1, LightEmission = 0.1,
-		Size = seq(0, 0.07, 1, 0.05), Transparency = seq(0, 1, 0.2, 0.3, 0.8, 0.4, 1, 1), Lifetime = NumberRange.new(9, 12), Rate = 22,
+		Color = ColorSequence.new(Color3.fromRGB(200, 196, 188)), LightInfluence = 1, LightEmission = 0,
+		Size = seq(0, 0.045, 1, 0.035), Transparency = seq(0, 1, 0.2, 0.45, 0.8, 0.55, 1, 1), Lifetime = NumberRange.new(9, 12), Rate = 14, -- (bigger read as snow)
 		Speed = NumberRange.new(0, 0.12), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0.02, -0.015, 0.01),
 		RotSpeed = NumberRange.new(-40, 40), Rotation = NumberRange.new(0, 360),
 	})

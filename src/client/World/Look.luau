@@ -113,6 +113,7 @@ Look.LIGHTS = {
 	SubbBoard = { 0.6, 11 },
 	-- the Vault Antechamber behind the vault (Build/LabZ1; its beacon is World/LabZ1FX's)
 	LabRed = { 1, 16 },
+	LabRedLow = { 0.45, 10 }, -- the airlock's two corner lamps: a small steel room goes pink at 1 / 16
 	LabFill = { 0.35, 24 },
 	LabWing = { 1, 24 },
 	LabBeacon = { 2.2, 30 },

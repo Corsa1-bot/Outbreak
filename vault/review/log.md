@@ -178,3 +178,4 @@
 - 2026-12-17 user pictures, Map 2: morgue sink clipping the stair rail; dead lamp tube poking up through its fitting; ceiling-hole laths sticking out past the hole -> sink removed (kit E), slats fit the hole (kits A/B/E), tube hangs (BlackwellPropFixes.hangTubes); review B1 + lessons/map.
 - 2026-12-17 user picture: the Vault Cell cable trenches met as a T with a stub and a rail across the mouth -> one L corner (kit E rev 3); lessons/map.
 - 2026-12-17 user on the Vault Antechamber block-in: 'lacking alot of what we have', 'poorly made' for an airlock, blast leaf 'past the wall', wants mist + our particles -> lessons/map think-sheet line, review C10.
+- 2026-12-17 Vault Antechamber v2: 'needs our post apocalyptic feel and more detail on some of the buttons, bake our textures, stains, rips, holes' -> lessons/map think-sheet line + review/map C10 (wear pass + hero panels); Play: frost sheets pink paper, airlock red lamps washed the steel pink (LabRedLow .45/10).

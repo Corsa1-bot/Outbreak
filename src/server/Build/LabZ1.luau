@@ -106,7 +106,7 @@ end
 -- bay reads past the torch; the specimen wing's tanks below the window
 local LAMPS = {
 	{ "LabRed", Vector3.new(-6.4, -38, 134.9) }, { "LabRed", Vector3.new(6.4, -34.8, 153.1) }, { "LabRed", Vector3.new(-14.2, -34.8, 158.5) },
-	{ "LabRed", Vector3.new(5.6, -36.4, 138.6) }, { "LabRed", Vector3.new(-5.6, -36.4, 149.4) },
+	{ "LabRedLow", Vector3.new(5.6, -36.4, 138.6) }, { "LabRedLow", Vector3.new(-5.6, -36.4, 149.4) }, -- (Play: 1 / 16 washed the steel chamber pink)
 	{ "LabFill", Vector3.new(0, -32, 131.5) }, { "LabFill", Vector3.new(0, -37, 158) },
 	{ "LabWing", Vector3.new(-9, -60, 172) }, { "LabWing", Vector3.new(9, -60, 187) }, { "LabWing", Vector3.new(-9, -60, 196) },
 }
@@ -141,7 +141,8 @@ function LabZ1.apply(level: Instance): string
 	lights.Parent = m
 	for _, l in LAMPS do
 		local name, at = l[1], l[2]
-		light(lights, name, at, if name == "LabRed" then RED elseif name == "LabFill" then COLD else WING, if name == "LabFill" then 0.35 else 1, if name == "LabRed" then 16 else 24)
+		local red = name:find("^LabRed") ~= nil
+		light(lights, name, at, if red then RED elseif name == "LabFill" then COLD else WING, if name == "LabRedLow" then 0.45 elseif name == "LabFill" then 0.35 else 1, if name == "LabRedLow" then 10 elseif red then 16 else 24)
 	end
 	m.Parent = structure
 	return ("%d meshes, %d stains, %d lights"):format(n, dirt, #lights:GetChildren())

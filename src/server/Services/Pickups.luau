@@ -133,7 +133,7 @@ local function surfaceAt(pos: Vector3): (Vector3, boolean)
 		rp.RespectCanCollide = true
 		hit = workspace:Raycast(pos + Vector3.new(0, 2, 0), Vector3.new(0, -40, 0), rp)
 	end
-	return hit and hit.Position or pos, hit ~= nil and hit.Instance.Name:find("^Floor") ~= nil
+	return hit and hit.Position or pos, hit ~= nil and (hit.Instance.Name:find("Floor") ~= nil or hit.Instance.Name:find("^Shell_") ~= nil) -- (HallFloor_*, Shell_<room>_*: Blackwell)
 end
 
 -- ── room for an item (user 2026-12-13 twice: "syringe still spawning in items") ──

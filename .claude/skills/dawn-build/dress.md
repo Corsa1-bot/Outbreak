@@ -9,7 +9,7 @@ Last Stop's spawn shop and garage. Asset ids: assets/ids.md. Per-room notes and 
 | Preview | `<spawn / garage / forecourt / carwash / yard>_preview.py -- <shots>` | `bw_dress_preview.py -- <shots>` |
 | Export | `remodel_export.py`, `KIT=<room>dress` | `bw_dress_export.py`, `KIT=A..F` |
 | Place (Edit) | `Build/<Room>Dress` = a Spec for `Build/RoomDress` | `Build/BlackwellDress`; Sub-Level B: `Build/BlackwellSubB` |
-| Then, always | `Ruin.apply`, then `MapShadows.apply` | `BlackwellShadows.apply` |
+| Then, always | `Ruin.apply`, `GrimePass.apply`, then `MapShadows.apply` | `GrimePass.apply`, then `BlackwellShadows.apply` |
 
 ## Steps
 1. **List what is there first**, in Edit AND in Play: wall weapons, perks, fuses, sprays and the box only exist at runtime.
@@ -33,6 +33,10 @@ Last Stop's spawn shop and garage. Asset ids: assets/ids.md. Per-room notes and 
 - The stain images are soft: ONE layer vanishes on a dark wall. Lay the same card twice (second at .25), wide floor dirt three
   times, tint near black. On dark concrete every other damp run is pale lime instead.
 - Floor = joints (poured bays), a few bays in another tone, then wide soft dirt (11-17 studs) under small scuffs and oil.
+- `Build/GrimePass` = the restrained version for every indoor room of both maps, no props, no lights: dirt swept to each wall foot,
+  a few trodden patches, a faint second layer on the stains already there. `GrimePass.remove` takes it out; areas = a pilot room.
+- Floor dirt = `LookStains.FLOORS` (ragged islands). The round mould / soot images read as "circle stains" on a plain floor.
+- Find floors by height, not by normal: rays meet the bevels of tiled floors at any angle.
 - Cards on a sloped or stepped face are buried if placed by its formula: `seat()` in `bw_dress_export.py` casts five rays at the
   real mesh. Check by tinting every card pink in Play once: what does not show is buried.
 - A 4-stud painted-metal tile repeats as a grid on one big disc (the vault door): LK_Steel there.

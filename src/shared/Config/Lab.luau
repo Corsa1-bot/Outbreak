@@ -121,7 +121,7 @@ Lab.Breach = {
 	Time = 14, -- s the alarm + tint last
 	Tint = Color3.fromRGB(255, 176, 84), -- hazard amber (red is for emergency lights + buyables only)
 	Sound = "TubeKlaxon",
-	Zones = { 2, 3, 4, 5, 6, 8 }, -- open ones only
+	Zones = { 2, 3, 4, 5, 6, 8, 10 }, -- open ones only
 }
 
 -- ---------------------------------------------------------------- the PA (merged into Config/Radio as Lab<key>)

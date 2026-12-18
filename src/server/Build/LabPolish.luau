@@ -98,9 +98,9 @@ local function stair(root: Instance, shell: Instance?, name: string, list: { any
 	-- treads: diamond plate flush with the collider top, a steel nosing angle with a painted edge, a dark riser under it
 	for i = 1, n do
 		local top, zf = tops[i], fronts[i]
-		part("Tread", m, Vector3.new(w, 0.16, run - 0.04), CFrame.new(xm, top - 0.08, zf + run / 2), PLATE, DIAMOND)
-		part("Nosing", m, Vector3.new(w, 0.32, 0.14), CFrame.new(xm, top - 0.16, zf + 0.07), STEEL)
-		part("NoseEdge", m, Vector3.new(w - 0.2, 0.03, 0.1), CFrame.new(xm, top + 0.015, zf + 0.09), HAZ, SMOOTH)
+		part("Tread", m, Vector3.new(w, 0.16, run - 0.08), CFrame.new(xm, top - 0.08, zf + run / 2 + 0.04), PLATE, DIAMOND) -- (its nose inside the nosing: no shared face)
+		part("Nosing", m, Vector3.new(w, 0.32, 0.14), CFrame.new(xm, top - 0.12, zf + 0.07), STEEL) -- (a lip .04 over the tread)
+		part("NoseEdge", m, Vector3.new(w - 0.2, 0.04, 0.1), CFrame.new(xm, top + 0.06, zf + 0.09), HAZ, SMOOTH)
 		local rb = (i == 1) and F or tops[i - 1]
 		if top - 0.32 - rb > 0.05 then
 			part("Riser", m, Vector3.new(w, top - 0.32 - rb, 0.06), CFrame.new(xm, (top - 0.32 + rb) / 2, zf + 0.05), DARK)
@@ -150,7 +150,7 @@ local function stair(root: Instance, shell: Instance?, name: string, list: { any
 		for i = 0, np - 1 do
 			local zp = pa + (pb - pa) * i / (np - 1)
 			local yb = nose(zp) + 0.35
-			part("Post", m, Vector3.new(0.2, 3.15, 0.2), CFrame.new(xp, yb + 1.575, zp), STEEL)
+			part("Post", m, Vector3.new(0.2, 3.15, 0.2), CFrame.new(xp, yb + 1.625, zp), STEEL) -- (its foot inside the shoe)
 			part("PostFoot", m, Vector3.new(0.34, 0.1, 0.34), CFrame.new(xp, yb + 0.05, zp), DARK)
 		end
 		local function railAt(h: number): (Vector3, Vector3)
@@ -173,7 +173,8 @@ end
 local function stairs(level: Instance, root: Instance, Layout): number
 	local groups = {}
 	for _, b in Layout.Boxes do
-		local name = string.match(b.n, "^(Server_CatStair[AB])_T%d+$")
+		local name = string.match(b.n, "^(Server_CatStair[AB])_T%d+$") or string.match(b.n, "^(CafeStair_Flight)_T%d+$")
+			or string.match(b.n, "^(VaultPit_Flight)_T%d+$") or string.match(b.n, "^(ObsTower_F[02])_T%d+$") -- (the +z climbers; map3 rework A12)
 		if name then
 			groups[name] = groups[name] or {}
 			table.insert(groups[name], b)
@@ -198,13 +199,13 @@ local function chevrons(m: Instance, cf: CFrame, w: number, h: number, pitch: nu
 	if along == "y" then
 		local y = -h / 2 + pitch / 2
 		while y < h / 2 - pitch / 4 do
-			part("Chevron", m, Vector3.new(sl, 0.26, 0.04), cf * CFrame.new(0, y, 0.04) * CFrame.Angles(0, 0, math.rad(45)), HAZ, SMOOTH)
+			part("Chevron", m, Vector3.new(sl, 0.26, 0.04), cf * CFrame.new(0, y, 0.07) * CFrame.Angles(0, 0, math.rad(45)), HAZ, SMOOTH)
 			y += pitch
 		end
 	else
 		local x = -w / 2 + pitch / 2
 		while x < w / 2 - pitch / 4 do
-			part("Chevron", m, Vector3.new(sl, 0.26, 0.04), cf * CFrame.new(x, 0, 0.04) * CFrame.Angles(0, 0, math.rad(45)), HAZ, SMOOTH)
+			part("Chevron", m, Vector3.new(sl, 0.26, 0.04), cf * CFrame.new(x, 0, 0.07) * CFrame.Angles(0, 0, math.rad(45)), HAZ, SMOOTH)
 			x += pitch
 		end
 	end
@@ -331,7 +332,7 @@ local function cracks(root: Instance, Layout): number
 	local n = 0
 	local function seg(a: Vector2, b: Vector2, t: number)
 		for _, s in { -1, 1 } do
-			local z = cz + s * (g.s[3] / 2 + 0.012)
+			local z = cz + s * (g.s[3] / 2 + 0.035) -- (.035 off the glass: the gate GAP is .03)
 			local pa, pb = Vector3.new(cx + a.X, cy + a.Y, z), Vector3.new(cx + b.X, cy + b.Y, z)
 			local c, l = (pa + pb) / 2, (pb - pa).Magnitude
 			local p = part("Crack", m, Vector3.new(l, t, 0.02), CFrame.new(c) * CFrame.Angles(0, 0, math.atan2(b.Y - a.Y, b.X - a.X)), CRACK, SMOOTH)
@@ -436,7 +437,7 @@ local function services(root: Instance, name: string, a: Vector3, b: Vector3, n:
 			part("Hinge", m, Vector3.new(0.08, 1.7, 0.1), c * CFrame.new(-0.68, -1.95, 0.1), STEEL)
 			part("Handle", m, Vector3.new(0.1, 0.36, 0.1), c * CFrame.new(0.5, -1.95, 0.17), STEEL)
 			for i = 0, 2 do
-				part("Vent", m, Vector3.new(0.8, 0.05, 0.02), c * CFrame.new(0, -1.35 - i * 0.14, 0.13), BLACK, SMOOTH)
+				part("Vent", m, Vector3.new(0.8, 0.05, 0.02), c * CFrame.new(0, -1.35 - i * 0.14, 0.16), BLACK, SMOOTH)
 			end
 			part("Drop", m, Vector3.new(0.8, 0.16, 0.16), c * CFrame.new(0.3, -0.62, 0) * CFrame.Angles(0, 0, math.rad(90)), STEEL, METAL, CYL)
 		else -- a valve: a tee, a stem, a hand wheel (painted)
@@ -537,6 +538,23 @@ local function fixtures(root: Instance, DressLayout): number
 			local lens = part("Lens", m, Vector3.new(0.92, 0.52, 0.04), head * CFrame.new(0, 0, -0.26), bulbColour(l), SMOOTH)
 			glow(lens, main)
 			part("Visor", m, Vector3.new(1.16, 0.06, 0.34), head * CFrame.new(0, 0.37, -0.36), CHANNEL)
+		elseif l.fix == "rail" then -- a lamp clamped on a bridge's handrail, its shade over the deck (CanQuery: falls with it)
+			local d = Vector3.new(at.X - CORE.X, 0, at.Z - CORE.Z).Unit
+			local across = Vector3.new(d.Z, 0, -d.X)
+			local side = if (at - CORE):Dot(across) > 0 then 1 else -1
+			local rail = at + across * side * 0.55
+			local rm = model("DeckLamp", m)
+			part("Clamp", rm, Vector3.new(0.34, 0.3, 0.34), CFrame.new(rail.X, at.Y + 0.02, rail.Z), DARK)
+			rod("Arm", rm, Vector3.new(rail.X, at.Y + 0.12, rail.Z), Vector3.new(at.X, at.Y + 0.12, at.Z), 0.12, STEEL)
+			part("Shade", rm, Vector3.new(0.36, 0.75, 0.75), CFrame.new(at + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(52, 56, 60), METAL, CYL)
+			local b = part("Bulb", rm, Vector3.new(0.34, 0.34, 0.34), CFrame.new(at - Vector3.new(0, 0.02, 0)), bulbColour(l), SMOOTH, BALL)
+			glow(b, main)
+			part("Guard", rm, Vector3.new(0.04, 0.62, 0.62), CFrame.new(at - Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), STEEL, METAL, CYL)
+			for _, p in rm:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.CanQuery = true
+				end
+			end
 		elseif l.fix == "post" then -- a lamp post on a deck: base plate, pipe, arm, a caged bulb
 			local foot = Vector3.new(at.X, at.Y - 4.3, at.Z)
 			part("PostBase", m, Vector3.new(0.8, 0.12, 0.8), CFrame.new(foot + Vector3.new(0, 0.06, 0)), DARK)
@@ -579,6 +597,193 @@ local function z1Lights(level: Instance): number
 	return n
 end
 
+-- =============================================================================== the core viewports' reveals (liners)
+-- (map3-leftovers: the reveals were long plain planes in the rooms' pale wall paint) steel ribs every ~3.6, a kick plate,
+-- a mid band and a head channel on the inner face of each VPortSide; backs sunk into the wall by different depths
+local function vportLiners(level: Instance, root: Instance): number
+	local shell = level.Structure:FindFirstChild("LabShell")
+	if not shell then
+		return 0
+	end
+	local m = model("VPortLiners", root)
+	local sides = {}
+	for _, p in shell:GetDescendants() do
+		if p:IsA("BasePart") and p.Name:find("VPortSide") then
+			sides[p.Name] = p
+		end
+	end
+	local n = 0
+	for name, p in sides do
+		local twin = if name:find("Side%-1$") then name:gsub("Side%-1$", "Side1") else name:gsub("Side1$", "Side-1")
+		local other = sides[twin]
+		if not other then
+			continue
+		end
+		local s = p.Size
+		local thinX = s.X < s.Z
+		local nrm = if thinX then Vector3.new(math.sign(other.Position.X - p.Position.X), 0, 0) else Vector3.new(0, 0, math.sign(other.Position.Z - p.Position.Z))
+		local along = if thinX then Vector3.zAxis else Vector3.xAxis
+		local L, H, T = if thinX then s.Z else s.X, s.Y, if thinX then s.X else s.Z
+		local face = p.Position + nrm * T / 2
+		local cf0 = CFrame.fromMatrix(face, along, Vector3.yAxis, along:Cross(Vector3.yAxis)) -- z = +/- nrm
+		local zs = if cf0.ZVector:Dot(nrm) > 0 then 1 else -1
+		local bottom = -H / 2 + 1
+		local function slab(nm: string, size: Vector3, u: number, y: number, sink: number, color: Color3, mat: Enum.Material?)
+			part(nm, m, size, cf0 * CFrame.new(u, y, zs * (size.Z / 2 - sink)), color, mat)
+		end
+		local k = math.max(1, math.floor((L - 2) / 3.6))
+		for i = 0, k do
+			slab("VPRib", Vector3.new(0.5, H - 1.6, 0.35), -L / 2 + 1 + (L - 2) * i / k, 0.3, 0.02, CHANNEL)
+		end
+		slab("VPKick", Vector3.new(L - 0.2, 0.9, 0.14), 0, bottom + 0.45, 0.04, DARK, DIAMOND)
+		slab("VPBand", Vector3.new(L - 0.2, 0.3, 0.22), 0, bottom + H * 0.45, 0.03, STEEL)
+		slab("VPHead", Vector3.new(L - 0.2, 0.5, 0.3), 0, H / 2 - 0.5, 0.05, CHANNEL)
+		n += 1
+	end
+	return n
+end
+
+-- ============================================================================ varied wall devices (map3-leftovers)
+-- Every kit WallLo bay carried the same baked devices at the same spots (A: a switch + the twin gauges, B: a placard; all:
+-- the junction box over them). Per bay, seeded by its position, each spot keeps its device or gets one of four covers
+-- built over it (a cabinet, a dead screen, a blank access plate, a grille; the junction box: a round can, a pull box, a
+-- dead bulkhead lamp). Spots beside wall-buys, hooks or a prop keep theirs. Parented per zone (LabPolish.Z<n>: MapCull).
+local KIT_MOD = { WallLoA = true, WallLoB = true, WallLoC = true, WallHi = true, WallHiPlain = true, Pilaster = true, CeilBay = true,
+	Duct = true, Rail = true, RingBrace = true, ColBand = true, Clamp = true, AisleTile = true, CableTray = true }
+local SPOTS = {
+	WallLoA = { { -2.6, 6.4, "D", 2 }, { 1.4, 6.4, "D", 1 }, { 2.4, 8.75, "J", 2 } },
+	WallLoB = { { -2.6, 6.4, "D", 2 }, { 2.4, 8.75, "J", 2 } },
+	WallLoC = { { 2.4, 8.75, "J", 2 } },
+}
+local function wallDevices(level: Instance, root: Instance): string
+	local dress = level.Structure:FindFirstChild("LabDress")
+	if not dress then
+		return "devices 0"
+	end
+	local keepOut: { Vector3 } = {}
+	local ok, buys = pcall(function()
+		return require(game:GetService("ReplicatedStorage").Shared.Config.WallBuysLab:Clone())
+	end)
+	for _, b in ok and buys or {} do
+		table.insert(keepOut, b.Pos)
+	end
+	for _, h in (level:FindFirstChild("LabHooks") or Instance.new("Folder")):GetDescendants() do
+		if h:IsA("BasePart") then
+			table.insert(keepOut, h.Position)
+		end
+	end
+	local boxes = {}
+	for _, z in dress:GetChildren() do
+		for _, mm in z:GetChildren() do
+			if mm:IsA("Model") and not KIT_MOD[mm.Name] then
+				local cf, sz = mm:GetBoundingBox()
+				local r = cf.Rotation
+				local h = Vector3.new(
+					math.abs(r.XVector.X) * sz.X + math.abs(r.YVector.X) * sz.Y + math.abs(r.ZVector.X) * sz.Z,
+					math.abs(r.XVector.Y) * sz.X + math.abs(r.YVector.Y) * sz.Y + math.abs(r.ZVector.Y) * sz.Z,
+					math.abs(r.XVector.Z) * sz.X + math.abs(r.YVector.Z) * sz.Y + math.abs(r.ZVector.Z) * sz.Z) / 2
+				table.insert(boxes, { c = cf.Position, h = h })
+			end
+		end
+	end
+	local function blocked(c: Vector3, half: number): boolean
+		for _, q in keepOut do
+			if (q - c).Magnitude < 3.8 then
+				return true
+			end
+		end
+		for _, b in boxes do
+			local d = b.c - c
+			if math.abs(d.X) < b.h.X + half and math.abs(d.Y) < b.h.Y + half and math.abs(d.Z) < b.h.Z + half then
+				return true
+			end
+		end
+		return false
+	end
+	local zones: { [string]: Model } = {}
+	local counts = { keep = 0, cover = 0, blocked = 0 }
+	for _, z in dress:GetChildren() do
+		for _, wl in z:GetChildren() do
+			local spots = SPOTS[wl.Name]
+			if not spots or not wl:IsA("Model") then
+				continue
+			end
+			local base = wl:FindFirstChild("BwDressLabKit" .. wl.Name .. "_C1") :: BasePart?
+			local sx = if base then base.Size.X / 14 else 1
+			local pv = wl:GetPivot()
+			for i, sp in spots do
+				local u, y, kind, keepW = sp[1] * sx, sp[2], sp[3], sp[4]
+				local at = pv * CFrame.new(u, y, 0)
+				local p = at.Position
+				local rng = Random.new(math.floor(p.X * 7 + p.Z * 13 + p.Y * 3) * 31 + i)
+				local pick = rng:NextInteger(1, keepW + (if kind == "D" then 4 else 3))
+				if pick <= keepW then
+					counts.keep += 1
+					continue
+				end
+				if blocked(p + pv.LookVector * 0.4, if kind == "D" then 1.4 else 0.8) then
+					counts.blocked += 1
+					continue
+				end
+				local zm = zones[z.Name]
+				if not zm then
+					zm = model(z.Name, root)
+					zones[z.Name] = zm
+				end
+				local dm = model("WallDevice", zm)
+				local v = pick - keepW
+				local function b(nm: string, size: Vector3, x: number, yy: number, zz: number, color: Color3, mat: Enum.Material?, shape: Enum.PartType?, rot: CFrame?)
+					return part(nm, dm, size, at * CFrame.new(x, yy, -zz) * (rot or CFrame.identity), color, mat, shape)
+				end
+				if kind == "D" then
+					if v == 1 then -- a steel cabinet: body, inset door, handle, louvres, a small plate
+						b("Cabinet", Vector3.new(2.5, 2.6, 0.72), 0, 0, 0.36 - 0.05, Color3.fromRGB(56, 60, 62))
+						b("Door", Vector3.new(2.28, 2.38, 0.04), 0, 0, 0.69, Color3.fromRGB(66, 70, 72))
+						b("Handle", Vector3.new(0.08, 0.5, 0.1), 0.92, 0, 0.75, STEEL)
+						for k = 0, 3 do
+							b("Louvre", Vector3.new(1.3, 0.06, 0.04), -0.3, -0.85 + k * 0.17, 0.73, DARK)
+						end
+						b("Tag", Vector3.new(0.55, 0.32, 0.02), -0.65, 0.8, 0.75, DIAL, SMOOTH)
+					elseif v == 2 then -- a dead wall screen: housing, bezel, black glass, a status lamp (lit with power)
+						b("Housing", Vector3.new(2.5, 1.9, 0.62), 0, 0.15, 0.31 - 0.05, Color3.fromRGB(44, 48, 52))
+						b("Screen", Vector3.new(2.1, 1.4, 0.03), 0, 0.2, 0.585, Color3.fromRGB(12, 15, 17), SMOOTH)
+						local led = b("Led", Vector3.new(0.1, 0.1, 0.03), 0.95, -0.62, 0.585, Color3.fromRGB(60, 200, 150), SMOOTH)
+						glow(led, true)
+						b("Shelf", Vector3.new(2.6, 0.12, 0.5), 0, -0.86, 0.3, CHANNEL)
+					elseif v == 3 then -- a blank access plate on four bolts, a worn hazard band at its foot
+						b("Plate", Vector3.new(2.5, 2.1, 0.7), 0, 0, 0.35 - 0.05, PAINT)
+						b("Hazard", Vector3.new(2.5, 0.22, 0.02), 0, -0.86, 0.69, HAZ, SMOOTH)
+						for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+							b("Bolt", Vector3.new(0.06, 0.16, 0.16), c[1] * 1.05, c[2] * 0.85, 0.68, STEEL, METAL, CYL, CFrame.Angles(0, math.rad(90), 0))
+						end
+					else -- a return-air grille box: frame + slats
+						b("GrilleBox", Vector3.new(2.5, 1.9, 0.7), 0, 0, 0.35 - 0.05, Color3.fromRGB(62, 66, 70))
+						b("GrilleBack", Vector3.new(2.2, 1.6, 0.02), 0, 0, 0.69, BLACK, SMOOTH)
+						for k = 0, 6 do
+							b("Slat", Vector3.new(2.2, 0.08, 0.14), 0, -0.66 + k * 0.22, 0.7, STEEL, METAL, nil, CFrame.Angles(math.rad(-30), 0, 0))
+						end
+					end
+				else
+					if v == 1 then -- a round junction can on the run
+						b("Can", Vector3.new(0.68, 1.3, 1.3), 0, 0, 0.34 - 0.05, Color3.fromRGB(58, 62, 66), METAL, CYL, CFrame.Angles(0, math.rad(90), 0))
+						b("Lid", Vector3.new(0.05, 1.12, 1.12), 0, 0, 0.72, Color3.fromRGB(70, 74, 78), METAL, CYL, CFrame.Angles(0, math.rad(90), 0))
+					elseif v == 2 then -- a bigger pull box, lid on four screws
+						b("PullBox", Vector3.new(1.4, 1.5, 0.7), 0, 0, 0.35 - 0.05, Color3.fromRGB(50, 54, 56))
+						b("Lid", Vector3.new(1.26, 1.36, 0.04), 0, 0, 0.73, Color3.fromRGB(60, 64, 66))
+					else -- a dead bulkhead lamp: base, caged glass dome
+						b("LampBase", Vector3.new(1.3, 1.3, 0.4), 0, 0, 0.2 - 0.05, DARK)
+						b("Dome", Vector3.new(0.5, 1.0, 1.0), 0, 0, 0.45, Color3.fromRGB(120, 124, 116), SMOOTH, CYL, CFrame.Angles(0, math.rad(90), 0))
+						b("CageV", Vector3.new(0.06, 1.08, 0.06), 0, 0, 0.71, STEEL)
+						b("CageH", Vector3.new(1.08, 0.06, 0.06), 0, 0, 0.72, STEEL)
+					end
+				end
+				counts.cover += 1
+			end
+		end
+	end
+	return ("devices kept %d, covered %d, kept by a neighbour %d"):format(counts.keep, counts.cover, counts.blocked)
+end
+
 -- ======================================================================================== the core's floor-level bridges
 -- posts + a hazard handrail + a mid-rail along both long edges of each Core_Bridge deck (ends open: the ring + the
 -- collar). CanQuery on, under the deck's smash box (deck +1 x 6 x 1): LabCore's smashBridge collects them and they fall
@@ -597,7 +802,7 @@ local function bridgeRails(level: Instance, root: Instance): number
 				local x = side * (sz.X / 2 - 0.2)
 				for i = 0, np - 1 do
 					local z = -half + 2 * half * i / (np - 1)
-					part("Post", m, Vector3.new(0.18, 2.9, 0.18), cf * CFrame.new(x, top + 1.45, z), STEEL)
+					part("Post", m, Vector3.new(0.18, 2.9, 0.18), cf * CFrame.new(x, top + 1.49, z), STEEL)
 					part("PostFoot", m, Vector3.new(0.32, 0.08, 0.32), cf * CFrame.new(x, top + 0.04, z), DARK)
 				end
 				rod("Handrail", m, (cf * CFrame.new(x, top + 2.9, -half - 0.1)).Position, (cf * CFrame.new(x, top + 2.9, half + 0.1)).Position, 0.2, HAZ, SMOOTH)
@@ -646,8 +851,10 @@ function LabPolish.apply(level: Instance, Layout, DressLayout): string
 	local nf = fixtures(root, DressLayout)
 	local nz = z1Lights(level)
 	local nb = bridgeRails(level, root)
+	local nv = vportLiners(level, root)
+	local dev = wallDevices(level, root)
 	root.Parent = level.Structure
-	return ("stairs %d, %s, cracks %d, fixtures %d, z1 lights %d, bridge rails %d"):format(ns, gate, nc, nf, nz, nb)
+	return ("stairs %d, %s, cracks %d, fixtures %d, z1 lights %d, bridge rails %d, viewport liners %d, %s"):format(ns, gate, nc, nf, nz, nb, nv, dev)
 end
 
 return LabPolish

@@ -7,6 +7,6 @@ return {
 	{ Weapon = "Ranger", Pos = Vector3.new(-99.3, -60.6, 223.24), Normal = Vector3.new(1, 0, 0) }, -- Wing E wall, bay 216.6..229.9
 	{ Weapon = "Shotgun", Pos = Vector3.new(104, -40.6, 290.7), Normal = Vector3.new(0, 0, 1) }, -- Cafe S wall, bay 97.3..110.7
 	{ Weapon = "MG", Pos = Vector3.new(41.786, -40.6, 436.7), Normal = Vector3.new(0, 0, 1) }, -- Server S wall, bay 35.0..48.6
-	{ Weapon = "Coachgun", Pos = Vector3.new(-82.7, -40.6, 409.333), Normal = Vector3.new(-1, 0, 0) }, -- HallB W wall, bay 402.0..416.7
+	{ Weapon = "Coachgun", Pos = Vector3.new(-145, -40.6, 391.3), Normal = Vector3.new(0, 0, -1) }, -- Quarters N wall, bay -152.0..-138.0
 	{ Weapon = "Speakeasy", Pos = Vector3.new(29.3, 5.4, 423.5), Normal = Vector3.new(-1, 0, 0) }, -- Obs W wall, bay 415.0..432.0
 }

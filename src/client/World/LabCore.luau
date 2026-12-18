@@ -246,13 +246,41 @@ end
 
 local function buildColumn()
 	local C, R = G.C, G.colR
-	-- the murk inside the glass (tinted SmoothPlastic, never Glass: PLAN taste rule)
-	murk = part(Vector3.new(62, 2 * (R - 0.5), 2 * (R - 0.5)), CFrame.new(C + Vector3.new(0, 4 + 31, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(12, 30, 26), nil, nil, Enum.PartType.Cylinder)
-	murk.Transparency = 0.5
-	-- the glow slats: an arc on the far side of the column from the camera (turned every frame)
-	for k = 0, 15 do
-		local p = part(Vector3.new(2 * math.pi * (R - 1.2) / 30 + 0.15, 58, 0.15), CFrame.new(C), BLACK, Enum.Material.Neon)
-		table.insert(slats, { p = p, a = math.rad(-80 + k * (160 / 15)) })
+	-- the glow: curved slats on the far side of the column from the camera (turned every frame), 4 rows: brightest at
+	-- the bottom (backlit from the pool) and behind the body's middle, falling off to the sides and up = a halo round
+	-- the cut-out, never a flat card. Nothing of ours sits IN FRONT of the body (a murk shell tinted it grey-green).
+	local ROWS = { { 4, 14, 1.0 }, { 18, 14, 0.8 }, { 32, 14, 0.55 }, { 46, 16, 0.32 } }
+	for k = 0, 25 do
+		local a = -88 + k * (176 / 25)
+		local side = math.cos(math.rad(a) * 0.9) ^ 1.2
+		for _, row in ROWS do
+			local p = part(Vector3.new(2 * math.pi * (R - 1.2) / 50 + 0.12, row[2] + 0.05, 0.15), CFrame.new(C), BLACK, Enum.Material.Neon)
+			table.insert(slats, { p = p, a = math.rad(a), y = row[1] + row[2] / 2, k = row[3] * (0.35 + 0.65 * side) })
+		end
+	end
+	murk = part(Vector3.new(0.2, 2 * (R - 1.4), 2 * (R - 1.4)), CFrame.new(C + Vector3.new(0, 4.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(10, 26, 22), Enum.Material.Neon, nil, Enum.PartType.Cylinder)
+	-- the haze: a soft FaceCamera glow column at the back of the glass (a halo round the cut-out, no slat edges)
+	local hz = host(CFrame.new(C))
+	G.hazeHost = hz
+	local h0, h1 = Instance.new("Attachment"), Instance.new("Attachment")
+	h0.Position, h1.Position = Vector3.new(0, 3, 0), Vector3.new(0, 60, 0)
+	h0.Parent, h1.Parent = hz, hz
+	local haze = Instance.new("Beam")
+	haze.Attachment0, haze.Attachment1 = h0, h1
+	haze.Texture = GLOW
+	haze.FaceCamera, haze.LightEmission, haze.LightInfluence = true, 1, 0
+	haze.Width0, haze.Width1, haze.Segments = 2 * R + 6, 2 * R - 4, 24
+	haze.TextureMode, haze.TextureLength, haze.TextureSpeed = Enum.TextureMode.Stretch, 1, 0
+	haze.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 0.85) })
+	haze.Parent = hz
+	G.haze = haze
+	-- glass cues of our own (two thin highlight streaks on the near side): the map's column glass is pushed toward
+	-- clear while it is held (a lit tinted glass in front turned the black cut-out grey-green)
+	G.streaks = {}
+	for _, off in { -38, 31 } do
+		local st = part(Vector3.new(0.07, 44, 0.3), CFrame.new(C), Color3.fromRGB(200, 235, 230), Enum.Material.Neon)
+		st.Transparency = 0.9
+		table.insert(G.streaks, { p = st, a = math.rad(off) })
 	end
 	colLight = light(host(CFrame.new(C + Vector3.new(0, 30, 0))), Color3.new(1, 1, 1), 60, 0)
 	fillLight = light(host(CFrame.new(C + Vector3.new(0, 20, 0))), Color3.fromRGB(150, 210, 230), 50, 0)
@@ -292,9 +320,7 @@ local CABLE_SEGS = 9
 local cableParts, cableCFs = {}, {}
 local function buildCables()
 	for i, sk in Rig.SOCKETS do
-		local a = (i / #Rig.SOCKETS) * 300 + 120
-		local top = G.C + dirOf(a) * (G.colR - 3.5) + Vector3.new(0, 60, 0)
-		local c = { bone = sk[1], off = sk[2], top = top, segs = {}, r = 0.35 + 0.1 * (i % 3), sag = 3 + i % 4, hang = 9 + 3 * (i % 3), ph = i * 1.3 }
+		local c = { bone = sk[1], off = sk[2], back = (i - (#Rig.SOCKETS + 1) / 2) * 22, segs = {}, r = 0.35 + 0.1 * (i % 3), sag = 7 + 2 * (i % 4), hang = 9 + 3 * (i % 3), ph = i * 1.3 }
 		for _ = 1, CABLE_SEGS do
 			local p = part(Vector3.new(c.r * 2, c.r * 2, 1), CFrame.identity, BLACK, Enum.Material.Neon)
 			table.insert(c.segs, p)
@@ -366,6 +392,20 @@ local function build()
 	edge.BackgroundTransparency = 1
 	edge.BorderSizePixel = 0
 	edge.Parent = screen
+	-- the map's column glass (transparent parts round the column), pushed toward clear while held
+	G.glass = {}
+	local l1 = level1()
+	if l1 then
+		for _, p in l1:GetDescendants() do
+			if p:IsA("BasePart") and p.Transparency > 0.2 and p.Transparency < 0.95 and not p:IsDescendantOf(l1:FindFirstChild("LabHooks") or p) then
+				local d = flat(p.Position - G.C).Magnitude
+				local column = (d > G.colR - 4 and d < G.colR + 4) or (d < 2 and math.max(p.Size.Y, p.Size.Z) >= 2 * G.colR - 2)
+				if column and p.Size.Magnitude > 6 and p.Position.Y > G.C.Y and p.Position.Y < G.F + 60 then
+					table.insert(G.glass, p)
+				end
+			end
+		end
+	end
 	cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "LabCoreCC"
 	cc.Parent = Lighting
@@ -591,8 +631,27 @@ local sparks = Fx.emitter({ Texture = SPARK, Color = ColorSequence.new(Color3.fr
 	SpreadAngle = Vector2.new(70, 70), Acceleration = Vector3.new(0, -60, 0), Drag = 1.2 })
 
 local tele = {} -- live telegraphs: { parts, light, hit, kind, ... }
+-- the deck under a server point (the server aims at feet height: a disc there sat INSIDE the bridge slab, unseen)
+local function deck(pos: Vector3): Vector3
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local skip: { Instance } = { root }
+	local boss = workspace:FindFirstChild("SubjectZero")
+	if boss then
+		table.insert(skip, boss)
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	rp:AddToFilter(skip)
+	local r = workspace:Raycast(pos + Vector3.new(0, 6, 0), Vector3.new(0, -12, 0), rp)
+	return if r then r.Position else pos
+end
 local function teleSlam(pos: Vector3, radius: number, hit: number)
-	local base = pos + Vector3.new(0, 0.2, 0)
+	pos = deck(pos)
+	local base = pos + Vector3.new(0, 0.12, 0)
 	local d = disc(base, radius, AMBER, 0)
 	d.Transparency = 1
 	local ring = disc(base + Vector3.new(0, 0.05, 0), radius + 0.8, Color3.fromRGB(255, 90, 30), 0)
@@ -735,7 +794,7 @@ local function emergencyOn(on: boolean)
 			table.insert(emergency, { l = light(h, AMBER, 55, 1.6), h = h, a = a })
 		end
 		-- a cold underlight from the pit: the only light on its wet skin from below
-		fillLight.Brightness = 1.4
+		fillLight.Brightness = 0.8
 	elseif not on then
 		for _, e in emergency do
 			e.h:Destroy()
@@ -1100,7 +1159,9 @@ local function update(dt: number)
 	glare.streak.Width0, glare.streak.Width1 = (0.12 + 0.16 * lift) * K, (0.12 + 0.16 * lift) * K
 	glare.lens.Rate = if lift > 0.02 then 30 else 0
 	glare.lens.Transparency = seq(1 - 0.3 * lift)
-	glare.light.Brightness = 1.5 * on + 5 * lift
+	-- (held: the eye light is the only light on it; born: kept low or it floods the wet skin purple)
+	glare.light.Brightness = if rig.look == "born" then 0.4 * on + 0.8 * lift else 1.5 * on + 5 * lift
+	glare.light.Range = if rig.look == "born" then 12 else 26
 	-- the searchlight beams (sweep / search): along the gaze, through the glass and out the viewports
 	local beamOn = held and by ~= nil
 	local gaze = head.LookVector
@@ -1141,17 +1202,31 @@ local function update(dt: number)
 	if G.offUntil and os.clock() < G.offUntil then
 		gk = 0
 	end
-	local slatCol = BLACK:Lerp(col, gk * 0.85)
-	local glowY = G.C.Y + 4 + 29
 	local born = rig.look == "born"
 	for _, s in slats do
 		local a = awayYaw + s.a
-		local pos = Vector3.new(G.C.X + math.sin(a) * (G.colR - 1.2), glowY, G.C.Z + math.cos(a) * (G.colR - 1.2))
-		s.p.CFrame = CFrame.lookAt(pos, Vector3.new(G.C.X, glowY, G.C.Z))
-		s.p.Color = slatCol
+		local y = G.C.Y + s.y
+		local pos = Vector3.new(G.C.X + math.sin(a) * (G.colR - 1.2), y, G.C.Z + math.cos(a) * (G.colR - 1.2))
+		s.p.CFrame = CFrame.lookAt(pos, Vector3.new(G.C.X, y, G.C.Z))
+		s.p.Color = BLACK:Lerp(col, math.min(1, gk * s.k * 1.15))
 		s.p.Transparency = if born then 1 else 0
 	end
-	murk.Transparency = if born then 1 else 0.5
+	murk.Color = BLACK:Lerp(col, 0.7 * gk)
+	murk.Transparency = if born then 1 else 0
+	G.hazeHost.CFrame = CFrame.new(Vector3.new(G.C.X + math.sin(awayYaw) * (G.colR - 2.5), G.C.Y, G.C.Z + math.cos(awayYaw) * (G.colR - 2.5)))
+	G.haze.Color = ColorSequence.new(col)
+	G.haze.Enabled = not born and gk > 0.02
+	for _, st in G.streaks do
+		local a = awayYaw + math.pi + st.a
+		local pos = Vector3.new(G.C.X + math.sin(a) * (G.colR + 0.3), G.C.Y + 34, G.C.Z + math.cos(a) * (G.colR + 0.3))
+		st.p.CFrame = CFrame.lookAt(pos, Vector3.new(G.C.X, pos.Y, G.C.Z))
+		st.p.Transparency = if born then 1 else 0.9
+	end
+	if G.glass then
+		for _, gp in G.glass do
+			gp.LocalTransparencyModifier = if born then 0 else math.clamp((0.9 - gp.Transparency) / math.max(1 - gp.Transparency, 0.01), 0, 1)
+		end
+	end
 	colLight.Color = col
 	colLight.Brightness = if born then 0 else 1.6 * gk
 	bubbles.Enabled = not born
@@ -1167,7 +1242,9 @@ local function update(dt: number)
 			b = a + Vector3.new(sw, -c.hang, math.cos(t * 1.1 + c.ph) * 2) + w.Chest.LookVector * -2
 			sag = -1
 		else
-			b, sag = c.top, c.sag
+			-- to the top collar BEHIND it (hoses, never antennae over its head)
+			b = G.C + dirOf(G.yaw + 180 + c.back) * (G.colR - 3) + Vector3.new(0, 60, 0)
+			sag = c.sag
 		end
 		local m = (a + b) / 2 - Vector3.new(0, sag, 0)
 		local prev = a

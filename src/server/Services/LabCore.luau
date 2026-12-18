@@ -580,14 +580,17 @@ local function slam(at: Vector3, opts)
 			return
 		end
 		cue({ k = "impact", kind = "slam", pos = at, radius = radius })
+		local n = 0
 		for _, b in bodies() do
 			local d = b.root.Position - at
 			local hd = flat(d).Magnitude
 			if hd <= radius and d.Y > -4 and d.Y < 10 then
+				n += 1
 				Survivors.hurt(b.p, s.Damage * (1 - 0.45 * hd / radius), at, nil, "boss")
 				stagger(b.p, s.Stagger)
 			end
 		end
+		state:SetAttribute("LastHit", ("slam %d @%.0f,%.0f,%.0f"):format(n, at.X, at.Y, at.Z)) -- (Dev numbers)
 	end)
 end
 
@@ -606,6 +609,7 @@ local function swipe(yaw: number, y: number, reach: number)
 			return
 		end
 		cue({ k = "impact", kind = "swipe", pos = origin + dirOf(yaw) * reach * 0.6, radius = 8 })
+		state:SetAttribute("LastHit", ("swipe yaw %.0f y %.0f"):format(yaw, y))
 		for _, b in bodies() do
 			local d = b.root.Position - origin
 			local ang = math.deg(math.atan2(d.X, d.Z))
@@ -1060,7 +1064,9 @@ function LabCore.shatterColumn()
 		if p:IsA("BasePart") and not p:IsDescendantOf(l1:FindFirstChild("LabHooks") or p) then
 			local d = flat(p.Position - G.C).Magnitude
 			local glassy = p.Transparency > 0.2 or p.Material == Enum.Material.Glass or string.find(p.Name, "Glass") ~= nil
-			if glassy and d > G.colR - 4 and d < G.colR + 4 and p.Position.Y > G.C.Y and p.Position.Y < G.F + 60 then
+			-- (a ring of panes at the radius, or one cylinder on the axis as wide as the column)
+			local column = (d > G.colR - 4 and d < G.colR + 4) or (d < 2 and math.max(p.Size.Y, p.Size.Z) >= 2 * G.colR - 2)
+			if glassy and column and p.Position.Y > G.C.Y and p.Position.Y < G.F + 60 then
 				p:SetAttribute("CoreShattered", true)
 				p.Transparency = 1
 				p.CanCollide, p.CanQuery, p.CanTouch = false, false, false

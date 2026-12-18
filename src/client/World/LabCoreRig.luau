@@ -111,9 +111,9 @@ Rig.CHAIN = { L = { "WrL", Vector3.new(0, 0.15, 0) }, R = { "WrR", Vector3.new(0
 
 -- ============================================================ build
 local BLACK = Color3.new(0, 0, 0)
-local SKIN = Color3.fromRGB(150, 182, 198)
-local INNER = Color3.fromRGB(52, 70, 86)
-local STEEL = Color3.fromRGB(72, 78, 86)
+local SKIN = Color3.fromRGB(84, 108, 124) -- (dark, cold, wet: 150/182/198 read as a glowing ice toy under the amber)
+local INNER = Color3.fromRGB(26, 34, 44)
+local STEEL = Color3.fromRGB(46, 50, 56)
 
 function Rig.build(parent: Instance, S: number)
 	local self: any = { S = S, parts = {}, list = {}, cfs = {}, look = "" }
@@ -148,7 +148,7 @@ function Rig.setLook(self, look: string)
 			p.Material, p.Color, p.Reflectance = Enum.Material.Neon, BLACK, 0
 			p.Transparency = if e.kind == "inner" or e.kind == "shard" then 1 else 0
 		elseif e.kind == "skin" then
-			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, SKIN, 0.12, 0.28
+			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, SKIN, 0.22, 0.16
 		elseif e.kind == "inner" then
 			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, INNER, 0, 0
 		elseif e.kind == "steel" then
@@ -188,8 +188,8 @@ Rig.mirror = mirror
 
 -- the held rest: hung in the column, head bowed, arms pinned, feet trailing
 local HANG = {
-	Hips = V(0, 0, 0), Waist = V(-5, 0, 0), Chest = V(-9, 0, 0), Neck = V(-12, 0, 0), Head = V(-22, 0, 0),
-	ShL = V(4, 0, 4), ElL = V(12, 0, 0), WrL = V(6, 0, 0), ShR = V(5, 0, -3), ElR = V(10, 0, 0), WrR = V(4, 0, 2),
+	Hips = V(0, 0, 0), Waist = V(-7, 0, 0), Chest = V(-14, 0, 0), Neck = V(-18, 0, 0), Head = V(-16, 0, 0),
+	ShL = V(14, 0, -9), ElL = V(26, 0, 0), WrL = V(10, 0, 0), ShR = V(12, 0, 10), ElR = V(30, 0, 0), WrR = V(6, 0, 2),
 	HipL = V(6, 0, -2), KnL = V(-12, 0, 0), AnL = V(22, 0, 0), HipR = V(3, 0, 2), KnR = V(-8, 0, 0), AnR = V(26, 0, 0),
 }
 local STAND = { -- the free stance: hunched forward, knees bent, arms hanging in front, head up to look ahead
@@ -329,7 +329,7 @@ C.Breakout = { keys = {
 	{ 1.8, pose(PUSH, { Head = V(2, 0, 0) }) },
 	{ 3.6, pose(PUSH, { Chest = V(-4, 0, 0), Head = V(10, 0, 0), ShL = V(70, 0, -20), ShR = V(70, 0, 20) }) },
 	{ 5.0, pose(PUSH, { Chest = V(-24, 0, 0), Head = V(-8, 0, 0), ShL = V(40, 0, -10), ShR = V(40, 0, 10), Root = V(0, 0, 0.6) }) },
-	{ 5.3, pose(ROAR, { Chest = V(6, 0, 0), ShL = V(60, 0, -70), ShR = V(60, 0, 70), Root = V(0, 0, -0.8) }) },
+	{ 5.3, pose(ROAR, { Chest = V(-6, 0, 0), ShL = V(95, 0, -40), ShR = V(90, 0, 44), ElL = V(45, 0, 0), ElR = V(40, 0, 0), WrL = V(-30, 0, 0), WrR = V(-30, 0, 0), Root = V(0, 0, -0.8) }) },
 	{ 6.0, pose(STAND, { HipL = V(40, 0, -10), KnL = V(-70, 0, 0), HipR = V(38, 0, 10), KnR = V(-66, 0, 0), Chest = V(-30, 0, 0), Root = V(0, -1.4, 0) }) },
 	{ 6.6, pose(STAND, { Chest = V(-24, 0, 0), Root = V(0, -0.6, 0) }) },
 	{ 7.2, ROAR }, { 9.2, pose(ROAR, { Head = V(34, 6, 2) }) }, { 10, STAND },

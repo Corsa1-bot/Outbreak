@@ -343,14 +343,18 @@ local function play()
 		-- the rifle (low ready) + the arms on it
 		local rifle = rigidGun("Patriot", folder, workspace:GetAttribute("VEScale") or RIFLE_SCALE)
 		local placeArm = blockArms(folder)
-		-- the Subject: Map 3's hazmat crawler (Modules/SubjectDress over the Runner body), posable, hidden in the vent
+		-- the Subject: Map 3's hazmat zombie (its baked model, Build/LabKit; until a place has it baked: Modules/SubjectDress
+		-- over the Runner body), posable, hidden in the vent
 		local subject
 		do
 			local zs = ReplicatedStorage:FindFirstChild("Models") and ReplicatedStorage.Models:FindFirstChild("Zombies")
-			local base = zs and (zs:FindFirstChild("Runner") or zs:FindFirstChild("Feral"))
+			local own = zs and zs:FindFirstChild("SubjectZombie")
+			local base = own or (zs and (zs:FindFirstChild("Runner") or zs:FindFirstChild("Feral")))
 			if base and base:IsA("Model") then
 				local body = base:Clone()
-				SubjectDress.apply(body)
+				if not own then
+					SubjectDress.apply(body)
+				end
 				subject = C.posable(body, "Subject")
 				body:Destroy()
 			end

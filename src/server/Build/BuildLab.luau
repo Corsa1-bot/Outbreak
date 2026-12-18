@@ -471,6 +471,9 @@ local function finish(p: BasePart, zone: number, kit: string, k: string)
 		local c = p.Color
 		p.Color = Color3.new(math.min(1, c.R * t[1]), math.min(1, c.G * t[2]), math.min(1, c.B * t[3]))
 	end
+	if zone == 5 and p.Material == Enum.Material.CeramicTiles then -- the server room has no tiled (white) faces: dark panel
+		p.Color, p.Material = Color3.fromRGB(50, 56, 62), Enum.Material.Metal
+	end
 	local big = math.max(p.Size.X, p.Size.Y, p.Size.Z) > 10
 	local name = p.Material.Name
 	p.MaterialVariant = if big and name == "Metal" then "LK_WallMetal" elseif big and name == "SmoothPlastic" then "LK_WallSmooth" else VARIANT[name] or ""
@@ -527,6 +530,13 @@ function Build.dress(): string
 		end
 		if SOLID[d.k] then
 			local bcf, bsize = m:GetBoundingBox()
+			local body = d.k == "RackOpen" and kits.M:FindFirstChild("BwDressLabKitRack") -- the cabinet's box, not the swung door's
+			if body then
+				local bm = scaled(body, Vector3.new(d.sx, d.sy, d.sz or 1))
+				bm:PivotTo(cf)
+				bcf, bsize = bm:GetBoundingBox()
+				bm:Destroy()
+			end
 			part("Collider", m, bsize, bcf, { Transparency = 1, CanQuery = true, CanTouch = false })
 			cols += 1
 		end

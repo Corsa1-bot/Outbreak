@@ -350,7 +350,7 @@ local function cracks(root: Instance, Layout): number
 			local len = rng:NextNumber(1.6, 5.5)
 			for _ = 1, 3 do
 				local q = clamp(p + Vector2.new(math.cos(a), math.sin(a)) * len / 3)
-				seg(p, q, 0.05)
+				seg(p, q, 0.032)
 				p = q
 				a += rng:NextNumber(-0.35, 0.35)
 			end
@@ -358,10 +358,10 @@ local function cracks(root: Instance, Layout): number
 		for _, r in { 0.8, 1.9 } do -- the concentric rings, broken
 			local k = 10
 			for i = 0, k - 1 do
-				if rng:NextNumber() < 0.75 then
+				if rng:NextNumber() < 0.5 then
 					local a0, a1 = i / k * math.pi * 2, (i + 1) / k * math.pi * 2
 					local rr = r * rng:NextNumber(0.85, 1.15)
-					seg(clamp(hit + Vector2.new(math.cos(a0), math.sin(a0)) * rr), clamp(hit + Vector2.new(math.cos(a1), math.sin(a1)) * rr), 0.035)
+					seg(clamp(hit + Vector2.new(math.cos(a0), math.sin(a0)) * rr), clamp(hit + Vector2.new(math.cos(a1), math.sin(a1)) * rr), 0.022)
 				end
 			end
 		end
@@ -372,7 +372,7 @@ end
 -- ===================================================================================================== services runs
 -- a conduit pair on stand-off brackets from a to b along a wall face (n = out of the wall), a device every ~7 studs.
 -- off = the stand-off (clear of the bays' lips + the pilasters), avoid = points the brackets must not land on (pilasters)
-local function services(root: Instance, name: string, a: Vector3, b: Vector3, n: Vector3, off: number, avoid: { Vector3 }, seed: number)
+local function services(root: Instance, name: string, a: Vector3, b: Vector3, n: Vector3, off: number, avoid: { Vector3 }, seed: number, keep: { Vector3 }?)
 	local m = model(name, root)
 	local t = (b - a).Unit
 	local v = n:Cross(t)
@@ -407,6 +407,16 @@ local function services(root: Instance, name: string, a: Vector3, b: Vector3, n:
 	u = 3.0
 	while u < L - 1.5 do
 		local c = cf0 * CFrame.new(u, 0, off)
+		local free = true
+		for _, q in keep or {} do -- a wall-buy board / window bay below: no device on it
+			if math.abs((c.Position - q):Dot(t)) < 4 then
+				free = false
+			end
+		end
+		if not free then
+			u += 3.5
+			continue
+		end
 		if kind % 4 == 0 then -- a junction box hung under the run on a conduit drop
 			part("JBox", m, Vector3.new(1.0, 1.1, 0.5), c * CFrame.new(0, -1.55, 0), PAINT)
 			part("JLid", m, Vector3.new(0.9, 1.0, 0.06), c * CFrame.new(0, -1.55, 0.28), Color3.fromRGB(82, 92, 86))
@@ -442,6 +452,40 @@ local function services(root: Instance, name: string, a: Vector3, b: Vector3, n:
 		u += 7.0
 	end
 	return m
+end
+
+-- the kitchen's partition faces (bare plaster, 22 tall): a tiled wainscot with a steel kick strip + cap, panel seams above
+local function kitchenWalls(root: Instance)
+	local m = model("KitchenWalls", root)
+	local F = -46
+	local tile, seam = Color3.fromRGB(100, 104, 96), Color3.fromRGB(52, 54, 56)
+	local function wall(a: Vector3, b: Vector3, n: Vector3)
+		local t = (b - a).Unit
+		local L = (b - a).Magnitude
+		local cf0 = CFrame.fromMatrix(a, t, Vector3.yAxis, t:Cross(Vector3.yAxis))
+		if cf0.ZVector:Dot(n) < 0 then
+			cf0 = CFrame.fromMatrix(a, t, Vector3.yAxis, -t:Cross(Vector3.yAxis))
+		end
+		local function at(u: number, y: number, z: number): CFrame
+			return CFrame.new(a + t * u + Vector3.new(0, y, 0) + n * z) * cf0.Rotation
+		end
+		part("Wainscot", m, Vector3.new(L, 7.0, 0.1), at(L / 2, F + 4.0, 0.05), tile, Enum.Material.CeramicTiles)
+		part("KickStrip", m, Vector3.new(L, 0.5, 0.14), at(L / 2, F + 0.25, 0.07), STEEL)
+		part("CapRail", m, Vector3.new(L, 0.22, 0.22), at(L / 2, F + 7.6, 0.11), STEEL)
+		part("DadoBand", m, Vector3.new(L, 0.4, 0.06), at(L / 2, F + 11.2, 0.03), seam)
+		local u = 4.6
+		while u < L - 1 do
+			part("Seam", m, Vector3.new(0.14, 14.3, 0.05), at(u, F + 7.7 + 7.15, 0.025), seam)
+			u += 4.6
+		end
+	end
+	wall(Vector3.new(136, 0, 362.05), Vector3.new(144, 0, 362.05), Vector3.new(0, 0, 1)) -- KitS, either side of the pass
+	wall(Vector3.new(154, 0, 362.05), Vector3.new(164, 0, 362.05), Vector3.new(0, 0, 1))
+	wall(Vector3.new(136.05, 0, 362), Vector3.new(136.05, 0, 390), Vector3.new(1, 0, 0)) -- KitE
+	-- their cafe faces (the notice board, the vending machine, the counter stand against them)
+	wall(Vector3.new(134, 0, 359.95), Vector3.new(144, 0, 359.95), Vector3.new(0, 0, -1))
+	wall(Vector3.new(154, 0, 359.95), Vector3.new(164, 0, 359.95), Vector3.new(0, 0, -1))
+	wall(Vector3.new(133.95, 0, 360), Vector3.new(133.95, 0, 390), Vector3.new(-1, 0, 0))
 end
 
 -- ===================================================================================================== light fixtures
@@ -546,7 +590,7 @@ function LabPolish.apply(level: Instance, Layout, DressLayout): string
 	end
 	local F = -46
 	-- the hub's W wall (x -106, the hub on its -X side): over the door's lintel, under the ceiling bays
-	services(root, "Svc_HubW", Vector3.new(-106, F + 15.5, 166.5), Vector3.new(-106, F + 15.5, 215.5), Vector3.new(-1, 0, 0), 1.45, pil, 11)
+	services(root, "Svc_HubW", Vector3.new(-106, F + 15.5, 166.5), Vector3.new(-106, F + 15.5, 215.5), Vector3.new(-1, 0, 0), 1.45, pil, 11, { Vector3.new(-106.7, F + 5.4, 210.5) }) -- (the hub's wall-buy board)
 	-- the wing piers by the S viewport (wall z 270, the wing on its -Z side): a vertical run up each pier
 	local WF = -66
 	services(root, "Svc_PierW", Vector3.new(-17.2, WF + 0.6, 270), Vector3.new(-17.2, WF + 26, 270), Vector3.new(0, 0, -1), 1.0, {}, 12)
@@ -555,6 +599,7 @@ function LabPolish.apply(level: Instance, Layout, DressLayout): string
 	-- (a run's direction x its wall normal sets which side is down: v = n x t must point up)
 	services(root, "Svc_KitS", Vector3.new(136.6, F + 14.5, 362), Vector3.new(143.5, F + 14.5, 362), Vector3.new(0, 0, 1), 1.0, {}, 14)
 	services(root, "Svc_KitE", Vector3.new(136, F + 14.5, 373.4), Vector3.new(136, F + 14.5, 362.6), Vector3.new(1, 0, 0), 1.0, {}, 15)
+	kitchenWalls(root)
 	local nf = fixtures(root, DressLayout)
 	local nz = z1Lights(level)
 	root.Parent = level.Structure

@@ -290,7 +290,8 @@ fx('Coolant', 3, (-88, WF + 12, 268.6), (1, 1, 1), 0, Floor=WF)
 # tables pushed to the walls (some tipped), chairs thrown, trays on the floor, the kitchen behind its pass (range + hood,
 # shelving, prep table), a lit notice board and a vending machine on the partition by the pass, tiles hanging at the
 # broken rim of the dropped ceiling with the fallen ones under it. Kept clear: the door lane (z 298..310 from x 84), the
-# N lane to the server door (x 110..126), PerkCafe (162,300) 10 round, CoolantC (150,380), the W viewport (x < 94).
+# N lane to the server door (x 110..126), PerkCafe (162,300) 10 round, CoolantC (150,380), the W viewport (x < 94), the
+# lead's barricade windows (W 164,340 / S 144,290: a 4-stud landing) + the wall-buy board (S 104,290.7).
 RING_C, RING_R = (124.0, 340.0), 25.0
 KITCHEN = (134.0, 164.0, 360.0, 390.0)
 
@@ -305,7 +306,7 @@ cafe('Barricade', 106.0, 312.5, 0); cafe('Barricade', 140.5, 311.5, -3)         
 cafe('CafeTableTipped', 104.0, 296.0, 172, 'M')
 for x, z, yw in ((116, 304, 40), (129, 300, 200), (138, 303, 120), (98.8, 327, 75), (99, 381, 200), (127, 368, 250), (152, 338, 20), (155, 376, 30)):
     cafe('ChairTipped', x, z, yw)
-for x, z, yw in ((110, 298, 15), (98.5, 321, 100), (107, 381, 330), (96, 366, 60), (151.5, 330, 300), (162, 335, 260)):
+for x, z, yw in ((110, 298, 15), (98.5, 321, 100), (107, 381, 330), (96, 366, 60), (151.5, 330, 300), (162, 351, 260)):
     cafe('Chair', x, z, yw)
 for x, z, yw, k in ((92, 324, 90, 'CafeTable'), (90.5, 378, 90, 'CafeTable'), (157, 324, 92, 'CafeTable'), (103, 371, 150, 'CafeTableTipped'), (158, 346, 75, 'CafeTableTipped')):
     cafe(k, x, z, yw + rng.uniform(-3, 3), 'M')

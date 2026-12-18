@@ -641,7 +641,7 @@ local function play()
 		flashLight.Parent = flashPart
 		local mistHost = part("Mist", Vector3.one * 0.1, folder)
 		local mist = Fx.emitter({
-			Color = ColorSequence.new(Color3.fromRGB(44, 46, 40), Color3.fromRGB(22, 22, 20)), LightInfluence = 1,
+			Color = ColorSequence.new(Color3.fromRGB(78, 86, 70), Color3.fromRGB(34, 36, 32)), LightInfluence = 0.35,
 			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 3.6) }),
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) }),
 			Lifetime = NumberRange.new(0.9, 1.7), Speed = NumberRange.new(5, 12), SpreadAngle = Vector2.new(38, 38), Drag = 3,
@@ -1086,7 +1086,7 @@ local function play()
 						q.Color, q.Material = c[1], c[2]
 						q.CFrame = CFrame.new(hp + Vector3.new(rng:NextNumber(-0.3, 0.3), rng:NextNumber(-0.2, 0.3), rng:NextNumber(-0.3, 0.3)))
 						table.insert(chunks, {
-							p = q, v = Vector3.new(rng:NextNumber(9, 22), rng:NextNumber(1, 9), rng:NextNumber(-6, 6)),
+							p = q, v = Vector3.new(rng:NextNumber(5, 13), rng:NextNumber(2, 9), rng:NextNumber(-5, 5)),
 							w = Vector3.new(rng:NextNumber(-12, 12), rng:NextNumber(-12, 12), rng:NextNumber(-12, 12)), age = 0,
 						})
 					end

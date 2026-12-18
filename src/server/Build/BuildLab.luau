@@ -12,6 +12,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Here = script.Parent or game:GetService("ServerScriptService").Server.Build
 local Layout = require((Here :: any).LabLayout:Clone())
+local DressLayout = require((Here :: any).LabDressLayout:Clone())
 
 local Build = {}
 
@@ -275,7 +276,11 @@ local function lights(level: Instance): number
 		end
 	end
 	local n = 0
-	for _, l in Layout.Lights do
+	local all = table.clone(DressLayout.Lights)
+	if #all == 0 then -- the shell's seed lamps only light a zone until the dressing has its own
+		all = Layout.Lights
+	end
+	for _, l in all do
 		local z = folder("Z" .. l.zone, f)
 		local p = part(l.n, z, Vector3.new(0.4, 0.4, 0.4), CFrame.new(vec(l.pos)), GHOST)
 		local light: Light
@@ -298,6 +303,16 @@ local function lights(level: Instance): number
 		light.Parent = p
 		p:SetAttribute("Group", l.group)
 		p:SetAttribute("Zone", l.zone)
+		if l.flicker then
+			p:SetAttribute("Flicker", true)
+		end
+		-- the existing power client (World/Power, workspace attr Power): Main = PowerLight, Backup = EmergencyLight;
+		-- the Lab's objective system may drive the groups itself by attr Group
+		if l.group == "Main" then
+			CollectionService:AddTag(p, "PowerLight")
+		elseif l.group == "Backup" then
+			CollectionService:AddTag(p, "EmergencyLight")
+		end
 		n += 1
 	end
 	return n
@@ -400,6 +415,159 @@ function Build.antechamber(imported: Instance?): string
 		end
 	end
 	return out
+end
+
+-- ===================================================================================================== the depth pass
+-- Kit L (maps/Lab/lab_kit.py: 3-band wall bays, pilasters, ceiling bays, ducts, rails, ring braces, column bands, clamps)
+-- and kit M (maps/Lab/lab_props.py: tanks, benches, racks, consoles, cafe, lift, decon arches ...) cloned from
+-- ServerStorage.LabKitL / LabKitM at every placement of Build/LabDressLayout (maps/Lab/lab_dress.py). One mesh per module
+-- (instancing). Kit meshes are render-only; the props players bump into get ONE box collider each (clean pathing).
+local TINT = { [2] = { 1.12, 1.12, 1.1 }, [3] = { 0.86, 0.94, 0.98 }, [4] = { 1.08, 1, 0.9 }, [5] = { 0.7, 0.76, 0.82 }, [6] = { 0.9, 0.92, 0.92 },
+	[7] = { 0.78, 0.8, 0.86 }, [8] = { 0.96, 0.98, 0.98 }, [9] = { 0.8, 0.8, 0.8 } }
+local SOLID = { Tank = true, TankBroken = true, LabBench = true, Lockers = true, CafeTable = true, CafeTableTipped = true, Counter = true,
+	Vending = true, Rack = true, Console = true, Crates = true, Rail = true, Gurney = true }
+local VARIANT = { Metal = "LK_PaintMetal", Concrete = "LK_Concrete", CeramicTiles = "LK_Tile", SmoothPlastic = "LK_PaintMetal", Plaster = "LK_Plaster" }
+
+local function glowy(c: Color3): boolean
+	local r, g, b = c.R * 255, c.G * 255, c.B * 255
+	return (g >= 200 and b >= 150 and r < 140) -- LEDs, screens, lamp rings (the lino ramp's light end)
+		or (b >= 200 and r >= 130 and g < 170) -- the UV tube (violet)
+		or (r >= 225 and g >= 225 and b >= 220) -- troffer diffusers
+end
+
+local function finish(p: BasePart, zone: number, kit: string, k: string)
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+	if glowy(p.Color) then
+		p.Material, p.MaterialVariant, p.CastShadow = Enum.Material.Neon, "", false
+		p.Name = "LabLens_Glow_" .. p.Name -- client Look keeps it Neon
+		if k == "CeilBay" then -- the troffers glow only with power (World/Power)
+			CollectionService:AddTag(p, "PowerNeon")
+		end
+		return
+	end
+	local t = kit == "L" and TINT[zone]
+	if t then
+		local c = p.Color
+		p.Color = Color3.new(math.min(1, c.R * t[1]), math.min(1, c.G * t[2]), math.min(1, c.B * t[3]))
+	end
+	local big = math.max(p.Size.X, p.Size.Y, p.Size.Z) > 10
+	local name = p.Material.Name
+	p.MaterialVariant = if big and name == "Metal" then "LK_WallMetal" elseif big and name == "SmoothPlastic" then "LK_WallSmooth" else VARIANT[name] or ""
+end
+
+local function scaled(src: Model, s: Vector3): Model
+	local m = src:Clone()
+	if s ~= Vector3.one then
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				local r = p.CFrame.Rotation
+				local ls = r:VectorToObjectSpace(s)
+				p.Size = p.Size * Vector3.new(math.abs(ls.X), math.abs(ls.Y), math.abs(ls.Z))
+				p.CFrame = CFrame.new(p.Position * s) * r
+			end
+		end
+	end
+	m.WorldPivot = CFrame.new()
+	return m
+end
+
+function Build.dress(): string
+	local level = workspace.Map.Level1
+	assert(level:GetAttribute("Map") == "Lab", "not the Lab")
+	local kits = { L = ServerStorage:FindFirstChild("LabKitL"), M = ServerStorage:FindFirstChild("LabKitM") }
+	assert(kits.L and kits.M, "assemble LabKitL + LabKitM first (Build.kits)")
+	local old = level.Structure:FindFirstChild("LabDress")
+	if old then
+		old:Destroy()
+	end
+	local root = Instance.new("Model")
+	root.Name = "LabDress"
+	local missing, n, cols = {}, 0, 0
+	local zf = {}
+	for i, row in DressLayout.Dress do
+		local d = { k = row[1], kit = row[2], c = { row[3], row[4], row[5] }, yaw = row[6], sx = row[7], sy = row[8], sz = row[9], zone = row[10], attrs = row[11] }
+		local src = kits[d.kit]:FindFirstChild("BwDressLabKit" .. d.k)
+		if not src then
+			missing[d.k] = true
+			continue
+		end
+		local m = scaled(src, Vector3.new(d.sx, d.sy, d.sz or 1))
+		m.Name = d.k
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				finish(p, d.zone, d.kit, d.k)
+			end
+		end
+		local cf = CFrame.new(vec(d.c)) * CFrame.Angles(0, math.rad(d.yaw), 0)
+		m:PivotTo(cf)
+		m:SetAttribute("Zone", d.zone)
+		for k, v in d.attrs or {} do
+			m:SetAttribute(k, v)
+		end
+		if SOLID[d.k] then
+			local bcf, bsize = m:GetBoundingBox()
+			part("Collider", m, bsize, bcf, { Transparency = 1, CanQuery = true, CanTouch = false })
+			cols += 1
+		end
+		local z = zf[d.zone]
+		if not z then
+			z = Instance.new("Model")
+			z.Name = "Z" .. d.zone
+			z.Parent = root
+			zf[d.zone] = z
+		end
+		m.Parent = z
+		n += 1
+		if i % 150 == 0 then
+			task.wait()
+		end
+	end
+	for _, q in DressLayout.Parts do -- the tanks' glass, the containment column's ribs + panes
+		local size = vec(q.s)
+		local cf = frame(q.c, q.yaw)
+		local p = part(q.n, root, size, cf, { Material = (Enum.Material :: any)[q.m], Color = Color3.fromRGB(q.col[1], q.col[2], q.col[3]),
+			Transparency = q.tr, CanCollide = q.cc, CastShadow = q.tr == 0 })
+		if q.cyl then
+			p.Shape = Enum.PartType.Cylinder
+			p.CFrame = cf * CFrame.Angles(0, 0, math.rad(90))
+		end
+		if q.tr > 0 then
+			p.Reflectance = 0.1
+		end
+	end
+	root.Parent = level.Structure
+	-- FX anchors (client World/LabFX)
+	local fx = folder("FX", level)
+	fx:ClearAllChildren()
+	for _, a in DressLayout.FX do
+		local p = part(a.n, fx, vec(a.s), frame(a.c, a.yaw), GHOST)
+		p:SetAttribute("FX", a.kind)
+		p:SetAttribute("Zone", a.zone)
+		for k, v in a.attrs or {} do
+			p:SetAttribute(k, if type(v) == "table" then vec(v) else v)
+		end
+	end
+	local nl = lights(level)
+	local miss = {}
+	for k in missing do
+		table.insert(miss, k)
+	end
+	return ("LabDress: %d placed, %d colliders, %d parts, %d FX, %d lights%s"):format(n, cols, #DressLayout.Parts, #DressLayout.FX, nl,
+		#miss > 0 and (" MISSING " .. table.concat(miss, ",")) or "")
+end
+
+-- load + assemble both kits (Edit): Build.kits(InsertService:LoadAsset(L), InsertService:LoadAsset(M))
+Build.KIT_IDS = { L = 122849151958468, M = 125065348382722 } -- assets/ids.md
+function Build.kits(): string
+	local InsertService = game:GetService("InsertService")
+	local Remodel = require((Here :: any).Remodel)
+	local out = {}
+	for k, id in Build.KIT_IDS do
+		local imp = InsertService:LoadAsset(id)
+		table.insert(out, Remodel.assemble(imp, require((Here :: any)["BlackwellDressKit" .. k]:Clone()), "LabKit" .. k)) -- (a clone: a required module caches its old table)
+		imp:Destroy()
+	end
+	return table.concat(out, " | ")
 end
 
 return Build

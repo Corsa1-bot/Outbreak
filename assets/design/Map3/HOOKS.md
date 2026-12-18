@@ -191,4 +191,19 @@ door models closed + a collider (`Structure.Story_<Hook>`, attr `Opens`); the ob
 `Level1.Lights.Z<n>` holds every fixture of zone n: a ghost Part with the light, attrs `Group` = `Backup` | `Main` |
 `Accent` and `Zone`. Build state = no power: `Backup` lit, `Main` lit but meant to be switched OFF by the objective
 system at match start and ON at backup / full power as it decides; `Accent` = emissive set pieces (tanks, screens).
+Until then the existing client `World/Power` drives them by workspace attr `Power`: Main parts are tagged `PowerLight`,
+Backup `EmergencyLight`, the ceiling troffer lenses `PowerNeon`. Fixtures with attr `Flicker = true` stutter (World/LabFX).
+
+## Dressing (`Structure.LabDress.Z<n>`, Build/BuildLab.dress() from maps/Lab/lab_dress.py)
+
+Kit models carry attr `Zone`; the ones that stand on a hook carry attr `Hook` = the hook name: `Tank` / `TankBroken`
+(Tank_*, TankBig; intact tanks also get `TankGlass_<hook>` parts), `Console` (Terminal hooks T1..T3), `LiftPlatform`
+(the platform mesh: move it with the LiftPlatform hook), `Clamp` (Clamp1..6). Props players bump into have one
+invisible `Collider` box child. The containment column = `ColRib_*` + `ColPane_*` parts (collide) + `ColBand` meshes.
+
+## FX anchors (`Level1.FX`, client World/LabFX)
+
+Ghost parts `FX_<Kind>_<n>`: attr `FX` (Steam, Coolant, Sparks, Beacon, Shower, Gas, Drip, TankLife, Screen, ColdAisle,
+PoolGlow, Arcs, Dust, Cryo, Fog), `Zone`, optional `Floor`, `To` (Arcs), `Rate`, `Off` (true = stopped: e.g. a coolant
+leak once its cell is in). Size = the volume; LookVector = the jet / pour direction (Steam leaks from the back face).
 

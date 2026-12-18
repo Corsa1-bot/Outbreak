@@ -122,10 +122,11 @@ end
 local P2 = { fall = 0.42, floorIn = 0.35, floorMax = 5, clicks = 6, up = 1.4, lab = 3.6 }
 -- the Subject pinning us: keys from T.fall (joint x, y, z as SUBJ), then the struggle is procedural round the last key
 local SUBJ2 = {
-	RightShoulder = { { 0, 160, 0, 20 }, { 0.24, 124, 0, 30 }, { 0.42, 96, 0, 26 } },
-	LeftShoulder = { { 0, 150, 8, -22 }, { 0.3, 118, 0, -30 }, { 0.47, 104, 0, -18 } },
-	RightElbow = { { 0, 12 }, { 0.28, 30 }, { 0.42, 52 } },
-	LeftElbow = { { 0, 18 }, { 0.32, 24 }, { 0.47, 38 } },
+	-- (arms come down onto our shoulders, toward the lens: not spread out to the sides, user 2026-12-18)
+	RightShoulder = { { 0, 150, 0, 16 }, { 0.24, 110, 0, 14 }, { 0.42, 70, 0, 7 } },
+	LeftShoulder = { { 0, 142, 6, -18 }, { 0.3, 104, 0, -14 }, { 0.47, 76, 0, -5 } },
+	RightElbow = { { 0, 12 }, { 0.28, 26 }, { 0.42, 34 } },
+	LeftElbow = { { 0, 18 }, { 0.32, 22 }, { 0.47, 28 } },
 	RightWrist = { { 0, 10 }, { 0.42, 30 } },
 	LeftWrist = { { 0, 0 }, { 0.47, 24 } },
 	RightHip = { { 0, 66 }, { 0.3, 72 }, { 0.42, 58 } },

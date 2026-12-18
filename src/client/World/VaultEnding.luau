@@ -28,6 +28,8 @@ local Models = require(script.Parent.Parent.Combat.Models)
 local new = require(script.Parent.Parent.UI.New)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local LabFX = require(script.Parent.LabZ1FX)
+local VaultTube = require(script.Parent.VaultTube)
+local activeTube: any = nil -- the Specimen Wing centrepiece while the last shot runs (released in the clean-up)
 local SubjectDress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Modules"):WaitForChild("SubjectDress"))
 
 local player = Players.LocalPlayer
@@ -814,6 +816,33 @@ local function play()
 			placeArm("LeftArm", lAt, (lShoulder - lAt).Unit, -gripCf.UpVector * math.cos(lr) - gripCf.RightVector * math.sin(lr))
 		end
 
+		-- every arm in phase 2 goes through here (user 2026-12-18 "arms glitch when trying to pick up ... natural and 60fps"):
+		-- hand + shoulder points ride a critically damped spring and the up vector eases, so switching from one pose source
+		-- to another (floor fight -> getting up -> grab -> walk) can never pop. smooth=false snaps (the pistol hand)
+		local armState = {}
+		local function arm(side: string, at: Vector3?, shoulder: Vector3, up: Vector3, smooth: boolean, dt: number)
+			if not at then
+				armState[side] = nil
+				placeArm(side, nil)
+				return
+			end
+			local st = armState[side]
+			if not st or not smooth then
+				st = { p = at, v = Vector3.zero, s = shoulder, sv = Vector3.zero, u = up }
+				armState[side] = st
+			else
+				local w = 17
+				local h = math.min(dt, 1 / 30)
+				st.v += (w * w * (at - st.p) - 2 * w * st.v) * h
+				st.p += st.v * h
+				st.sv += (w * w * (shoulder - st.s) - 2 * w * st.sv) * h
+				st.s += st.sv * h
+				local nu = st.u:Lerp(up, 1 - math.exp(-h * 14))
+				st.u = if nu.Magnitude > 1e-3 then nu.Unit else up
+			end
+			placeArm(side, st.p, (st.s - st.p).Unit, st.u)
+		end
+
 		local function torchFrom(gripCf: CFrame, aim: Vector3)
 			local front = if rifle.muzzle then (gripCf * rifle.muzzle).Position else gripCf * Vector3.new(0, 0.1, -1.8)
 			torchHost.CFrame = CFrame.lookAt(front - gripCf.LookVector * 0.3, front + aim)
@@ -903,10 +932,12 @@ local function play()
 						local w = ease(span(l, 0, 2.5))
 						local from = E + Vector3.new(-1.0, 3.9, 2.6)
 						pos = from:Lerp(Vector3.new(0, F + EYE, 171), w)
-						pos += Vector3.new(math.sin(l * 5.2) * 0.03, (math.cos(l * 10.4) - 1) * 0.03, 0)
-						tgt = Vector3.new(0, F + 4.2, 202)
+						local wk = ease(span(l, 0, 0.6)) * (1 - ease(span(l, 1.9, 2.4))) -- (steps ease in and out)
+						pos += Vector3.new(math.sin(l * 5.2) * 0.03, (math.cos(l * 10.4) - 1) * 0.03, 0) * wk
+						tgt = tgt:Lerp(Vector3.new(0, F + 4.2, 202), ease(span(l, 0, 0.9)))
 					else
-						local lk = { { 2.5, 0, -57, 244 }, { 4.2, -5, -57.5, 232 }, { 5.0, TANKBORN.X, TANKBORN.Y, TANKBORN.Z } }
+						local hd: Vector3 = if activeTube then activeTube.head else Vector3.new(0, -47, 227)
+						local lk = { { 2.5, 0, -55, 227 }, { 4.2, 0, -50, 227 }, { 5.0, hd.X, hd.Y, hd.Z } }
 						pos = WINCAM + Vector3.new(0, 0, 0.12 * ease(span(l, 4.6, 6.2)))
 						tgt = Vector3.new(track(lk, l, 2), track(lk, l, 3), track(lk, l, 4))
 					end
@@ -1119,7 +1150,11 @@ local function play()
 				end)
 				if t >= grab0 then
 					local g = ease(span(t, grab0, grab1))
-					local ready = camCf * CFrame.new(READY_GRIP + Vector3.new(0, -0.05 * math.sin(t * 1.4), 0))
+					local lw = if t >= L0 then ease(span(t, L0, L0 + 0.6)) * (1 - ease(span(t, L0 + 1.9, L0 + 2.4))) else 0
+					local ll = t - L0
+					local sway = Vector3.new(0.04 * math.sin(ll * 5.2), 0.035 * (math.cos(ll * 10.4) - 1), 0) * lw
+					local ready = camCf * CFrame.new(READY_GRIP + Vector3.new(0, -0.05 * math.sin(t * 1.4), 0) + sway)
+						* CFrame.Angles(0, 0, rad(1.5) * math.sin(ll * 5.2) * lw)
 						* CFrame.lookAt(Vector3.zero, READY_AIM.Unit, Vector3.yAxis) * CFrame.Angles(0, 0, rad(READY_ROLL))
 					gripCf = to:Lerp(ready, g)
 					once("grab", grab0 + 0.1, t, function()
@@ -1145,7 +1180,7 @@ local function play()
 					chestPt = chestPt:Lerp(camCf * Vector3.new(-0.9, -0.8, -1.4), ease(span(t, shot, shot + 0.5)))
 				end
 				local lSh = camCf * Vector3.new(-1.25, -1.7, 0.6)
-				placeArm("LeftArm", chestPt, (lSh - chestPt).Unit, camCf.UpVector)
+				arm("LeftArm", chestPt, lSh, camCf.UpVector, t > (shot or math.huge), dt)
 				local rSh = camCf * Vector3.new(1.3, -1.7, 0.7)
 				local brace = subject.root.CFrame * Vector3.new(-0.7, 1.25, -0.55)
 				local holster = camCf * Vector3.new(2.6, -1.9, -0.9)
@@ -1171,7 +1206,7 @@ local function play()
 				if shot and t > shot + 0.25 then -- (the arm drops, spent)
 					handAt = handAt:Lerp(camCf * Vector3.new(1.7, -2.3, -0.9), ease(span(t, shot + 0.25, shot + 1.0)))
 				end
-				placeArm("RightArm", handAt, (rSh - handAt).Unit, camCf.UpVector)
+				arm("RightArm", handAt, rSh, camCf.UpVector, false, dt)
 				if showGun or (shot and t >= shot) then
 					local recoil = if shot and t > shot then CFrame.new(0, 0, 0.35 * math.exp(-(t - shot) * 7)) * CFrame.Angles(rad(28) * math.exp(-(t - shot) * 6), 0, 0) else CFrame.identity
 					local sag = if shot and t > shot + 0.25 then CFrame.Angles(rad(-50) * ease(span(t, shot + 0.25, shot + 1.0)), 0, 0) else CFrame.identity
@@ -1183,18 +1218,26 @@ local function play()
 			elseif t >= U0 then
 				pistol.place(CFrame.new(0, -500, 0))
 				if atGlass then
-					placeArm("RightArm", nil)
-					placeArm("LeftArm", nil)
-				elseif t >= grab0 then
-					armsOnGun(camCf, gripCf)
+					arm("RightArm", nil, Vector3.zero, Vector3.yAxis, false, dt)
+					arm("LeftArm", nil, Vector3.zero, Vector3.yAxis, false, dt)
 				else
+					-- right: low at rest -> down to the rifle on the floor -> on its grip as it comes up (one path, no switch)
+					-- left: plants on the floor to push up -> back -> onto the handguard as the rifle rises
 					local k = t - U0
-					local reach = ease(span(k, 2.25, 2.75))
-					local rAt = (camCf * Vector3.new(1.2, -2.6, -0.4)):Lerp(gripCf * Vector3.new(0, -0.1, 0.05), reach)
-					placeArm("RightArm", rAt, ((camCf * R_SHOULDER) - rAt).Unit, camCf.RightVector)
-					local plant = math.min(span(k, 0.45, 0.7), 1 - span(k, 1.35, 1.6))
+					local sc: number = workspace:GetAttribute("VEScale") or RIFLE_SCALE
+					local reach = ease(span(k, 2.2, 2.75))
+					local rAt = (camCf * Vector3.new(1.2, -2.6, -0.4)):Lerp(gripCf * Vector3.new(0, -0.08 * sc, 0.02 * sc), reach)
+					local rUp = camCf.RightVector:Lerp(gripCf.RightVector, reach)
+					local plant = ease(math.min(span(k, 0.45, 0.7), 1 - span(k, 1.35, 1.6)))
 					local lAt = (camCf * Vector3.new(-1.4, -2.8, -0.6)):Lerp(E + Vector3.new(1.2, -0.85, 0.7), plant)
-					placeArm("LeftArm", lAt, ((camCf * L_SHOULDER) - lAt).Unit, -Vector3.yAxis)
+					local lGrip = gripCf * ((rifle.left or CFrame.new(0, 0.09 * sc, -0.62 * sc)).Position + LEFT_OFF * sc)
+					local lr = rad(LEFT_ROLL)
+					local lGripUp = -gripCf.UpVector * math.cos(lr) - gripCf.RightVector * math.sin(lr)
+					local lg = ease(span(t, grab0 + 0.08, grab0 + 0.5))
+					lAt = lAt:Lerp(lGrip, lg)
+					local lUp = (-Vector3.yAxis):Lerp(lGripUp, lg)
+					arm("RightArm", rAt, camCf * R_SHOULDER, if rUp.Magnitude > 1e-3 then rUp.Unit else camCf.RightVector, true, dt)
+					arm("LeftArm", lAt, camCf * L_SHOULDER, if lUp.Magnitude > 1e-3 then lUp.Unit else -Vector3.yAxis, true, dt)
 				end
 			else
 				placeArm("LeftArm", camCf * Vector3.new(-0.4, -0.5, -1.5), camCf:VectorToWorldSpace(Vector3.new(-0.4, -0.6, 0.7)).Unit, camCf.UpVector)
@@ -1435,14 +1478,20 @@ local function play()
 					banks[k].bar.Color = if on then Color3.fromRGB(220, 232, 250) else Color3.fromRGB(40, 42, 44)
 				end
 				black.BackgroundTransparency = 1 - math.min(span(l, 2.2, 2.45), 1 - span(l, 2.55, 2.85))
-				-- the eyes open (a slow lid, a blink), then hold
-				local o = ease(span(l, 5.0, 5.35)) * (if l > 5.6 and l < 5.7 then 0.1 else 1)
-				for _, e in eyes do
-					e.Transparency = 1 - o
-					e.Size = Vector3.new(0.42, 0.02 + 0.14 * o, 0.04)
+				-- the tube (built in the black before the window cut), then its eyes open (a slow lid, a blink), then hold
+				if l >= 2.3 and not activeTube then
+					activeTube = VaultTube.build(folder)
 				end
-				shape.Transparency = 1 - 0.5 * ease(span(l, 3.0, 4.6))
-				eyeLight.Brightness = 4 * o
+				local o = ease(span(l, 5.0, 5.35)) * (if l > 5.6 and l < 5.7 then 0.1 else 1)
+				if activeTube then
+					activeTube.update(l - 2.3, dt)
+					activeTube.open(o)
+				end
+				for _, e in eyes do
+					e.Transparency = 1
+				end
+				shape.Transparency = 1
+				eyeLight.Brightness = 0
 				once("eyes", L0 + 5.0, t, function()
 					local g = Sfx.play("DistantGroan")
 					if g then
@@ -1810,6 +1859,10 @@ local function play()
 	end
 	if blur then
 		blur:Destroy()
+	end
+	if activeTube then
+		activeTube.release()
+		activeTube = nil
 	end
 	folder:Destroy()
 	gui.Enabled = false

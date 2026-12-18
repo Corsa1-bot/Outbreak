@@ -47,8 +47,11 @@ local T = {
 }
 local STRIDE = 1.45 -- studs a step
 -- the rifle at low ready in view space (grip point; angles: pitch, yaw, roll in degrees) + the shoulders the arms run from
-local GRIP = Vector3.new(0.5, -0.6, -1.3)
-local GRIP_ANG = Vector3.new(-24, 42, -22)
+-- (placed from the frame: grip at ~(0.5, -0.3) of the screen, the muzzle toward ~(-0.35, -0.6): the gun reads diagonal,
+-- its stock out of frame bottom right, the barrel down-left)
+local GRIP = Vector3.new(0.89, -0.27, -1.2)
+local AIM = Vector3.new(-0.875, -0.3, -0.43)
+local ROLL = -10
 local R_SHOULDER = Vector3.new(0.95, -1.55, 0.35)
 local L_SHOULDER = Vector3.new(-0.85, -1.5, 0.2)
 local BREATH = 2.4 -- s an exhale
@@ -227,7 +230,7 @@ local function play()
 	local lit = {} -- [Light] = { Brightness, Color }
 	local hiddenChar = {}
 	local faded = {} -- [Decal] = its Transparency
-	local stopped = {} -- [ParticleEmitter] = true
+	local stopped = {} -- [ParticleEmitter] = its Rate
 	local cc, blur
 	local loops = {}
 	local function body()
@@ -274,9 +277,10 @@ local function play()
 		local dust = fx and fx:FindFirstChild("Dust")
 		if dust then
 			for _, e in dust:GetDescendants() do
-				if e:IsA("ParticleEmitter") and e.Enabled then
-					stopped[e] = true
-					e.Enabled = false
+				if e:IsA("ParticleEmitter") then -- (Rate, not Enabled: LabZ1FX toggles Enabled with its culling)
+					stopped[e] = e.Rate
+					e.Rate = 0
+					e:Clear()
 				end
 			end
 		end
@@ -399,12 +403,16 @@ local function play()
 			local rbY = -math.abs(math.sin(ph - 0.5)) * 0.07 * walkK
 			local rbX = math.sin(ph - 0.5) * 0.05 * walkK
 			local raise = ease(span(t, T.lookUp + 0.2, T.lookUp + 1.2)) -- the rifle comes up a little as we look up
-			-- (Studio tuning: workspace attrs VEGrip / VEAng (deg) / VERs / VELs, Vector3s, override the constants)
+			-- (Studio tuning: workspace attrs VEGrip (view-space grip point) / VEAim (view-space muzzle direction) / VERoll
+			-- (deg) / VERs / VELs override the constants)
 			local gp: Vector3 = workspace:GetAttribute("VEGrip") or GRIP
-			local ga: Vector3 = workspace:GetAttribute("VEAng") or GRIP_ANG
+			local aimV: Vector3 = (workspace:GetAttribute("VEAim") or AIM).Unit
+			local rollD: number = workspace:GetAttribute("VERoll") or ROLL
+			aimV = (aimV + Vector3.new(0, 0.55, 0.25) * raise).Unit -- (up a little with the look up)
 			local gripCf = camCf
 				* CFrame.new(gp.X + rbX + sway.X * 0.4, gp.Y + rbY + sway.Y * 0.4 + raise * 0.12, gp.Z)
-				* CFrame.Angles(rad(ga.X + raise * 14) + sway.Y * 0.6, rad(ga.Y - raise * 12) + sway.X * 0.8, rad(ga.Z) + math.sin(ph - 0.5) * rad(1.4) * walkK)
+				* CFrame.lookAt(Vector3.zero, aimV, Vector3.yAxis)
+				* CFrame.Angles(sway.Y * 0.6, sway.X * 0.8, rad(rollD) + math.sin(ph - 0.5) * rad(1.4) * walkK)
 			rifle.place(gripCf)
 			-- the arms: the right fist on the grip, the left on the handguard; shoulders below + behind the eye
 			local rShoulder = camCf * (workspace:GetAttribute("VERs") or R_SHOULDER)
@@ -511,9 +519,9 @@ local function play()
 			d.Transparency = v
 		end
 	end
-	for e in stopped do
+	for e, r in stopped do
 		if e.Parent then
-			e.Enabled = true
+			e.Rate = r
 		end
 	end
 	for d, v in hiddenChar do

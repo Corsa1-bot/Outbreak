@@ -244,10 +244,20 @@ function VaultTube.build(folder: Instance)
 		local e = part(body, Vector3.new(0.6 * S, 0.05, 0.06), head.CFrame, Color3.fromRGB(8, 6, 12), Enum.Material.Neon)
 		local att = Instance.new("Attachment")
 		att.Parent = e
-		local bloom = emitter({ Texture = GLOW, Color = ColorSequence.new(EYE_GLARE), Size = seq(2.6), Lifetime = NumberRange.new(0.12), ZOffset = 7, Speed = NumberRange.new(0) })
+		local bloom = emitter({ Texture = GLOW, Color = ColorSequence.new(EYE_GLARE), Size = seq(1), Lifetime = NumberRange.new(0.12), ZOffset = 6, Speed = NumberRange.new(0) })
 		bloom.Parent = att
-		local core = emitter({ Texture = GLOW, Color = ColorSequence.new(EYE_CORE), Size = seq(0.8), Lifetime = NumberRange.new(0.1), ZOffset = 7.2, Speed = NumberRange.new(0) })
-		core.Parent = att
+		-- the lit slit itself: a FaceCamera beam across the eye, drawn in front of the glass (ZOffset)
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position, a1.Position = Vector3.new(-0.32 * S, 0, 0), Vector3.new(0.32 * S, 0, 0)
+		a0.Parent, a1.Parent = e, e
+		local core = Instance.new("Beam")
+		core.Attachment0, core.Attachment1 = a0, a1
+		core.Texture = GLOW
+		core.FaceCamera, core.LightEmission, core.LightInfluence = true, 1, 0
+		core.Segments, core.ZOffset, core.TextureSpeed = 20, 6.2, 0
+		core.Color = ColorSequence.new(EYE_CORE, Color3.fromRGB(205, 160, 255))
+		core.Transparency = NumberSequence.new(1)
+		core.Parent = e
 		local wisp = Fx.emitter({
 			Texture = WISP, Color = ColorSequence.new(EYE_CORE, EYE_GLARE), LightEmission = 1, LightInfluence = 0,
 			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 2.4) }),
@@ -276,9 +286,9 @@ function VaultTube.build(folder: Instance)
 	streak.Parent = glareHost
 	local gC = Instance.new("Attachment")
 	gC.Parent = glareHost
-	local lens = emitter({ Texture = LENS, Color = ColorSequence.new(Color3.fromRGB(200, 150, 255)), Size = seq(9), Lifetime = NumberRange.new(0.15), ZOffset = 7.5, Speed = NumberRange.new(0) })
+	local lens = emitter({ Texture = LENS, Color = ColorSequence.new(Color3.fromRGB(200, 150, 255)), Size = seq(5), Lifetime = NumberRange.new(0.15), ZOffset = 7.5, Speed = NumberRange.new(0) })
 	lens.Parent = gC
-	local star = emitter({ Texture = STAR, Color = ColorSequence.new(EYE_CORE, EYE_GLARE), Size = NumberSequence.new(4, 16),
+	local star = emitter({ Texture = STAR, Color = ColorSequence.new(EYE_CORE, EYE_GLARE), Size = NumberSequence.new(3, 9),
 		Transparency = NumberSequence.new(0, 1), Lifetime = NumberRange.new(0.45), ZOffset = 7.6, Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360) })
 	star.Parent = gC
 	local eyeLight = Instance.new("PointLight")
@@ -371,19 +381,31 @@ function VaultTube.build(folder: Instance)
 	-- cracks on the front glass (hidden until it wakes): a few jagged white lines from one impact point
 	local cracks = {}
 	do
-		local a0 = math.rad(262)
-		local hit = Vector3.new(CEN.X + math.cos(a0) * (R + 0.05), BC.Y + 1.0, CEN.Z + math.sin(a0) * (R + 0.05))
-		for k = 1, 9 do
-			local dir = Vector3.new(math.cos(k * 0.7 + 0.3), math.sin(k * 0.7 + 0.3) * 1.2, 0).Unit
+		-- (an even radial star read as a drawing: uneven spokes, kinked, thinning, a few short side forks)
+		local a0 = math.rad(256)
+		local hit = Vector3.new(CEN.X + math.cos(a0) * (R + 0.05), BC.Y - 5.5, CEN.Z + math.sin(a0) * (R + 0.05))
+		local n = 7
+		for k = 1, n do
+			local ang = (k / n) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
+			local dir = Vector3.new(math.cos(ang), math.sin(ang), 0)
 			local p0 = hit
-			for j = 1, 3 do
-				local len = rng:NextNumber(0.8, 2.2)
-				dir = (dir + Vector3.new(rng:NextNumber(-0.35, 0.35), rng:NextNumber(-0.35, 0.35), 0)).Unit
+			local th = rng:NextNumber(0.05, 0.09)
+			for j = 1, rng:NextInteger(2, 4) do
+				local len = rng:NextNumber(0.5, 1.8) * (1.3 - j * 0.15)
+				dir = (dir + Vector3.new(rng:NextNumber(-0.6, 0.6), rng:NextNumber(-0.6, 0.6), 0)).Unit
 				local p1 = p0 + dir * len
-				local cp = part(root, Vector3.new(0.05, 0.05, len), CFrame.lookAt((p0 + p1) / 2, p1), Color3.fromRGB(220, 235, 230), Enum.Material.Neon)
+				local cp = part(root, Vector3.new(th, th, len), CFrame.lookAt((p0 + p1) / 2, p1), Color3.fromRGB(200, 220, 214), Enum.Material.Neon)
 				cp.Transparency = 1
-				table.insert(cracks, { p = cp, at = k * 0.03 + j * 0.05 })
+				table.insert(cracks, { p = cp, at = k * 0.02 + j * 0.06 })
+				if rng:NextNumber() < 0.4 then
+					local fd = (dir + Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), 0)).Unit
+					local f1 = p1 + fd * len * 0.45
+					local fp = part(root, Vector3.new(th * 0.6, th * 0.6, len * 0.45), CFrame.lookAt((p1 + f1) / 2, f1), Color3.fromRGB(200, 220, 214), Enum.Material.Neon)
+					fp.Transparency = 1
+					table.insert(cracks, { p = fp, at = k * 0.02 + j * 0.06 + 0.05 })
+				end
 				p0 = p1
+				th *= 0.75
 			end
 		end
 	end
@@ -434,17 +456,17 @@ function VaultTube.build(folder: Instance)
 			e.p.Color = Color3.fromRGB(8, 6, 12):Lerp(EYE_CORE, on)
 			e.p.Size = Vector3.new(0.6 * S, 0.05 + 0.22 * lift * S, 0.06)
 			e.bloom.Rate = if on > 0.02 then 60 else 0
-			e.bloom.Size = seq(1.4 + 3.2 * k)
-			e.bloom.Transparency = seq(1 - (0.35 * on + 0.45 * lift))
-			e.core.Rate = if on > 0.02 then 60 else 0
-			e.core.Size = seq(0.6 + 0.9 * k)
-			e.core.Transparency = seq(1 - on)
+			e.bloom.Size = seq(0.7 + 1.1 * k)
+			e.bloom.Transparency = seq(1 - (0.22 * on + 0.3 * lift))
+			local th = 0.05 + 0.2 * lift * S -- (a hairline slit -> an open eye)
+			e.core.Width0, e.core.Width1 = th, th
+			e.core.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 1 - on), NumberSequenceKeypoint.new(0.75, 1 - on), NumberSequenceKeypoint.new(1, 1) })
 			e.wisp.Rate = 2 * on + 14 * lift
 		end
-		streak.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 1 - 0.75 * lift), NumberSequenceKeypoint.new(1, 1) })
-		streak.Width0, streak.Width1 = 0.25 + 0.3 * lift, 0.25 + 0.3 * lift
+		streak.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 1 - 0.5 * lift), NumberSequenceKeypoint.new(1, 1) })
+		streak.Width0, streak.Width1 = 0.12 + 0.16 * lift, 0.12 + 0.16 * lift
 		lens.Rate = if lift > 0.02 then 30 else 0
-		lens.Transparency = seq(1 - 0.55 * lift)
+		lens.Transparency = seq(1 - 0.3 * lift)
 		eyeLight.Brightness = 1.2 * on + 5 * lift
 
 		-- the outline: only the plate behind lights (a black cut-out against it); the giant never gets light of its own
@@ -464,7 +486,7 @@ function VaultTube.build(folder: Instance)
 			beam.Brightness = 6
 			dome.Color = Color3.fromRGB(255, 50, 40)
 			for _, c in cracks do
-				c.p.Transparency = if w >= c.at then 0.25 else 1
+				c.p.Transparency = if w >= c.at then 0.55 else 1
 			end
 			self.punch = math.max(0, 1 - w / 0.35)
 		end

@@ -24,6 +24,8 @@ ACCENT = {2: (170, 120, 255), 3: (60, 220, 200), 4: (255, 196, 140), 5: (60, 200
 
 
 def put(k, c, yaw=0.0, zone=0, sx=1.0, sy=1.0, kit='L', sz=1.0, **attrs):
+    if k == 'Pilaster':   # .04 over + under its band: its caps never share the modules' band planes (preship zfight)
+        t_ = math.radians(yaw); c = (c[0] - .04 * math.sin(t_), c[1] - .04, c[2] - .04 * math.cos(t_)); sy = sy + .08 / BH   # (+.04 proud)
     DRESS.append(dict(k=k, kit=kit, c=[round(v, 3) for v in c], yaw=round(yaw % 360, 3), sx=round(sx, 3), sy=round(sy, 3), sz=round(sz, 3), zone=zone, attrs=attrs or None))
 
 
@@ -384,10 +386,63 @@ for k in range(6): put('LiftCage', (0, L.OBS_Y + k * 10, 447), 0, 9, kit='M')
 put('LiftPlatform', (0, L.OBS_Y, 447), 0, 9, kit='M', Hook='LiftPlatform')
 light(9, 'Main', (0, L.OBS_Y + 58, 447), MAIN, 1.4, 60, ang=60, sh=True); light(9, 'Backup', (11, L.OBS_Y + 8, 458), BACKUP, .6, 12, 'Point')
 fx('Sparks', 9, (12.4, L.OBS_Y + 30, 450), (1, 1, 1), 90, Floor=L.OBS_Y); fx('Dust', 9, (0, L.OBS_Y + 30, 447), (22, 56, 22), Rate=.5)
-# 8 East Long Hall: a gurney, debris, drips, a beacon at the blast door
-put('Gurney', (-93.4, F, 360), 90, 8, kit='M'); put('DebrisA', (-117, F, 268), 0, 8, kit='M'); put('DebrisB', (-89, F, 420), 60, 8, kit='M')
-fx('Drip', 8, (-117, L.HR - .5, 250), Floor=F); fx('Drip', 8, (-89, L.HR - .5, 336), Floor=F); fx('Beacon', 8, (-110.6, F + 16, 222), (1, 1.2, 1), 90)
-fx('Fog', 8, (-89, F + 1.5, 380), (14, 3, 120)); fx('Sparks', 8, (-82.6, F + 11, 400), (1, 1, 1), 90, Floor=F)
+# 8 Staff block (map3 rework): the staff hall (debris, a drip, the beacon at the blast door), the QUARTERS (canteen by the core
+# window: counter, long tables, vending; the lockers bank + bunks east; the shower cell NE: Build/LabRework draws the bunks,
+# showers, the Map 1 hazmat suits and the door / sign / stripe wayfinding), the VAULT CELL LIFT room
+put('DebrisA', (-117, F, 248), 0, 8, kit='M'); fx('Drip', 8, (-117, L.HR - .5, 236), Floor=F); fx('Beacon', 8, (-110.6, F + 16, 222), (1, 1.2, 1), 90)
+put('Counter', (-88.5, F, 386), 0, 8, kit='M'); put('FoodTrays', (-94, F, 384.5), 10, 8, kit='N')
+for x in (-98, -103.5): put('Vending', (x, F, L.QZ1), 0, 8, kit='M'); light(8, 'Accent', (x, F + 5, L.QZ1 - 2.5), (190, 230, 255), .5, 8, 'Point')
+for z in (318, 330, 374):                                                      # long tables: two end to end, benches of chairs
+    for x in (-98, -90):
+        put('CafeTable', (x, F, z), 90, 8, kit='M')
+        for e in (-1, 1): put('Chair', (x + rng.uniform(-1.2, 1.2), F, z + e * 3.2), 180 if e > 0 else 0 + rng.uniform(-25, 25), 8, kit='N')
+put('CafeTableTipped', (-106, F, 344), 120, 8, kit='M'); put('ChairTipped', (-109, F, 352), 40, 8, kit='N')
+for x in (-150, -142): put('Lockers', (x, F, L.QZ0), 180, 8, kit='M')
+put('Crates', (-170, F, 303), 10, 8, kit='M'); put('DebrisB', (-128, F, 380), 60, 8, kit='M')
+fx('Fog', 8, (-131, F + 1.5, 346), (90, 3, 84), Rate=.4)
+light(8, 'Backup', (-160, L.HR - 1.5, 330), BACKUP, .7, 20, ang=110, fix='cage'); light(8, 'Backup', (-96, L.HR - 1.5, 350), BACKUP, .7, 20, ang=110, fix='cage')
+# (review: the quarters read as a dark hangar before power) warm emergency pools over the canteen tables, each dorm bay, the
+# showers, the hall in: the rooms as bright as the hub before power (lower-half luminance ~ the hub's)
+for x, z in ((-94, 320), (-94, 372), (-112, 346), (-142, 312), (-166, 312), (-142, 344), (-166, 344), (-170, 378), (-117, 240), (-117, 280)):
+    light(8, 'Backup', (x, L.HR - 1.5, z), BACKUP, .8, 30, ang=115, fix='cage')
+# the lift room: lockers + the suits on the N wall (user: "copy map1s hazmats in the vault cell area"), crates, violet accents in the pit
+for x in (-134, -126): put('Lockers', (x, F, L.VZ1), 0, 8, kit='M')
+put('Crates', (-88, F, 404), 20, 8, kit='M'); put('Crates', (-128, L.PITF, 438), 0, 8, kit='M')
+for x, z in ((-104, 404), (-128, 404) ):
+    light(8, 'Accent', (x + 2, L.PITF + 2, z), (170, 120, 255), .7, 14, 'Point')
+light(8, 'Backup', (-117, F + 26, 420), BACKUP, .8, 30, ang=90, fix='cage'); light(8, 'Main', (-90, F + 24, 450), MAIN, .9, 22, ang=110, fix='cage')
+# (review: the pit read pitch black from the deck) a work spot on the Vault Cell + lamps down the pit walls, all on Backup
+light(8, 'Backup', (-114, F + 12, 412), (255, 214, 170), 1.3, 40, ang=60, fix='cage')
+for x, z in ((-133, 410), (-133, 430), (-101, 410), (-117, 401)):
+    light(8, 'Backup', (x, L.PITF + 9, z), BACKUP, .9, 22, 'Point')
+fx('Gas', 8, (-117, L.PITF + 1, 420), (30, 2, 36), Rate=.3); fx('Sparks', 8, (-139.4, F + 11, 430), (1, 1, 1), 270, Floor=F)
+# 10 POWER STATION: the turbine hall (Build/LabRework draws the 2 turbines, the breaker wall + lever, the pipes), amber work lights
+for z in (204, 232, 262, 290):
+    light(10, 'Main', (-153, L.PWR - 2, z), (255, 176, 96), 1.1, 26, ang=110, fix='cage'); light(10, 'Backup', (-178.6, F + 14, z), BACKUP, .7, 18, ang=120, fix='flood', yaw=270)
+# (review: dark + empty before power) amber pools on both turbines + the breaker wall: the station reads amber from the hub window
+for x, z, b, r in ((-153, 224, 1.2, 40), (-153, 278, 1.2, 40), (-168, 250, 1.1, 30), (-138, 206, .9, 30)):
+    light(10, 'Backup', (x, F + 22, z), (255, 150, 70), b, r, ang=80, fix='cage')
+put('Shelving', (-160, F, 190), 180, 10, kit='N'); put('Crates', (-132, F, 286), 30, 10, kit='M'); put('Console', (-140, F, 250), 90, 10, kit='M')
+fx('Dust', 10, (-153, F + 16, 244), (50, 30, 100), Rate=.5); fx('Steam', 10, (-153, F + 22, 230), (6, 6, 6)); fx('Steam', 10, (-153, F + 22, 272), (6, 6, 6))
+# walls the room loop leaves (shared shells): the power station's W (two shells: the hub's, the staff hall's) + S, the pit,
+# the decon stair's shaft (review A12: stair wells dressed like the halls)
+dress_wall('Power', 10, 'W', (L.PWX0, -128.0, L.PWZ0, 217.0), F, L.PWR, [(L.PW_DOOR[0], L.PW_DOOR[1], F, F + 12), (L.PW_WIN[0], L.PW_WIN[1], F + 3.5, F + 13)])
+dress_wall('Power', 10, 'W', (L.PWX0, -126.0, 219.0, L.PWZ1), F, L.PWR, [(262, 270, F, F + 12)])
+dress_wall('Power', 10, 'S', (L.PWX0, -128.0, L.PWZ0, L.PWZ1), F, L.PWR, [])
+dress_wall('Power', 10, 'N', (L.PWX0, -124.0, L.PWZ0, L.PWZ1), F, L.PWR, [])
+# (dress_wall2: the even 14-bay split put a door hole in every bay of these short partitions -> they stayed bare grey; review)
+dress_wall2('Dorm', 8, 'W', (-180.0, -130.0, 300.0, 362.0), F, F + 12, L.DORM_E); dress_wall2('Dorm', 8, 'E', (-128.0, -82.0, 300.0, 362.0), F, F + 12, L.DORM_E)
+dress_wall2('Dorm', 8, 'N', (-158.0, -130.0, 300.0, 362.0), F, F + 12, L.DORM_N); dress_wall2('Dorm', 8, 'S', (-158.0, -128.0, 364.0, 392.0), F, F + 12, L.DORM_N)
+for sd in 'NWS': dress_wall('VaultPit', 8, sd, (L.PX0, L.PX1, L.PZ0, L.PZ1), L.PITF, F - .2, [])
+for sd in 'EW': dress_wall('DeconStair', 2, sd, (L.ST_X0, L.ST_X1, 183.0, 202.0), L.WF, F - 1.2, [])
+# (review: the upper flight's walls were bare) the high shaft over the flight, from the wing floor up to its roof
+dress_wall('DeconStair', 2, 'E', (L.ST_X0, L.ST_X1, 165.0, 183.0), L.WF, L.DR, [])
+dress_wall('DeconStair', 2, 'W', (L.ST_X0, L.ST_X1, 163.0, 183.0), L.WF, L.DR, [])
+dress_wall('DeconStair', 2, 'W', (L.ST_X0, L.ST_X1, 153.0, 163.0), F, L.DR, [])
+light(2, 'Backup', (-40, L.DR - 1.5, 175), BACKUP, .8, 34, ang=110, fix='cage')
+# the Observatory stair tower: lamps on its landings (review: near black)
+for y, z in ((F + 11.5, 494), (F + 23, 470), (F + 34.5, 494)):
+    light(7, 'Backup', (-52, y + 7, z), BACKUP, .8, 22, 'Point')
 
 
 GRIME = [[R['r'][0], R['r'][1], R['r'][2], R['r'][3], R['f']] for n, R in L.ROOMS.items() if R.get('r') and R['zone'] != 1]
@@ -401,8 +456,8 @@ if __name__ == '__main__':
     out = ['-- GENERATED by maps/Lab/lab_dress.py: the kit placements (L = lab_kit.py, M = lab_props.py), extra parts (glass, column),',
            '-- the light groups (Backup / Main / Accent per zone) and the FX anchors. Consumed by Build/BuildLab.dress().', 'local D = {}']
     out.append('-- Dress rows: {module, kit, x, y, z, yaw, sx, sy, sz, zone, attrs?}')
-    out += ['D.Dress = {'] + ['\t{"%s", "%s", %s},' % (d['k'], d['kit'], ', '.join(lua(round(v, 2)) for v in (*d['c'], d['yaw'], d['sx'], d['sy'], d['sz'], d['zone']))
-                                                       + (', ' + lua(d['attrs']) if d['attrs'] else '')) for d in DRESS] + ['}']
+    out += ['D.Dress = {'] + ['{"%s","%s",%s},' % (d['k'], d['kit'], ','.join(lua(round(v, 2)) for v in (*d['c'], d['yaw'], d['sx'], d['sy'], d['sz'], d['zone']))
+                                                       + (',' + lua(d['attrs']) if d['attrs'] else '')) for d in DRESS] + ['}']   # (compact: Source cap 200k)
     out.append('D.GrimeAreas = %s' % lua(GRIME))
     for key, arr in (('Parts', PARTS), ('Lights', LIGHTS), ('FX', FX)):
         out += ['D.%s = {' % key] + ['\t%s,' % lua(e) for e in arr] + ['}']

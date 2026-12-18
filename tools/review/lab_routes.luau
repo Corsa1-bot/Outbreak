@@ -15,17 +15,24 @@ local P = {
 	wing = Vector3.new(-40, WF, 210), wingW = Vector3.new(84, WF, 262), rig = Vector3.new(0, WF, 268), hub = Vector3.new(-116, F, 200),
 	cafeStair = Vector3.new(76, F, 308), cafe = Vector3.new(124, F, 340), kitchen = Vector3.new(150, F, 376), srvHall = Vector3.new(118, F, 413),
 	server = Vector3.new(40, F, 470), t3 = Vector3.new(0, F, 442), catwalk = Vector3.new(20, F + 16, 489), rodBay = polar(95, 45, F),
-	ring0 = polar(63, 45, F), ring0S = polar(63, 180, F), collar = polar(20, 45, F), bridge3 = polar(40, 225, F), pit = polar(40, 180, -70),
-	ring18 = polar(65, 180, -28), ring36 = polar(65, 180, -10), lever = polar(65, 59, -10), foot18 = polar(63, 140, F),
-	hallC = Vector3.new(-80, F, 453), hallB = Vector3.new(-89, F, 380), hallJ = Vector3.new(-110, F, 307), hallA = Vector3.new(-117, F, 250),
+	ring0 = polar(63, 45, F), ring0S = polar(63, 180, F), collar = polar(20, 45, F), bridge3 = polar(40, 225, F), corePit = polar(40, 180, -70),
+	ring18 = polar(65, 180, -28), ring36 = polar(65, 180, -10), lever18 = polar(65, 59, -10), foot18 = polar(63, 140, F),
+	-- the staff block + power station (map3 rework): the link, the lift room's decks, the pit by the back stair, the car top /
+	-- foot (the lift ride itself is Services/LabLift's), the quarters (canteen, bunks, showers), the turbine hall + its lever
+	vlink = Vector3.new(-70, F, 453), vliftW = Vector3.new(-90, F, 420), vliftN = Vector3.new(-120, F, 450), vliftS = Vector3.new(-116, F, 397),
+	pit = Vector3.new(-114, WF, 425), carTop = Vector3.new(-105, F, 436), carFoot = Vector3.new(-106, WF, 426), vcell = Vector3.new(-114, WF, 418),
+	quarters = Vector3.new(-117, F, 340), canteen = Vector3.new(-94, F, 352), bunks = Vector3.new(-164, F, 336), shower = Vector3.new(-170, F, 372),
+	hallA = Vector3.new(-117, F, 250), power = Vector3.new(-150, F, 250), lever = Vector3.new(-174, F, 250.75), powerN = Vector3.new(-140, F, 292),
 	tower = Vector3.new(-54, F, 470), towerLo = Vector3.new(-56, -34.5, 494), towerMid = Vector3.new(-48, -23, 470), towerHi = Vector3.new(-56, -11.5, 494), towerTop = Vector3.new(-50, 0, 470), p1 = Vector3.new(-30, 0, 470), obs = Vector3.new(0, 0, 410), lift = Vector3.new(0, 0, 447),
 }
 local LEGS = {
 	{ "spawn", "airlock" }, { "airlock", "obsbay" }, { "obsbay", "c1" }, { "c1", "u1" }, { "u1", "c2" }, { "c2", "land" }, { "land", "wing" },
 	{ "c1", "hub" }, { "wing", "rig" }, { "wing", "wingW" }, { "wingW", "cafeStair" }, { "cafeStair", "cafe" }, { "cafe", "kitchen" },
 	{ "cafe", "srvHall" }, { "srvHall", "server" }, { "server", "t3" }, { "server", "catwalk" }, { "server", "rodBay" }, { "rodBay", "ring0" },
-	{ "ring0", "collar" }, { "ring0", "ring0S" }, { "ring0S", "bridge3" }, { "ring0", "pit" }, { "ring0S", "foot18" }, { "foot18", "ring18" }, { "ring18", "ring36" },
-	{ "ring36", "lever" }, { "server", "hallC" }, { "hallC", "hallB" }, { "hallB", "hallJ" }, { "hallJ", "hallA" }, { "hallA", "hub" },
+	{ "ring0", "collar" }, { "ring0", "ring0S" }, { "ring0S", "bridge3" }, { "ring0", "corePit" }, { "ring0S", "foot18" }, { "foot18", "ring18" }, { "ring18", "ring36" },
+	{ "ring36", "lever18" }, { "server", "vlink" }, { "vlink", "vliftW" }, { "vliftW", "vliftN" }, { "vliftN", "carTop" }, { "vliftN", "pit" },
+	{ "pit", "carFoot" }, { "pit", "vcell" }, { "vliftW", "vliftS" }, { "vliftS", "quarters" }, { "quarters", "canteen" }, { "quarters", "bunks" },
+	{ "bunks", "shower" }, { "quarters", "hallA" }, { "hallA", "hub" }, { "hub", "power" }, { "power", "lever" }, { "power", "powerN" }, { "powerN", "hallA" },
 	{ "server", "tower" }, { "tower", "towerLo" }, { "towerLo", "towerMid" }, { "towerMid", "towerHi" }, { "towerHi", "towerTop" }, { "towerTop", "p1" }, { "p1", "obs" }, { "obs", "lift" },
 }
 local level = workspace.Map.Level1

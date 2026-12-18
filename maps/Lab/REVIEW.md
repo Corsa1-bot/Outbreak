@@ -18,3 +18,18 @@ WIN_LANDING); integration run r1-25 on the real map passed (chain_*.jpg).
 | Wall-buys | FAIL -> fixed | all 7 chalks 0.65 behind the kit panels (client raycast hit the shell behind CanQuery-off panels): Lab branch in World/WallBuys draws on the board plane, fixed size, black steel-framed backing |
 
 Not checked by the reviewer: MeshPart-to-MeshPart z-fighting (no maps/Lab/preship.json yet), seat/roof close-ups.
+
+## 2026-12-18 map3-leftovers + rework (branch lead/map3-leftovers): ONE playtest-reviewer pass, changed areas
+Captures: `C:/Users/yaq/RobloxProjects/Outbreak-lab/screens/map3-leftovers/review_01..14_*.jpg` (lead checks: `*_play.jpg`).
+Gates: lab_routes LAB_ROUTES CLEAN (+ staff hall, quarters, canteen, bunks, showers, power, lever, vault link, pit by stair,
+car top / foot, Vault Cell); preship zfight on the Studio dump 3488 -> 1519 (left: kit-mesh internals, see preship.json
+_notes.known); sweep 45 = the known Lab false positives (room joins, Map 1 wall-buys, y-0 route) + 10 RailLamp rail ends
+(renamed DeckLamp: lamps, not rails).
+
+| Area | Verdict | Findings -> fix (by class) |
+|---|---|---|
+| Power Station | FAIL -> fixed | seen from the hub window, breaker wall reads; dark + not amber before power -> amber Backup pools on both turbines + the breaker wall; MAIN BREAKER plate over the cabinet tops -> raised .55. LEFT: turbines are primitive (no gauges / catwalk) |
+| Staff Quarters | FAIL -> fixed | a dark hangar before power -> warm Backup pools per canteen table row, dorm bay, showers, the staff hall; (lead check) the dorm partitions bare grey: dress_wall's even 14-bay split put a door hole in every bay -> dress_wall2 (bays fitted between openings); bunk cloth read as gravel (Fabric under the Look) -> SmoothPlastic pale cloth, curtains too |
+| Vault Cell lift + pit | FAIL -> fixed | ride OK (rider stays on, flush at the deck); the car a bare plate + cables ending in the air -> a cage (posts, crosshead, mesh sides +-X, kick plates), hoist ropes drum -> crosshead resized by LabLift while it rides; floor .55 over the pit floor at the bottom -> a .3 floor resting on it; pit black from the deck -> a work spot on the Vault Cell + 4 pit wall lamps; full-height neon strips + neon ring glare -> short lit tubes, a painted ring |
+| Doors + wayfinding | FAIL -> fixed | frames, signs (35 studs), arrows, red -> green lamps all read; RodBayDoor face with no name (no zone box) -> the door's own AREA name + an assert (no empty face); Door_Cafe both faces CAFETERIA -> the cafe stair side names SPECIMEN WING; threshold bands now the colour of the floor they lie on; arrows to a target behind turn < / >; lamps .85 + range 10 |
+| Stair wells | FAIL -> fixed | Decon stair's upper flight walls bare -> wall bays from the wing floor to its roof + a cage lamp; Obs tower near black -> landing lamps. Cafe stair mostly fine |

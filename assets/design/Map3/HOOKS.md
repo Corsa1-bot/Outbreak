@@ -17,7 +17,8 @@ LookVector = (-sin yaw, 0, -cos yaw): yaw 0 faces -Z (south), 180 faces +Z (nort
 | Reactor Core (6) | centre x 0 z 354; wall r 70..76; pit y -70; ring 0 y -46 (r 56..70), +18 y -28, +36 y -10 (r 60..70); roof y 44; column r 16 |
 | Rod Bay (6) | spoke at 45 deg (from +Z toward +X), 24 clear, from the core wall to the server room S wall |
 | Observatory (7) | floor y 0, roof 14, x -30..30, z 398..432 (glass front at z 397 over the core); stair tower x -60..-44, z 466..496 |
-| East Long Hall (8) | floor -46, roof -22; A x -124..-110 z 219..300, J z 300..314, B x -96..-82 z 314..446, C z 446..460 |
+| Staff block (8) | floor -46, roof -22; Staff Hall x -124..-110 z 219..300, Quarters x -180..-82 z 300..392, Vault Cell Lift x -140..-82 z 394..460 (pit -66), link x -80..-62 z 446..460 |
+| Power Station (10) | floor -46, roof -6; x -180..-126 z 190..298; bought from Decon Control, a door to the Staff Hall |
 | Freight Lift (9) | shaft x -13..13, z 434..460, from y 0 up |
 
 ## Level1.LabHooks (invisible anchored parts, CanCollide/CanQuery off; attr `Kind` + the attrs below)
@@ -29,7 +30,6 @@ Doors/viewports/boards/PAs/bridges/clamps/anchors/crane: the part CENTRE is the 
 | CoolantB | CoolantSpot | (-98, -46, 160) | 0 | Spot=B |
 | ViewportS | Viewport | (0, -46, 277.7) | 0 | Dir=S |
 | CoolantRig | CoolantRig | (0, -66, 274.5) | 0 |  |
-| PowerSwitch | PowerSwitch | (10, -66, 272.5) | 0 |  |
 | TankBig | TankBig | (0, -66, 244) | 0 | Row=0 |
 | Tank_1_-82 | Tank | (-82, -66, 218) | 0 | Row=1 |
 | Tank_1_-64 | Tank | (-64, -66, 218) | 0 | Row=1 |
@@ -65,10 +65,12 @@ Doors/viewports/boards/PAs/bridges/clamps/anchors/crane: the part CENTRE is the 
 | PerkServer | PerkSpot | (128, -46, 466) | 90 |  |
 | BoxServer | BoxSpot | (-36, -46, 444) | 270 |  |
 | RodBayDoor | RodBayDoor | (77.172, -46, 431.172) | 45 | Opens=6, Width=24.0, Height=16 |
-| VaultCellSpot | VaultCellSpot | (55.861, -46, 422.589) | 315 |  |
 | PA_RodBay | PA | (63.64, -26, 417.64) | 0 | Zone=6 |
+| VaultLift | VaultLift | (-105, -66, 435) | 0 | Top=-46.0, Bottom=-66.0, Width=10 |
+| VaultCellSpot | VaultCellSpot | (-114, -66, 410) | 0 |  |
 | BlastDoorEast | BlastDoorEast | (-117, -46, 218) | 180 | Opens=8, Width=14, Height=14 |
 | ViewportE | Viewport | (-76.3, -36, 354) | 90 | Dir=E |
+| PowerSwitch | PowerSwitch | (-176.6, -46, 250.75) | 270 |  |
 | Bridge1 | Bridge | (28.284, -46, 382.284) | 45 | Id=1, Length=32.4, Width=8 |
 | Bridge2 | Bridge | (28.284, -46, 325.716) | 135 | Id=2, Length=32.4, Width=8 |
 | Bridge3 | Bridge | (-28.284, -46, 325.716) | 225 | Id=3, Length=32.4, Width=8 |
@@ -100,13 +102,15 @@ Doors/viewports/boards/PAs/bridges/clamps/anchors/crane: the part CENTRE is the 
 | Board_Z5 | Board | (40, -22, 495.9) | 0 | Zone=5 |
 | Board_Z6 | Board | (0, -22, 284.1) | 180 | Zone=6 |
 | Board_Z7 | Board | (18, 7, 431.9) | 0 | Zone=7 |
-| Board_Z8 | Board | (-95.9, -37, 390) | 270 | Zone=8 |
+| Board_Z8 | Board | (-179.9, -37, 312) | 270 | Zone=8 |
+| Board_Z10 | Board | (-150, -37, 190.1) | 180 | Zone=10 |
 | PA_Z1 | PA | (0, -20, 160) | 0 | Zone=1 |
 | PA_Z2 | PA | (-60, -27, 159) | 0 | Zone=2 |
 | PA_Z3 | PA | (0, -24, 236) | 0 | Zone=3 |
 | PA_Z4 | PA | (124, -25, 300) | 0 | Zone=4 |
 | PA_Z5 | PA | (25, -5, 466) | 0 | Zone=5 |
-| PA_Z8 | PA | (-89, -23, 300) | 0 | Zone=8 |
+| PA_Z8 | PA | (-131, -23, 330) | 0 | Zone=8 |
+| PA_Z10 | PA | (-153, -7, 270) | 0 | Zone=10 |
 | CoolantA | CoolantSpot | (18, -46, 135) | 0 | Spot=A |
 
 CoolantRig has child Attachments `Socket1..3` (local x -2.6, 0, +2.6, y +0.5). PlayerSpawn: (0, -46, 140) facing +Z.
@@ -120,6 +124,9 @@ CoolantRig has child Attachments `Socket1..3` (local x -2.6, 0, +2.6, y +0.5). P
 | Door_Wing | 3 | 1000 | (-40, -66, 202.2) | 180 | 12 x 12 |
 | Door_Cafe | 4 | 1000 | (83, -46, 304) | 270 | 12 x 12 |
 | Door_Server | 5 | 1250 | (118, -46, 391) | 180 | 12 x 12 |
+| Door_VaultLink | 8 | 1000 | (-61, -46, 453) | 90 | 12 x 12 |
+| Door_PowerHall | 8 | 1000 | (-125, -46, 266) | 270 | 8 x 12 |
+| Door_Power | 10 | 750 | (-127, -46, 211) | 90 | 8 x 12 |
 
 Story doors are NOT bought: BlastDoorEast (8), RodBayDoor (6), ObsStair (7), LiftDoor (9) are hooks; the map builds their
 door models closed + a collider (`Structure.Story_<Hook>`, attr `Opens`); the objective system opens them with
@@ -138,18 +145,20 @@ door models closed + a collider (`Structure.Story_<Hook>`, attr `Opens`); the ob
 | Zone_DeconHub | 2 | Decon Control |
 | Zone_DeconStair | 2 | Decon Halls |
 | Zone_DeconU1 | 2 | DeconU1 |
-| Zone_HallA | 8 | East Long Hall |
-| Zone_HallB | 8 | HallB |
-| Zone_HallC | 8 | HallC |
-| Zone_HallJ | 8 | HallJ |
+| Zone_HallA | 8 | Staff Hall |
 | Zone_Lift | 9 | Freight Lift |
 | Zone_Obs | 7 | Director's Observatory |
 | Zone_ObsP1 | 7 | Observatory Walk |
 | Zone_ObsP2 | 7 | ObsP2 |
 | Zone_ObsTower | 7 | Observatory Stair |
+| Zone_Power | 10 | Power Station |
+| Zone_Quarters | 8 | Staff Quarters |
 | Zone_RodBay | 6 | Rod Bay |
 | Zone_Server | 5 | Server Room |
 | Zone_ServerHall | 5 | Server Corridor |
+| Zone_VaultLift | 8 | Vault Cell Lift |
+| Zone_VaultLink | 8 | Vault Cell Lift |
+| Zone_VaultPit | 8 | Vault Cell Pit |
 | Zone_Wing | 3 | Specimen Wing |
 
 ## Spawns (`Level1.Spawns`: attrs Zone, Ground = true, Burst on the tank bases)
@@ -176,15 +185,19 @@ door models closed + a collider (`Structure.Story_<Hook>`, attr `Opens`); the ob
 | Spawn_Z5_17 | 5 | (-10, -46, 480) |  |
 | Spawn_Z5_18 | 5 | (60, -46, 442) |  |
 | Spawn_Z8_19 | 8 | (-120, -46, 226) |  |
-| Spawn_Z8_20 | 8 | (-92, -46, 440) |  |
-| Spawn_Z8_21 | 8 | (-90, -46, 318) |  |
-| Spawn_Z6_22 | 6 | (-21.205, -46, 295.739) |  |
-| Spawn_Z6_23 | 6 | (-53.694, -46, 385) |  |
-| Spawn_Z6_24 | 6 | (34.641, -70, 334) |  |
-| Spawn_Z6_25 | 6 | (-37.588, -70, 340.319) |  |
-| Spawn_Z6_26 | 6 | (70.711, -46, 419.054) |  |
-| Spawn_Z7_27 | 7 | (-24, 0, 428) |  |
-| Spawn_Z7_28 | 7 | (24, 0, 428) |  |
+| Spawn_Z8_20 | 8 | (-88, -46, 452) |  |
+| Spawn_Z8_21 | 8 | (-172, -46, 312) |  |
+| Spawn_Z8_22 | 8 | (-100, -46, 386) |  |
+| Spawn_Z8_23 | 8 | (-104, -66, 404) |  |
+| Spawn_Z10_24 | 10 | (-176, -46, 196) |  |
+| Spawn_Z10_25 | 10 | (-140, -46, 294) |  |
+| Spawn_Z6_26 | 6 | (-21.205, -46, 295.739) |  |
+| Spawn_Z6_27 | 6 | (-53.694, -46, 385) |  |
+| Spawn_Z6_28 | 6 | (34.641, -70, 334) |  |
+| Spawn_Z6_29 | 6 | (-37.588, -70, 340.319) |  |
+| Spawn_Z6_30 | 6 | (70.711, -46, 419.054) |  |
+| Spawn_Z7_31 | 7 | (-24, 0, 428) |  |
+| Spawn_Z7_32 | 7 | (24, 0, 428) |  |
 
 ## Barricade windows (`Level1.Windows`: Maps 1/2 contract, Services/Windows) + their spawns
 
@@ -194,15 +207,17 @@ out in the void. Floor point = the opening's centre on the wall's inner face; ya
 | Window | Zone | Floor point | Yaw |
 |---|---|---|---|
 | Window_DeconC2_1 | 2 | (-69, -46, 153) | 0 |
-| Window_DeconHub_1 | 2 | (-126, -46, 210.5) | 90 |
+| Window_DeconHub_1 | 2 | (-116, -46, 165) | 0 |
 | Window_Wing_1 | 3 | (-100, -66, 249.96) | 90 |
 | Window_Wing_2 | 3 | (90, -66, 209.88) | 270 |
 | Window_Cafe_1 | 4 | (164, -46, 340) | 270 |
 | Window_Cafe_2 | 4 | (144, -46, 290) | 0 |
 | Window_Server_1 | 5 | (68.929, -46, 496) | 180 |
 | Window_Server_2 | 5 | (130, -46, 488.5) | 270 |
-| Window_HallA_1 | 8 | (-124, -46, 239.25) | 90 |
-| Window_HallB_1 | 8 | (-96, -46, 336) | 90 |
+| Window_Quarters_1 | 8 | (-180, -46, 385.429) | 90 |
+| Window_Quarters_2 | 8 | (-82, -46, 306.571) | 270 |
+| Window_VaultLift_1 | 8 | (-140, -46, 453.4) | 90 |
+| Window_Power_1 | 10 | (-180, -46, 277.75) | 90 |
 
 ## Wall-buys (`Config/WallBuysLab`, generated; Services/WallBuys)
 
@@ -213,7 +228,7 @@ out in the void. Floor point = the opening's centre on the wall's inner face; ya
 | Ranger | (-99.3, -60.6, 223.24) | Wing E wall, bay 216.6..229.9 |
 | Shotgun | (104, -40.6, 290.7) | Cafe S wall, bay 97.3..110.7 |
 | MG | (41.786, -40.6, 436.7) | Server S wall, bay 35.0..48.6 |
-| Coachgun | (-82.7, -40.6, 409.333) | HallB W wall, bay 402.0..416.7 |
+| Coachgun | (-145, -40.6, 391.3) | Quarters N wall, bay -152.0..-138.0 |
 | Speakeasy | (29.3, 5.4, 423.5) | Obs W wall, bay 415.0..432.0 |
 
 ## Lights (power states)

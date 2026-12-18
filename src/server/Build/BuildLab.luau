@@ -308,8 +308,8 @@ local function windows(level: Instance): number
 		for s = -1, 1, 2 do
 			p("Plate", Vector3.new(side, 8.5, 0.3), s * (W_HALF + 0.6 + side / 2), 0.9 + 4.25, 0.15, WSTEEL)
 		end
-		p("PlateSill", Vector3.new(2 * W_HALF + 1.12, W_SILL - 0.9, 0.3), 0, 0.9 + (W_SILL - 0.9) / 2, 0.15, WSTEEL)
-		p("PlateHead", Vector3.new(2 * W_HALF + 1.12, 9.4 - W_TOP, 0.3), 0, W_TOP + (9.4 - W_TOP) / 2, 0.15, WSTEEL)
+		p("PlateSill", Vector3.new(2 * W_HALF + 1.12, W_SILL - 0.94, 0.3), 0, 0.9 + (W_SILL - 0.94) / 2, 0.15, WSTEEL) -- (.04 under the sill's top: no shared plane)
+		p("PlateHead", Vector3.new(2 * W_HALF + 1.12, 9.36 - W_TOP, 0.3), 0, W_TOP + 0.04 + (9.36 - W_TOP) / 2, 0.15, WSTEEL)
 		-- the hatch's own frame: hazard-striped jambs, a steel sill + head, proud of the plates
 		for s = -1, 1, 2 do
 			for i = 0, 9 do
@@ -687,6 +687,7 @@ function Build.dress(): string
 	local grime = require(gp).apply(level, DressLayout.GrimeAreas)
 	gp:Destroy()
 	local polish = require((Here :: any).LabPolish:Clone()).apply(level, Layout, DressLayout) -- stairs, lift gate, cracks, services, fixtures
+	polish ..= ", " .. require((Here :: any).LabRework:Clone()).apply(level, Layout) -- doors + signs + stripes, power, quarters, vault lift, suits
 	local miss = {}
 	for k in missing do
 		table.insert(miss, k)

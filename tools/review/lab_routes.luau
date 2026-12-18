@@ -14,7 +14,7 @@ local P = {
 	c1 = Vector3.new(-60, F, 191), u1 = Vector3.new(-98, F, 175), c2 = Vector3.new(-70, F, 159), land = Vector3.new(-40, F, 158),
 	wing = Vector3.new(-40, WF, 210), wingW = Vector3.new(84, WF, 262), rig = Vector3.new(0, WF, 268), hub = Vector3.new(-116, F, 200),
 	cafeStair = Vector3.new(76, F, 308), cafe = Vector3.new(124, F, 340), kitchen = Vector3.new(150, F, 376), srvHall = Vector3.new(118, F, 413),
-	server = Vector3.new(40, F, 470), t3 = Vector3.new(0, F, 442), catwalk = Vector3.new(20, F + 16, 491), rodBay = polar(95, 45, F),
+	server = Vector3.new(40, F, 470), t3 = Vector3.new(0, F, 442), catwalk = Vector3.new(20, F + 16, 489), rodBay = polar(95, 45, F),
 	ring0 = polar(63, 45, F), ring0S = polar(63, 180, F), collar = polar(20, 45, F), bridge3 = polar(40, 225, F), pit = polar(40, 180, -70),
 	ring18 = polar(65, 180, -28), ring36 = polar(65, 180, -10), lever = polar(65, 59, -10), foot18 = polar(63, 140, F),
 	hallC = Vector3.new(-80, F, 453), hallB = Vector3.new(-89, F, 380), hallJ = Vector3.new(-110, F, 307), hallA = Vector3.new(-117, F, 250),

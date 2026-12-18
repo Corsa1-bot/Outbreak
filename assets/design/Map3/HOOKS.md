@@ -208,7 +208,7 @@ out in the void. Floor point = the opening's centre on the wall's inner face; ya
 
 | Weapon | Board point | Where |
 |---|---|---|
-| SMG | (-59, -40.6, 196.3) | DeconC1 N wall, bay -65.6..-52.4 |
+| SMG | (-32.6, -40.6, 196.3) | DeconC1 N wall, bay -39.2..-26.0 |
 | Patriot | (-106.7, -40.6, 210.5) | DeconHub W wall, bay 204.0..217.0 |
 | Ranger | (-99.3, -60.6, 223.24) | Wing E wall, bay 216.6..229.9 |
 | Shotgun | (104, -40.6, 290.7) | Cafe S wall, bay 97.3..110.7 |

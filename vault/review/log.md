@@ -193,3 +193,4 @@
 - 2026-12-18 vault ending phase 2: zombie too close, arms flail, click prompt not 'wow', head glitch, pick-up arm glitch, lab view not dramatic / no scale / body visible / eye VFX terrible -> lessons/camera (fight + arm rule), lessons/vfx (held giant reveal), review/feel F32
 - 2026-12-18 lead #717: revealed Subject Zero pale grey, flat-lit, purple face blob, reads player-scale -> lessons/vfx (reveal line), review/vfx V40
 - 2026-12-18 lead map3-polish review: rack tris x116, white rack blocks, bare catwalk stair boxes, empty cafe, flat hub W wall + wing piers, plain lift door, lights not grouped in the antechamber -> lessons/map (budget, export grouping, dress_wall2, stair cladding), review/map A12
+- 2026-12-18 map3-polish playtest-reviewer: all 7 Lab wall-buy chalks buried 0.65 behind the kit panels, bridges without rails, catwalk console over the drop, cafe well/door strips coplanar, pale partition -> lessons/map (client raycast vs kit walls), review/map E1

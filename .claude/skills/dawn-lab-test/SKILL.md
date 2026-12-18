@@ -21,7 +21,10 @@ First: `vault/lessons.md` (core) + your row of its routing table. General Play t
 - Join (Client): `Remotes.get("Party"):FireServer("Solo","LastStop")` (Studio plays the open place), wait 16 s.
 - Server: `DevGod` on player 1, `NoSpawns = true`, `DevLabFast = 0.1` (uploads 3.5 s, defence 4.5 s, lower 0.8 s).
 - Real presses: workspace `DevPrompt = "<hook or item name>"` (`Cell1..3`, `CoolantRig`, `PowerSwitch`, `Code`,
-  `Terminal_T1`, `Rod`, `RodCrane`, `Keycard`, `LiftDoor`). Uploads + the defence need player 1 within Radius: move
+  `T1..T3` (the terminal hooks; the stub names them `Terminal_T1`), `Rod`, `RodLoad` (the real map's crane; `RodSlot` /
+  `RodCrane` do nothing there), `Keycard`, `LiftDoor`). On the real map (Lab.rbxl, 2026-12-18 run) the giant is
+  `workspace.SubjectZero` (not a zombie: no BossKind), the breakout fires when restraints reach 0, and `DevLab kill` leaves
+  the model standing in the column. Uploads + the defence need player 1 within Radius: move
   the root there (walking away must pause T<n>).
 - Bosses: `NoSpawns = nil`, `DevRound = 5 | 10 | 15 | 20 | 25`, find the model with attr `BossKind` in workspace.Zombies,
   check its spot (8 studs out of RodBayDoor / TankBig / ObsStair), Health 0, wait 5 s. Director phase 3: set the

@@ -44,7 +44,7 @@ D. World
 - F11 Interactive props face the way players arrive (front, screen, prompt toward the entrance).
 - F13 A new station or objective prop reads as its own thing, never a second bench / table beside an existing station (2026-12-13: the Key Jig bench read as a 2nd gunsmith); an objective that is only collecting gets no station (HUD checklist), and a removed station leaves no bare marks, floating fixtures or empty wall where it stood.
 - F12 Shared stations (gunsmith bench, box, Vault Cell) are the SAME model on every map: Play both maps, compare (gunsmith: Model "Gunsmith" has attr KitRebuilt, 657 instances + its prompt), back on the wall, front into the room. Power box: Models "PowerBox" (8 MeshParts, attr KitRebuilt) + "PowerLever" (8), tools/map/power_diff.luau 0 diffs, maxCorner <= 0.0006, Buyables.PowerSwitch at PowerBox.spot (reach 7); tools/map/wall_face.luau offset 0.000 behind it above the skirting band (Last Stop reads 0.08 at y 0.3: its skirting, the legs stand clear).
-- E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height.
+- E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height. On kit walls (render-only, CanQuery off) capture EVERY board: the chalk sits on the panel face, not the shell behind it (Map 3 2026-12-18).
 
 ## Scripted sweeps (Server, read-only) - run BEFORE any walk
 - loose items (Spill*, Prop parts < 3 studs, posters, flyers, bins, chairs): raycast down from the bottom face; gap > 0.05 = FLOAT, sunk > 0.15 = SUNK. Wall items: gap to wall > 0.05 = OFF-WALL. GetPartsInPart of every prop against wall/floor/ceiling parts = CLIP.

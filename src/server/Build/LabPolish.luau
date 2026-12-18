@@ -486,6 +486,14 @@ local function kitchenWalls(root: Instance)
 	wall(Vector3.new(134, 0, 359.95), Vector3.new(144, 0, 359.95), Vector3.new(0, 0, -1))
 	wall(Vector3.new(154, 0, 359.95), Vector3.new(164, 0, 359.95), Vector3.new(0, 0, -1))
 	wall(Vector3.new(133.95, 0, 360), Vector3.new(133.95, 0, 390), Vector3.new(-1, 0, 0))
+	-- the pass (x 144..154, to F + 10): a steel channel frame over its reveals, the dado band carried over the lintel
+	for _, x in { 144.25, 153.75 } do
+		part("PassJamb", m, Vector3.new(0.6, 10.3, 2.3), CFrame.new(x, F + 5.15, 361), CHANNEL)
+	end
+	part("PassHead", m, Vector3.new(10.1, 0.6, 2.3), CFrame.new(149, F + 10.25, 361), CHANNEL)
+	for _, z in { 362.08, 359.92 } do
+		part("DadoBand", m, Vector3.new(10, 0.4, 0.06), CFrame.new(149, F + 11.2, z), seam)
+	end
 end
 
 -- ===================================================================================================== light fixtures
@@ -571,6 +579,41 @@ local function z1Lights(level: Instance): number
 	return n
 end
 
+-- ======================================================================================== the core's floor-level bridges
+-- posts + a hazard handrail + a mid-rail along both long edges of each Core_Bridge deck (ends open: the ring + the
+-- collar). CanQuery on, under the deck's smash box (deck +1 x 6 x 1): LabCore's smashBridge collects them and they fall
+-- with the deck instead of hanging in the air.
+local function bridgeRails(level: Instance, root: Instance): number
+	local shell = level.Structure:FindFirstChild("LabShell")
+	local n = 0
+	for k = 1, 4 do
+		local deck = shell and shell:FindFirstChild("Core_Bridge" .. k, true)
+		if deck and deck:IsA("BasePart") then
+			local m = model("BridgeRail" .. k, root)
+			local cf, sz = deck.CFrame, deck.Size
+			local top, half = sz.Y / 2, sz.Z / 2 - 0.7
+			local np = math.max(2, math.round(2 * half / 3.2) + 1)
+			for side = -1, 1, 2 do
+				local x = side * (sz.X / 2 - 0.2)
+				for i = 0, np - 1 do
+					local z = -half + 2 * half * i / (np - 1)
+					part("Post", m, Vector3.new(0.18, 2.9, 0.18), cf * CFrame.new(x, top + 1.45, z), STEEL)
+					part("PostFoot", m, Vector3.new(0.32, 0.08, 0.32), cf * CFrame.new(x, top + 0.04, z), DARK)
+				end
+				rod("Handrail", m, (cf * CFrame.new(x, top + 2.9, -half - 0.1)).Position, (cf * CFrame.new(x, top + 2.9, half + 0.1)).Position, 0.2, HAZ, SMOOTH)
+				rod("MidRail", m, (cf * CFrame.new(x, top + 1.45, -half)).Position, (cf * CFrame.new(x, top + 1.45, half)).Position, 0.13, STEEL)
+			end
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CanQuery = true
+				end
+			end
+			n += 1
+		end
+	end
+	return n
+end
+
 function LabPolish.apply(level: Instance, Layout, DressLayout): string
 	local old = level.Structure:FindFirstChild("LabPolish")
 	if old then
@@ -602,8 +645,9 @@ function LabPolish.apply(level: Instance, Layout, DressLayout): string
 	kitchenWalls(root)
 	local nf = fixtures(root, DressLayout)
 	local nz = z1Lights(level)
+	local nb = bridgeRails(level, root)
 	root.Parent = level.Structure
-	return ("stairs %d, %s, cracks %d, fixtures %d, z1 lights %d"):format(ns, gate, nc, nf, nz)
+	return ("stairs %d, %s, cracks %d, fixtures %d, z1 lights %d, bridge rails %d"):format(ns, gate, nc, nf, nz, nb)
 end
 
 return LabPolish

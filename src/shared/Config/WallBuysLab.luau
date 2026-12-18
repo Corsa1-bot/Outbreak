@@ -2,7 +2,7 @@
 -- bay's lower band (kit WallLo field) + its normal (into the room). Prices in Config/Weapons. Services/WallBuys picks this
 -- list when workspace.Map.Level1 has attr Map = "Lab". Do not hand-edit: change lab_layout.py and run it.
 return {
-	{ Weapon = "SMG", Pos = Vector3.new(-59, -40.6, 196.3), Normal = Vector3.new(0, 0, -1) }, -- DeconC1 N wall, bay -65.6..-52.4
+	{ Weapon = "SMG", Pos = Vector3.new(-32.6, -40.6, 196.3), Normal = Vector3.new(0, 0, -1) }, -- DeconC1 N wall, bay -39.2..-26.0
 	{ Weapon = "Patriot", Pos = Vector3.new(-106.7, -40.6, 210.5), Normal = Vector3.new(-1, 0, 0) }, -- DeconHub W wall, bay 204.0..217.0
 	{ Weapon = "Ranger", Pos = Vector3.new(-99.3, -60.6, 223.24), Normal = Vector3.new(1, 0, 0) }, -- Wing E wall, bay 216.6..229.9
 	{ Weapon = "Shotgun", Pos = Vector3.new(104, -40.6, 290.7), Normal = Vector3.new(0, 0, 1) }, -- Cafe S wall, bay 97.3..110.7

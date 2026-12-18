@@ -308,8 +308,8 @@ local function windows(level: Instance): number
 		for s = -1, 1, 2 do
 			p("Plate", Vector3.new(side, 8.5, 0.3), s * (W_HALF + 0.6 + side / 2), 0.9 + 4.25, 0.15, WSTEEL)
 		end
-		p("PlateSill", Vector3.new(2 * W_HALF + 1.2, W_SILL - 0.9, 0.3), 0, 0.9 + (W_SILL - 0.9) / 2, 0.15, WSTEEL)
-		p("PlateHead", Vector3.new(2 * W_HALF + 1.2, 9.4 - W_TOP, 0.3), 0, W_TOP + (9.4 - W_TOP) / 2, 0.15, WSTEEL)
+		p("PlateSill", Vector3.new(2 * W_HALF + 1.12, W_SILL - 0.9, 0.3), 0, 0.9 + (W_SILL - 0.9) / 2, 0.15, WSTEEL)
+		p("PlateHead", Vector3.new(2 * W_HALF + 1.12, 9.4 - W_TOP, 0.3), 0, W_TOP + (9.4 - W_TOP) / 2, 0.15, WSTEEL)
 		-- the hatch's own frame: hazard-striped jambs, a steel sill + head, proud of the plates
 		for s = -1, 1, 2 do
 			for i = 0, 9 do
@@ -527,7 +527,7 @@ local SOLID = { Tank = true, TankBroken = true, LabBench = true, Lockers = true,
 	KitchenRange = true, Shelving = true }
 -- the rack's colour roles (map3-polish: the kit export merged its shades into teal-grey groups): by the group's luminance,
 -- darkest = the plinth, mid = the cabinet body (matte charcoal), light = the door frame + slats (steel mid)
-local RACK = { Color3.fromRGB(20, 21, 23), Color3.fromRGB(30, 31, 35), Color3.fromRGB(98, 104, 112) }
+local RACK = { Color3.fromRGB(20, 21, 23), Color3.fromRGB(30, 31, 35), Color3.fromRGB(66, 70, 76) } -- (the steel at 98 read white from the catwalk: review)
 -- glow overrides per module (the kit's one LED colour): the aisle tiles' cold glow kept dim, the notice board's warm bulb
 local GLOW = { AisleTile = Color3.fromRGB(16, 62, 72), NoticeBoard = Color3.fromRGB(255, 206, 150) }
 local VARIANT = { Metal = "LK_PaintMetal", Concrete = "LK_Concrete", CeramicTiles = "LK_Tile", SmoothPlastic = "LK_PaintMetal", Plaster = "LK_Plaster" }
@@ -557,6 +557,8 @@ local function finish(p: BasePart, zone: number, kit: string, k: string)
 		local l = (c.R + c.G + c.B) / 3 * 255
 		p.Color = if l < 26 then RACK[1] elseif l < 70 then RACK[2] else RACK[3]
 		p.Material = if l < 70 then Enum.Material.SmoothPlastic else Enum.Material.Metal
+	elseif k == "Console" and (p.Color.R + p.Color.G + p.Color.B) / 3 > 0.3 and p.Color.R - p.Color.B < 0.1 then -- its pale body read as a white block (review)
+		p.Color, p.Material = Color3.fromRGB(58, 66, 74), Enum.Material.Metal
 	elseif kit == "N" and p.Material == Enum.Material.Metal then -- the export rounds cool steel to lavender: neutral grey
 		local c = p.Color
 		if c.B - math.min(c.R, c.G) > 0.04 then
@@ -677,7 +679,10 @@ function Build.dress(): string
 		end
 	end
 	local nl = lights(level)
-	local grime = require((Here :: any).GrimePass).apply(level, DressLayout.GrimeAreas)
+	local gp = (Here :: any).GrimePass:Clone() -- a clone (never a stale cached copy), parented: it requires its siblings
+	gp.Name, gp.Parent = "GrimePassRun", Here
+	local grime = require(gp).apply(level, DressLayout.GrimeAreas)
+	gp:Destroy()
 	local polish = require((Here :: any).LabPolish:Clone()).apply(level, Layout, DressLayout) -- stairs, lift gate, cracks, services, fixtures
 	local miss = {}
 	for k in missing do

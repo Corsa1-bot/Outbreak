@@ -308,10 +308,10 @@ for x, z, yw in ((116, 304, 40), (129, 300, 200), (138, 303, 120), (98.8, 327, 7
     cafe('ChairTipped', x, z, yw)
 for x, z, yw in ((110, 298, 15), (98.5, 321, 100), (107, 381, 330), (96, 366, 60), (151.5, 330, 300), (162, 351, 260)):
     cafe('Chair', x, z, yw)
-for x, z, yw, k in ((92, 324, 90, 'CafeTable'), (90.5, 378, 90, 'CafeTable'), (157, 324, 92, 'CafeTable'), (103, 371, 150, 'CafeTableTipped'), (156, 354, 75, 'CafeTableTipped')):
+for x, z, yw, k in ((92, 324, 90, 'CafeTable'), (90.5, 378, 90, 'CafeTable'), (157, 324, 92, 'CafeTable'), (103, 371, 150, 'CafeTableTipped'), (154.5, 354, 75, 'CafeTableTipped')):
     cafe(k, x, z, yw + rng.uniform(-3, 3), 'M')
 for x, z, yw in ((122, 305, 30), (93, 333, 0), (127.5, 386, 80), (153, 368, 10)): cafe('FoodTrays', x, z, yw)
-for x, z, yw in ((101, 360, 30), (150, 318, 0), (102, 318, 70)): cafe('DebrisA', x, z, yw, 'M')
+for x, z, yw in ((101, 360, 30), (150, 318, 0), (104, 324, 70)): cafe('DebrisA', x, z, yw, 'M')
 cafe('Crates', 160, 316, 6, 'M')
 put('Counter', (131.4, F, 376), 90, 4, kit='M')
 for x in (95, 100.5): put('Vending', (x, F, L.CZ1), 0, 4, kit='M'); light(4, 'Accent', (x, F + 5, L.CZ1 - 2.5), (190, 230, 255), .6, 8, 'Point')
@@ -343,8 +343,10 @@ for z0 in (450.0, 474.0):
 for h in L.HOOKS:
     if h['kind'] == 'Terminal':
         x, y, z = h['pos']; t = math.radians(h['yaw'])
-        put('Console', (x - math.sin(t) * 3, y, z - math.cos(t) * 3), h['yaw'] + 180, 5, kit='M', Hook=h['name'])
-        fx('Screen', 5, (x - math.sin(t) * 3.5, y + 4.2, z - math.cos(t) * 3.5), (5, 1.6, .2), h['yaw'] + 180)
+        # T2 on the catwalk (deck z 486..496): against its back wall, not over the edge, the walkway kept clear (review)
+        k, d, yw = (-1, 3, h['yaw'] + 180) if y < F + 8 else (1, 5.75, h['yaw'])
+        put('Console', (x + k * math.sin(t) * d, y, z + k * math.cos(t) * d), yw, 5, kit='M', Hook=h['name'])
+        fx('Screen', 5, (x + k * math.sin(t) * (d + .5), y + 4.2, z + k * math.cos(t) * (d + .5)), (5, 1.6, .2), yw)
 fx('Sparks', 5, (-59.4, F + 16, 480), (1, 1, 1), 270, Floor=F); fx('Steam', 5, (129.4, F + 26, 450), (1, 1, 1), 90); fx('Beacon', 5, (60, F + 20, 495.4), (1, 1.2, 1), 0)
 fx('Dust', 5, (35, F + 24, 466), (150, 30, 50), Rate=.5)
 # the catwalk (x -38..112, z 486..496): its open edge railed up to the stair rails (Build/LabPolish builds the stairs + their

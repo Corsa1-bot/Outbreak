@@ -20,7 +20,7 @@ BOXES, HOOKS, SPAWNS, ZONES, DOORS, LIGHTS, FX, STAIRS = [], [], [], [], [], [],
 PAL = {
     'decon_wall': ('SmoothPlastic', 176, 180, 178), 'decon_floor': ('CeramicTiles', 150, 154, 152), 'decon_ceil': ('SmoothPlastic', 120, 124, 124),
     'wing_wall': ('SmoothPlastic', 58, 66, 70), 'wing_floor': ('CeramicTiles', 44, 50, 52), 'wing_ceil': ('Concrete', 50, 54, 56),
-    'cafe_wall': ('Plaster', 150, 140, 124), 'cafe_floor': ('Concrete', 112, 108, 100), 'cafe_ceil': ('SmoothPlastic', 140, 136, 128),
+    'cafe_wall': ('Plaster', 116, 110, 100), 'cafe_floor': ('Concrete', 112, 108, 100), 'cafe_ceil': ('SmoothPlastic', 140, 136, 128),
     'server_wall': ('SmoothPlastic', 46, 52, 58), 'server_floor': ('DiamondPlate', 60, 64, 68), 'server_ceil': ('Concrete', 30, 33, 36),
     'core_wall': ('Concrete', 78, 82, 84), 'core_floor': ('Concrete', 66, 70, 72), 'core_ceil': ('Concrete', 44, 48, 50),
     'hall_wall': ('SmoothPlastic', 96, 104, 106), 'hall_floor': ('Concrete', 70, 74, 74), 'hall_ceil': ('Concrete', 52, 56, 58),
@@ -43,7 +43,8 @@ def holes_cut(u0, u1, y0, y1, holes):
         m = (a + b) / 2; ys = [(y0, y1)]
         for h in holes:
             if h[0] < m < h[1]: ys = [q for p, r in ys for q in ((p, min(r, h[2])), (max(p, h[3]), r)) if q[1] - q[0] > .05]
-        out += [(a, b, p, r) for p, r in ys]
+        # the buried strip under a doorway (wall from F - 1, hole from F): its top .04 under the floor, never on its plane
+        out += [(a, b, p, r - .04 if p == y0 and r - p <= 1.01 and any(abs(r - h[2]) < 1e-6 for h in holes) else r) for p, r in ys]
     return out
 
 
@@ -107,7 +108,7 @@ def win_plan(name, zone, r, f, holes):
 # ----------------------------------------------------------------------------- wall-buys (Config/WallBuysLab, generated)
 # (room, side, u near the bay wanted, weapon): the chalk board on the centre of a bay's lower band, 5.4 over the floor.
 # The board's plane = the shell wall's inner face + WB_OUT (the kit WallLo field's face; measured in Studio).
-WB_SPEC = [('DeconC1', 'N', -53, 'SMG'), ('DeconHub', 'W', 208, 'Patriot'), ('Wing', 'E', 222, 'Ranger'), ('Cafe', 'S', 100, 'Shotgun'),
+WB_SPEC = [('DeconC1', 'N', -32, 'SMG'), ('DeconHub', 'W', 208, 'Patriot'), ('Wing', 'E', 222, 'Ranger'), ('Cafe', 'S', 100, 'Shotgun'),
            ('Server', 'S', 38, 'MG'), ('HallB', 'W', 410, 'Coachgun'), ('Obs', 'W', 420, 'Speakeasy')]
 WB_OUT = .7
 WALLBUYS = []
@@ -267,7 +268,7 @@ room('Cafe', 4, CX0, CX1, CZ0, CZ1, F, CR, 'cafe', roof_slab=False,
 for nm, (x0, x1, z0, z1) in (('S', (CX0 - T, CX1 + T, CZ0 - T, 320)), ('N', (CX0 - T, CX1 + T, 360, CZ1 + T)), ('E', (CX0 - T, 104, 320, 360)), ('W', (144, CX1 + T, 320, 360))):
     box('Cafe_Roof' + nm, 'Cafe', 'ceil', ((x0 + x1) / 2, CR + .5, (z0 + z1) / 2), (x1 - x0, 1, z1 - z0), 'cafe_ceil')
 for nm, (x0, x1, z0, z1) in (('S', (102, 146, 318, 320)), ('N', (102, 146, 360, 362)), ('E', (102, 104, 320, 360)), ('W', (144, 146, 320, 360))):
-    box('Cafe_Well' + nm, 'Cafe', 'wall', ((x0 + x1) / 2, CR + 6.5, (z0 + z1) / 2), (x1 - x0, 13, z1 - z0), 'cafe_wall')
+    box('Cafe_Well' + nm, 'Cafe', 'wall', ((x0 + x1) / 2, CR + 6.52, (z0 + z1) / 2), (x1 - x0, 12.96, z1 - z0), 'cafe_wall')  # (bottom .04 over the roof's underside: no shared plane)
 box('Cafe_RoofHi', 'Cafe', 'ceil', (124, CR + 13.5, 340), (44, 1, 44), 'cafe_ceil')
 # the kitchen (x 136..164, z 362..390): a partition with a 10-wide pass (the choke)
 wall_z('Cafe_KitS', 'Cafe', 134, CX1, 362, F - 1, CR, [(144, 154, F, F + 10)], 'cafe_wall', -1)
@@ -499,6 +500,8 @@ for rn, sd, want, weapon in WB_SPEC:
     assert not any(h[0] < b and h[1] > a and h[2] < R['f'] + 10 for h in R['holes'].get(sd, [])), 'wall-buy bay has a hole: %s %s' % (rn, sd)
     line = {'N': z1, 'S': z0, 'W': x1, 'E': x0}[sd]; into = {'N': (0, -1), 'S': (0, 1), 'W': (-1, 0), 'E': (1, 0)}[sd]
     p = (u, R['f'] + 5.4, line + into[1] * WB_OUT) if sd in 'NS' else (line + into[0] * WB_OUT, R['f'] + 5.4, u)
+    # never under a systems Board (the containment screen sat on the SMG board's top edge: review)
+    assert not any(h['kind'] == 'Board' and abs(h['pos'][0] - p[0]) < 6 and abs(h['pos'][2] - p[2]) < 6 for h in HOOKS), 'wall-buy under a Board: %s' % weapon
     WALLBUYS.append(dict(weapon=weapon, pos=[round(v, 3) for v in p], n=[into[0], 0, into[1]], where='%s %s wall, bay %.1f..%.1f' % (rn, sd, a, b)))
 
 

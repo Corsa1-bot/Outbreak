@@ -25,7 +25,7 @@ SKILL = os.path.expanduser(CFG.get('skill', '~/.claude/skills/roblox-map-builder
 sys.path.insert(0, os.path.join(SKILL, 'scripts'))
 import pro_lib                                                                      # skill, by path (KM axis map)
 KMi = pro_lib.KM.inverted(); KM = pro_lib.KM
-ONLY = set(A.only.split(',')) if A.only else None
+ONLY = set(A.only.split(',')) if A.only else (set(CFG['only']) if CFG.get('only') else None)   # a map may limit its checks (Lab: zfight)
 T0 = time.time()
 def log(*a): print('[preship %5.1fs]' % (time.time() - T0), *a, flush=True)
 def rx(c):
@@ -748,6 +748,22 @@ if run('zfight') and CFG.get('zfight'):
     skip_zf = rx(CFG.get('zfight_skip'))
     keep = [s_ for s_ in ZSRC if not skip_zf(OB2I[s_.ob.name].name)]
     pairs, hidden, ntri = ZF.find(keep, vis=ZF.Vis(ZSRC))
+    # interior maps (Lab): a face a camera can't reach doesn't flicker for anyone. zfight_zones: only faces with a sample
+    # inside a zone anchor (the play volume; outside the shell = never seen). zfight_pressed: a face whose normal runs into
+    # other geometry within that distance (a module's back pressed to its wall, a slab top under the next floor) is hidden.
+    if CFG.get('zfight_zones') or CFG.get('zfight_pressed'):
+        ZB = [(a['pos'], a['size']) for a in ANCHORS if a['kind'] == 'zone']; PR = CFG.get('zfight_pressed', 0)
+        def in_zone(q):
+            r = KMi @ q
+            return any(abs(r.x - c[0]) <= s_[0] / 2 + .5 and c[1] - .5 <= r.y <= c[1] + s_[1] + .5 and abs(r.z - c[2]) <= s_[2] / 2 + .5 for c, s_ in ZB)
+        def open_(q, n):
+            return not PR or BV_ALL.ray_cast(q + n * 1e-3, n, PR)[0] is None
+        kept = []
+        for e in pairs:
+            qs = [q for q in e['samples'] if (not ZB or in_zone(q)) and open_(q, e['n'])]
+            if qs: e['pos'] = qs[0]; kept.append(e)
+            else: hidden += 1
+        pairs = kept
     AGG = {}
     for e in pairs:
         ia, ib = OB2I[keep[e['a'][0]].ob.name], OB2I[keep[e['b'][0]].ob.name]

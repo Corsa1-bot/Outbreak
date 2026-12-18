@@ -89,7 +89,8 @@ local loose = 0
 for _, m in dress and dress:GetDescendants() or {} do
 	if m:IsA("Model") and (m.Name:match("^Wall") or m.Name == "Pilaster") then
 		local cf = m:GetPivot()
-		local o = cf.Position + Vector3.new(0, 2.5 * math.max(1, m:GetExtentsSize().Y / 10), 0) + cf.LookVector * 0.4
+		local ey = m:GetExtentsSize().Y -- (probe inside the module's own height: a 2-tall top pilaster ends at the roof)
+		local o = cf.Position + Vector3.new(0, math.min(2.5 * math.max(1, ey / 10), ey / 2), 0) + cf.LookVector * 0.4
 		if not workspace:Raycast(o, -cf.LookVector * 2.6, rp) then
 			loose += 1
 			table.insert(out, ("WALL_LOOSE %s @ (%.1f, %.1f, %.1f)"):format(m.Name, cf.X, cf.Y, cf.Z))

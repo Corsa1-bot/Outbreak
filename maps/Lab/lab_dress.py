@@ -63,14 +63,25 @@ def dress_wall(name, zone, side, r, f, top, holes):
     def pos(u, y, out=.03):
         return (u, y, line + dz * out) if axis == 'x' else (line + dx * out, y, u)
     tint_seed = int(abs(line) * 7 + u0)
+    # a bay cut by a high opening (a core viewport: off the floor, 8+ tall) keeps the part beside it dressed (map3-leftovers:
+    # HallB's 12 studs beside its viewport were bare); windows and doors keep their own surrounds
+    vp = [h for h in holes if h[2] > f + 1 and h[3] - h[2] > 8]
+    def fill(a, b, y, h, k):
+        if blocked([h_ for h_ in holes if h_ not in vp], a, b, y, y + h): return
+        for p, q in spans(a, b, y, y + h, vp, 1.0):
+            if q - p >= .78 * BW: put(k, pos((p + q) / 2, y), yaw, zone, (q - p) / BW, h / BH)
+            elif q - p >= 3: put('WallHiPlain', pos((p + q) / 2, y), yaw, zone, (q - p) / BW, h / BH)
     for i in range(n):
         a, b = u0 + i * w, u0 + (i + 1) * w; m = (a + b) / 2
         if not blocked(holes, a, b, f, f + BH):
             put(WALL_LO[(tint_seed + i) % len(WALL_LO)], pos(m, f), yaw, zone, sx)
+        else: fill(a, b, f, BH, WALL_LO[(tint_seed + i) % len(WALL_LO)])
         y = f + BH
         while top - y >= 4.0:
             h = min(BH, top - y); sy = h / BH
-            if not blocked(holes, a, b, y, y + h): put('WallHi' if y < f + BH + 1 else 'WallHiPlain', pos(m, y), yaw, zone, sx, sy)
+            k = 'WallHi' if y < f + BH + 1 else 'WallHiPlain'
+            if not blocked(holes, a, b, y, y + h): put(k, pos(m, y), yaw, zone, sx, sy)
+            else: fill(a, b, y, h, k)
             y += BH
     for i in range(n + 1):                                                    # pilasters on the bay joints (not the corners)
         u = u0 + i * w
@@ -231,6 +242,14 @@ for th in BRIDGE_TH_:
     light(6, 'Backup', polar(61.5, th, RING18 - 1.4), BACKUP, .7, 30, ang=100, fix='cage')
     light(6, 'Main', polar(23.2, th + 10, RING0 + 4.3), MAIN, .9, 24, 'Point', fix='post')           # a lamp post on the collar beside the bridge's root
     light(6, 'Backup', polar(23.2, th + 10, RING0 + 4.2), BACKUP, .5, 18, 'Point')
+    # the deck itself (map3-leftovers: its pools read faint): two lamps on the handrails over the middle of the span, cool
+    # Main + amber Backup on opposite rails so both power states light it; spots straight down, a tight bright pool on the
+    # grating, short range so the pit stays dark
+    t = math.radians(th); px, pz = math.cos(t), -math.sin(t)                          # across the deck
+    for r_, side, main in ((31.0, -1, False), (43.0, 1, True)):
+        c = polar(r_, th, RING0 + 2.83)                                              # (inside the deck's smash box: it falls with it)
+        light(6, 'Main' if main else 'Backup', (c[0] + px * side * 3.25, c[1], c[2] + pz * side * 3.25), MAIN if main else BACKUP,
+              1.6 if main else 1.1, 16, ang=120, fix='rail', yaw=th)
 light(6, 'Accent', polar(COL_R + 3, 0, PIT + .6), ACCENT[6], 2.4, 50, face='Top', ang=80, sh=True)
 light(6, 'Accent', polar(COL_R + 3, 180, PIT + .6), ACCENT[6], 2.4, 50, face='Top', ang=80)
 fx('PoolGlow', 6, (CORE[0], PIT + 4, CORE[1]), (90, 8, 90))

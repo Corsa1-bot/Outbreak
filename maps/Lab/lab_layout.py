@@ -25,6 +25,7 @@ PAL = {
     'core_wall': ('Concrete', 78, 82, 84), 'core_floor': ('Concrete', 66, 70, 72), 'core_ceil': ('Concrete', 44, 48, 50),
     'hall_wall': ('SmoothPlastic', 96, 104, 106), 'hall_floor': ('Concrete', 70, 74, 74), 'hall_ceil': ('Concrete', 52, 56, 58),
     'obs_wall': ('SmoothPlastic', 40, 45, 50), 'obs_floor': ('Concrete', 68, 70, 72), 'obs_ceil': ('SmoothPlastic', 48, 52, 56),
+    'vport': ('Metal', 60, 64, 68), 'vport_sill': ('DiamondPlate', 56, 60, 64),   # the core viewports' reveals (were the pale room walls)
     'steel': ('SmoothPlastic', 88, 94, 100), 'grate': ('DiamondPlate', 70, 76, 82), 'rail': ('SmoothPlastic', 196, 160, 52),
     'glass': ('Glass', 150, 184, 196), 'fill': ('Concrete', 60, 62, 64), 'lab1': ('SmoothPlastic', 150, 150, 146),
 }
@@ -120,7 +121,9 @@ def room(name, zone, x0, x1, z0, z1, floor, roof, pal, skip='', holes=None, floo
     holes = {k: list(v) for k, v in (holes or {}).items()}
     win_plan(name, zone, (x0, x1, z0, z1), floor, holes)
     ROOMS[name] = dict(zone=zone, r=(x0, x1, z0, z1), f=floor, top=roof, skip=skip, holes=holes, wf=wall_floor)
-    y0, y1 = (wall_floor if wall_floor is not None else floor) - 1.0, roof + 1.0
+    # walls stop under their own roof slab (it covers them, T over every side): never a 1-stud strip of wall on the slab's
+    # edge plane / top (the Observatory's roof edge flickered against its side walls, map3-leftovers)
+    y0, y1 = (wall_floor if wall_floor is not None else floor) - 1.0, roof + (0.0 if roof_slab else 1.0)
 
     def ext(side, at):            # does side's wall close the corner at u = at?
         return side not in skip and not any(h[0] - .01 <= at <= h[1] + .01 for h in holes.get(side, []))
@@ -241,9 +244,9 @@ box('Wing_WS_Under', 'Wing', 'wall', (0, (WF - 1 + F) / 2, 202.6), (48.2, F - WF
 # the S viewport: a 26 x 40 glass bay through to the core (z 272..279), the coolant rig in front
 SVZ = CORE[1] - R_OUT * math.cos(math.radians(VP)) + .3                # the outer face at the bay's sides (279.5)
 box('Wing_SVPortGlass', 'Wing', 'glass', (0, WF + 20, CORE[1] - R_OUT - .3), (2 * VPW, 40, .3), 'glass')
-for s in (-1, 1): box('Wing_SVPortSide%d' % s, 'Wing', 'wall', (s * (VPW + 1), WF + 20.5, (272 + SVZ) / 2), (2, 41, SVZ - 272), 'wing_wall')
-box('Wing_SVPortHead', 'Wing', 'wall', (0, WF + 41, (272 + SVZ) / 2), (2 * VPW + 4, 2, SVZ - 272), 'wing_wall')
-box('Wing_SVPortSill', 'Wing', 'floor', (0, WF - .5, (270 + CORE[1] - R_OUT) / 2), (2 * VPW, 1, CORE[1] - R_OUT - 270), 'wing_floor')
+for s in (-1, 1): box('Wing_SVPortSide%d' % s, 'Wing', 'wall', (s * (VPW + 1), WF + 20.5, (272 + SVZ) / 2), (2, 41, SVZ - 272), 'vport')
+box('Wing_SVPortHead', 'Wing', 'wall', (0, WF + 41, (272 + SVZ) / 2), (2 * VPW + 4, 2, SVZ - 272), 'vport')
+box('Wing_SVPortSill', 'Wing', 'floor', (0, WF - .5, (270 + CORE[1] - R_OUT) / 2), (2 * VPW, 1, CORE[1] - R_OUT - 270), 'vport_sill')
 hook('Viewport', 'ViewportS', (0, WF + 20, CORE[1] - R_OUT - .3), 0, Dir='S')
 hook('CoolantRig', 'CoolantRig', (0, WF, 274.5), 0)
 hook('PowerSwitch', 'PowerSwitch', (10.0, WF, 272.5), 0)
@@ -275,10 +278,10 @@ wall_z('Cafe_KitS', 'Cafe', 134, CX1, 362, F - 1, CR, [(144, 154, F, F + 10)], '
 wall_x('Cafe_KitE', 'Cafe', 362, CZ1, 136, F - 1, CR, [], 'cafe_wall', -1)
 # the W viewport: a short reveal from the cafe wall to the core's outer face, glass at the core
 VWX = CORE[0] + R_OUT * math.cos(math.radians(VP)) - .3
-for s in (-1, 1): box('Cafe_VPortSide%d' % s, 'Cafe', 'wall', ((VWX + 82) / 2, F + 10, CORE[1] + s * (VPW + 1)), (82 - VWX, 18, 2), 'cafe_wall')
+for s in (-1, 1): box('Cafe_VPortSide%d' % s, 'Cafe', 'wall', ((VWX + 82) / 2, F + 10, CORE[1] + s * (VPW + 1)), (82 - VWX, 18, 2), 'vport')
 box('Cafe_VPortGlass', 'Cafe', 'glass', (CORE[0] + R_OUT + .3, F + 10, CORE[1]), (.3, 16, 2 * VPW), 'glass')
-box('Cafe_VPortSill', 'Cafe', 'floor', ((VWX + 82) / 2, F + 1.5, CORE[1]), (82 - VWX, 1, 2 * VPW + 2), 'cafe_wall')
-box('Cafe_VPortHead', 'Cafe', 'wall', ((VWX + 82) / 2, F + 18.5, CORE[1]), (82 - VWX, 1, 2 * VPW + 2), 'cafe_wall')
+box('Cafe_VPortSill', 'Cafe', 'floor', ((VWX + 82) / 2, F + 1.5, CORE[1]), (82 - VWX, 1, 2 * VPW + 2), 'vport_sill')
+box('Cafe_VPortHead', 'Cafe', 'wall', ((VWX + 82) / 2, F + 18.5, CORE[1]), (82 - VWX, 1, 2 * VPW + 2), 'vport')
 door('Door_Cafe', 4, 1000, (83.0, F, 304), 270, 12, 12)
 hook('Viewport', 'ViewportW', (CORE[0] + R_OUT + .3, F + 10, CORE[1]), 270, Dir='W')
 hook('BoxSpot', 'BoxCafe', (124, F, 340), 0)
@@ -306,10 +309,10 @@ box('ServerHall_Roof', 'ServerHall', 'ceil', (118, F + 14.5, 413), (16, 1, 42), 
 door('Door_Server', 5, 1250, (118, F, 391), 180, 12, 12)
 # the N viewport reveal (z 430..434) under T3
 VNZ = CORE[1] + R_OUT * math.cos(math.radians(VP)) - .3
-for s in (-1, 1): box('Server_VPortSide%d' % s, 'Server', 'wall', (s * (VPW + 1), F + 13, (VNZ + SZ0 - T) / 2), (2, 18, SZ0 - T - VNZ), 'server_wall')
+for s in (-1, 1): box('Server_VPortSide%d' % s, 'Server', 'wall', (s * (VPW + 1), F + 13, (VNZ + SZ0 - T) / 2), (2, 18, SZ0 - T - VNZ), 'vport')
 box('Server_VPortGlass', 'Server', 'glass', (0, F + 13, CORE[1] + R_OUT + .3), (2 * VPW, 18, .3), 'glass')
-box('Server_VPortSill', 'Server', 'floor', (0, F + 3.5, (VNZ + SZ0 - T) / 2), (2 * VPW + 2, 1, SZ0 - T - VNZ), 'server_wall')
-box('Server_VPortHead', 'Server', 'wall', (0, F + 22.5, (VNZ + SZ0 - T) / 2), (2 * VPW + 2, 1, SZ0 - T - VNZ), 'server_wall')
+box('Server_VPortSill', 'Server', 'floor', (0, F + 3.5, (VNZ + SZ0 - T) / 2), (2 * VPW + 2, 1, SZ0 - T - VNZ), 'vport_sill')
+box('Server_VPortHead', 'Server', 'wall', (0, F + 22.5, (VNZ + SZ0 - T) / 2), (2 * VPW + 2, 1, SZ0 - T - VNZ), 'vport')
 # the cold-aisle catwalk (+16) along the N wall with two stairs
 CW = F + 16
 box('Server_Catwalk', 'Server', 'floor', (37, CW - .4, 491), (150, .8, 10), 'grate')
@@ -348,10 +351,10 @@ room('HallJ', 8, -124, -82, 300, 314, F, HR, 'hall', holes={'S': [(-124, -110, F
 room('HallB', 8, -96, -82, 314, 446, F, HR, 'hall', skip='SN', holes={'W': [(CORE[1] - VPW, CORE[1] + VPW, F + 2, F + 18)]})
 room('HallC', 8, -96, -62, 446, 460, F, HR, 'hall', skip='W', holes={'S': [(-96, -82, F, HR)]})
 VEX = CORE[0] - R_OUT * math.cos(math.radians(VP)) + .3
-for s in (-1, 1): box('Hall_VPortSide%d' % s, 'HallB', 'wall', ((VEX - 80) / 2, F + 10, CORE[1] + s * (VPW + 1)), (VEX + 80, 18, 2), 'hall_wall')
+for s in (-1, 1): box('Hall_VPortSide%d' % s, 'HallB', 'wall', ((VEX - 80) / 2, F + 10, CORE[1] + s * (VPW + 1)), (VEX + 80, 18, 2), 'vport')
 box('Hall_VPortGlass', 'HallB', 'glass', (CORE[0] - R_OUT - .3, F + 10, CORE[1]), (.3, 16, 2 * VPW), 'glass')
-box('Hall_VPortSill', 'HallB', 'floor', ((VEX - 80) / 2, F + 1.5, CORE[1]), (VEX + 80, 1, 2 * VPW + 2), 'hall_wall')
-box('Hall_VPortHead', 'HallB', 'wall', ((VEX - 80) / 2, F + 18.5, CORE[1]), (VEX + 80, 1, 2 * VPW + 2), 'hall_wall')
+box('Hall_VPortSill', 'HallB', 'floor', ((VEX - 80) / 2, F + 1.5, CORE[1]), (VEX + 80, 1, 2 * VPW + 2), 'vport_sill')
+box('Hall_VPortHead', 'HallB', 'wall', ((VEX - 80) / 2, F + 18.5, CORE[1]), (VEX + 80, 1, 2 * VPW + 2), 'vport')
 hook('BlastDoorEast', 'BlastDoorEast', (-117, F, 218), 180, Opens=8, Width=14, Height=14)
 hook('Viewport', 'ViewportE', (CORE[0] - R_OUT - .3, F + 10, CORE[1]), 90, Dir='E')
 light(8, 'Main', (-89, HR - 1, 380), (205, 225, 255), 1.2, 16, 'Surface', face='Bottom', angle=100)
@@ -507,6 +510,22 @@ for rn, sd, want, weapon in WB_SPEC:
 
 if __name__ == '__main__':
     HERE = os.path.dirname(os.path.abspath(__file__))
+    # the preship gate's play volume (maps/Lab/preship.json zfight_zones): every zone box, a yawed one as its bounding box
+    anc = []
+    for z in ZONES:
+        sx, sy, sz = z['s']; t = math.radians(z.get('yaw', 0)); ax, az = abs(math.cos(t)), abs(math.sin(t))
+        anc.append(dict(kind='zone', name=z['name'], zone=z['zone'], pos=z['c'], size=[sx * ax + sz * az, sy, sx * az + sz * ax]))
+    # + the viewport tunnels (between a room and the core: the box between each VPortSide pair) and the cafe's broken-out well
+    sides = {b_['n']: b_ for b_ in BOXES if 'VPortSide' in b_['n']}
+    for nm, b_ in sides.items():
+        if not nm.endswith('Side1'): continue
+        o = sides.get(nm[:-1] + '-1')
+        if not o: continue
+        lo = [min(q['c'][k] - q['s'][k] / 2 for q in (b_, o)) for k in range(3)]; hi = [max(q['c'][k] + q['s'][k] / 2 for q in (b_, o)) for k in range(3)]
+        anc.append(dict(kind='zone', name=nm[:-5] + 'Tunnel', zone=0, pos=[(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2], size=[hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]]))
+    anc.append(dict(kind='zone', name='Cafe_Well', zone=4, pos=[124, CR, 340], size=[40, 13, 40]))
+    json.dump(dict(anchors=anc, spawn=[0, F, 140], _note='GENERATED by lab_layout.py: zone boxes for the preship zfight gate'),
+              open(os.path.join(HERE, 'anchors.json'), 'w'), indent=1)
     wb = ['-- GENERATED by maps/Lab/lab_layout.py (WB_SPEC): wall-buy spots on MAP 3 (The Lab): the board plane on the centre of a wall',
           '-- bay\'s lower band (kit WallLo field) + its normal (into the room). Prices in Config/Weapons. Services/WallBuys picks this',
           '-- list when workspace.Map.Level1 has attr Map = "Lab". Do not hand-edit: change lab_layout.py and run it.', 'return {']

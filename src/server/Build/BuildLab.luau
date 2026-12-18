@@ -380,6 +380,9 @@ local function lights(level: Instance): number
 	for _, l in all do
 		local z = folder("Z" .. l.zone, f)
 		local p = part(l.n, z, Vector3.new(0.4, 0.4, 0.4), CFrame.new(vec(l.pos)), GHOST)
+		if l.fix == "rail" then
+			p.CanQuery = true -- a bridge's rail lamp: LabCore's smash collects it, so the light falls with its deck
+		end
 		local light: Light
 		if l.k == "Spot" then
 			light = Instance.new("SpotLight")

@@ -17,6 +17,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local C = require(script.Parent.EvacCine)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
@@ -25,6 +26,7 @@ local GloveKit = require(script.Parent.Parent.Combat.GloveKit)
 local SleeveKit = require(script.Parent.Parent.Combat.SleeveKit)
 local Models = require(script.Parent.Parent.Combat.Models)
 local new = require(script.Parent.Parent.UI.New)
+local Theme = require(script.Parent.Parent.UI.Theme)
 local LabFX = require(script.Parent.LabZ1FX)
 local SubjectDress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Modules"):WaitForChild("SubjectDress"))
 
@@ -57,8 +59,10 @@ local T = {
 	-- (user 2026-12-18 "as player looks up the zombie is already jumping down the vent ... lands, then repositions body and
 	-- lunges"): it drops while the view is still rising; times = SUBJ keys below from burst (contact +0.62, head snap
 	-- +1.30, lunge +1.55, hit +1.95)
-	burst = 10.6, land = 11.22, rise = 11.9, dash = 12.15, hit = 12.55,
-	stop = 13.3,
+	-- (user 2026-12-18 "a little bit faster the landing and then the landing to dash ... as zombie dashes player POV
+	-- starts going down fast ... zombie is on top then the rest of it all plays out as we planned"): the land -> lunge
+	-- runs 0.7x the authored keys (SUBJ_T); the fall starts mid-lunge, the rest (floor, shot, up, the lab) is phase 2
+	burst = 10.6, land = 11.22, rise = 11.7, dash = 11.87, fall = 12.0,
 	sparkBulb = 0.6, sparkConduit = 5.55, -- (LabZ1FX sources fired on cue so they land in shot)
 }
 -- slow motion: scene time runs at SLOW.k between a and b (eased in + out over `ramp`), real time elsewhere
@@ -98,6 +102,49 @@ local SUBJ_ROOT = {
 	side = { { 0.62, 0 }, { 0.95, 0 }, { 1.2, -0.38 }, { 1.55, -0.32 } },
 }
 local SUBJ_LAND, SUBJ_LUNGE = 0.62, 1.55
+-- real s after the burst -> the authored key time (contact as authored, then land -> lunge at 0.7x, the lunge at 0.75x)
+local function SUBJ_T(k: number): number
+	if k <= SUBJ_LAND then
+		return k
+	elseif k <= 1.27 then
+		return SUBJ_LAND + (k - SUBJ_LAND) / 0.7
+	end
+	return SUBJ_LUNGE + (k - 1.27) / 0.75
+end
+-- PHASE 2 (s from T.fall; shot list B "DROP" .. "THE LAB"). FALL: the view goes over backwards (0.42 s, accelerating,
+-- motion blur, a heavy shake + flash on the floor), the rifle knocked away right (it skids, its torch still on, lighting the
+-- fight sideways), the Subject rides us down and pins us. FLOOR: on our back, our left forearm in its chest, the head
+-- snapping at us; CLICK / TAP pulls the pistol a bit further each time (never fails: 6 clicks or 5 s), the heart speeds up,
+-- the vignette closes. SHOT: the pistol under its jaw, one shot in slow motion, the head bursts into chunks + dark mist to
+-- the left (no red), the body slumps right, ringing. UP: shove, roll, get up, grab the rifle (the beam swings across the
+-- room). THE LAB: on to the inner door, the Specimen Wing's lights clack on bank by bank, cut to the window: the last banks,
+-- then in the nearest tank a Tank Born opens its eyes. Black, thud.
+local P2 = { fall = 0.42, floorIn = 0.35, floorMax = 5, clicks = 6, up = 1.4, lab = 3.6 }
+-- the Subject pinning us: keys from T.fall (joint x, y, z as SUBJ), then the struggle is procedural round the last key
+local SUBJ2 = {
+	RightShoulder = { { 0, 160, 0, 20 }, { 0.24, 124, 0, 30 }, { 0.42, 96, 0, 26 } },
+	LeftShoulder = { { 0, 150, 8, -22 }, { 0.3, 118, 0, -30 }, { 0.47, 104, 0, -18 } },
+	RightElbow = { { 0, 12 }, { 0.28, 30 }, { 0.42, 52 } },
+	LeftElbow = { { 0, 18 }, { 0.32, 24 }, { 0.47, 38 } },
+	RightWrist = { { 0, 10 }, { 0.42, 30 } },
+	LeftWrist = { { 0, 0 }, { 0.47, 24 } },
+	RightHip = { { 0, 66 }, { 0.3, 72 }, { 0.42, 58 } },
+	LeftHip = { { 0, 40 }, { 0.34, 64 }, { 0.48, 52 } },
+	RightKnee = { { 0, -62 }, { 0.3, -82 }, { 0.42, -96 } },
+	LeftKnee = { { 0, -90 }, { 0.34, -88 }, { 0.48, -104 } },
+	RightAnkle = { { 0, 0 }, { 0.42, 20 } },
+	LeftAnkle = { { 0, 0 }, { 0.48, 14 } },
+	Waist = { { 0, -22, 0, 0 }, { 0.42, -14, 4, 0 } },
+	Neck = { { 0, 22, 0, 0 }, { 0.28, 0, 0, 0 }, { 0.44, -26, 0, 0 } },
+}
+-- the body after the shot (it goes limp as it slumps)
+local LIMP = {
+	RightShoulder = { 36, 0, 34 }, LeftShoulder = { 14, 0, -64 }, RightElbow = { 22 }, LeftElbow = { 8 },
+	RightHip = { 34 }, LeftHip = { 12 }, RightKnee = { -44 }, LeftKnee = { -22 }, Waist = { -10, 0, 0 }, Neck = { -40, 0, 0 },
+}
+-- the Specimen Wing (maps/Lab/lab_z1.py wing(): f = F - 20, tanks at x +-11, z 208.2 + 8k; the window ZE 202, y F+4..F+13)
+local WING_F, WING_TOP, WING_Z = F - 20, -20, 208.2
+local TANKBORN = Vector3.new(-11, F - 20 + 9, 208.2 - 2.37) -- the nearest full tank's front (glass r 2.5, the murk r 2.3)
 
 -- non-uniform Catmull-Rom through keys { t, v... } (channel c = 2, 3, 4), held flat past the ends
 local function track(keys: { { number } }, t: number, c: number): number
@@ -193,6 +240,13 @@ local function vignette(radius: number, strength: number)
 		prev = want
 	end
 end
+local flashF = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 4, Parent = gui })
+local hint = new("TextLabel", {
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.8), Size = UDim2.fromOffset(300, 40),
+	BackgroundTransparency = 1, Text = "CLICK", TextSize = 30, FontFace = Theme.Font, TextColor3 = Color3.new(1, 1, 1),
+	TextTransparency = 1, ZIndex = 5, Parent = gui,
+}, { new("UIStroke", { Color = Theme.Ink, Thickness = 2, Transparency = 1 }) })
+local hintScale = new("UIScale", { Parent = hint })
 local black = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 2, Parent = gui })
 local bars = {}
 for _, y in { 0, 1 } do
@@ -450,6 +504,7 @@ local function play()
 			if k < 0 then
 				return nil, "hidden"
 			end
+			k = SUBJ_T(k)
 			local pitch, yaw = rad(track(SUBJ_ROOT.pitch, k, 2)), rad(track(SUBJ_ROOT.yaw, k, 2))
 			local p
 			if k < SUBJ_LAND then
@@ -463,7 +518,7 @@ local function play()
 				p = (sq * CFrame.new(track(SUBJ_ROOT.side, k, 2), track(SUBJ_ROOT.sink, k, 2), 0)).Position
 				if k > SUBJ_LUNGE then
 					-- the lunge: low and fast at the lens, a short leap up off the coil
-					local u = math.clamp((k - SUBJ_LUNGE) / (T.hit - T.dash), 0, 1)
+					local u = math.clamp((k - SUBJ_LUNGE) / 0.4, 0, 1)
 					local to = camPos + (land - camPos).Unit * 1.9 -- (the visor stops ~1.6 off the lens: it fills the frame, no clipping)
 					local flat = p:Lerp(Vector3.new(to.X, p.Y, to.Z), easeIn(u) * 0.55 + u * 0.45)
 					p = flat + Vector3.new(0, (land.Y - 0.3 - p.Y) * ease(math.min(u * 2.2, 1)) + 0.9 * math.sin(u * math.pi * 0.6) * u, 0)
@@ -555,16 +610,608 @@ local function play()
 		local mblur = 0
 		local torchOn = 0
 		local frozen: number? = nil
+		local phase2: (number, number, number) -> ()
+		local lastCamCf: CFrame = camera.CFrame
+		local lastGrip: CFrame = CFrame.identity
+		local shotAt: number? = nil
+		local finished = false
+
+		-- ================================================================ PHASE 2 (see P2 at the top)
+		local p2: any = nil -- set on its first frame
+		local clicks, pull = 0, 0
+		local floorEnd: number? = nil
+		local push, pushV = 0, 0
+		local nextHeart = 0
+		local shake2 = 0
+		local headSet: { BasePart } = {}
+		local chunks = {}
+		local pistol = rigidGun("Pistol", folder, workspace:GetAttribute("VEScale") or RIFLE_SCALE)
+		pistol.place(CFrame.new(0, -500, 0))
+		local flashPart = part("MuzzleFlash", Vector3.one * 0.7, folder)
+		flashPart.Shape = Enum.PartType.Ball
+		flashPart.Material = Enum.Material.Neon
+		flashPart.Color = Color3.fromRGB(255, 226, 170)
+		local flashLight = Instance.new("PointLight")
+		flashLight.Color, flashLight.Range, flashLight.Brightness, flashLight.Shadows = Color3.fromRGB(255, 214, 160), 16, 0, false
+		flashLight.Parent = flashPart
+		local mistHost = part("Mist", Vector3.one * 0.1, folder)
+		local mist = Fx.emitter({
+			Color = ColorSequence.new(Color3.fromRGB(44, 46, 40), Color3.fromRGB(22, 22, 20)), LightInfluence = 1,
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 3.6) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) }),
+			Lifetime = NumberRange.new(0.9, 1.7), Speed = NumberRange.new(5, 12), SpreadAngle = Vector2.new(38, 38), Drag = 3,
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60), Rate = 0, EmissionDirection = Enum.NormalId.Right,
+		})
+		mist.Parent = mistHost
+		-- the Specimen Wing's light banks (dark until they clack on) + the Tank Born's eyes
+		local banks = {}
+		for k = 0, 5 do
+			local z = WING_Z + 8 * k
+			local bar = part("WingBank", Vector3.new(5, 0.25, 0.7), folder)
+			bar.Transparency = 0
+			bar.Material = Enum.Material.SmoothPlastic
+			bar.Color = Color3.fromRGB(40, 42, 44)
+			bar.CFrame = CFrame.new(0, WING_TOP - 1.2, z)
+			local sl = Instance.new("SpotLight")
+			sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Shadows = Enum.NormalId.Bottom, 130, 52, 0, false
+			sl.Color = Color3.fromRGB(226, 236, 255)
+			sl.Parent = bar
+			banks[k] = { bar = bar, light = sl }
+		end
+		local eyes = {}
+		for _, dx in { -0.3, 0.3 } do
+			local e = part("TankBornEye", Vector3.new(0.3, 0.13, 0.04), folder)
+			e.Transparency = 1
+			e.Material = Enum.Material.Neon
+			e.Color = Color3.fromRGB(170, 255, 110)
+			e.CFrame = CFrame.lookAt(TANKBORN + Vector3.new(dx, 0, 0), TANKBORN + Vector3.new(dx, 0, -1))
+			table.insert(eyes, e)
+		end
+		local shape = part("TankBornShape", Vector3.new(1.5, 3.4, 0.03), folder) -- a dark shape pressed in the murk
+		shape.Color, shape.Material = Color3.fromRGB(26, 30, 28), Enum.Material.SmoothPlastic
+		shape.CFrame = CFrame.lookAt(TANKBORN + Vector3.new(0, -0.9, 0.02), TANKBORN + Vector3.new(0, -0.9, -1))
+		local eyeLight = Instance.new("PointLight")
+		eyeLight.Color, eyeLight.Range, eyeLight.Brightness, eyeLight.Shadows = Color3.fromRGB(170, 255, 110), 5, 0, false
+		eyeLight.Parent = eyes[1]
+
+		-- CLICK / TAP while pinned
+		table.insert(conns, UserInputService.InputBegan:Connect(function(input)
+			if not p2 or floorEnd or not p2.floorAt or tScene < p2.floorAt then
+				return
+			end
+			local u = input.UserInputType
+			if u == Enum.UserInputType.MouseButton1 or u == Enum.UserInputType.Touch or input.KeyCode == Enum.KeyCode.ButtonR2
+				or input.KeyCode == Enum.KeyCode.ButtonA or input.KeyCode == Enum.KeyCode.Space then
+				clicks += 1
+				pushV += 3.2
+				shake2 += 0.35
+				hintScale.Scale = 1.25
+				local g = Sfx.play("BodyHit")
+				if g then
+					g.Volume *= 0.5
+				end
+			end
+		end))
+
+		-- the head's own parts (everything welded on past the neck), for the burst
+		local function collectHead()
+			local head = subject.head
+			if not head then
+				return
+			end
+			local body = {}
+			for _, j in subject.model:GetDescendants() do
+				if j:IsA("Motor6D") then
+					body[j.Part0 :: BasePart] = true
+					body[j.Part1 :: BasePart] = true
+				end
+			end
+			local adj = {}
+			local function link(a: BasePart?, b: BasePart?)
+				if a and b then
+					adj[a] = adj[a] or {}
+					adj[b] = adj[b] or {}
+					table.insert(adj[a], b)
+					table.insert(adj[b], a)
+				end
+			end
+			for _, j in subject.model:GetDescendants() do
+				if (j:IsA("JointInstance") and j.Name ~= "Neck" and not j:IsA("Motor6D")) or j:IsA("WeldConstraint") then
+					link((j :: any).Part0, (j :: any).Part1)
+				end
+			end
+			local seen, q = { [head] = true }, { head }
+			while #q > 0 do
+				local p = table.remove(q) :: BasePart
+				table.insert(headSet, p)
+				for _, n in adj[p] or {} do
+					if not seen[n] and (not body[n] or n == head) then
+						seen[n] = true
+						table.insert(q, n)
+					end
+				end
+			end
+		end
+
+		local function jointsFrom(tab, k: number, extra: ((string, number, number, number) -> (number, number, number))?)
+			for name, keys in tab do
+				local j = subject.joints[name]
+				if j then
+					local x, y, z = track(keys, k, 2), track(keys, k, 3), track(keys, k, 4)
+					if extra then
+						x, y, z = extra(name, x, y, z)
+					end
+					j.Transform = CFrame.Angles(rad(x), rad(y), rad(z))
+				end
+			end
+		end
+
+		local function armsOnGun(camCf: CFrame, gripCf: CFrame)
+			local sc: number = workspace:GetAttribute("VEScale") or RIFLE_SCALE
+			local rShoulder = camCf * R_SHOULDER
+			local lShoulder = camCf * L_SHOULDER
+			local rAt = gripCf * Vector3.new(0, -0.08 * sc, 0.02 * sc)
+			local lAt = gripCf * ((rifle.left or CFrame.new(0, 0.09 * sc, -0.62 * sc)).Position + LEFT_OFF * sc)
+			local lr = rad(LEFT_ROLL)
+			placeArm("RightArm", rAt, (rShoulder - rAt).Unit, gripCf.RightVector)
+			placeArm("LeftArm", lAt, (lShoulder - lAt).Unit, -gripCf.UpVector * math.cos(lr) - gripCf.RightVector * math.sin(lr))
+		end
+
+		local function torchFrom(gripCf: CFrame, aim: Vector3)
+			local front = if rifle.muzzle then (gripCf * rifle.muzzle).Position else gripCf * Vector3.new(0, 0.1, -1.8)
+			torchHost.CFrame = CFrame.lookAt(front - gripCf.LookVector * 0.3, front + aim)
+			spot.Brightness, spill.Brightness = 4.2, 0.5
+		end
+
+		phase2 = function(t: number, dt: number, sdt: number)
+			local f = t - T.fall
+			if not p2 then
+				local eye0 = lastCamCf.Position
+				local eye = Vector3.new(eye0.X - 0.15, F + 0.95, eye0.Z - 1.7)
+				local pinPos = eye + Vector3.new(0.15, 1.5, 2.15)
+				p2 = {
+					cam0 = lastCamCf, grip0 = lastGrip, subj0 = subject.root.CFrame, eye = eye,
+					pin = CFrame.lookAt(pinPos, pinPos - Vector3.zAxis) * CFrame.Angles(rad(-62), 0, 0),
+					rifleEnd = CFrame.lookAt(eye + Vector3.new(-3.7, 0.22 - 0.95, 3.4), eye + Vector3.new(-3.2, 0.22 - 0.95, 4.4)) * CFrame.Angles(0, 0, rad(88)),
+					floorAt = T.fall + P2.fall + P2.floorIn,
+				}
+				collectHead()
+				breath.Rate = 0
+				local hh = Sfx.play("MeleeWhooshHeavy")
+				if hh then
+					hh.PlaybackSpeed *= 0.8
+				end
+			end
+			local E: Vector3 = p2.eye
+			local land = T.fall + P2.fall
+			local camCf: CFrame
+			local head = subject.head :: BasePart
+			-- ---- FLOOR progress (clicks or time; never fails)
+			local floorAt = p2.floorAt
+			if not floorEnd then
+				local want = math.max(clicks / P2.clicks, span(t, floorAt, floorAt + P2.floorMax))
+				pull += (want - pull) * math.min(1, sdt * 7)
+				if pull > 0.985 and t > floorAt then
+					floorEnd = t
+					shotAt = t + 0.28
+				end
+			end
+			local shot = shotAt
+			local U0 = if shot then shot + P2.up else math.huge
+			local L0 = U0 + P2.lab
+			-- ---- the camera
+			local roll = 0
+			if t < U0 then
+				local u = span(t, T.fall, land)
+				local eyeNow = p2.cam0.Position:Lerp(E, u * u) + Vector3.new(0, 0, -0.6 * math.sin(u * math.pi))
+				-- looking: at its head the whole way down (up hint goes from the sky to our own head's direction, -Z)
+				local tgt = head.Position
+				if shot and t > shot + 0.05 then -- after the shot: up at where it was, then after the body
+					tgt = tgt:Lerp(E + Vector3.new(-1.6, 1.6, 2.2), ease(span(t, shot + 0.05, shot + 0.9)))
+				end
+				local upHint = Vector3.yAxis:Lerp(-Vector3.zAxis, ease(u)).Unit
+				local lying = CFrame.lookAt(eyeNow, tgt, upHint)
+				camCf = if u < 1 then p2.cam0.Rotation:Lerp(lying.Rotation, ease(math.min(u * 1.4, 1))) + eyeNow else lying
+				-- the bounce off the floor, the struggle's sway
+				local b = t - land
+				if b > 0 then
+					camCf += Vector3.new(0, 0.16 * math.exp(-b * 10) * math.sin(b * 38), 0)
+					camCf *= CFrame.Angles((math.noise(t * 1.7, 3.3)) * rad(2.5), (math.noise(t * 1.5, 7.7)) * rad(3), 0)
+				end
+				-- motion blur through the fall, a pop on the floor
+				blur.Size = 14 * math.sin(math.pi * u) * (if u < 1 then 1 else 0) + 9 * math.exp(-math.max(b, 0) * 5) * (if b > 0 then 1 else 0)
+				camera.FieldOfView = 64 + 14 * ease(u)
+			else
+				-- UP: shove, roll left onto a hand, knees, stand, the rifle on the floor to the right, grab it, look ahead
+				local k = t - U0
+				local R0 = p2.rifleEnd.Position
+				local P = {
+					{ 0, 0, 0, 0 }, { 0.35, 0.25, 0.15, 0.1 }, { 0.8, 0.7, 0.5, 0.4 }, { 1.3, 0.8, 2.2, 0.9 }, { 1.9, 0.4, 3.9, 1.4 },
+					{ 2.4, -0.6, 3.6, 2.0 }, { 2.8, -1.2, 2.9, 2.4 }, { 3.4, -1.0, 3.9, 2.6 },
+				}
+				local L = {
+					{ 0, 0, 5, 1.2 }, { 0.35, -2.5, 1.5, 2.0 }, { 0.8, 2.5, -0.6, 1.5 }, { 1.3, 0.5, 0.6, 6 }, { 1.9, -3, 0.8, 5 },
+					{ 2.4, R0.X - E.X, R0.Y - E.Y, R0.Z - E.Z }, { 2.8, R0.X - E.X, R0.Y - E.Y + 0.3, R0.Z - E.Z }, { 3.4, -1, 3.4, 12 },
+				}
+				local ROLL = { { 0, 0 }, { 0.45, 6 }, { 0.8, -18 }, { 1.3, -5 }, { 1.9, 0 } }
+				local pos = E + Vector3.new(track(P, k, 2), track(P, k, 3), track(P, k, 4))
+				local tgt = E + Vector3.new(track(L, k, 2), track(L, k, 3), track(L, k, 4))
+				if t >= L0 then
+					-- THE LAB: on toward the inner door, then (through black) at the window
+					local l = t - L0
+					if l < 2.5 then
+						local w = ease(span(l, 0, 2.5))
+						local from = E + Vector3.new(-1.0, 3.9, 2.6)
+						pos = from:Lerp(Vector3.new(0, F + EYE, 171), w)
+						pos += Vector3.new(math.sin(l * 5.2) * 0.03, (math.cos(l * 10.4) - 1) * 0.03, 0)
+						tgt = Vector3.new(0, F + 4.2, 202)
+					else
+						local lk = { { 2.5, -2, -52, 222 }, { 4.2, -6, -55, 213 }, { 5.0, -10.2, TANKBORN.Y, TANKBORN.Z + 0.6 } }
+						pos = Vector3.new(0.4, F + 5.4, 200.9) + Vector3.new(0, 0, 0.12 * ease(span(l, 4.6, 6.2)))
+						tgt = Vector3.new(track(lk, l, 2), track(lk, l, 3), track(lk, l, 4))
+					end
+				end
+				local upHint = (-Vector3.zAxis):Lerp(Vector3.yAxis, ease(span(k, 0.3, 1.3))).Unit
+				roll = track(ROLL, k, 2)
+				camCf = CFrame.lookAt(pos, tgt, upHint) * CFrame.Angles(0, 0, rad(roll))
+				camCf *= CFrame.Angles(math.noise(t * 0.6, 3) * rad(0.6), math.noise(t * 0.5, 9) * rad(0.7), 0)
+				blur.Size = math.max(0, blur.Size - dt * 20)
+				camera.FieldOfView = 70 - (if t >= L0 + 2.5 then 10 * ease(span(t, L0 + 2.5, L0 + 6.2)) else 0)
+			end
+			-- shakes: the floor, each click, the shot
+			if t >= land then
+				shake2 = math.max(shake2, 0)
+			end
+			once("thud", land, t, function()
+				shake2 += 1.7
+				flashF.BackgroundTransparency = 0.35
+				Sfx.play("HeavyImpact")
+				Sfx.play("BodyThud")
+				Sfx.play("LowHeart")
+				local s2 = Sfx.play("EarRing")
+				if s2 then
+					s2.Volume *= 0.45
+				end
+				for _, s in loops do
+					s.Volume *= 0.3
+				end
+			end)
+			shake2 *= math.exp(-dt * 6)
+			if shake2 > 0.01 then
+				camCf *= CFrame.Angles(math.noise(t * 23, 1.7) * rad(2.4) * shake2, math.noise(t * 21, 5.3) * rad(2.4) * shake2, math.noise(t * 19, 9.1) * rad(1.4) * shake2)
+			end
+			flashF.BackgroundTransparency = math.min(1, flashF.BackgroundTransparency + dt * 5)
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = camCf
+
+			if shot and not p2.atShot and t >= shot - 0.02 then
+				p2.pinAtShot = subject.root.CFrame
+				p2.jawAtShot = head.CFrame * Vector3.new(0, -0.95, -0.25)
+				local at = {}
+				for name in LIMP do
+					local j = subject.joints[name]
+					if j then
+						local x, y, z = j.Transform:ToEulerAnglesXYZ()
+						at[name] = { math.deg(x), math.deg(y), math.deg(z) }
+					end
+				end
+				p2.atShot = at
+			end
+			-- ---- the Subject
+			local pinNow: CFrame = p2.pin
+			push += pushV * sdt
+			pushV += (-push * 60 - pushV * 9) * sdt
+			local tt = t - T.fall
+			local snapPh = (tt * 1.9 + 0.35 * math.noise(tt * 0.7, 4.4)) % 1
+			local snap = if snapPh < 0.2 then math.sin(snapPh / 0.2 * math.pi) else 0
+			if t < (shot or math.huge) then
+				-- rides us down: from where the lunge left it to on top (follows the falling eye)
+				local u = ease(span(t, T.fall, T.fall + P2.fall * 0.85))
+				local pin: CFrame = p2.pin
+				local struggle = CFrame.new(math.noise(tt * 2.3, 1.1) * 0.12, -0.25 * snap + 0.1 * math.noise(tt * 3, 2), 0.18 * snap) -- (it lunges down at the snaps)
+				pinNow = pin * struggle * CFrame.new(0, 0, math.max(push, 0) * 0.35) * CFrame.Angles(-rad(4) * snap + rad(6) * math.max(push, 0), 0, 0)
+				local from: CFrame = p2.subj0
+				local cf = from:Lerp(pinNow, u)
+				subject.root.CFrame = cf + Vector3.new(0, 0.7 * math.sin(math.pi * u) * (1 - u), 0)
+				-- the keys, then the struggle round them (arms clawing out of step, the head snapping)
+				jointsFrom(SUBJ2, tt, function(name, x, y, z)
+					if tt < 0.45 then
+						return x, y, z
+					end
+					local q = tt - 0.45
+					if name == "RightShoulder" then
+						x += 14 * math.sin(q * 6.3) - 8 * snap
+					elseif name == "RightElbow" then
+						x += 18 * math.sin(q * 6.3 + 1.2)
+					elseif name == "LeftShoulder" then
+						x += 11 * math.sin(q * 5.1 + 2) - 6 * snap
+						z += 6 * math.sin(q * 3.7)
+					elseif name == "LeftElbow" then
+						x += 14 * math.sin(q * 5.1 + 0.4)
+					elseif name == "Neck" then
+						x += -16 * snap + 3 * math.noise(q * 9, 1)
+						y += 12 * math.noise(q * 2.1, 6) + 4 * math.noise(q * 11, 3)
+						z += 8 * math.noise(q * 1.7, 8)
+					elseif name == "Waist" then
+						x += -6 * snap + 4 * math.sin(q * 3)
+						y += 5 * math.noise(q * 1.3, 5)
+					elseif name == "RightWrist" or name == "LeftWrist" then
+						x += 10 * math.noise(q * 8, if name == "RightWrist" then 2 else 7)
+					end
+					return x, y, z
+				end)
+				once("snarl", land + 0.15, t, function()
+					local g = Sfx.play("PatientShriek")
+					if g then
+						g.PlaybackSpeed *= 0.78
+						g.Volume *= 0.8
+					end
+				end)
+			else
+				-- the shot: the body slumps right (onto its side beside us) and goes limp
+				local u = span(t, shot :: number + 0.04, (shot :: number) + 0.6)
+				local slumpPos = E + Vector3.new(-2.5, -0.35, 1.9)
+				local slump = CFrame.lookAt(slumpPos, slumpPos + Vector3.new(-0.3, 0, -1)) * CFrame.Angles(0, 0, rad(-84)) * CFrame.Angles(rad(-12), 0, 0)
+				local w = u * u
+				local cf = p2.pinAtShot:Lerp(slump, w)
+				subject.root.CFrame = cf + Vector3.new(0, 0.25 * math.sin(math.pi * math.clamp((u - 0.85) / 0.15, 0, 1)) * (if u > 0.85 then 1 else 0), 0)
+				local lw = ease(span(t, shot :: number, (shot :: number) + 0.45))
+				for name, v in LIMP do
+					local j = subject.joints[name]
+					if j then
+						local a = p2.atShot[name] or { 0, 0, 0 }
+						j.Transform = CFrame.Angles(rad(a[1] + ((v[1] or 0) - a[1]) * lw), rad(a[2] + ((v[2] or 0) - a[2]) * lw), rad(a[3] + ((v[3] or 0) - a[3]) * lw))
+					end
+				end
+			end
+
+			-- ---- the rifle: in our hands until it hits us, then knocked away right; on the floor (torch on) until we grab it
+			local knock = T.fall + 0.16
+			local grab0, grab1 = U0 + 2.75, U0 + 3.3
+			local gripCf: CFrame
+			if t < knock then
+				gripCf = p2.grip0
+				armsOnGun(p2.cam0, gripCf)
+			else
+				local u = span(t, knock, knock + 0.6)
+				local eu = 1 - (1 - u) ^ 2.4
+				local from: CFrame = p2.grip0
+				local to: CFrame = p2.rifleEnd
+				local spin = CFrame.Angles(0, (1 - eu) * rad(230), 0)
+				gripCf = from.Rotation:Lerp(to.Rotation, ease(u)) * spin + from.Position:Lerp(to.Position, eu) + Vector3.new(0, 1.2 * math.sin(math.pi * math.min(u * 1.6, 1)) * (1 - u), 0)
+				once("skid", knock + 0.3, t, function()
+					local g = Sfx.play("MetalClank")
+					if g then
+						g.Volume *= 0.7
+					end
+				end)
+				if t >= grab0 then
+					local g = ease(span(t, grab0, grab1))
+					local ready = camCf * CFrame.new(READY_GRIP + Vector3.new(0, -0.05 * math.sin(t * 1.4), 0))
+						* CFrame.lookAt(Vector3.zero, READY_AIM.Unit, Vector3.yAxis) * CFrame.Angles(0, 0, rad(READY_ROLL))
+					gripCf = to:Lerp(ready, g)
+					once("grab", grab0 + 0.1, t, function()
+						Sfx.play("GunGrab")
+					end)
+				end
+			end
+			rifle.place(gripCf)
+			torchFrom(gripCf, if t >= grab1 then (camCf.LookVector * 0.6 + gripCf.LookVector * 0.4).Unit else gripCf.LookVector)
+			motesHost.CFrame = CFrame.lookAt(camCf.Position + camCf.LookVector * 8, camCf.Position + camCf.LookVector * 16)
+
+			-- ---- our arms: the left forearm in its chest, the right bringing the pistol up under its jaw
+			if t >= knock and t < U0 then
+				local chestPt = subject.root.CFrame * Vector3.new(0, 1.0, -0.55)
+				if shot and t > shot then
+					chestPt = chestPt:Lerp(camCf * Vector3.new(-0.9, -0.6, -1.6), ease(span(t, shot, shot + 0.5)))
+				end
+				local lSh = camCf * Vector3.new(-1.25, -1.7, 0.6)
+				placeArm("LeftArm", chestPt, (lSh - chestPt).Unit, camCf.UpVector)
+				local pp = if shot then 1 else pull
+				local holster = camCf * Vector3.new(1.5, -2.5, -0.3)
+				local jaw = head.CFrame * Vector3.new(0, -0.95, -0.25)
+				if shot and t > shot then
+					jaw = p2.jawAtShot
+				end
+				local ep = ease(pp)
+				local handAt = holster:Lerp(jaw - (jaw - camCf.Position).Unit * 0.9, ep) + camCf.RightVector * 0.7 * math.sin(math.pi * ep)
+				handAt += Vector3.new(math.noise(t * 14, 4) * 0.05, math.noise(t * 12, 8) * 0.05, 0) * (1 - ep * 0.5)
+				local rSh = camCf * Vector3.new(1.3, -1.7, 0.7)
+				placeArm("RightArm", handAt, (rSh - handAt).Unit, camCf.UpVector)
+				local aimAt = if shot and t > shot then jaw + Vector3.new(0, 1, 0) else head.Position
+				local recoil = if shot and t > shot then CFrame.Angles(rad(-24) * math.exp(-(t - shot) * 6), 0, 0) else CFrame.identity
+				pistol.place(CFrame.lookAt(handAt, aimAt, camCf.UpVector) * recoil)
+			elseif t >= U0 then
+				pistol.place(CFrame.new(0, -500, 0))
+				if t >= grab0 then
+					armsOnGun(camCf, gripCf)
+				else
+					local k = t - U0
+					local reach = ease(span(k, 2.25, 2.75))
+					local rAt = (camCf * Vector3.new(1.2, -2.6, -0.4)):Lerp(gripCf * Vector3.new(0, -0.1, 0.05), reach)
+					placeArm("RightArm", rAt, ((camCf * R_SHOULDER) - rAt).Unit, camCf.RightVector)
+					local plant = math.min(span(k, 0.45, 0.7), 1 - span(k, 1.35, 1.6))
+					local lAt = (camCf * Vector3.new(-1.4, -2.8, -0.6)):Lerp(E + Vector3.new(1.2, -0.85, 0.7), plant)
+					placeArm("LeftArm", lAt, ((camCf * L_SHOULDER) - lAt).Unit, -Vector3.yAxis)
+				end
+			else
+				placeArm("LeftArm", camCf * Vector3.new(-0.4, -0.5, -1.5), camCf:VectorToWorldSpace(Vector3.new(-0.4, -0.6, 0.7)).Unit, camCf.UpVector)
+				placeArm("RightArm", nil)
+			end
+
+			-- ---- the shot
+			if shot then
+				once("fire", shot, t, function()
+					local muzzle = if pistol.muzzle then (CFrame.lookAt(p2.jawAtShot or head.Position, head.Position) * pistol.muzzle).Position else head.Position
+					flashPart.CFrame = CFrame.new(muzzle)
+					flashLight.Brightness = 7
+					flashF.BackgroundTransparency = 0.55
+					shake2 += 1.3
+					Sfx.play("PistolFire")
+					local r = Sfx.play("EarRing")
+					if r then
+						r.Volume *= 1.1
+					end
+					Sfx.play("BloaterPop")
+					local hp = head.Position
+					mistHost.CFrame = CFrame.new(hp)
+					mist:Emit(34)
+					-- the head bursts: its parts go, chunks in its own colours fly off to our left (+X), no red
+					local cols = {}
+					for _, p in headSet do
+						if p.Transparency < 0.5 then
+							table.insert(cols, { p.Color, p.Material })
+						end
+						p.LocalTransparencyModifier = 1
+						p.Transparency = 1
+					end
+					table.insert(cols, { Color3.fromRGB(30, 32, 30), Enum.Material.SmoothPlastic })
+					table.insert(cols, { Color3.fromRGB(150, 255, 90), Enum.Material.Neon })
+					local rng = Random.new(7)
+					for i = 1, 16 do
+						local c = cols[(i % #cols) + 1]
+						local sz = rng:NextNumber(0.18, 0.5)
+						local q = part("Chunk", Vector3.new(sz, sz * rng:NextNumber(0.6, 1.2), sz), folder)
+						q.Transparency = 0
+						q.Color, q.Material = c[1], c[2]
+						q.CFrame = CFrame.new(hp + Vector3.new(rng:NextNumber(-0.3, 0.3), rng:NextNumber(-0.2, 0.3), rng:NextNumber(-0.3, 0.3)))
+						table.insert(chunks, {
+							p = q, v = Vector3.new(rng:NextNumber(9, 22), rng:NextNumber(1, 9), rng:NextNumber(-6, 6)),
+							w = Vector3.new(rng:NextNumber(-12, 12), rng:NextNumber(-12, 12), rng:NextNumber(-12, 12)), age = 0,
+						})
+					end
+				end)
+				flashLight.Brightness = math.max(0, flashLight.Brightness - sdt * 50)
+				flashPart.Transparency = if t < shot + 0.05 then 0 else 1
+			end
+			for _, c in chunks do
+				c.age += sdt
+				c.v += Vector3.new(0, -60, 0) * sdt
+				local np = c.p.Position + c.v * sdt
+				if np.Y < F + c.p.Size.Y / 2 then
+					np = Vector3.new(np.X, F + c.p.Size.Y / 2, np.Z)
+					c.v = Vector3.new(c.v.X * 0.5, math.abs(c.v.Y) * 0.25, c.v.Z * 0.5)
+					c.w *= 0.5
+				end
+				c.p.CFrame = CFrame.new(np) * c.p.CFrame.Rotation * CFrame.Angles(c.w.X * sdt, c.w.Y * sdt, c.w.Z * sdt)
+				c.p.Transparency = math.clamp((c.age - 2.6) / 0.8, 0, 1)
+			end
+
+			-- ---- the click hint + the heart + the vignette while pinned
+			local pinned = t >= floorAt and not floorEnd
+			hint.Text = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "TAP" else "CLICK"
+			local ht = if pinned then 0.15 + 0.25 * (0.5 + 0.5 * math.sin(t * 9)) else 1
+			hint.TextTransparency += (ht - hint.TextTransparency) * math.min(1, dt * 10)
+			hint:FindFirstChildOfClass("UIStroke").Transparency = hint.TextTransparency
+			hintScale.Scale += (1 - hintScale.Scale) * math.min(1, dt * 12)
+			if pinned and t >= nextHeart then
+				Sfx.play("LowHeart")
+				nextHeart = t + 0.8 - 0.4 * pull
+			end
+			if t < U0 then
+				vignette(0.56 - 0.1 * (if pinned then pull else 0), 0.95)
+			elseif t < L0 then
+				vignette(0.6, 0.85)
+			else
+				vignette(0.62, 0.78)
+			end
+			-- breathing hard once up
+			once("gasp1", U0 + 0.5, t, function()
+				Sfx.play("LowBreath")
+			end)
+			once("gasp2", U0 + 2.1, t, function()
+				Sfx.play("LowBreath")
+			end)
+
+			-- ---- the room: the reds keep pulsing
+			local pulse = 0.55 + 0.45 * math.sin(t * 4.2)
+			for l, v in lit do
+				if l.Parent then
+					local n = l.Parent.Name
+					if n:find("Fill") then
+						l.Brightness = v[1] * 0.25
+					elseif n:find("Red") then
+						l.Brightness = v[1] * (0.3 + 0.7 * pulse)
+					end
+				end
+			end
+			for d, _ in hiddenChar do
+				d.LocalTransparencyModifier = 1
+			end
+
+			-- ---- THE LAB: the banks clack on, near to far; black between the door and the window; the eyes; black
+			if t >= L0 then
+				local l = t - L0
+				for k = 0, 5 do
+					local at = if k < 2 then 0.9 + 0.55 * k else 2.9 + 0.42 * (k - 2)
+					once("bank" .. k, at + L0, t, function()
+						local g = Sfx.play("BreakerClunk")
+						if g then
+							g.Volume *= 0.9 - 0.08 * k
+						end
+						if k == 0 then
+							Sfx.play("PowerOn")
+						end
+					end)
+					local on = l >= at
+					local flick = if on and l < at + 0.25 then (if (l - at) % 0.1 < 0.05 then 0.3 else 1) else 1
+					banks[k].light.Brightness = if on then 2.6 * flick else 0
+					banks[k].bar.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+					banks[k].bar.Color = if on then Color3.fromRGB(220, 232, 250) else Color3.fromRGB(40, 42, 44)
+				end
+				black.BackgroundTransparency = 1 - math.min(span(l, 2.2, 2.45), 1 - span(l, 2.55, 2.85))
+				-- the eyes open (a slow lid, a blink), then hold
+				local o = ease(span(l, 5.0, 5.35)) * (if l > 5.6 and l < 5.7 then 0.1 else 1)
+				for _, e in eyes do
+					e.Transparency = 1 - o
+					e.Size = Vector3.new(0.3, 0.02 + 0.11 * o, 0.04)
+				end
+				shape.Transparency = 1 - 0.5 * ease(span(l, 3.0, 4.6))
+				eyeLight.Brightness = 2 * o
+				once("eyes", L0 + 5.0, t, function()
+					local g = Sfx.play("DistantGroan")
+					if g then
+						g.Volume *= 0.7
+					end
+				end)
+				if l >= 6.6 then
+					black.BackgroundTransparency = 0
+					once("end", L0 + 6.6, t, function()
+						local g = Sfx.play("HeavyImpact")
+						if g then
+							g.Volume *= 0.8
+						end
+						for _, s in loops do
+							s.Volume = 0
+						end
+					end)
+				end
+				if l >= 7.4 then
+					finished = true
+				end
+			else
+				shape.Transparency = 1
+				black.BackgroundTransparency = 1
+			end
+		end
 
 		RunService:BindToRenderStep("VaultEnding", Enum.RenderPriority.Camera.Value + 2, function(dt)
 			-- scene time: real time, slowed through the drop
 			local rate = 1 - (1 - SLOW.k) * math.min(span(tScene, SLOW.a - SLOW.ramp, SLOW.a + SLOW.ramp), 1 - span(tScene, SLOW.b - SLOW.ramp, SLOW.b + SLOW.ramp))
+			local sa = shotAt
+			if sa then -- (the shot: 0.3x for half a second)
+				rate *= 1 - 0.7 * math.min(span(tScene, sa - 0.04, sa), 1 - span(tScene, sa + 0.45, sa + 0.6))
+			end
 			tScene += dt * rate
 			local t = tScene
 			if holdAt then
 				frozen = frozen or holdAt
 				t = frozen :: number
 				tScene = t
+			end
+			if t >= T.fall and subject then
+				phase2(t, dt, dt * rate)
+				return
 			end
 			-- ---- the body: where we are, how fast, the step cycle (everything below reads these)
 			local pos, dist = pathAt(t)
@@ -624,14 +1271,15 @@ local function play()
 				camCf *= CFrame.Angles(math.noise(t * 23, 1.7) * rad(2.2) * shake, math.noise(t * 21, 5.3) * rad(2.2) * shake, math.noise(t * 19, 9.1) * rad(1.2) * shake)
 			end
 			camera.CameraType = Enum.CameraType.Scriptable
-			camera.FieldOfView = 70 - 9 * easeIn(span(t, T.dash, T.hit))
+			camera.FieldOfView = 70 - 6 * easeIn(span(t, T.dash, T.fall))
 			camera.CFrame = camCf
+			lastCamCf = camCf
 			-- ---- the Subject
 			if subject then
 				local cf, phase = subjectAt(t, pos)
 				subject.root.CFrame = cf or CFrame.new(0, -500, 0)
 				-- every joint off its own track (SUBJ), a hair of tremor on the head + hands once it's down (alive, not posed)
-				local k = t - T.burst
+				local k = SUBJ_T(t - T.burst)
 				local tremor = if k > SUBJ_LAND then 1 else 0
 				for name, keys in SUBJ do
 					local j = subject.joints[name]
@@ -698,12 +1346,24 @@ local function play()
 			local lead = ahead - Vector3.new(0, 0, -1)
 			lead = Vector3.new(lead.X, math.clamp(lead.Y, -0.12, 0.12), lead.Z) -- (a steep look up at the drop swung the stock into the lens)
 			aimV = (aimV + lead * (0.35 + 0.65 * ready)).Unit
+			-- panic (user 2026-12-18 "a panic gun movement from player that looks natural and subtle"): from the landing
+			-- the muzzle snaps toward the Subject (never quite on it), a fine shaking hand, pulled in a touch to the chest
+			local panic = ease(span(t, T.land + 0.04, T.land + 0.3))
+			local tremX, tremY = 0, 0
+			if panic > 0 and subject and subject.head then
+				local hv = camCf:VectorToObjectSpace((subject.head.Position - camCf.Position).Unit)
+				aimV = aimV:Lerp(hv, 0.4 * panic).Unit
+				tremX = (math.noise(t * 13, 2.7) + 0.4 * math.noise(t * 31, 8.1)) * rad(1.1) * panic
+				tremY = (math.noise(t * 11, 5.9) + 0.4 * math.noise(t * 29, 1.3)) * rad(1.0) * panic
+				gp += Vector3.new(-0.05, 0.04, 0.12) * panic
+			end
 			local off = gp + gunO + gbob + breathO
 			local gripCf = camCf * CFrame.new(off) * CFrame.lookAt(Vector3.zero, aimV, Vector3.yAxis)
-				* CFrame.Angles(gunA.X + (chest - 0.5) * 2 * rad(M.breathRot) + math.cos(2 * gph) * rad(M.gunPitch) * walkK,
-					gunA.Y + math.sin(gph) * rad(M.gunYaw) * walkK,
+				* CFrame.Angles(gunA.X + tremX + (chest - 0.5) * 2 * rad(M.breathRot) + math.cos(2 * gph) * rad(M.gunPitch) * walkK,
+					gunA.Y + tremY + math.sin(gph) * rad(M.gunYaw) * walkK,
 					rad(rollD) + gunA.Y * 0.6 + math.sin(gph) * rad(M.gunRoll) * walkK)
 			rifle.place(gripCf)
+			lastGrip = gripCf
 			handHost.CFrame = camCf * CFrame.new(0.2, -0.25, -1.2)
 			-- the arms: the right fist on the grip, the left on the handguard; shoulders below + behind the eye
 			local rShoulder = camCf * (workspace:GetAttribute("VERs") or R_SHOULDER)
@@ -779,7 +1439,7 @@ local function play()
 			-- the vignette tightens on the tell
 			local open = ease(span(t, 0, T.fadeIn + 1.2)) -- (the eyes open: tight + dark at the cut in, easing out to the walk's)
 			vignette(0.62 - 0.2 * (1 - open) - 0.08 * up - 0.02 * (1 - chest), 0.75 + 0.2 * (1 - open) + 0.15 * up + 0.05 * (1 - chest)) -- (breathes with the chest, tightens on the tell)
-			black.BackgroundTransparency = if t >= T.hit then 0 else ease(span(t, 0, T.fadeIn)) -- (hard cut to black on the hit)
+			black.BackgroundTransparency = ease(span(t, 0, T.fadeIn))
 
 			-- ---- the tell
 			once("grit", T.grit, t, function()
@@ -822,13 +1482,10 @@ local function play()
 			once("dash", T.dash, t, function()
 				Sfx.play("MeleeWhooshHeavy")
 			end)
-			once("hit", T.hit, t, function()
-				Sfx.play("HeavyImpact")
-				Sfx.play("BodyThud")
-				Sfx.play("LowHeart")
-				for _, s in loops do
-					s.Volume *= 0.35
-				end
+			-- the flinch as it comes: the rifle jerks back + up (it never gets a shot off)
+			once("flinch", T.dash + 0.03, t, function()
+				gunV += Vector3.new(0.1, 0.5, 0.9)
+				gunAV += Vector3.new(4.5, -2, 0)
 			end)
 			once("scrape", T.scrape, t, function()
 				local s = Sfx.play("MetalCreak")
@@ -838,7 +1495,7 @@ local function play()
 			end)
 			local _ = torchOn
 		end)
-		while not stopReq and (holdAt or tScene < T.stop) do
+		while not stopReq and (holdAt or not finished) and os.clock() - t0 < 90 do
 			task.wait()
 		end
 	end

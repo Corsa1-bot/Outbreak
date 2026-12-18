@@ -20,6 +20,6 @@ return {
 	HoldTime = 30,
 	Hold = { Base = 8, PerPlayer = 4, Gap = 0.6, Second = 0.6 }, -- zombies at the turn; Second x that again at half time
 	CutFrom = 5.2, -- after a hold-out the cutscene starts at the door unseating (the key + bolts were the hold-out)
-	WalkInTime = 17, -- after the door: the walk into Map 3's antechamber + the Subject (client World/VaultEnding: T.stop 14 + its fade-in and hand-back, measured 15.4 s + the 0.9 s black between)
+	WalkInTime = 34, -- after the door: World/VaultEnding (walk, drop, floor fight up to 5 s, shot, up, the lab), measured in Play + the black between
 	EndCardTime = 5,
 }

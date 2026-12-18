@@ -60,6 +60,7 @@ local BREATH = 2.4 -- s an exhale
 local VaultEnding = {}
 local running = false
 local holdAt: number? = nil
+local stopReq = false -- (the Dev hook's stop: the run ends at its next frame)
 
 -- ---------------------------------------------------------------- UI: letterbox, vignette (Map 1's), black
 local gui = new("ScreenGui", {
@@ -494,7 +495,7 @@ local function play()
 			end)
 			local _ = torchOn
 		end)
-		while running and (holdAt or os.clock() - t0 < T.stop) do
+		while not stopReq and (holdAt or os.clock() - t0 < T.stop) do
 			task.wait()
 		end
 	end
@@ -563,14 +564,22 @@ function VaultEnding.start()
 		local v = workspace:GetAttribute("DevVaultEnd")
 		if type(v) ~= "string" or v == "" then
 			holdAt = nil
-			running = false
+			stopReq = true
 			return
 		end
 		local h = v:match("^hold:([%d%.]+)$")
-		holdAt = if h then tonumber(h) else nil
-		if not running then
-			task.spawn(play)
-		end
+		task.spawn(function()
+			-- (a restart waits for the running one to hand everything back: its cleanup unbinds the shared render step)
+			if running then
+				stopReq = true
+				while running do
+					task.wait()
+				end
+			end
+			stopReq = false
+			holdAt = if h then tonumber(h) else nil
+			play()
+		end)
 	end
 	workspace:GetAttributeChangedSignal("DevVaultEnd"):Connect(dev)
 	local _ = TweenService

@@ -1204,9 +1204,8 @@ local function play()
 			end
 			tScene += dt * rate
 			local t = tScene
-			if holdAt then
-				frozen = frozen or holdAt
-				t = frozen :: number
+			if holdAt and tScene >= holdAt then -- (plays up to the hold, then freezes: phase 2 carries state from the frames before)
+				t = holdAt :: number
 				tScene = t
 			end
 			if t >= T.fall and subject then

@@ -25,6 +25,8 @@ local GloveKit = require(script.Parent.Parent.Combat.GloveKit)
 local SleeveKit = require(script.Parent.Parent.Combat.SleeveKit)
 local Models = require(script.Parent.Parent.Combat.Models)
 local new = require(script.Parent.Parent.UI.New)
+local LabFX = require(script.Parent.LabZ1FX)
+local SubjectDress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Modules"):WaitForChild("SubjectDress"))
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -50,8 +52,15 @@ local T = {
 	fadeIn = 0.9,
 	torch = 6.8, -- the click (flickers to 7.2), as we near the airlock door
 	grit = 10.2, scrape = 10.45, lookUp = 10.35, -- the tell
-	stop = 12.9, -- (this slice ends here: fade out; the drop lands at 12.0 next)
+	-- the Subject (user 2026-12-18 "add the zombie dashing into screen"): it bursts the vent, drops in slow motion, lands in
+	-- a crouch, looks up, dashes at the lens; hard cut to black on the hit (the floor fight: next slice)
+	burst = 11.75, land = 12.45, rise = 12.68, dash = 12.86, hit = 13.24,
+	stop = 14.0,
+	sparkBulb = 0.6, sparkConduit = 5.55, -- (LabZ1FX sources fired on cue so they land in shot)
 }
+-- slow motion: scene time runs at SLOW.k between a and b (eased in + out over `ramp`), real time elsewhere
+local SLOW = { a = 11.8, b = 12.4, k = 0.3, ramp = 0.06 }
+local SUBJECT_LAND = Vector3.new(1, 0, 165.2) -- (x, -, z) on the floor under the vent
 local STRIDE = 2.3 -- studs a step (user 2026-12-18: longer, slower paces, less bop)
 -- the motion (studs, degrees, spring k/c per unit mass). Reference pass (2026-12-18: MW2019 'heft' + Active Idle, Ready or
 -- Not low ready, Valve/Opsive bob): a figure-8 (lateral = step rate, vertical 2x), the gun 1.5-2x the head's bob and
@@ -90,6 +99,7 @@ local VaultEnding = {}
 local running = false
 local holdAt: number? = nil
 local stopReq = false -- (the Dev hook's stop: the run ends at its next frame)
+local tScene = 0 -- the scene clock (slowed through the drop)
 
 -- ---------------------------------------------------------------- UI: letterbox, vignette (Map 1's), black
 local gui = new("ScreenGui", {
@@ -333,6 +343,58 @@ local function play()
 		-- the rifle (low ready) + the arms on it
 		local rifle = rigidGun("Patriot", folder, workspace:GetAttribute("VEScale") or RIFLE_SCALE)
 		local placeArm = blockArms(folder)
+		-- the Subject: Map 3's hazmat crawler (Modules/SubjectDress over the Runner body), posable, hidden in the vent
+		local subject
+		do
+			local zs = ReplicatedStorage:FindFirstChild("Models") and ReplicatedStorage.Models:FindFirstChild("Zombies")
+			local base = zs and (zs:FindFirstChild("Runner") or zs:FindFirstChild("Feral"))
+			if base and base:IsA("Model") then
+				local body = base:Clone()
+				SubjectDress.apply(body)
+				subject = C.posable(body, "Subject")
+				body:Destroy()
+			end
+			if subject then
+				subject.model.Parent = folder
+				subject.root.CFrame = CFrame.new(0, -500, 0)
+				local head = subject.head
+				if head then
+					local g = Instance.new("PointLight") -- the eyes throw a little green on the visor + the hood
+					g.Color, g.Range, g.Brightness, g.Shadows = Color3.fromRGB(150, 255, 90), 5, 0.8, false
+					g.Parent = head
+				end
+			end
+		end
+		-- the subject's root at scene time tt (+ its phase): in the vent, falling, crouched, dashing at the lens
+		local lift = subject and subject.lift or 3.1
+		local function subjectAt(tt: number, camPos: Vector3): (CFrame?, string)
+			local land = Vector3.new(SUBJECT_LAND.X, F + lift, SUBJECT_LAND.Z)
+			local face = Vector3.new(camPos.X, land.Y, camPos.Z)
+			if tt < T.burst then
+				return nil, "hidden"
+			elseif tt < T.land then
+				local u = span(tt, T.burst, T.land)
+				local top = Vector3.new(VENT.X, VENT.Y - lift - 0.4, VENT.Z)
+				local p = top:Lerp(land, 0) + Vector3.new((land.X - top.X) * u, (land.Y - top.Y) * u * u, (land.Z - top.Z) * u)
+				return CFrame.lookAt(p, Vector3.new(face.X, p.Y, face.Z)) * CFrame.Angles(rad(-25) * (1 - u), 0, 0), "fall"
+			elseif tt < T.dash then
+				local crouch = 1.25 * (1 - 0.35 * ease(span(tt, T.rise, T.dash)))
+				return CFrame.lookAt(land - Vector3.new(0, crouch, 0), face - Vector3.new(0, crouch, 0)), "crouch"
+			else
+				local u = span(tt, T.dash, T.hit)
+				local to = camPos + (land - camPos).Unit * 0.95
+				local p = land:Lerp(Vector3.new(to.X, land.Y, to.Z), easeIn(u) * 0.6 + u * 0.4)
+				p += Vector3.new(0, -0.8 * (1 - u) + 1.1 * math.sin(u * math.pi * 0.5) * u, 0) -- up out of the crouch, a leap at the face
+				return CFrame.lookAt(p, Vector3.new(face.X, p.Y, face.Z)) * CFrame.Angles(rad(-28) * u, 0, 0), "dash"
+			end
+		end
+		local function subjectHead(tt: number, camPos: Vector3): Vector3?
+			local cf, phase = subjectAt(tt, camPos)
+			if not cf then
+				return nil
+			end
+			return (cf * CFrame.new(0, if phase == "crouch" then 0.9 else 1.6, -0.25)).Position
+		end
 		-- the torch: a host part off the rifle's front, a spot + its glow
 		local torchHost = part("Torch", Vector3.one * 0.1, folder)
 		local spot = Instance.new("SpotLight")
@@ -394,6 +456,7 @@ local function play()
 		end
 
 		local t0 = os.clock()
+		tScene = 0
 		local fired = {}
 		local function once(key: string, at: number, t: number, fn: () -> ())
 			if t >= at and not fired[key] then
@@ -413,10 +476,14 @@ local function play()
 		local frozen: number? = nil
 
 		RunService:BindToRenderStep("VaultEnding", Enum.RenderPriority.Camera.Value + 2, function(dt)
-			local t = os.clock() - t0
+			-- scene time: real time, slowed through the drop
+			local rate = 1 - (1 - SLOW.k) * math.min(span(tScene, SLOW.a - SLOW.ramp, SLOW.a + SLOW.ramp), 1 - span(tScene, SLOW.b - SLOW.ramp, SLOW.b + SLOW.ramp))
+			tScene += dt * rate
+			local t = tScene
 			if holdAt then
 				frozen = frozen or holdAt
 				t = frozen :: number
+				tScene = t
 			end
 			-- ---- the body: where we are, how fast, the step cycle (everything below reads these)
 			local pos, dist = pathAt(t)
@@ -436,7 +503,13 @@ local function play()
 				local yd, pd = scanAt(tt)
 				local l = (CFrame.Angles(0, rad(yd), 0) * CFrame.Angles(rad(pd), 0, 0)):VectorToWorldSpace(-Vector3.zAxis)
 				l = Vector3.new(-l.X, l.Y, -l.Z) -- (facing +Z)
-				return l:Lerp((VENT - p).Unit, ease(span(tt, T.lookUp, T.lookUp + 1.3))).Unit
+				l = l:Lerp((VENT - p).Unit, ease(span(tt, T.lookUp, T.lookUp + 1.3))).Unit
+				-- then onto the Subject as it falls, lands, comes at us
+				local hd = subjectHead(tt, p)
+				if hd then
+					l = l:Lerp((hd - p).Unit, ease(span(tt, T.burst, T.burst + 0.22))).Unit
+				end
+				return l
 			end
 			local up = ease(span(t, T.lookUp, T.lookUp + 1.3))
 			local look = lookAt(t)
@@ -459,9 +532,49 @@ local function play()
 				(math.noise(t * 0.29, 7) + 0.5 * math.noise(t * 0.8, 17)) * rad(M.drift * 1.2), 0)
 			local camCf = CFrame.lookAt(pos, pos + look) * CFrame.new(bobX, bobY - kick * 0.05, 0)
 				* CFrame.Angles(nod - kick * rad(0.8), 0, roll) * drift
+			-- hits shake the frame (the burst, the landing), decaying; the dash punches the lens in
+			local shake = 0
+			for _, e in { { T.burst, 0.6 }, { T.land, 1.2 }, { T.dash, 0.4 } } do
+				if t >= e[1] then
+					shake += e[2] * math.exp(-(t - e[1]) * 7)
+				end
+			end
+			if shake > 0.01 then
+				camCf *= CFrame.Angles(math.noise(t * 23, 1.7) * rad(2.2) * shake, math.noise(t * 21, 5.3) * rad(2.2) * shake, math.noise(t * 19, 9.1) * rad(1.2) * shake)
+			end
 			camera.CameraType = Enum.CameraType.Scriptable
-			camera.FieldOfView = 70
+			camera.FieldOfView = 70 - 9 * easeIn(span(t, T.dash, T.hit))
 			camera.CFrame = camCf
+			-- ---- the Subject
+			if subject then
+				local cf, phase = subjectAt(t, pos)
+				subject.root.CFrame = cf or CFrame.new(0, -500, 0)
+				local key = C.key
+				if phase == "fall" then
+					local u = span(t, T.burst, T.land)
+					key(subject, "RightShoulder", 150, 0, 35); key(subject, "LeftShoulder", 150, 0, -35)
+					key(subject, "RightElbow", 30); key(subject, "LeftElbow", 30)
+					key(subject, "RightHip", 30 + 40 * u); key(subject, "LeftHip", 50 + 30 * u)
+					key(subject, "RightKnee", -60 - 40 * u); key(subject, "LeftKnee", -90 - 20 * u)
+					key(subject, "Waist", -15); key(subject, "Neck", -30)
+				elseif phase == "crouch" then
+					local up = ease(span(t, T.rise, T.rise + 0.12)) -- the head snaps up at us
+					key(subject, "RightHip", 95); key(subject, "LeftHip", 80)
+					key(subject, "RightKnee", -125); key(subject, "LeftKnee", -110)
+					key(subject, "Waist", -38 + 10 * up)
+					key(subject, "RightShoulder", 30, 0, 10); key(subject, "LeftShoulder", -15 + 60 * up, 0, -20)
+					key(subject, "RightElbow", 15); key(subject, "LeftElbow", 30 + 20 * up)
+					key(subject, "Neck", -20 + 55 * up, 8 * math.sin(t * 30) * up, 0)
+				elseif phase == "dash" then
+					local u = span(t, T.dash, T.hit)
+					local sn = math.sin(t * 24)
+					key(subject, "RightHip", 45 * sn); key(subject, "LeftHip", -45 * sn)
+					key(subject, "RightKnee", -40 - 40 * math.max(-sn, 0)); key(subject, "LeftKnee", -40 - 40 * math.max(sn, 0))
+					key(subject, "RightShoulder", 120 + 40 * u + 10 * sn, 0, 20); key(subject, "LeftShoulder", 120 + 40 * u - 10 * sn, 0, -20)
+					key(subject, "RightElbow", 25 - 15 * u); key(subject, "LeftElbow", 25 - 15 * u)
+					key(subject, "Waist", -25); key(subject, "Neck", 35)
+				end
+			end
 			for d, _ in hiddenChar do
 				d.LocalTransparencyModifier = 1
 			end
@@ -591,12 +704,56 @@ local function play()
 			end
 			-- the vignette tightens on the tell
 			vignette(0.62 - 0.08 * up - 0.02 * (1 - chest), 0.75 + 0.15 * up + 0.05 * (1 - chest)) -- (breathes with the chest, tightens on the tell)
-			black.BackgroundTransparency = math.min(span(t, 0, T.fadeIn), 1 - span(t, T.stop - 0.6, T.stop))
+			black.BackgroundTransparency = if t >= T.hit then 0 else span(t, 0, T.fadeIn) -- (hard cut to black on the hit)
 
 			-- ---- the tell
 			once("grit", T.grit, t, function()
 				grit:Emit(40)
 				Sfx.play("DustFall")
+			end)
+			once("sparkBulb", T.sparkBulb, t, function()
+				LabFX.burst("bulb")
+			end)
+			once("sparkConduit", T.sparkConduit, t, function()
+				LabFX.burst("conduit")
+			end)
+			once("burst", T.burst, t, function()
+				grit:Emit(90)
+				local s = Sfx.play("ClubClank")
+				if s then
+					s.Volume *= 0.8
+				end
+				Sfx.play("DustFall")
+				gunV += Vector3.new(0, 0.6, 0.4)
+			end)
+			once("heart1", T.burst + 0.12, t, function()
+				Sfx.play("LowHeart")
+			end)
+			once("heart2", T.burst + 0.36, t, function()
+				Sfx.play("LowHeart")
+			end)
+			once("land", T.land, t, function()
+				Sfx.play("OrderlyWallHit")
+				Sfx.play("BodyThud")
+				gunV += Vector3.new(0, -2.2, 0.8)
+				gunAV += Vector3.new(-3, 1, 0)
+			end)
+			once("shriek", T.rise, t, function()
+				local s = Sfx.play("PatientShriek")
+				if s then
+					s.PlaybackSpeed *= 1.25
+				end
+			end)
+			once("dash", T.dash, t, function()
+				Sfx.play("MeleeWhooshHeavy")
+			end)
+			once("hit", T.hit, t, function()
+				Sfx.play("HeavyImpact")
+				Sfx.play("BodyThud")
+				Sfx.play("LowHeart")
+				for _, s in loops do
+					s.Volume *= 0.35
+				end
 			end)
 			once("scrape", T.scrape, t, function()
 				local s = Sfx.play("MetalCreak")
@@ -606,7 +763,7 @@ local function play()
 			end)
 			local _ = torchOn
 		end)
-		while not stopReq and (holdAt or os.clock() - t0 < T.stop) do
+		while not stopReq and (holdAt or tScene < T.stop) do
 			task.wait()
 		end
 	end

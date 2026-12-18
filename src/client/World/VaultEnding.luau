@@ -1152,46 +1152,56 @@ local function play()
 							w = Vector3.new(rng:NextNumber(-10, 10), rng:NextNumber(-10, 10), rng:NextNumber(-10, 10)), age = 0,
 						})
 					end
+					local burstW = hc:VectorToWorldSpace(ax * sgn)
+					local function copyOf(p: BasePart): BasePart
+						local q = p:Clone()
+						q:ClearAllChildren()
+						for _, d in p:GetChildren() do
+							if d:IsA("Decal") or d:IsA("Texture") or d:IsA("SpecialMesh") or d:IsA("SurfaceAppearance") then
+								d:Clone().Parent = q
+							end
+						end
+						q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch = true, false, false, false
+						q.LocalTransparencyModifier = 0
+						q.Parent = folder
+						return q
+					end
+					local stays = {}
 					for _, p in headSet do
-						local side = hc:PointToObjectSpace(p.Position):Dot(ax) * sgn
-						if p == head or side > 0 then
-							if p ~= head and p.Transparency < 0.95 and p.Size.Magnitude < 3 then
-								local q = p:Clone()
-								q:ClearAllChildren()
-								for _, d in p:GetChildren() do
-									if d:IsA("Decal") or d:IsA("Texture") or d:IsA("SpecialMesh") or d:IsA("SurfaceAppearance") then
-										d:Clone().Parent = q
-									end
-								end
-								q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch = true, false, false, false
-								q.Parent = folder
-								fly(q, p.Transparency)
-							end
-							if p.Transparency < 0.5 then
-								table.insert(cols, { p.Color, p.Material })
-							end
-							p.LocalTransparencyModifier = 1
-							p.Transparency = 1
+						if p.Transparency >= 0.95 then
+							continue -- (the invisible hit box: leave it)
 						end
-					end
-					-- the hood block: the half that stays, + the cut face
-					local hs = head.Size
-					local keep = Vector3.new(1, 1, 1) - ax * 0.5
-					local half = head:Clone()
-					half:ClearAllChildren()
-					for _, d in head:GetChildren() do
-						if d:IsA("Texture") or d:IsA("SurfaceAppearance") then
-							d:Clone().Parent = half
+						local c = hc:PointToObjectSpace(p.Position):Dot(ax) * sgn
+						local dlp = p.CFrame:VectorToObjectSpace(burstW)
+						local ap = if math.abs(dlp.X) >= math.abs(dlp.Y) and math.abs(dlp.X) >= math.abs(dlp.Z) then Vector3.xAxis
+							elseif math.abs(dlp.Y) >= math.abs(dlp.Z) then Vector3.yAxis else Vector3.zAxis
+						local sp = if dlp:Dot(ap) >= 0 then 1 else -1
+						local e = p.Size:Dot(ap) / 2
+						if e > 0.3 and math.abs(c) < e * 0.7 then
+							-- straddles the cut: the far half flies, the near half stays (riding p, which the joint still moves)
+							local keepSize = p.Size - ap * e
+							local stay = copyOf(p)
+							stay.Size = keepSize
+							local goSide = copyOf(p)
+							goSide.Size = keepSize
+							goSide.CFrame = p.CFrame * CFrame.new(ap * sp * e / 2)
+							fly(goSide, p.Transparency)
+							local cut = part("Cut", keepSize * (Vector3.one - ap) * 0.96 + ap * 0.04, folder)
+							cut.Transparency = 0
+							cut.Color, cut.Material = Color3.fromRGB(30, 34, 28), Enum.Material.Slate
+							table.insert(stays, { src = p, part = stay, off = CFrame.new(-ap * sp * e / 2), cut = cut, cutOff = CFrame.new(ap * sp * 0.02) })
+						elseif c > 0 then
+							fly(copyOf(p), p.Transparency)
+						else
+							continue
 						end
+						if p.Transparency < 0.5 then
+							table.insert(cols, { p.Color, p.Material })
+						end
+						p.LocalTransparencyModifier = 1
+						p.Transparency = 1
 					end
-					half.Size = hs * keep
-					half.Anchored, half.CanCollide, half.CanQuery, half.CanTouch = true, false, false, false
-					half.Transparency, half.LocalTransparencyModifier = 0, 0
-					half.Parent = folder
-					local cut = part("Cut", hs * keep * (Vector3.one - ax) + ax * 0.04, folder)
-					cut.Transparency = 0
-					cut.Color, cut.Material = Color3.fromRGB(30, 34, 28), Enum.Material.Slate
-					p2.half = { part = half, off = CFrame.new(-ax * sgn * hs * 0.25), cut = cut, cutOff = CFrame.new(ax * sgn * 0.02) }
+					p2.stays = stays
 					table.insert(cols, { Color3.fromRGB(30, 32, 30), Enum.Material.SmoothPlastic })
 					table.insert(cols, { Color3.fromRGB(150, 255, 90), Enum.Material.Neon })
 					for i = 1, 8 do
@@ -1219,10 +1229,9 @@ local function play()
 				c.p.CFrame = CFrame.new(np) * c.p.CFrame.Rotation * CFrame.Angles(c.w.X * sdt, c.w.Y * sdt, c.w.Z * sdt)
 				c.p.Transparency = math.max(c.base or 0, math.clamp((c.age - 2.6) / 0.8, 0, 1))
 			end
-			local hh = p2.half
-			if hh then -- (the half that stays rides the head's joint as the body slumps)
-				hh.part.CFrame = head.CFrame * hh.off
-				hh.cut.CFrame = head.CFrame * hh.cutOff
+			for _, st in p2.stays or {} do -- (the halves that stay ride the head's joint as the body slumps)
+				st.part.CFrame = st.src.CFrame * st.off
+				st.cut.CFrame = st.src.CFrame * st.cutOff
 			end
 
 			-- ---- the click hint + the heart + the vignette while pinned

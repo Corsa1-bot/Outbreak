@@ -11,7 +11,8 @@
 -- clip's speech envelope; voice starts at 0.22 s after the squelch); Words = the spoken stretches (speaker waves);
 -- VoiceEnd = the last word; Delay = s after its trigger (lets the toast / boss death / lever land first); SkipIf =
 -- { workspace attr = value }: dropped if that holds when its turn comes (a stale call).
-return {
+-- Map 3 (The Lab) PA lines join as Lab<key> (Config/Lab.PA, subtitle-only until voiced) at the end of this file.
+local Radio = {
 	MaxWait = 16, -- a call that waited longer than this in the queue is dropped (it would be out of date)
 	Lines = {
 		-- round 1 (instead of "Any survivors ... Last until dawn"): where they are, the power, the key, the way out
@@ -318,3 +319,9 @@ return {
 	TowerIn = { Coil = "LsInCoil", Battery = "LsInBattery", Valve = "LsInValve", Card = "LsInCard" },
 	Heli = { "LsHeli1", "LsHeli2", "LsHeli3", "LsHeli4", "LsHeli5" },
 }
+
+for key, text in require(script.Parent.Lab).PA do
+	Radio.Lines["Lab" .. key] = require(script.Parent.Lab).paLine(text)
+end
+
+return Radio

@@ -146,7 +146,12 @@ local LIMP = {
 }
 -- the Specimen Wing (maps/Lab/lab_z1.py wing(): f = F - 20, tanks at x +-11, z 208.2 + 8k; the window ZE 202, y F+4..F+13)
 local WING_F, WING_TOP, WING_Z = F - 20, -20, 208.2
-local TANKBORN = Vector3.new(-11, F - 20 + 9, 224.2 - 2.37) -- the 3rd tank on the left, its front (glass r 2.5, the murk r 2.3): seen over the wing, not straight down
+-- the Tank Born: the 2nd tank on the right (x -11; the 1st is straight under the window, the 3rd hides behind the 2nd from
+-- the glass), its eyes on the murk's side (r 2.3 < 2.37 < glass 2.5) turned to the window camera WINCAM
+local WINCAM = Vector3.new(0.4, F + 6.4, 201.55)
+local TANK_C = Vector3.new(-11, F - 20 + 9, 216.2)
+local TANK_FACE = ((WINCAM - TANK_C) * Vector3.new(1, 0, 1)).Unit
+local TANKBORN = TANK_C + TANK_FACE * 2.37
 
 -- non-uniform Catmull-Rom through keys { t, v... } (channel c = 2, 3, 4), held flat past the ends
 local function track(keys: { { number } }, t: number, c: number): number
@@ -714,12 +719,13 @@ local function play()
 			e.Transparency = 1
 			e.Material = Enum.Material.Neon
 			e.Color = Color3.fromRGB(170, 255, 110)
-			e.CFrame = CFrame.lookAt(TANKBORN + Vector3.new(dx, 0, 0), TANKBORN + Vector3.new(dx, 0, -1))
+			local side = TANK_FACE:Cross(Vector3.yAxis)
+			e.CFrame = CFrame.lookAt(TANKBORN + side * dx, TANKBORN + side * dx + TANK_FACE)
 			table.insert(eyes, e)
 		end
 		local shape = part("TankBornShape", Vector3.new(1.5, 3.4, 0.03), folder) -- a dark shape pressed in the murk
 		shape.Color, shape.Material = Color3.fromRGB(26, 30, 28), Enum.Material.SmoothPlastic
-		shape.CFrame = CFrame.lookAt(TANKBORN + Vector3.new(0, -0.9, 0.02), TANKBORN + Vector3.new(0, -0.9, -1))
+		shape.CFrame = CFrame.lookAt(TANKBORN + Vector3.new(0, -0.9, 0) - TANK_FACE * 0.02, TANKBORN + Vector3.new(0, -0.9, 0) + TANK_FACE)
 		local eyeLight = Instance.new("PointLight")
 		eyeLight.Color, eyeLight.Range, eyeLight.Brightness, eyeLight.Shadows = Color3.fromRGB(170, 255, 110), 7, 0, false
 		eyeLight.Parent = eyes[1]
@@ -900,8 +906,8 @@ local function play()
 						pos += Vector3.new(math.sin(l * 5.2) * 0.03, (math.cos(l * 10.4) - 1) * 0.03, 0)
 						tgt = Vector3.new(0, F + 4.2, 202)
 					else
-						local lk = { { 2.5, 0, -57, 244 }, { 4.2, -5, -57.5, 234 }, { 5.0, TANKBORN.X + 0.6, TANKBORN.Y, TANKBORN.Z + 0.6 } }
-						pos = Vector3.new(0.4, F + 6.4, 201.55) + Vector3.new(0, 0, 0.12 * ease(span(l, 4.6, 6.2)))
+						local lk = { { 2.5, 0, -57, 244 }, { 4.2, -5, -57.5, 232 }, { 5.0, TANKBORN.X, TANKBORN.Y, TANKBORN.Z } }
+						pos = WINCAM + Vector3.new(0, 0, 0.12 * ease(span(l, 4.6, 6.2)))
 						tgt = Vector3.new(track(lk, l, 2), track(lk, l, 3), track(lk, l, 4))
 					end
 				end

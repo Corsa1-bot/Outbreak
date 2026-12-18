@@ -321,6 +321,11 @@ local function play()
 		local spill = Instance.new("PointLight") -- the torch's own spill round the gun (the hands read in the dark)
 		spill.Range, spill.Brightness, spill.Color, spill.Shadows = 5, 0, Color3.fromRGB(255, 236, 205), false
 		spill.Parent = torchHost
+		-- a soft cool fill on the hands only (range 3, no shadow): under the red alarm the gloves went black on the gun
+		local handFill = Instance.new("PointLight")
+		handFill.Range, handFill.Brightness, handFill.Color, handFill.Shadows = 3, 0.9, Color3.fromRGB(205, 215, 235), false
+		local handHost = part("HandFill", Vector3.one * 0.1, folder)
+		handFill.Parent = handHost
 		-- dust that only shows in the beam (LightInfluence 1: unlit = unseen)
 		local motesHost = part("Motes", Vector3.new(9, 6, 14), folder)
 		local motes = Fx.emitter({
@@ -494,6 +499,7 @@ local function play()
 					gunA.Y + math.sin(gph) * rad(M.gunYaw) * walkK,
 					rad(rollD) + gunA.Y * 0.6 + math.sin(gph) * rad(M.gunRoll) * walkK)
 			rifle.place(gripCf)
+			handHost.CFrame = camCf * CFrame.new(0.2, -0.25, -1.2)
 			-- the arms: the right fist on the grip, the left on the handguard; shoulders below + behind the eye
 			local rShoulder = camCf * (workspace:GetAttribute("VERs") or R_SHOULDER)
 			local lShoulder = camCf * (workspace:GetAttribute("VELs") or L_SHOULDER)

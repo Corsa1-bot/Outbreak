@@ -190,3 +190,4 @@
 - 2026-12-18 Map 3 hazmat: 'needs more of a zombie vibe', 'add the textures we've been working on new zombie models', 'some broken clothing', '3 of these hazmat types' -> lessons/zombies (zombie looks) + review/feel F30
 - 2026-12-18 user stopped me clicking Rojo Connect in their Studio window (computer-use) -> lessons/studio (Rojo crash line: the user reconnects)
 - 2026-12-18 vault ending: gaps round the door copy, nothing on INSERT (vote gated it), ending skipped the cinematic, keyhole unmarked + hub z-fight -> lessons/vfx + camera, game.md order, review/feel F31
+- 2026-12-18 vault ending phase 2: zombie too close, arms flail, click prompt not 'wow', head glitch, pick-up arm glitch, lab view not dramatic / no scale / body visible / eye VFX terrible -> lessons/camera (fight + arm rule), lessons/vfx (held giant reveal), review/feel F32

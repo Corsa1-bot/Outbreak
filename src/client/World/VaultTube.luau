@@ -301,8 +301,8 @@ function VaultTube.build(folder: Instance)
 	for k = 0, 13 do
 		local a = math.rad(8 + k * (164 / 13))
 		local rr = R - 0.45
-		local pnt = Vector3.new(CEN.X + math.cos(a) * rr, (Y0 + Y1) / 2 - 0.8, CEN.Z + math.sin(a) * rr)
-		table.insert(backs, part(root, Vector3.new(2 * math.pi * rr / 26 + 0.1, Y1 - Y0 - 2.4, 0.1), CFrame.lookAt(pnt, Vector3.new(CEN.X, pnt.Y, CEN.Z)), BLACK, Enum.Material.Neon))
+		local pnt = Vector3.new(CEN.X + math.cos(a) * rr, (Y0 + 0.4 + Y0 + 26.6) / 2, CEN.Z + math.sin(a) * rr) -- (base cap to the top band)
+		table.insert(backs, part(root, Vector3.new(2 * math.pi * rr / 26 + 0.1, 26.2, 0.1), CFrame.lookAt(pnt, Vector3.new(CEN.X, pnt.Y, CEN.Z)), BLACK, Enum.Material.Neon))
 	end
 
 	-- ---- wires: umbilicals from the top cap into its back, head and arms; cap to ceiling; feed pipes

@@ -1,5 +1,5 @@
 -- Admin test commands, live servers included. The client sends ("Admin", command, arg) from chat
--- (/round 12, /spawn Boss, /god, /points 5000, /ammo, /give SMG, /level 2, /open, /freeze, /tower) or the ADMIN panel; everything is checked here.
+-- (/round 12, /spawn Boss, /god, /points 5000, /ammo, /give SMG, /level 2, /open, /freeze, /tower, /key, /seal) or the ADMIN panel; everything is checked here.
 -- ("gift", "<userId>|<Kind>:<value>") gives another player (or yourself) something: see COMMANDS.gift.
 -- Admins get the player attribute Admin = true (the client shows the panel and chat commands for it).
 local Players = game:GetService("Players")
@@ -199,6 +199,29 @@ function COMMANDS.tower(player)
 		return reply(player, "No match running", true)
 	end
 	reply(player, "Tower live: the vote opens when this round ends")
+end
+
+-- Blackwell's ending at once (user 2026-12-18 "admin panel ... all parts for warden key and the round 15 when the door
+-- unlocks"): /key = all four Warden's Key pieces in (Services/WardenKey.giveAll: the vote opens at the round's break);
+-- /seal = the Sub-Level B seal grinds open like after the round 15 boss (Services/Progress.openSeal)
+function COMMANDS.key(player)
+	local ok, why = require(script.Parent.WardenKey).giveAll(player)
+	if not ok then
+		return reply(player, why or "Can't build the key now", true)
+	end
+	reply(player, "Warden's Key whole: the vote opens when this round ends")
+end
+
+function COMMANDS.seal(player)
+	if not require(script.Parent.WardenKey).on() then
+		return reply(player, "No Sub-Level B seal on this map (Blackwell only)", true)
+	elseif workspace:GetAttribute("GameState") ~= "Playing" then
+		return reply(player, "No match running", true)
+	elseif workspace:GetAttribute("SealOpen") or workspace:GetAttribute("SealOpenAt") then
+		return reply(player, "Sub-Level B is already open", true)
+	end
+	require(script.Parent.Progress).openSeal("admin /seal by " .. player.Name)
+	reply(player, "Sub-Level B seal opening")
 end
 
 -- gift (user 2026-12-02: "interact with other players giving them stuff like skins permanently"): arg

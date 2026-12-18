@@ -335,6 +335,33 @@ function beginEnding(from: number?)
 end
 
 -- Match: the key opened the vault (stop the rounds)
+-- admin /key (user 2026-12-18: "get all parts for warden key"): every piece in, found by the admin, through the real
+-- completeKey path, so the ESCAPE / ENDLESS vote opens at the round's break as in a real run. false + why if it can't.
+function WardenKey.giveAll(player: Player): (boolean, string?)
+	if not on then
+		return false, "No Warden's Key on this map (Blackwell only)"
+	elseif workspace:GetAttribute("GameState") ~= "Playing" then
+		return false, "No match running"
+	elseif stage ~= "parts" then
+		return false, "The key is already whole"
+	end
+	for _, k in Config.Parts do
+		if pickups[k] then
+			pickups[k]:Destroy()
+			pickups[k] = nil
+		end
+		if not have(k) then
+			setPiece(k, "Have", player)
+		end
+	end
+	completeKey("admin /key by " .. player.Name)
+	return true
+end
+
+function WardenKey.on(): boolean
+	return on
+end
+
 function WardenKey.won(): boolean
 	return won
 end

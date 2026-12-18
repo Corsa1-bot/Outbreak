@@ -6,10 +6,18 @@
 -- it stands, restored on release.
 -- Map 3 proper should get the same room baked in (maps/Lab/lab_z1.py wing()) when Map 3 is built.
 --
--- VaultTube.build(folder) -> { update(l, dt) (l = seconds since the window cut), open(k 0..1) (the eyes), head: Vector3,
--- release() }
+-- The reveal (user 2026-12-18: "just the glass, cant see much -> going closer u see the eyes shine through then closer and u
+-- see the bodies outline, its too bright rn"; "dark scary sfx as the zoom in comes, a really dangerous scary sound as it
+-- opens its eyes, not open immediately, vfx from the eyes and glare with a purple tint"): the liquid is murk, the body near
+-- black; the eyes are BillboardGuis (AlwaysOnTop: they shine THROUGH the murk) that flicker, slit, then open wide with a
+-- purple glare + wisps + a screen tint; a glow plate behind the body fades up so it reads as an outline, never lit whole.
+--
+-- VaultTube.build(folder) -> { update(l, dt, s) (l = seconds since built; s = { zoom, eyes, outline } 0..1 from the
+-- shot's timeline), head: Vector3, release() }
 
+local Lighting = game:GetService("Lighting")
 local C = require(script.Parent.EvacCine)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Fx = require(script.Parent.Parent.FX.Fx)
 
 local VaultTube = {}
@@ -25,7 +33,9 @@ local MIST = "rbxassetid://83635367076619" -- acid_mist
 local STEEL = Color3.fromRGB(52, 56, 62)
 local STEEL2 = Color3.fromRGB(78, 84, 92)
 local RUBBER = Color3.fromRGB(26, 27, 29)
-local SKIN = Color3.fromRGB(80, 92, 84) -- (grey-green: grown, not born; the liquid tints it further)
+local SKIN = Color3.fromRGB(20, 26, 23) -- (near black: it reads only as an outline against the glow behind it)
+local EYE_CORE = Color3.fromRGB(236, 214, 255)
+local EYE_GLARE = Color3.fromRGB(150, 70, 255)
 local GLOW = Color3.fromRGB(120, 255, 160)
 
 local function part(folder: Instance, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material, shape: Enum.PartType?): Part
@@ -108,8 +118,8 @@ function VaultTube.build(folder: Instance)
 	-- ---- the glass, the liquid, its surface
 	local glass = cyl(root, R, Y1 - Y0, Y0, Color3.fromRGB(176, 224, 208), Enum.Material.Glass)
 	glass.Transparency, glass.Reflectance = 0.6, 0.2
-	local liquid = cyl(root, R - 0.15, Y1 - Y0 - 1.6, Y0, Color3.fromRGB(40, 150, 96), Enum.Material.Glass)
-	liquid.Transparency = 0.45
+	local liquid = cyl(root, R - 0.15, Y1 - Y0 - 1.6, Y0, Color3.fromRGB(14, 46, 32), Enum.Material.Glass)
+	liquid.Transparency = 0.22 -- (murk: the outline plate + eyes come through it, the body doesn't)
 	local surface = cyl(root, R - 0.16, 0.06, Y1 - 1.6, Color3.fromRGB(170, 255, 200), Enum.Material.Neon)
 	surface.Transparency = 0.55
 	-- steel bands + struts
@@ -142,17 +152,17 @@ function VaultTube.build(folder: Instance)
 	local face = CFrame.identity -- (its front is -Z: the window)
 	limb(Vector3.new(3.0, 3.2, 1.7), face) -- chest
 	limb(Vector3.new(2.5, 1.6, 1.5), face * CFrame.new(0, -2.35, 0.05)) -- belly
-	limb(Vector3.new(2.7, 1.2, 1.6), face * CFrame.new(0, -3.7, 0.05), Color3.fromRGB(120, 130, 120)) -- pelvis
+	limb(Vector3.new(2.7, 1.2, 1.6), face * CFrame.new(0, -3.7, 0.05), Color3.fromRGB(16, 20, 18)) -- pelvis
 	local HEAD_OFF = face * CFrame.new(0, 2.85, -0.25) * CFrame.Angles(math.rad(-8), 0, 0) -- bowed a little
 	local head = part(body, Vector3.new(1.75, 2.0, 1.85), CFrame.new(BC) * HEAD_OFF, SKIN, Enum.Material.SmoothPlastic)
 	limb(Vector3.new(0.8, 0.7, 0.8), face * CFrame.new(0, 1.85, -0.05)) -- neck
 	for _, s in { -1, 1 } do
 		limb(Vector3.new(1.05, 3.0, 1.05), face * CFrame.new(s * 2.05, -0.2, 0) * CFrame.Angles(0, 0, math.rad(s * 10)))
 		limb(Vector3.new(0.9, 2.9, 0.9), face * CFrame.new(s * 2.45, -3.0, -0.35) * CFrame.Angles(math.rad(-12), 0, math.rad(s * 6)))
-		limb(Vector3.new(0.75, 1.1, 0.5), face * CFrame.new(s * 2.6, -4.95, -0.6) * CFrame.Angles(math.rad(-20), 0, 0), Color3.fromRGB(128, 140, 128))
+		limb(Vector3.new(0.75, 1.1, 0.5), face * CFrame.new(s * 2.6, -4.95, -0.6) * CFrame.Angles(math.rad(-20), 0, 0), Color3.fromRGB(16, 20, 18))
 		limb(Vector3.new(1.25, 3.4, 1.25), face * CFrame.new(s * 0.8, -6.0, -0.1) * CFrame.Angles(math.rad(8), 0, math.rad(s * 3)))
 		limb(Vector3.new(1.05, 3.3, 1.05), face * CFrame.new(s * 0.85, -9.2, 0.35) * CFrame.Angles(math.rad(-10), 0, 0))
-		limb(Vector3.new(1.0, 0.5, 1.6), face * CFrame.new(s * 0.85, -11.0, -0.1), Color3.fromRGB(120, 130, 120))
+		limb(Vector3.new(1.0, 0.5, 1.6), face * CFrame.new(s * 0.85, -11.0, -0.1), Color3.fromRGB(16, 20, 18))
 	end
 	-- seams + a dark spine port (read through the green as stitched, grown, not born)
 	-- a Y-incision (shoulders to sternum, then down; a plain + read as a cross)
@@ -168,13 +178,59 @@ function VaultTube.build(folder: Instance)
 		limb(Vector3.new(0.07, 3.0, 0.04), face * CFrame.new(s * 0.8, -6.0, -0.7) * CFrame.Angles(math.rad(8), 0, math.rad(s * 3)), Color3.fromRGB(58, 66, 62))
 	end
 	local eyes = {}
+	local function ellipse(parent: Instance, color: Color3, z: number): Frame
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.BackgroundColor3 = color
+		f.BorderSizePixel = 0
+		f.ZIndex = z
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = f
+		f.Parent = parent
+		return f
+	end
 	for _, s in { -1, 1 } do
-		local e = part(body, Vector3.new(0.6, 0.06, 0.06), head.CFrame, Color3.fromRGB(40, 52, 40), Enum.Material.Neon)
-		table.insert(eyes, { p = e, rel = CFrame.new(s * 0.42, 0.15, -0.93) })
+		local e = part(body, Vector3.new(0.6, 0.06, 0.06), head.CFrame, Color3.fromRGB(10, 8, 14), Enum.Material.Neon)
+		local bb = Instance.new("BillboardGui") -- (AlwaysOnTop: shines through the murk and the glass)
+		bb.Size = UDim2.fromScale(3.2, 3.2)
+		bb.LightInfluence, bb.AlwaysOnTop, bb.Brightness = 0, true, 2
+		bb.Adornee = e
+		bb.Enabled = false
+		bb.Parent = e
+		local halo = ellipse(bb, EYE_GLARE, 1) -- the soft purple bloom
+		local streak = ellipse(bb, EYE_GLARE, 2) -- a thin horizontal glare
+		local core = ellipse(bb, EYE_CORE, 3) -- the lit slit
+		table.insert(eyes, { p = e, rel = CFrame.new(s * 0.42, 0.15, -0.93), bb = bb, halo = halo, streak = streak, core = core })
 	end
 	local eyeLight = Instance.new("PointLight")
-	eyeLight.Color, eyeLight.Range, eyeLight.Brightness, eyeLight.Shadows = Color3.fromRGB(170, 255, 120), 8, 0, false
-	eyeLight.Parent = head
+	eyeLight.Color, eyeLight.Range, eyeLight.Brightness, eyeLight.Shadows = EYE_GLARE, 9, 0, false
+	local eyeLightHost = part(body, Vector3.one * 0.2, head.CFrame, GLOW, Enum.Material.SmoothPlastic)
+	eyeLightHost.Transparency = 1
+	eyeLight.Parent = eyeLightHost
+	-- wisps off the eyes (purple, drifting up through the liquid) + a burst when they open
+	local wisp = Fx.emitter({
+		Texture = MIST, Color = ColorSequence.new(EYE_CORE, EYE_GLARE), LightEmission = 1, LightInfluence = 0,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1.4) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(1.4, 2.4), Speed = NumberRange.new(0.6, 1.4), Acceleration = Vector3.new(0, 0.8, 0),
+		SpreadAngle = Vector2.new(25, 25), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40), Rate = 0,
+		Enabled = true, EmissionDirection = Enum.NormalId.Front, Drag = 1.2,
+	})
+	wisp.Parent = eyeLightHost
+	local glint = Fx.emitter({
+		Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(EYE_CORE, EYE_GLARE), LightEmission = 1,
+		LightInfluence = 0, Size = NumberSequence.new(0.22, 0), Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(1.5, 4),
+		SpreadAngle = Vector2.new(70, 40), Drag = 2.5, EmissionDirection = Enum.NormalId.Front,
+	})
+	glint.Parent = eyeLightHost
+	-- the glow plate behind it: fades up so the body reads as a silhouette (its outline), never lit whole
+	local back = part(root, Vector3.new(7.4, 20, 0.1), CFrame.new(BC + Vector3.new(0, -2.5, 2.9)), Color3.fromRGB(70, 210, 130), Enum.Material.Neon)
+	back.Transparency = 1
+	local tint = Instance.new("ColorCorrectionEffect") -- the purple glare on the lens when they open
+	tint.Name = "VaultTubeGlare"
+	tint.Parent = Lighting
 
 	-- ---- wires: umbilicals from the top cap into its back, head and arms; cap to ceiling; base out to the consoles
 	for k = 1, 7 do
@@ -214,16 +270,16 @@ function VaultTube.build(folder: Instance)
 	local glowHost = part(root, Vector3.one * 0.2, CFrame.new(CEN + Vector3.new(0, 12, 0)), GLOW, Enum.Material.SmoothPlastic)
 	glowHost.Transparency = 1
 	local glow = Instance.new("PointLight")
-	glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(110, 255, 160), 36, 2.2, false
+	glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(110, 255, 160), 26, 0.5, false
 	glow.Parent = glowHost
 	local under = Instance.new("SpotLight") -- lit from below through the liquid (the classic tank read)
-	under.Face, under.Angle, under.Range, under.Brightness, under.Shadows = Enum.NormalId.Top, 60, 26, 3.5, false
+	under.Face, under.Angle, under.Range, under.Brightness, under.Shadows = Enum.NormalId.Top, 60, 26, 0, false
 	under.Color = Color3.fromRGB(120, 255, 170)
 	local underHost = part(root, Vector3.one * 0.2, CFrame.new(CEN + Vector3.new(0, Y0 - F + 0.4, -2.2)), GLOW, Enum.Material.SmoothPlastic)
 	underHost.Transparency = 1
 	under.Parent = underHost
 	local key = Instance.new("SpotLight")
-	key.Face, key.Angle, key.Range, key.Brightness, key.Shadows = Enum.NormalId.Bottom, 50, 30, 0.7, false
+	key.Face, key.Angle, key.Range, key.Brightness, key.Shadows = Enum.NormalId.Bottom, 50, 30, 0.15, false
 	key.Color = Color3.fromRGB(200, 240, 255)
 	local keyHost = part(root, Vector3.one * 0.2, CFrame.new(CEN + Vector3.new(0, Y1 - F - 0.3, -1.5)), GLOW, Enum.Material.SmoothPlastic)
 	keyHost.Transparency = 1
@@ -235,11 +291,11 @@ function VaultTube.build(folder: Instance)
 		return h
 	end
 	local bubbles = Fx.emitter({
-		Texture = BUBBLE, Color = ColorSequence.new(Color3.fromRGB(210, 255, 225)), LightEmission = 0.6, LightInfluence = 0.2,
+		Texture = BUBBLE, Color = ColorSequence.new(Color3.fromRGB(120, 190, 150)), LightEmission = 0.3, LightInfluence = 0.2,
 		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.7, 0.3), NumberSequenceKeypoint.new(1, 0.36) }),
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.1, 0.25), NumberSequenceKeypoint.new(0.85, 0.35), NumberSequenceKeypoint.new(1, 1) }),
 		Lifetime = NumberRange.new(4.2, 5.2), Speed = NumberRange.new(2.4, 3.4), Acceleration = Vector3.new(0, 0.6, 0),
-		SpreadAngle = Vector2.new(6, 6), Rate = 46, Enabled = true, Shape = Enum.ParticleEmitterShape.Cylinder,
+		SpreadAngle = Vector2.new(6, 6), Rate = 30, Enabled = true, Shape = Enum.ParticleEmitterShape.Cylinder,
 		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, EmissionDirection = Enum.NormalId.Top, Drag = 0.2,
 	})
 	bubbles.Parent = host(CFrame.new(CEN + Vector3.new(0, Y0 - F + 0.3, 0)), Vector3.new(2 * R - 1.2, 0.2, 2 * R - 1.2))
@@ -248,7 +304,7 @@ function VaultTube.build(folder: Instance)
 	mouth.Shape = Enum.ParticleEmitterShape.Box
 	mouth.Parent = host(CFrame.new(BC + Vector3.new(0, 2.5, -1.1)), Vector3.new(0.3, 0.1, 0.3))
 	local churn = Fx.emitter({
-		Texture = MIST, Color = ColorSequence.new(Color3.fromRGB(120, 255, 170)), LightEmission = 0.5, LightInfluence = 0,
+		Texture = MIST, Color = ColorSequence.new(Color3.fromRGB(60, 150, 100)), LightEmission = 0.3, LightInfluence = 0,
 		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 3.6) }),
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.86), NumberSequenceKeypoint.new(1, 1) }),
 		Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(1.2, 2), Rate = 3, Enabled = true, Rotation = NumberRange.new(0, 360),
@@ -278,28 +334,126 @@ function VaultTube.build(folder: Instance)
 	sparkLight.Color, sparkLight.Range, sparkLight.Brightness, sparkLight.Shadows = Color3.fromRGB(255, 220, 160), 10, 0, false
 	sparkLight.Parent = sparkHost
 
+	-- ---- the sound bed (all reused ids, pitched: Config/Sounds Tube*): a low drone, a sub rumble, the tank's bubbling and
+	-- whispers swell with the zoom; a slow heartbeat that quickens; metal groans; the wake = a sting, a deep shriek, a bellow
+	local loops = {}
+	for _, n in { "TubeDrone", "TubeRumble", "TubeBubbles", "TubeWhisper" } do
+		local snd = Sfx.loop(n)
+		if snd then
+			loops[n] = { s = snd, v = snd.Volume }
+			snd.Volume = 0
+		end
+	end
 	local self: any = { head = head.Position }
 	local nextSpark = 0.6
-	local opened = 0
+	local nextBeat, nextCreak = 1.2, 0.8
+	local woke, slit, flick = false, false, false
+	local last = { eyes = 0 }
 
-	function self.update(l: number, dt: number)
-		-- hung in the liquid: a slow drift + sway, breathing
+	function self.update(l: number, dt: number, st: { zoom: number, eyes: number, outline: number })
+		local eyesK = st.eyes
+		-- hung in the liquid: a slow drift + sway, breathing; the head comes up as it wakes
 		local bob = math.sin(l * 1.3) * 0.18
 		local sway = CFrame.Angles(math.rad(1.6) * math.sin(l * 0.8), math.rad(2) * math.sin(l * 0.5), math.rad(1.2) * math.sin(l * 0.7 + 1))
-		local jolt = if opened > 0 then CFrame.Angles(math.rad(12) * math.sin(math.min(opened, 1) * math.pi * 0.5), 0, 0) else CFrame.identity
+		local lift = math.clamp((eyesK - 0.4) / 0.6, 0, 1)
+		local jolt = CFrame.Angles(math.rad(12) * lift, 0, 0)
 		local base = CFrame.new(BC + Vector3.new(0, bob, 0)) * sway
 		for _, pc in pieces do
 			pc.p.CFrame = base * pc.off
 		end
-		head.CFrame = base * HEAD_OFF * jolt -- (the head comes up a little as it wakes)
+		head.CFrame = base * HEAD_OFF * jolt
 		for _, e in eyes do
 			e.p.CFrame = head.CFrame * e.rel
 		end
 		mask.CFrame = head.CFrame * MASK_REL
+		eyeLightHost.CFrame = head.CFrame * CFrame.new(0, 0.15, -1.3)
 		self.head = head.Position
-		glow.Brightness = 2.0 + 0.35 * math.sin(l * 2.1) + 0.15 * math.noise(l * 3, 1)
-		surface.Transparency = 0.55 + 0.1 * math.sin(l * 1.7)
-		ring.Transparency = 0.35 + 0.2 * math.sin(l * 2.1)
+
+		-- the eyes: k < 0.4 = a slit (thin, dim), 1 = wide + the glare
+		for i, e in eyes do
+			local k = eyesK * (1 + 0.08 * math.noise(l * 9, i * 3))
+			e.bb.Enabled = k > 0.01
+			e.core.Size = UDim2.fromScale(0.2 + 0.06 * k, 0.012 + 0.07 * k)
+			e.core.BackgroundTransparency = 1 - math.min(1, k * 2.2)
+			e.halo.Size = UDim2.fromScale(0.28 + 0.5 * k, 0.12 + 0.36 * k)
+			e.halo.BackgroundTransparency = 1 - 0.38 * k
+			e.streak.Size = UDim2.fromScale(0.5 + 0.5 * lift, 0.02 + 0.01 * lift)
+			e.streak.BackgroundTransparency = 1 - 0.55 * lift
+			e.p.Color = Color3.fromRGB(10, 8, 14):Lerp(EYE_CORE, math.min(1, k * 1.5))
+			e.p.Size = Vector3.new(0.6, 0.06 + 0.16 * lift, 0.06)
+		end
+		eyeLight.Brightness = 1.5 * eyesK + 6 * lift
+		wisp.Rate = 14 * lift + 3 * math.min(1, eyesK * 2.5)
+		tint.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(232, 214, 255), lift)
+		tint.Contrast = 0.12 * lift
+		tint.Brightness = -0.03 * st.zoom
+
+		-- the outline: the plate behind it fades up, the liquid clears a little, a faint underlight (never the whole body)
+		back.Transparency = 1 - 0.55 * st.outline
+		liquid.Transparency = 0.22 + 0.12 * st.outline
+		under.Brightness = 0.35 * st.outline
+		glow.Brightness = 0.45 + 0.5 * st.outline + 0.12 * math.sin(l * 2.1) + 0.08 * math.noise(l * 3, 1)
+		glow.Color = Color3.fromRGB(110, 255, 160):Lerp(Color3.fromRGB(150, 120, 255), 0.4 * lift)
+		surface.Transparency = 0.75 + 0.1 * math.sin(l * 1.7)
+		ring.Transparency = 0.7 + 0.15 * math.sin(l * 2.1)
+
+		-- sound: the bed swells with the zoom, pinches when the eyes open
+		local z = st.zoom
+		for n, lp in loops do
+			local v = if n == "TubeWhisper" then z * z elseif n == "TubeBubbles" then 0.6 + 0.4 * z else math.min(1, l / 0.8) * (0.45 + 0.55 * z)
+			lp.s.Volume = lp.v * v
+		end
+		nextBeat -= dt
+		if nextBeat <= 0 then
+			local hb = Sfx.play("LowHeart")
+			if hb then
+				hb.Volume *= 0.5 + 0.6 * z
+			end
+			task.delay(0.24, function()
+				local h2 = Sfx.play("LowHeart")
+				if h2 then
+					h2.Volume *= 0.35 + 0.4 * z
+				end
+			end)
+			nextBeat = 1.25 - 0.55 * z - 0.2 * lift
+		end
+		nextCreak -= dt
+		if nextCreak <= 0 then
+			local c = Sfx.play(if rng:NextNumber() < 0.5 then "AsylumSettle" else "MetalCreak")
+			if c then
+				c.Volume *= 0.8 + z
+			end
+			nextCreak = rng:NextNumber(1.1, 2.2)
+		end
+		if eyesK > 0.02 and last.eyes <= 0.02 and not flick then -- the first flicker: a sting under the breath
+			flick = true
+			local g = Sfx.play("TubeSting")
+			if g then
+				g.Volume *= 0.55
+			end
+			wisp:Emit(6)
+		end
+		if eyesK >= 0.3 and not slit then
+			slit = true
+			Sfx.play("TubeBreath")
+		end
+		if lift > 0.05 and not woke then -- WIDE: the dangerous sound (a deep shriek over a bellow + a sting), the burst
+			woke = true
+			Sfx.play("TubeWake")
+			Sfx.play("TubeWakeLow")
+			Sfx.play("TubeSting")
+			bubbles:Emit(90)
+			mouth:Emit(24)
+			wisp:Emit(30)
+			glint:Emit(40)
+			for n, lp in loops do
+				if n ~= "TubeRumble" then
+					lp.v *= 0.6 -- (the room holds its breath under the scream)
+				end
+			end
+		end
+		last.eyes = eyesK
+
 		nextSpark -= dt
 		if nextSpark <= 0 then
 			spark:Emit(rng:NextInteger(6, 14))
@@ -309,22 +463,11 @@ function VaultTube.build(folder: Instance)
 		sparkLight.Brightness = math.max(0, sparkLight.Brightness - dt * 18)
 	end
 
-	-- k 0..1: the eyes open (and the tube answers: a surge of bubbles, the glow jumps)
-	function self.open(k: number)
-		if k > 0 and opened == 0 then
-			bubbles:Emit(80)
-			mouth:Emit(20)
-		end
-		opened = k
-		for _, e in eyes do
-			e.p.Color = Color3.fromRGB(40, 52, 40):Lerp(Color3.fromRGB(190, 255, 120), k)
-			e.p.Size = Vector3.new(0.6, 0.06 + 0.18 * k, 0.06)
-		end
-		eyeLight.Brightness = 8 * k
-		glow.Color = Color3.fromRGB(110, 255, 160):Lerp(Color3.fromRGB(170, 255, 120), k)
-	end
-
 	function self.release()
+		for _, lp in loops do
+			lp.s:Destroy()
+		end
+		tint:Destroy()
 		for _, m in hidden do
 			m.LocalTransparencyModifier = 0
 		end

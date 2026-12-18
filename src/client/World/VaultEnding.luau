@@ -206,6 +206,7 @@ local EXHALE = 0.45
 local BREATH_OFF = 3.7 -- (the first exhale lands at 0.9 s, just after the fade in)
 -- ready: the rifle up off low ready, the muzzle where we look (scanning on the glances, up for good once the torch clicks)
 local READY_GRIP = Vector3.new(0.62, -0.66, -1.5)
+local LOW_GRIP = Vector3.new(0.55, -0.95, -1.25) -- the vault ending's lowered carry after the pick-up
 local READY_AIM = Vector3.new(-0.04, -0.05, -1)
 local READY_ROLL = -3
 -- the hands as the game's viewmodel holds the Patriot (Combat/Viewmodel LEFT.Patriot: palm cupped under the handguard)
@@ -819,6 +820,10 @@ local function play()
 		-- every arm in phase 2 goes through here (user 2026-12-18 "arms glitch when trying to pick up ... natural and 60fps"):
 		-- hand + shoulder points ride a critically damped spring and the up vector eases, so switching from one pose source
 		-- to another (floor fight -> getting up -> grab -> walk) can never pop. smooth=false snaps (the pistol hand)
+		-- every phase-2 arm goes through here (user 2026-12-18 "arms glitch when trying to pick up ... natural and 60fps"):
+		-- the hand sits EXACTLY on its target (a spring lagged off the grip while the rifle moved); when the target jumps
+		-- (a pose source switch), the old place is kept as an offset that fades out (~0.15 s), so nothing ever pops. The
+		-- up vector eases. smooth=false snaps (the pistol hand)
 		local armState = {}
 		local function arm(side: string, at: Vector3?, shoulder: Vector3, up: Vector3, smooth: boolean, dt: number)
 			if not at then
@@ -827,20 +832,21 @@ local function play()
 				return
 			end
 			local st = armState[side]
+			local h = math.min(dt, 1 / 30)
 			if not st or not smooth then
-				st = { p = at, v = Vector3.zero, s = shoulder, sv = Vector3.zero, u = up }
+				st = { off = Vector3.zero, last = at, u = up }
 				armState[side] = st
 			else
-				local w = 17
-				local h = math.min(dt, 1 / 30)
-				st.v += (w * w * (at - st.p) - 2 * w * st.v) * h
-				st.p += st.v * h
-				st.sv += (w * w * (shoulder - st.s) - 2 * w * st.sv) * h
-				st.s += st.sv * h
-				local nu = st.u:Lerp(up, 1 - math.exp(-h * 14))
+				if (at - st.last).Magnitude > 0.3 then
+					st.off += st.last - at
+				end
+				st.off *= math.exp(-h * 14)
+				st.last = at
+				local nu = st.u:Lerp(up, 1 - math.exp(-h * 24))
 				st.u = if nu.Magnitude > 1e-3 then nu.Unit else up
 			end
-			placeArm(side, st.p, (st.s - st.p).Unit, st.u)
+			local p = at + st.off
+			placeArm(side, p, (shoulder - p).Unit, st.u)
 		end
 
 		local function torchFrom(gripCf: CFrame, aim: Vector3)
@@ -937,8 +943,8 @@ local function play()
 						tgt = tgt:Lerp(Vector3.new(0, F + 4.2, 202), ease(span(l, 0, 0.9)))
 					else
 						local hd: Vector3 = if activeTube then activeTube.head else Vector3.new(0, -47, 227)
-						local lk = { { 2.5, 0, -55, 227 }, { 4.2, 0, -50, 227 }, { 5.0, hd.X, hd.Y, hd.Z } }
-						pos = WINCAM + Vector3.new(0, 0, 0.12 * ease(span(l, 4.6, 6.2)))
+						local lk = { { 2.5, 0, -55, 227 }, { 3.8, 0, -49, 227 }, { 4.6, hd.X, hd.Y, hd.Z } }
+						pos = WINCAM + Vector3.new(0, 0, 0.12 * ease(span(l, 5.4, 7.3)))
 						tgt = Vector3.new(track(lk, l, 2), track(lk, l, 3), track(lk, l, 4))
 					end
 				end
@@ -947,7 +953,8 @@ local function play()
 				camCf = CFrame.lookAt(pos, tgt, upHint) * CFrame.Angles(0, 0, rad(roll))
 				camCf *= CFrame.Angles(math.noise(t * 0.6, 3) * rad(0.6), math.noise(t * 0.5, 9) * rad(0.7), 0)
 				blur.Size = math.max(0, blur.Size - dt * 20)
-				camera.FieldOfView = 70 - (if t >= L0 + 2.5 then 38 * ease(span(t, L0 + 3.6, L0 + 6.3)) else 0) -- (a slow zoom onto its tank)
+				-- two pushes: onto the glass (the eyes come through), then onto it (its outline)
+				camera.FieldOfView = 70 - (if t >= L0 + 2.5 then 18 * ease(span(t, L0 + 2.7, L0 + 4.6)) + 22 * ease(span(t, L0 + 5.4, L0 + 7.3)) else 0)
 			end
 			-- shakes: the floor, each click, the shot
 			if t >= land then
@@ -1130,7 +1137,7 @@ local function play()
 
 			-- ---- the rifle: in our hands until it hits us, then knocked away right; on the floor (torch on) until we grab it
 			local knock = T.fall + 0.16
-			local grab0, grab1 = U0 + 2.75, U0 + 3.3
+			local grab0, grab1 = U0 + 2.75, U0 + 3.5
 			local gripCf: CFrame
 			if t < knock then
 				gripCf = p2.grip0
@@ -1149,14 +1156,23 @@ local function play()
 					end
 				end)
 				if t >= grab0 then
-					local g = ease(span(t, grab0, grab1))
+					-- (user 2026-12-18 "pick up with 1 arm smoothly put other on it, walk forward with it lowered"): the right hand
+					-- lifts it on an arc past the hip into a low carry (muzzle down, a touch inward), the left joins as it settles
+					local function smoother(x: number): number
+						return x * x * x * (x * (6 * x - 15) + 10)
+					end
+					local g = smoother(span(t, grab0, grab1))
 					local lw = if t >= L0 then ease(span(t, L0, L0 + 0.6)) * (1 - ease(span(t, L0 + 1.9, L0 + 2.4))) else 0
 					local ll = t - L0
 					local sway = Vector3.new(0.04 * math.sin(ll * 5.2), 0.035 * (math.cos(ll * 10.4) - 1), 0) * lw
-					local ready = camCf * CFrame.new(READY_GRIP + Vector3.new(0, -0.05 * math.sin(t * 1.4), 0) + sway)
+					local carry = camCf * CFrame.new(LOW_GRIP + Vector3.new(0, -0.04 * math.sin(t * 1.4), 0) + sway)
 						* CFrame.Angles(0, 0, rad(1.5) * math.sin(ll * 5.2) * lw)
-						* CFrame.lookAt(Vector3.zero, READY_AIM.Unit, Vector3.yAxis) * CFrame.Angles(0, 0, rad(READY_ROLL))
-					gripCf = to:Lerp(ready, g)
+						* CFrame.Angles(rad(-24), rad(6), 0)
+						* CFrame.lookAt(Vector3.zero, READY_AIM.Unit, Vector3.yAxis) * CFrame.Angles(0, 0, rad(READY_ROLL - 8))
+					local p0, p2 = to.Position, carry.Position
+					local p1 = (p0 + p2) / 2 + camCf.RightVector * 0.6 + Vector3.yAxis * 0.35
+					local at = p0 * (1 - g) ^ 2 + p1 * 2 * g * (1 - g) + p2 * g * g
+					gripCf = CFrame.new(at) * to.Rotation:Lerp(carry.Rotation, smoother(span(t, grab0 + 0.08, grab1)))
 					once("grab", grab0 + 0.1, t, function()
 						Sfx.play("GunGrab")
 					end)
@@ -1233,7 +1249,7 @@ local function play()
 					local lGrip = gripCf * ((rifle.left or CFrame.new(0, 0.09 * sc, -0.62 * sc)).Position + LEFT_OFF * sc)
 					local lr = rad(LEFT_ROLL)
 					local lGripUp = -gripCf.UpVector * math.cos(lr) - gripCf.RightVector * math.sin(lr)
-					local lg = ease(span(t, grab0 + 0.08, grab0 + 0.5))
+					local lg = ease(span(t, grab1 - 0.12, grab1 + 0.38)) -- (the left joins once it is up)
 					lAt = lAt:Lerp(lGrip, lg)
 					local lUp = (-Vector3.yAxis):Lerp(lGripUp, lg)
 					arm("RightArm", rAt, camCf * R_SHOULDER, if rUp.Magnitude > 1e-3 then rUp.Unit else camCf.RightVector, true, dt)
@@ -1482,25 +1498,23 @@ local function play()
 				if l >= 2.3 and not activeTube then
 					activeTube = VaultTube.build(folder)
 				end
-				local o = ease(span(l, 5.0, 5.35)) * (if l > 5.6 and l < 5.7 then 0.1 else 1)
+				-- the eyes: a flicker in the murk, dark, a slow slit, then WIDE (the scream); then the outline comes up behind it
+				local flick = math.max(math.max(0, 1 - math.abs(l - 4.0) / 0.12) * 0.18, math.max(0, 1 - math.abs(l - 4.24) / 0.05) * 0.1)
+				local o = math.max(flick, ease(span(l, 4.5, 4.95)) * 0.35 + ease(span(l, 5.4, 5.75)) * 0.65)
 				if activeTube then
-					activeTube.update(l - 2.3, dt)
-					activeTube.open(o)
+					activeTube.update(l - 2.3, dt, { zoom = span(l, 2.5, 7.3), eyes = o, outline = ease(span(l, 5.7, 7.2)) })
 				end
+				once("wake", L0 + 5.4, t, function()
+					shake2 += 0.7
+				end)
 				for _, e in eyes do
 					e.Transparency = 1
 				end
 				shape.Transparency = 1
 				eyeLight.Brightness = 0
-				once("eyes", L0 + 5.0, t, function()
-					local g = Sfx.play("DistantGroan")
-					if g then
-						g.Volume *= 0.7
-					end
-				end)
-				if l >= 6.6 then
+				if l >= 7.6 then
 					black.BackgroundTransparency = 0
-					once("end", L0 + 6.6, t, function()
+					once("end", L0 + 7.6, t, function()
 						local g = Sfx.play("HeavyImpact")
 						if g then
 							g.Volume *= 0.8
@@ -1510,7 +1524,7 @@ local function play()
 						end
 					end)
 				end
-				if l >= 7.4 then
+				if l >= 8.4 then
 					finished = true
 				end
 			else

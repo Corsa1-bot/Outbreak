@@ -449,6 +449,16 @@ return {
 	FountainLoop = { Id = 9120557412, Volume = 0.45, Loop = true, Far = 42, Group = "Ambience" }, -- PSE Water Fountain 1 (Huntington Park, light spray): envelope steady, cv 0.11, no dips
 	FridgeHum = { Id = 9116269079, Volume = 0.18, Pitch = 0.6, Loop = true, Group = "Ambience" },
 	NeonBuzz = { Id = 9113284254, Volume = 0.2, Loop = true, Group = "Ambience" },
+	-- the vault ending's last shot (World/VaultTube; user 2026-12-18 "alot of dark scary sfx as the zoom in comes and a
+	-- really dangerous scary sound from the zombie as it opens its eyes"): reused takes, pitched down
+	TubeDrone = { Id = 9112775175, Loop = true, Volume = 0.5, Pitch = 0.55 }, -- (MenuDrone slowed: a low dread bed)
+	TubeRumble = { Id = 9114246115, Loop = true, Volume = 0.45, Pitch = 0.32 }, -- (Electric Hum 15 way down: a sub rumble)
+	TubeBubbles = { Id = 9120309542, Loop = true, Volume = 0.35, Pitch = 0.7 }, -- (Underwater Bubbles Deeper: the tank)
+	TubeWhisper = { Id = 9114228524, Loop = true, Volume = 0.3, Pitch = 0.68 }, -- (Eerie Whispering Demon slowed, rises with the zoom)
+	TubeSting = { Id = 9125404320, Volume = 0.9, Pitch = 0.5 }, -- (BossSting low)
+	TubeBreath = { Id = 9114628321, Volume = 0.55, Pitch = 0.6 }, -- (Goliath Vocal: a throaty breath as the eyes slit)
+	TubeWake = { Id = 9125474235, Volume = 1, Pitch = 0.42 }, -- (Pterodactyl Screech way down: a deep, muffled shriek)
+	TubeWakeLow = { Id = 9113627538, Volume = 0.9, Pitch = 0.48 }, -- (Bull Bellows slowed: the weight under it)
 	DistantGroan = { Id = 9114628818, Volume = 0.35, Pitch = 0.7, Vary = 0.1, Group = "Ambience" },
 	-- Blackwell ambience (World/Ambience, 2026-12-14 "our ambience we have in map 1 introduce into map 2"): an indoor
 	-- air bed under the room tone + sparse asylum one-shots, all PSE, envelopes logged in Play (one hit each, decays);

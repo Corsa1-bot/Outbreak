@@ -6,7 +6,7 @@
 # z 121); Map 3 places the same kit from ANCHOR as its spawn room. Facing +Z (walking in) your LEFT is +X.
 #
 # Think-sheet (dawn-build 0):
-# 1 What: the inner side of the vault into a sealed bio-lab: a receiving bay (lockers, suit rack, the door's bolt receivers
+# 1 What: the inner side of the vault into a sealed bio-lab: a receiving bay (lockers, the door's bolt receivers
 #   and pumps), a decontamination AIRLOCK (two interlocked sliding pressure doors in wall pockets, shower nozzles on every
 #   panel frame, grated sump floor, coiled air hoses from ceiling reels, interlock panels + status lamps, gauges), then the
 #   observation bay (long window over the Specimen Wing, the sealed door to the Decon Halls). Refs: BSL-4 suit airlocks,
@@ -505,7 +505,7 @@ def hoist(P, rng):
 def bay():
     """board-cast concrete on three sides (spalled to the bars), I-columns and girders, a catwalk on each side wall, the hoist
     down the middle, pendant lamps, a cable tray + a duct + a pipe rack overhead, services along every wall, lockers and a
-    bench on -X, the suit rack + crates on +X, a poured floor in bays"""
+    bench on -X, crates + drums on +X, a poured floor in bays"""
     P = Prop(N_ + 'LabBay'); a = At(P, 0, 0, 0); rng = random.Random(11); zm = (ZB1 + ZA0) / 2
     for side, c, u0, u1 in (('W', XR, ZB1, ZA0), ('E', XL, -ZA0, -ZB1)):
         w = wall(P, side, c); backing(w, u0, u1, F, TOP, 1.2, [], pc(.38)); n = int((TOP - F - .4) / 1.22)
@@ -564,18 +564,11 @@ def bay():
     a.c(.3, .06, (sx + .62, F + 6.5, z), GL(.4), 12, (0, 0, 90))
     for e in (-1, 1): a.t([(sx + .3, F + 3.0, z + e * .35), (sx + .4, F + .9, z + e * .45)], .25, HZ(.58), 8)
     for zc in (ZB1 + 5.0, ZA0 - 8.6): a.b((1.4, 1.6, 4.6), (XR + 4.7, F + .8, zc), IR(.25), .05); a.b((1.5, .25, 4.8), (XR + 4.7, F + 1.7, zc), CV(.34))   # benches
-    rx = XL - 2.4; a.b((.15, .15, 5.2), (rx, F + 7.2, ZB1 + 5.0), ST(.5))                                                  # suit rack on +X
-    for zz in (ZB1 + 2.5, ZB1 + 7.5): a.b((.14, 7.2, .14), (rx, F + 3.6, zz), ST(.48)); a.b((1.2, .12, .8), (rx, F + .06, zz), IR(.2))
-    for k, z in enumerate((ZB1 + 3.5, ZB1 + 5.0, ZB1 + 6.5)):
-        if k == 1: a.t([(rx, F + 7.1, z), (rx - .1, F + 6.5, z)], .04, ST(.5), 5); continue
-        hx(a, [(rx + e, y, z + d) for e in (-.35, .35) for y, d in ((F + 6.5, -.6), (F + 6.5, .6), (F + 3.4, -.75), (F + 3.4, .75))], HZ(.58 + k * .02)); a.c(.42, .5, (rx, F + 6.55, z), HZ(.6), 12)
-        for e in (-1, 1): a.t([(rx, F + 3.4, z + e * .38), (rx + .15, F + 1.4, z + e * .45)], .24, HZ(.56), 8)
     crate(P, 14.5, ZA0 - 6.0, 8, rng); crate(P, 14.3, ZA0 - 6.1, -6, rng, 4.0, 4.0, True); crate(P, 9.8, ZA0 - 5.0, 22, rng, 0, 3.0)   # crates by the door, banded
     for k, (x, z, tp) in enumerate(((18.2, ZA0 - 9.6, False), (19.9, ZA0 - 10.2, False), (18.9, ZA0 - 11.8, False), (12.2, ZA0 - 9.8, True))):
         drum(P, x, z, rng, (HZ(.5 - k * .03) if k != 1 else IR(.3)), tp, 30 * k)
     sw.put(A.parts_shelf(3), 18.5, None, F, 0)                                                                            # the map's own: a parts shelf on the vault wall,
     At(P, -14.0, F, ZA0 - 4.0, 8).put(Cp.barricade(7, 8.0), 0, 0, 0, 0)                                                    # the survivors' barricade at the outer door
-    At(P, 19.0, F, ZB1 + 2.2, 0).put(Bp.rubble(4, 1.8, .4), 0, 0, 0, 0)                                                     # the spall's rubble at the wall foot
     for x, k in ((20.0, 'rust'), (-19.0, 'damp'), (11.0, 'soot')): card(sw, k, -x, F + (16.0 if k != 'rust' else 19.5), .2, 3.4, 4.2, .1)
     return P
 
@@ -881,14 +874,12 @@ def wing():
 
 # ------------------------------------------------------------------ what was left behind (the post-apocalyptic layer)
 def debris():
-    """loose things on every floor, each with a reason: the last stand at the outer door (casings, a stool, a crate), the
+    """loose things on every floor, each with a reason: the last stand at the outer door (casings, a crate), the
     decon chamber where it came down (ceiling panels, a hazmat helmet, a torn glove), the papers and vials of the people
     who ran; then the placed dirt: trodden paths, decon water lines, rust runs under the nozzles"""
     P = Prop(N_ + 'LabDebris'); a = At(P, 0, 0, 0); rng = random.Random(61); zA, zB = ZA1, ZW0; zm = (ZB1 + ZA0) / 2
     for k in range(22):                                                                                                     # casings by the outer door
         x, z = rng.uniform(-8, 4), rng.uniform(ZA0 - 7, ZA0 - 2.0); a.c(.045, .2, (x, F + .1, z), BS(.6, k), 6, (0, rng.uniform(0, 180), 90))
-    s = At(P, 5.5, F, ZA0 - 4.5, 30)                                                                                         # stool on its side
-    s.c(.75, .12, (0, .75, 0), IR(.3), 12, (0, 0, 90)); [s.t([(.7, .75 + math.cos(q * 2.1) * .5, math.sin(q * 2.1) * .5), (-1.6, .75 + math.cos(q * 2.1) * .65, math.sin(q * 2.1) * .65)], .05, ST(.45), 5) for q in range(3)]
     for k in range(3): x = rng.uniform(-10, 10); z = rng.uniform(ZB1 + 3, ZA0 - 3); a.b((1.2, .3, .8), (x, F + .15, z), CV(.3), .03, (0, rng.uniform(0, 90), 0))   # dropped cases
     vx, vz = VENT                                                                                                           # the airlock: under the vent
     a.b((2.6, .06, 2.5), (vx - 3.0, F + .35, vz + 2.0), SS(.38), 0, (14, 32, -9)); a.b((2.6, .06, 2.5), (vx + 2.0, F + .2, vz - 3.2), SS(.36), 0, (-6, -20, 5))

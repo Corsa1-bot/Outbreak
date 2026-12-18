@@ -25,6 +25,7 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'Blackwell'))
 from bw_dress4 import *                                                     # Prop, At, hx, cut, rebar, pc, RB, ST, IR, GL, CV, boards, spall, card ...
 from bw_dress_kit import _clip
+import bw_props_a as A, bw_props_b as Bp, bw_props_c as Cp                 # the map's own props, so the room matches Blackwell
 
 ANCHOR = (0.0, -46.0, 121.0)
 # v3 (user: "feels kind of small, the player should feel smaller"): a 5.5-stud player under 28-stud ceilings, 13 x 14 pressure
@@ -306,17 +307,70 @@ def services(a, u0, u1, y, rng, d0=.0, holes=(), drop_to=None, kinds=None, every
 
 
 def pendant(a, x, y, z, rng, state='ok'):
-    """a high-bay lamp on a chain: enamel shade, cage, dead bulb; 'broken' = shade cracked, 'hang' = one chain gone, tilted"""
-    tilt = (25, 0, 10) if state == 'hang' else (0, 0, 0)
-    L = At(a.P, x, y, z, rng.uniform(0, 90))
-    L.add(at(lathe([(0, 0), (1.3, 0), (1.15, .3), (.5, .9), (.3, 1.1), (0, 1.15)], 16), (0, 0, 0), tilt), IR(.3), True)
-    L.add(at(lathe([(0, .02), (1.2, .02), (1.06, .3), (.46, .86), (0, .9)], 16), (0, -.02, 0), tilt), LT(.6), True)
-    L.add(at(sphere(.32, 10, 6), (0, -.25, 0), tilt), GL(.5) if state != 'broken' else DK(.1), True)
-    for k in range(4): t = k * math.pi / 2; L.t([(math.cos(t) * 1.1, 0, math.sin(t) * 1.1), (math.cos(t) * .3, -.75, math.sin(t) * .3)], .03, ST(.5), 4)
-    top = TOP - y
-    L.t([(0, 1.15, 0), (0, top, 0)] if state != 'hang' else [(.3, 1.0, .2), (.6, top, .4)], .05, ST(.42), 4)
-    L.b((.5, .12, .5), (0, top - .06, 0), IR(.3))
-    L.t([(0, 1.0, 0), (.4, (top + 1) / 2, .3), (.2, top, .5)], .04, DK(.12), 4)
+    """a high-bay lamp on a rod from the slab (v2, user 2026-12-18: the first one z-fought - a closed disc 0.02 under a second
+    shell - and read "disjointed"): ONE enamel dome with real thickness (a closed lathe, no stacked shells), the cap, socket +
+    bulb, a four-wire guard from the rim to a ring under the bulb, the power cable taped to the rod. y = the cap's top.
+    'broken' = dead bulb, one guard wire sprung; 'hang' = it swings 20 deg off one bracket"""
+    tl = math.radians(20 if state == 'hang' else 0); yaw = rng.uniform(0, 90)
+    def P_(px, py, pz):                                                                 # lamp space (cap top = origin) -> world
+        cy, sy = math.cos(tl), math.sin(tl); py, pz = py * cy - pz * sy, py * sy + pz * cy
+        cw, sw = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); return (x + px * cw + pz * sw, y + py, z - px * sw + pz * cw)
+    rot = (math.degrees(tl), yaw, 0)
+    a.add(at(lathe([(0, .8), (.3, .78), (.5, .62), (1.2, .04), (1.32, 0), (1.3, .1), (.95, .5), (.42, .98), (0, 1.1)], 18), P_(0, -1.36, 0), rot), LT(.5), True)   # the dome, thick
+    a.add(at(cyl(.28, .26, 12, 0), P_(0, -.13, 0), rot), IR(.3), True)                                                   # cap
+    a.add(at(cyl(.16, .3, 10, 0), P_(0, -.71, 0), rot), IR(.24), True)                                     # socket
+    a.add(at(sphere(.3, 12, 8), P_(0, -1.11, 0), rot), DK(.12) if state == 'broken' else GL(.5), True)    # bulb
+    yr = -1.36 - .62
+    for k in range(4):
+        t = k * math.pi / 2 + .4; c, s_ = math.cos(t), math.sin(t); bend = .35 if (state == 'broken' and k == 1) else 0
+        a.t([P_(c * (1.26 + bend * f * 2) * (1 - f) ** .8 + c * .28 * f, -1.32 + (yr + 1.32) * math.sin(f * math.pi / 2), s_ * (1.26 + bend * f * 2) * (1 - f) ** .8 + s_ * .28 * f) for f in [q / 6 for q in range(7)]], .03, ST(.5), 4)
+    a.t([P_(math.cos(t) * .28, yr, math.sin(t) * .28) for t in [q * math.tau / 10 for q in range(11)]], .03, ST(.5), 4)
+    top = P_(0, 0, 0); a.b((.7, .14, .7), (top[0], TOP - .07, top[2]), IR(.3))
+    a.t([top, (top[0], TOP - .1, top[2])], .05, ST(.45), 6)                                                              # the rod, straight up to the slab
+    a.t([(top[0] + .09, top[1], top[2]), (top[0] + .09, TOP - .12, top[2])], .03, DK(.12), 4)
+    for f in (.25, .5, .75): a.c(.1, .08, (top[0] + .04, top[1] + (TOP - top[1]) * f, top[2]), DK(.1), 6)               # tape round rod + cable
+
+
+
+def chain(a, x, y0, y1, z, sh, pitch=.34):
+    """a run of oval links, each turned 90 deg to the last"""
+    for k in range(max(1, int((y0 - y1) / pitch))):
+        yc = y0 - pitch / 2 - k * pitch
+        pts = [((x + .1 * math.cos(t), yc + .2 * math.sin(t), z) if k % 2 else (x, yc + .2 * math.sin(t), z + .1 * math.cos(t))) for t in [q * math.tau / 8 for q in range(9)]]
+        a.t(pts, .035, sh, 4)
+
+
+def crate(P, x, z, yaw, rng, h0=0.0, S_=4.0, lid=False):
+    """a shipping crate with depth (user 2026-12-18: "texturising and depth on ... boxes"): plank faces with dark seams,
+    a frame board proud round every edge, a diagonal brace on two faces, steel corner caps, rope handles, a stencil plate;
+    lid = the lid slid half off, the straw packing showing"""
+    c = At(P, x, F + h0, z, yaw); h = S_ / 2; t = .16; wd = CV(.3 + rng.uniform(-.03, .03))
+    c.b((S_ - .1, S_ - .1, S_ - .1), (0, h, 0), CV(.24))
+    for f in range(4):
+        q = At(P, *c.pt(0, 0, 0), yaw + f * 90)
+        for k in range(1, 5): q.b((.05, S_ - .5, .04), (-h + k * S_ / 5, h, -h + .02), DK(.08))                           # plank seams
+        for y in (.18, S_ - .18): q.b((S_, .36, t), (0, y, -h - t / 2 + .02), wd)                                            # frame rails
+        for u in (-h + .18, h - .18): q.b((.36, S_ - .72, t), (u, h, -h - t / 2 + .02), wd)
+        if f % 2 == 0: hx(q, [(-h + .35, .45, -h - .02), (-h + .7, .36, -h - .02), (h - .35, S_ - .45, -h - .02), (h - .7, S_ - .36, -h - .02), (-h + .35, .45, -h - .14), (h - .35, S_ - .45, -h - .14)], wd)
+        else:
+            q.b((1.5, .9, .03), (0, h + .4, -h - .03), HZ(.5)); q.b((1.1, .2, .02), (0, h + .4, -h - .05), IR(.12)); q.b((.5, .2, .02), (-.3, h + .1, -h - .05), IR(.12))
+            q.t([(-.45, h + .9, -h - .05), (-.3, h + .6, -h - .25), (.3, h + .6, -h - .25), (.45, h + .9, -h - .05)], .05, CV(.5), 5)
+    for e in (-1, 1):
+        for f in (-1, 1):
+            for y in (.15, S_ - .15): c.b((.4, .3, .4), (e * (h - .1), y, f * (h - .1)), IR(.3), .03)
+    if lid:
+        c.b((S_ - .6, .08, S_ - .6), (0, S_ - .02, 0), CV(.5, 7)); c.b((S_, .2, S_), (.9, S_ + .12, -.5), wd, .03, (0, 14, 3))
+    else:
+        for u in (-1.2, 0, 1.2): c.b((.36, t, S_), (u, S_ + .06, 0), wd)
+
+
+def drum(P, x, z, rng, sh, tipped=False, yaw=0.0):
+    """a 55-gallon drum: rolled chimes top and bottom, two rolling hoops, the lid with its two bungs; tipped = on its side"""
+    rot = (0, yaw, 90) if tipped else (0, yaw, 0); o = (x, F + (1.0 if tipped else 0), z)
+    P_ = At(P, *o, 0)
+    P_.add(at(lathe([(0, 0), (.95, 0), (1.0, .08), (.97, .16), (.97, 1.0), (1.02, 1.06), (.97, 1.12), (.97, 2.0), (1.02, 2.06), (.97, 2.12), (.97, 2.86), (1.0, 2.94), (.95, 3.0), (0, 3.0)], 16), (1.5 if tipped else 0, 0, 0), rot), sh, True)                                                   # tipped: the axis lies along x, centred, resting on the floor
+    if not tipped:
+        for e in ((.5, .2), (-.45, -.3)): P_.c(.12, .08, (e[0], 3.03, e[1]), ST(.45), 8)
 
 
 # ------------------------------------------------------------------ the bore + the vault's mechanism on its inner face
@@ -408,13 +462,15 @@ def catwalk(P, side, rng):
     for y, r in ((CAT + 3.3, .08), (CAT + 2.1, .06), (CAT + 1.0, .06)):
         for p, q in cut(z0, z1, [(lz - .9, lz + .9)]): a.t([(xi, y, p), (xi, y, q)], r, HZ(.6) if y > CAT + 3 else ST(.42), 6)
     for p, q in cut(z0, z1, [(lz - .9, lz + .9)]): a.b((.06, .4, q - p), (xi, CAT + .2, (p + q) / 2), HZ(.5))
-    lx = xi - s * .5                                                                                                        # ladder: stiles, rungs, the cage hoops
-    for e in (-.55, .55): a.b((.14, CAT + 3.4 - F, .2), (lx, (F + CAT + 3.4) / 2, lz + e), ST(.44))
-    for k in range(int((CAT - F) / .9)): a.c(.05, 1.1, (lx, F + .7 + k * .9, lz), ST(.55), 6, (90, 0, 0))
-    for k in range(4):
-        y = CAT - 6.6 + k * 2.4 if k < 3 else CAT + 2.6
+    lx = xi - s * .5                                                                                                        # ladder (v2, user: "they go up too far"): stiles stop at the deck,
+    for e in (-.55, .55):                                                                                                   # goose-neck grab rails curl over onto it
+        a.b((.14, CAT - F, .2), (lx, (F + CAT) / 2, lz + e), ST(.44))
+        a.t([(lx, CAT - .2, lz + e), (lx, CAT + .9, lz + e), (lx + s * .25, CAT + 1.2, lz + e), (xi + s * .35, CAT + 1.2, lz + e), (xi + s * .6, CAT + .9, lz + e), (xi + s * .6, CAT + .05, lz + e)], .06, ST(.5), 6)
+    for k in range(int((CAT - F - .5) / .9)): a.c(.05, 1.1, (lx, F + .7 + k * .9, lz), ST(.55), 6, (90, 0, 0))
+    for k in range(3):
+        y = CAT - 6.6 + k * 2.4
         a.t([(lx, y, lz - .7), (lx - s * 1.1, y, lz - .7), (lx - s * 1.4, y, lz), (lx - s * 1.1, y, lz + .7), (lx, y, lz + .7)], .05, ST(.45), 5)
-    for e in (-.6, 0, .6): a.b((.08, 7.0, .08), (lx - s * (1.4 if e == 0 else 1.1), CAT - 3.0, lz + e), ST(.45))
+    for e in (-.6, 0, .6): a.b((.08, 4.9, .08), (lx - s * (1.4 if e == 0 else 1.1), CAT - 4.15, lz + e), ST(.45))
 
 
 def hoist(P, rng):
@@ -432,12 +488,18 @@ def hoist(P, rng):
     tr.b((1.7, .3, .8), (0, -.6, 0), IR(.3), .04)
     tr.add(at(lathe([(0, 0), (.6, 0), (.7, .3), (.7, 1.3), (.55, 1.6), (0, 1.6)], 14), (0, -2.4, 0)), HZ(.55), True)
     tr.c(.5, .4, (.75, -1.6, 0), IR(.3), 12, (0, 0, 90)); tr.b((.3, .5, .3), (-.8, -1.4, 0), IR(.25))
-    hy = F + 10.5 - (y - 1.3)
-    for e in (-.18, .18): tr.t([(e, -2.4, 0), (e * 1.2, hy + 1.3, .05)], .05, ST(.55), 4)
-    tr.t([(.45, -2.4, .1), (.55, -5.0, .3), (.4, -7.5, .1)], .04, ST(.5), 4)                                                    # the hand chain
-    tr.b((.5, .7, .35), (0, hy + .9, 0), IR(.3), .04)
-    tr.add(at(ring_tube(V(0, 0, 0), .45, .1, 12, 5, 'Z'), (0, hy + .1, 0)), IR(.3), True); tr.b((.12, .5, .12), (.38, hy + .5, 0), IR(.3))
-    for e in (-1, 1): tr.t([(0, hy - .3, 0), (e * .9, hy - 2.0, .3), (e * .4, hy - 3.3, .1), (0, hy - 3.6, 0)], .1, HZ(.48), 6)  # the sling, hanging
+    hy = F + 10.5 - (y - 1.3)                                                                                               # (v2, user: "make the crane hanging look better")
+    chain(tr, 0, -2.4, hy + 1.65, 0, ST(.42))                                                                               # the load chain, real links
+    tr.b((.75, 1.0, .5), (0, hy + 1.15, 0), HZ(.55), .06); tr.c(.36, .56, (0, hy + 1.1, 0), IR(.3), 14, (90, 0, 0))       # bottom block: cheeks + sheave
+    for e in (-1, 1): bolts(tr, [(e * .22, hy + 1.45, -.26), (e * .22, hy + .85, -.26)], ST(.55), .05, .04)
+    tr.c(.13, .3, (0, hy + .5, 0), ST(.5), 10)                                                                                # swivel
+    hk = [(0, hy + .4, 0), (0, hy - .2, 0)] + [(.38 + math.cos(t) * .38, hy - .55 + math.sin(t) * .38, 0) for t in [math.pi * (1 + q / 8) for q in range(1, 12)]]
+    tr.add(tube([V(*p) for p in hk], [.14, .14] + [.14 - .07 * q / 10 for q in range(11)], 8, True, True), IR(.3), True)      # the forged J hook, tapering to its tip
+    tr.b((.05, .55, .06), (.36, hy - .02, 0), ST(.6), 0, (0, 0, -42))                                                       # safety latch
+    tr.t([(.12, hy - .82, -.1), (.02, hy - 1.9, -.2), (.18, hy - 2.9, -.12), (.55, hy - 3.15, 0), (.92, hy - 2.7, .1), (.86, hy - 1.7, .16), (.62, hy - .84, .1)], .09, HZ(.5), 8)   # round sling over the bowl, slack
+    tr.b((.32, .42, .04), (.06, hy - 1.6, -.3), LT(.7), 0, (0, 0, 6))                                                       # its tag
+    L = F + 5.6 - (y - 1.3)
+    tr.t([(.95, -1.85, .3), (1.0, L + .4, .34), (1.06, L, .28), (1.12, L + .4, .18), (1.1, -1.85, .12)], .03, ST(.5), 4)    # the hand chain loop
 
 
 def bay():
@@ -478,7 +540,7 @@ def bay():
         for e in (-2.0, 2.0): a.b((.1, TOP - dy - 1.5, .1), (dx + e, (dy + 1.5 + TOP) / 2, z), ST(.5))
         a.b((5.2, .16, .3), (dx, dy - 1.6, z), ST(.42))
     a.b((1.6, 1.0, 1.4), (dx + 3.1, dy, zm + 2.0), IR(.26), .04); a.t([(dx + 3.9, dy, zm + 2.0), (dx + 4.6, dy + .4, zm + 2.0), (XR + 8.0, TOP - .2, zm + 2.2)], .06, IR(.3), 5)
-    for x, z, st in ((-5.0, ZB1 + 6.0, 'ok'), (1.5, ZB1 + 12.0, 'broken'), (-5.0, ZA0 - 6.0, 'hang'), (12.0, ZA0 - 5.0, 'ok')): pendant(a, x, TOP - 9.0, z, rng, st)
+    for x, z, st in ((-5.0, ZB1 + 6.0, 'ok'), (1.5, ZB1 + 12.0, 'broken'), (-5.0, ZA0 - 6.0, 'hang'), (12.0, ZA0 - 5.0, 'ok')): pendant(a, x, TOP - 7.6, z, rng, st)
     catwalk(P, 'W', rng); catwalk(P, 'E', rng); hoist(P, rng)
     a.b((XL - XR + 2.4, .6, ZA0 - ZB1), (0, F - .3, zm), pc(.36))                                                          # floor: poured bays, one patched, a drain
     for i in range(4):
@@ -508,11 +570,12 @@ def bay():
         if k == 1: a.t([(rx, F + 7.1, z), (rx - .1, F + 6.5, z)], .04, ST(.5), 5); continue
         hx(a, [(rx + e, y, z + d) for e in (-.35, .35) for y, d in ((F + 6.5, -.6), (F + 6.5, .6), (F + 3.4, -.75), (F + 3.4, .75))], HZ(.58 + k * .02)); a.c(.42, .5, (rx, F + 6.55, z), HZ(.6), 12)
         for e in (-1, 1): a.t([(rx, F + 3.4, z + e * .38), (rx + .15, F + 1.4, z + e * .45)], .24, HZ(.56), 8)
-    for (x, z, h, yaw) in ((XL - 4.0, ZA0 - 7.0, 0, 8), (XL - 4.2, ZA0 - 7.2, 4.0, -6), (XL - 8.6, ZA0 - 6.4, 0, 20)):     # shipping crates (two stacked), banded
-        c = At(P, x, F + h, z, yaw); c.b((4.0, 4.0, 4.0), (0, 2.0, 0), CV(.28 + h * .01), .06)
-        for e in (-1.4, 1.4): c.b((4.06, .2, .12), (0, 2.0 + e, 2.03), IR(.25)); c.b((4.06, .2, .12), (0, 2.0 + e, -2.03), IR(.25))
-        for e in (-1, 1): c.b((.2, 4.06, 4.06), (e * 1.4, 2.0, 0), IR(.24))
-        c.b((1.6, 1.0, .03), (0, 2.6, -2.05), HZ(.55))
+    crate(P, 14.5, ZA0 - 6.0, 8, rng); crate(P, 14.3, ZA0 - 6.1, -6, rng, 4.0, 4.0, True); crate(P, 9.8, ZA0 - 5.0, 22, rng, 0, 3.0)   # crates by the door, banded
+    for k, (x, z, tp) in enumerate(((18.2, ZA0 - 9.6, False), (19.9, ZA0 - 10.2, False), (18.9, ZA0 - 11.8, False), (12.2, ZA0 - 9.8, True))):
+        drum(P, x, z, rng, (HZ(.5 - k * .03) if k != 1 else IR(.3)), tp, 30 * k)
+    sw.put(A.parts_shelf(3), 18.5, None, F, 0)                                                                            # the map's own: a parts shelf on the vault wall,
+    At(P, -14.0, F, ZA0 - 4.0, 8).put(Cp.barricade(7, 8.0), 0, 0, 0, 0)                                                    # the survivors' barricade at the outer door
+    At(P, 19.0, F, ZB1 + 2.2, 0).put(Bp.rubble(4, 1.8, .4), 0, 0, 0, 0)                                                     # the spall's rubble at the wall foot
     for x, k in ((20.0, 'rust'), (-19.0, 'damp'), (11.0, 'soot')): card(sw, k, -x, F + (16.0 if k != 'rust' else 19.5), .2, 3.4, 4.2, .1)
     return P
 
@@ -782,7 +845,11 @@ def obs():
     g = At(P, -10.0, F, ZW1 + 6.5, -20)                                                                                     # overturned gurney
     g.b((2.4, .2, 6.2), (0, 1.3, 0), ST(.46), .05, (0, 0, 80)); g.b((2.2, .18, 6.0), (.35, 1.3, 0), CV(.42), 0, (0, 0, 80))
     for z in (-2.6, 2.6): g.t([(-.9, .3, z), (.8, 2.2, z)], .07, ST(.5), 6); g.c(.25, .12, (.9, 2.4, z), IR(.2), 10, (0, 0, 90))
-    card(wall(P, 'E', XL), 'damp', -(ZW1 + 6.0), F + 9.5, .3, 3.0, 4.5, .15)
+    ew = wall(P, 'E', XL)                                                                                                    # the map's own furniture: bench + pegboard, cabinets
+    ew.put(A.workbench(), -192.0, None, F, 0); ew.put(A.pegboard(5, 8.0, 4.5), -192.0, None, F + 4.4, 0)
+    for k, zz in enumerate((182.6, 184.4)): ew.put(A.filing_cabinet(11 + k, 4, 2 if k else -1), -zz, None, F, 0)
+    wall(P, 'W', XR).put(A.filing_cabinet(14, 3, 1), 182.8, None, F, 0)
+    card(ew, 'damp', -(ZW1 + 6.0), F + 9.5, .3, 3.0, 4.5, .15)
     floor_card('scuff', 0, (z0 + z1) / 2, 16, 10, 5, .25); floor_card('splash', tx - 1, tz - 2.8, 7, 5, 20, .4)
     return P
 
@@ -822,9 +889,6 @@ def debris():
         x, z = rng.uniform(-8, 4), rng.uniform(ZA0 - 7, ZA0 - 2.0); a.c(.045, .2, (x, F + .1, z), BS(.6, k), 6, (0, rng.uniform(0, 180), 90))
     s = At(P, 5.5, F, ZA0 - 4.5, 30)                                                                                         # stool on its side
     s.c(.75, .12, (0, .75, 0), IR(.3), 12, (0, 0, 90)); [s.t([(.7, .75 + math.cos(q * 2.1) * .5, math.sin(q * 2.1) * .5), (-1.6, .75 + math.cos(q * 2.1) * .65, math.sin(q * 2.1) * .65)], .05, ST(.45), 5) for q in range(3)]
-    c = At(P, -14.0, F, ZA0 - 3.0, 12)                                                                                      # crate, lid knocked off
-    c.b((2.6, 1.7, 1.8), (0, .85, 0), CV(.3), .04); [c.b((2.7, .14, .1), (0, y, e * .93), IR(.25)) for y in (.3, 1.4) for e in (-1, 1)]
-    c.b((2.6, .12, 1.8), (.6, .15, -2.0), CV(.32), .03, (0, 25, 4))
     for k in range(3): x = rng.uniform(-10, 10); z = rng.uniform(ZB1 + 3, ZA0 - 3); a.b((1.2, .3, .8), (x, F + .15, z), CV(.3), .03, (0, rng.uniform(0, 90), 0))   # dropped cases
     vx, vz = VENT                                                                                                           # the airlock: under the vent
     a.b((2.6, .06, 2.5), (vx - 3.0, F + .35, vz + 2.0), SS(.38), 0, (14, 32, -9)); a.b((2.6, .06, 2.5), (vx + 2.0, F + .2, vz - 3.2), SS(.36), 0, (-6, -20, 5))

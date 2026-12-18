@@ -359,7 +359,7 @@ def typewriter():
 
 # ------------------------------------------------------------------ day room / staff
 def fireplace():
-    """chimney breast with a cast-iron grate, marble surround + mantel, an overmantel mirror (dark), clock; back on z 0
+    """chimney breast with a cast-iron grate, marble surround + mantel, clock; back on z 0
     (the loop island in the day room uses two back to back)"""
     P = Prop('Fireplace'); W = 7.0
     # chimney breast: full width to the mantel, stepped in above it (a sloped corbel), skirting, picture rail, cornice,
@@ -374,7 +374,7 @@ def fireplace():
     bx(P, (6.4, .35, 1.2), (0, 4.75, -2.7), S('terrazzo', base=.7))
     for x in (-2.4, 2.4): bx(P, (.7, 4.6, .7), (x, 2.3, -2.75), S('terrazzo', base=.66))
     bx(P, (2.4, .5, .8), (0, .25, -2.3), IRON(.3)); [bx(P, (.12, .7, .7), (-.9 + i * .3, .8, -2.4), IRON(.22), 0) for i in range(7)]
-    bx(P, (4.4, 3.2, .2), (0, 7.0, -2.5), BRASS(.35)); bx(P, (3.9, 2.7, .05), (0, 7.0, -2.62), GLASS(.24))
+    # (the overmantel mirror stood 0.6 off the breast and read as two floating boards from the side: removed, user 2026-12-18)
     bx(P, (6.8, .3, 3.4), (0, -.0 + .15, -3.2), S('terrazzo', base=.5))                         # hearth
     P.add(at(lathe([(.5, 0), (.5, .2), (.35, .3), (.35, .9), (0, 1.2)], 8), (1.8, 4.92, -2.7)), OAK(.4))
     return P

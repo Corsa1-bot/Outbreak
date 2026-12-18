@@ -83,6 +83,7 @@ require(World.WardenEgg).start() -- Map 2 easter egg: tape logs + subtitles, the
 require(World.ItemGlow).start() -- every map: outlines on the nearest fuses, syringes, defibs, unread files, unplayed tapes
 task.spawn(require(World.WardenKey).start) -- Map 2: key pickups turning + humming, part toasts
 require(World.LabZ1FX).start() -- Map 2/3: the Vault Antechamber's mist, sparks, beacon (Build/LabZ1)
+require(World.LabFX).start() -- Map 3: the Lab's ambient VFX (Level1.FX anchors, Build/BuildLab)
 require(World.VaultEnding).start() -- Map 2 END part 2: the walk into Map 3, the Subject, the shot (Dev: workspace DevVaultEnd)
 task.spawn(require(World.VaultCutscene).start) -- Map 2: the vault door opening with the whole key, TO BE CONTINUED card
 task.spawn(require(Client.UI.KeyTracker).start) -- the Warden's Key (Map 2) / TOWER PARTS (Map 1) checklist under the round counter

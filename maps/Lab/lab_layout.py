@@ -1,0 +1,515 @@
+# Map 3 "The Lab": the ONE layout (assets/design/Map3/PLAN.md, research 01 sections 2a-2d). Every number the shell builder
+# (src/server/Build/BuildLab.luau), the Blender kit placer (lab_dress.py) and the hooks contract (assets/design/Map3/HOOKS.md)
+# use comes from here.  python maps/Lab/lab_layout.py  -> src/server/Build/LabLayout.luau (generated, do not hand-edit)
+# World frame = LabZ1's (Blackwell's): antechamber floor F = -46, +X = LEFT walking in (= WEST), the spine = x 0 running
+# +Z north. Rooms are axis rects (x0, x1, z0, z1) with a floor and a roof; walls stand OUTSIDE the rect (T thick), so two
+# rooms that share a wall sit T apart and ONE of them owns it (skip on the other). The core is a circle round CORE.
+import math, os, json
+
+F = -46.0
+T = 2.0                     # wall thickness
+CORE = (0.0, 354.0)         # the reactor core's centre (x, z)
+R_IN, R_OUT = 70.0, 76.0    # its wall
+PIT, RING0, RING18, RING36, CROOF = -70.0, -46.0, -28.0, -10.0, 44.0
+COL_R = 16.0                # the containment column (32 across)
+OBS_Y = 0.0                 # Director's Observatory floor (+46 over ring 0)
+
+BOXES, HOOKS, SPAWNS, ZONES, DOORS, LIGHTS, FX, STAIRS = [], [], [], [], [], [], [], []
+
+# palette per zone (shell pass; the kit dresses over it). (material, r, g, b)
+PAL = {
+    'decon_wall': ('SmoothPlastic', 176, 180, 178), 'decon_floor': ('CeramicTiles', 150, 154, 152), 'decon_ceil': ('SmoothPlastic', 120, 124, 124),
+    'wing_wall': ('SmoothPlastic', 58, 66, 70), 'wing_floor': ('CeramicTiles', 44, 50, 52), 'wing_ceil': ('Concrete', 50, 54, 56),
+    'cafe_wall': ('Plaster', 150, 140, 124), 'cafe_floor': ('Concrete', 112, 108, 100), 'cafe_ceil': ('SmoothPlastic', 140, 136, 128),
+    'server_wall': ('SmoothPlastic', 46, 52, 58), 'server_floor': ('DiamondPlate', 60, 64, 68), 'server_ceil': ('Concrete', 30, 33, 36),
+    'core_wall': ('Concrete', 78, 82, 84), 'core_floor': ('Concrete', 66, 70, 72), 'core_ceil': ('Concrete', 44, 48, 50),
+    'hall_wall': ('SmoothPlastic', 96, 104, 106), 'hall_floor': ('Concrete', 70, 74, 74), 'hall_ceil': ('Concrete', 52, 56, 58),
+    'obs_wall': ('SmoothPlastic', 40, 45, 50), 'obs_floor': ('Concrete', 68, 70, 72), 'obs_ceil': ('SmoothPlastic', 48, 52, 56),
+    'steel': ('SmoothPlastic', 88, 94, 100), 'grate': ('DiamondPlate', 70, 76, 82), 'rail': ('SmoothPlastic', 196, 160, 52),
+    'glass': ('Glass', 150, 184, 196), 'fill': ('Concrete', 60, 62, 64), 'lab1': ('SmoothPlastic', 150, 150, 146),
+}
+
+
+def box(name, room, kind, c, s, pal, yaw=0.0, collide=True):
+    """c = centre (x, y, z), s = size (x, y, z) in the box's own frame, yaw degrees about +Y"""
+    m, r, g, b = PAL[pal]
+    BOXES.append(dict(n=name, room=room, k=kind, c=[round(v, 3) for v in c], s=[round(v, 3) for v in s], yaw=round(yaw, 3), m=m, col=(r, g, b), cc=collide))
+
+
+def holes_cut(u0, u1, y0, y1, holes):
+    """a wall face (u, y) minus holes (u0, u1, y0, y1) -> rectangles"""
+    us = sorted({u0, u1} | {h[i] for h in holes for i in (0, 1) if u0 < h[i] < u1}); out = []
+    for a, b in zip(us, us[1:]):
+        m = (a + b) / 2; ys = [(y0, y1)]
+        for h in holes:
+            if h[0] < m < h[1]: ys = [q for p, r in ys for q in ((p, min(r, h[2])), (max(p, h[3]), r)) if q[1] - q[0] > .05]
+        out += [(a, b, p, r) for p, r in ys]
+    return out
+
+
+def wall_x(name, room, z0, z1, x, y0, y1, holes, pal, side):
+    """a wall along z at x (side +1: it stands x..x+T, -1: x-T..x); holes in z"""
+    xc = x + side * T / 2
+    for i, (a, b, p, q) in enumerate(holes_cut(z0, z1, y0, y1, holes)):
+        box('%s_%d' % (name, i), room, 'wall', (xc, (p + q) / 2, (a + b) / 2), (T, q - p, b - a), pal)
+
+
+def wall_z(name, room, x0, x1, z, y0, y1, holes, pal, side):
+    zc = z + side * T / 2
+    for i, (a, b, p, q) in enumerate(holes_cut(x0, x1, y0, y1, holes)):
+        box('%s_%d' % (name, i), room, 'wall', ((a + b) / 2, (p + q) / 2, zc), (b - a, q - p, T), pal)
+
+
+ROOMS = {}
+
+
+def room(name, zone, x0, x1, z0, z1, floor, roof, pal, skip='', holes=None, floor_slab=True, roof_slab=True, label=None, wall_floor=None):
+    """holes: {'N'|'S'|'E'|'W': [(u0, u1, y0, y1)]} with u = x on N/S walls, z on E/W walls (absolute). N = +z, S = -z,
+    W = +x (west, left walking in), E = -x"""
+    holes = holes or {}; ROOMS[name] = dict(zone=zone, r=(x0, x1, z0, z1), f=floor, top=roof, skip=skip, holes=holes, wf=wall_floor)
+    y0, y1 = (wall_floor if wall_floor is not None else floor) - 1.0, roof + 1.0
+
+    def ext(side, at):            # does side's wall close the corner at u = at?
+        return side not in skip and not any(h[0] - .01 <= at <= h[1] + .01 for h in holes.get(side, []))
+    for sd, z, sg in (('S', z0, -1), ('N', z1, 1)):
+        if sd not in skip: wall_z(name + '_W' + sd, name, x0 - T * ext('E', z), x1 + T * ext('W', z), z, y0, y1, holes.get(sd, []), pal + '_wall', sg)
+    if 'E' not in skip: wall_x(name + '_WE', name, z0, z1, x0, y0, y1, holes.get('E', []), pal + '_wall', -1)
+    if 'W' not in skip: wall_x(name + '_WW', name, z0, z1, x1, y0, y1, holes.get('W', []), pal + '_wall', 1)
+    if floor_slab: box(name + '_Floor', name, 'floor', ((x0 + x1) / 2, floor - .5, (z0 + z1) / 2), (x1 - x0, 1, z1 - z0), pal + '_floor')
+    if roof_slab: box(name + '_Roof', name, 'ceil', ((x0 + x1) / 2, roof + .5, (z0 + z1) / 2), (x1 - x0 + 2 * T, 1, z1 - z0 + 2 * T), pal + '_ceil')
+    ZONES.append(dict(name=name, zone=zone, c=[(x0 + x1) / 2, floor, (z0 + z1) / 2], s=[x1 - x0, roof - floor, z1 - z0], label=label or name))
+
+
+def stair(name, room_, x0, x1, z0, z1, ya, yb, axis, pal, rise=.55):
+    """straight flight on a rect: ya at the low end of the axis, yb at the high end (axis 'z+' climbs toward +z etc.);
+    solid treads (closed under-body: nobody wedges under it)"""
+    n = max(1, int(math.ceil(abs(yb - ya) / rise))); dy = (yb - ya) / n
+    L = (z1 - z0) if axis[0] == 'z' else (x1 - x0); run = L / n; sgn = 1 if axis[1] == '+' else -1
+    low = min(ya, yb) - 1.0
+    for i in range(n):
+        top = ya + dy * (i + 1)
+        a = i * run
+        if axis[0] == 'z':
+            zz0 = z0 + a if sgn > 0 else z1 - a - run
+            box('%s_T%d' % (name, i), room_, 'stair', ((x0 + x1) / 2, (top + low) / 2, zz0 + run / 2), (x1 - x0, top - low, run + .02), pal)
+        else:
+            xx0 = x0 + a if sgn > 0 else x1 - a - run
+            box('%s_T%d' % (name, i), room_, 'stair', (xx0 + run / 2, (top + low) / 2, (z0 + z1) / 2), (run + .02, top - low, z1 - z0), pal)
+    STAIRS.append(dict(name=name, r=(x0, x1, z0, z1), ya=ya, yb=yb, axis=axis))
+
+
+def hook(kind, name, pos, yaw=0.0, **attrs):
+    HOOKS.append(dict(kind=kind, name=name, pos=[round(v, 3) for v in pos], yaw=yaw, attrs=attrs))
+
+
+def spawn(name, zone, pos, burst=False, **attrs):
+    SPAWNS.append(dict(name=name, pos=[round(v, 3) for v in pos], attrs=dict(Zone=zone, Ground=True, **({'Burst': True} if burst else {}), **attrs)))
+
+
+def door(name, opens, cost, pos, yaw, w, h, kind='Door', zone_from=None):
+    """a buy door: shutter in the opening (pos = floor centre of the opening, yaw: LookVector = toward the zone it opens)"""
+    DOORS.append(dict(name=name, opens=opens, cost=cost, pos=[round(v, 3) for v in pos], yaw=yaw, w=w, h=h, kind=kind))
+
+
+def light(zone, group, pos, color, bright, rng, kind='Point', shadows=False, name='LabLamp', face=None, angle=None):
+    LIGHTS.append(dict(zone=zone, group=group, pos=[round(v, 3) for v in pos], col=color, b=bright, r=rng, k=kind, sh=shadows, n=name, face=face, ang=angle))
+
+
+def polar(r, th, y=0.0):
+    """core frame: th degrees from +Z (north) toward +X (west)"""
+    t = math.radians(th); return (CORE[0] + r * math.sin(t), y, CORE[1] + r * math.cos(t))
+
+
+# =====================================================================================================  zone 1 (LabZ1)
+# The antechamber is LabZ1's kit (render-only meshes): its colliders + the closed vault leaf live here.
+A = 'Ante'
+ROOMS[A] = dict(zone=1, r=(-24, 24, 121, 202), f=F, top=-18)
+box('Ante_Floor', A, 'floor', (0, F - .5, 161.5), (52, 1, 81), 'fill')
+for s in (-1, 1):
+    x = s * 25
+    if s < 0:  # the -X (east) wall: the decon door z 187-195, 12 tall
+        for i, (a, b, p, q) in enumerate(holes_cut(121, 202, F, -18, [(187, 195, F, F + 12)])):
+            box('Ante_WallE_%d' % i, A, 'wall', (x, (p + q) / 2, (a + b) / 2), (2, q - p, b - a), 'fill')
+    else:
+        box('Ante_WallW', A, 'wall', (x, (F - 18) / 2, 161.5), (2, 28, 81), 'fill')
+box('Ante_Ceil', A, 'ceil', (0, -17.5, 161.5), (52, 1, 85), 'fill')
+for z0, z1 in ((152, 154), (178, 180)):                               # pressure walls A + B: a 13 x 14 doorway
+    for i, (a, b, p, q) in enumerate(holes_cut(-24, 24, F, -18, [(-6.5, 6.5, F, F + 14)])):
+        box('Ante_P%d_%d' % (z0, i), A, 'wall', ((a + b) / 2, (p + q) / 2, (z0 + z1) / 2), (b - a, q - p, z1 - z0), 'fill')
+box('Ante_LeafA', A, 'wall', (5.2, F + 7, 153), (2.6, 14, 1.0), 'fill')   # the jammed outer leaf's 2.6 at the +X jamb
+for s in (-1, 1):                                                     # the airlock chamber is 22 wide: filler both sides
+    box('Ante_LockFill%d' % s, A, 'wall', (s * 17.5, (F - 18) / 2, 166), (13, 28, 24), 'fill')
+box('Ante_LockCeil', A, 'ceil', (0, -27.5, 166), (22, 1, 24), 'fill')
+box('Ante_ObsCeil', A, 'ceil', (0, -27.5, 191), (48, 1, 22), 'fill')
+for i, (a, b, p, q) in enumerate(holes_cut(-24, 24, F, -18, [(-18, 18, F + 4, F + 13)])):     # the window wall (z 202..203.2)
+    box('Ante_Win_%d' % i, A, 'wall', ((a + b) / 2, (p + q) / 2, 202.6), (b - a, q - p, 1.2), 'fill')
+box('Ante_WinGlass', A, 'glass', (0, F + 8.5, 202.6), (36, 9, .3), 'glass')
+box('Ante_Vault', A, 'wall', (0, (F - 18) / 2, 120), (52, 28, 2), 'fill')    # behind the bore: the vault wall + the closed leaf
+hook('marker', 'PlayerSpawn', (0, F, 140), 180)
+ZONES.append(dict(name='Ante', zone=1, c=[0, F, 161.5], s=[48, 28, 81], label='Vault Antechamber'))
+
+# =====================================================================================================  zone 2 Decon Halls
+# c1 east from the decon door, U1 south, c2 west, the stair down north UNDER c1 into the Specimen Wing; the hub (decon
+# control) off c1's east end holds the East Long Hall's blast door. Floors -46, roofs 20 (tight).
+DR = F + 20
+room('DeconC1', 2, -92, -26, 185, 197, F, DR, 'decon', skip='WE', label='Decon Halls')
+room('DeconU1', 2, -104, -92, 153, 197, F, DR, 'decon', skip='E', holes={'W': [(185, 197, F, DR), (153, 165, F, DR)]})
+room('DeconC2', 2, -92, -46, 153, 165, F, DR, 'decon', skip='WE')
+room('DeconHub', 2, -126, -106, 165, 217, F, DR, 'decon', skip='W', holes={'N': [(-124, -110, F, F + 14)]}, label='Decon Control')
+wall_x('Decon_HubLine', 'DeconHub', 151, 219, -106, F - 1, DR + 1, [(185, 197, F, F + 12)], 'decon_wall', 1)
+# the stair: landing -46 (z 153..163), flight down to -66 (z 163..200), foot z 200..202; under c1's slab from z 183
+ST_X0, ST_X1 = -46.0, -34.0
+ROOMS['DeconStair'] = dict(zone=2, r=(ST_X0, ST_X1, 153, 202), f=F, top=DR)
+ZONES.append(dict(name='DeconStair', zone=2, c=[(ST_X0 + ST_X1) / 2, F - 20, 177.5], s=[ST_X1 - ST_X0, DR - F + 20, 49], label='Decon Halls'))
+for sd, x, sg, hl in (('E', ST_X0, -1, [(153, 165, F, DR)]), ('W', ST_X1, 1, [])):     # its side walls stop under c1's slab
+    wall_x('DeconStair_W%sHi' % sd, 'DeconStair', 151, 183, x, F - 21, DR + 1, hl, 'decon_wall', sg)
+    wall_x('DeconStair_W%sLo' % sd, 'DeconStair', 183, 202, x, F - 21, F - 1, [], 'decon_wall', sg)
+wall_z('DeconStair_WS', 'DeconStair', ST_X0 - T, ST_X1 + T, 153, F - 1, DR + 1, [], 'decon_wall', -1)
+box('DeconStair_Landing', 'DeconStair', 'floor', ((ST_X0 + ST_X1) / 2, F - .5, 158), (12, 1, 10), 'decon_floor')
+stair('DeconStair_Flight', 'DeconStair', ST_X0, ST_X1, 163, 200, F, F - 20, 'z+', 'decon_floor')
+box('DeconStair_Foot', 'DeconStair', 'floor', ((ST_X0 + ST_X1) / 2, F - 20.5, 201), (12, 1, 2), 'wing_floor')
+box('DeconStair_RoofHi', 'DeconStair', 'ceil', ((ST_X0 + ST_X1) / 2, DR + .5, 168), (16, 1, 30), 'decon_ceil')
+box('DeconStair_RoofLo', 'DeconStair', 'ceil', ((ST_X0 + ST_X1) / 2, F - 2.0, 192.5), (12, 1, 19), 'decon_ceil')   # under c1's floor slab
+door('Door_Decon', 2, 750, (-25.0, F, 191), 90, 8, 12)                # LabZ1's decon door (x -24, z 187..195)
+door('Door_Wing', 3, 1000, ((ST_X0 + ST_X1) / 2, F - 20, 202.2), 180, 12, 12)
+hook('CoolantSpot', 'CoolantB', (-98, F, 160), 0, Spot='B')
+light(2, 'Main', (-60, DR - 1.2, 191), (205, 225, 255), 1.4, 15, 'Surface', face='Bottom', angle=100)
+
+# =====================================================================================================  zone 3 Specimen Wing
+WF, WR = F - 20, F + 24                                                # floor -66, roof -22 (44 tall)
+WZ0, WZ1 = 203.2, 270.0
+VP = 10.0                                                              # viewport half angle (two 5-degree core segments a side)
+VPW = R_OUT * math.sin(math.radians(VP))                               # its half width at the core's outer face (13.2)
+room('Wing', 3, -100, 90, WZ0, WZ1, WF, WR, 'wing', skip='S',
+     holes={'N': [(-VPW, VPW, WF, WF + 40), (70, 82, WF, WF + 16)]}, label='Specimen Wing')
+for i, (a, b, p, q) in enumerate(holes_cut(-102, 92, WF - 1, WR + 1, [(-24.1, 24.1, F - 1, WR + 2), (ST_X0, ST_X1, WF, WF + 12)])):
+    box('Wing_WS_%d' % i, 'Wing', 'wall', ((a + b) / 2, (p + q) / 2, 202.2), (b - a, q - p, 2), 'wing_wall')
+box('Wing_WS_Under', 'Wing', 'wall', (0, (WF - 1 + F) / 2, 202.6), (48.2, F - WF + 1, 1.2), 'wing_wall')   # below LabZ1's window wall
+# the S viewport: a 26 x 40 glass bay through to the core (z 272..279), the coolant rig in front
+SVZ = CORE[1] - R_OUT * math.cos(math.radians(VP)) + .3                # the outer face at the bay's sides (279.5)
+box('Wing_SVPortGlass', 'Wing', 'glass', (0, WF + 20, CORE[1] - R_OUT - .3), (2 * VPW, 40, .3), 'glass')
+for s in (-1, 1): box('Wing_SVPortSide%d' % s, 'Wing', 'wall', (s * (VPW + 1), WF + 20.5, (272 + SVZ) / 2), (2, 41, SVZ - 272), 'wing_wall')
+box('Wing_SVPortHead', 'Wing', 'wall', (0, WF + 41, (272 + SVZ) / 2), (2 * VPW + 4, 2, SVZ - 272), 'wing_wall')
+box('Wing_SVPortSill', 'Wing', 'floor', (0, WF - .5, (270 + CORE[1] - R_OUT) / 2), (2 * VPW, 1, CORE[1] - R_OUT - 270), 'wing_floor')
+hook('Viewport', 'ViewportS', (0, WF + 20, CORE[1] - R_OUT - .3), 0, Dir='S')
+hook('CoolantRig', 'CoolantRig', (0, WF, 274.5), 0)
+hook('PowerSwitch', 'PowerSwitch', (10.0, WF, 272.5), 0)
+hook('TankBig', 'TankBig', (0, WF, 244), 0, Row=0)
+TANKS = []
+for row, z in ((1, 218.0), (2, 236.0), (3, 254.0)):
+    for x in (-82, -64, -46, -28, 28, 46, 64, 80):
+        if row == 2 and abs(x) == 28: continue                           # the lane round the big tank
+        TANKS.append((x, z, row)); hook('Tank', 'Tank_%d_%d' % (row, x), (x, WF, z), 0, Row=row)
+hook('CoolantSpot', 'CoolantD', (-90, WF, 262), 0, Spot='D')
+light(3, 'Main', (0, WR - 1.5, 236), (205, 225, 255), 1.0, 24, 'Spot', shadows=True, face='Bottom', angle=60)
+
+# =====================================================================================================  zone 4 Cafeteria
+CX0, CX1, CZ0, CZ1 = 84.0, 164.0, 290.0, 390.0
+CR = F + 22
+room('CafeStair', 4, 70, 82, 272, 310, WF, CR, 'cafe', skip='SW', floor_slab=False, label='Cafeteria Stair')
+stair('CafeStair_Flight', 'CafeStair', 70, 82, 272, 306, WF, F, 'z+', 'cafe_floor')
+box('CafeStair_Top', 'CafeStair', 'floor', (76, F - .5, 308), (12, 1, 4), 'cafe_floor')
+room('Cafe', 4, CX0, CX1, CZ0, CZ1, F, CR, 'cafe', roof_slab=False,
+     holes={'E': [(298, 310, F, F + 12), (CORE[1] - VPW, CORE[1] + VPW, F + 2, F + 18)], 'N': [(112, 124, F, F + 12)]}, label='Cafeteria')
+# the roof: the dropped ceiling broken open to +34 over the middle (x 104..144, z 320..360)
+for nm, (x0, x1, z0, z1) in (('S', (CX0 - T, CX1 + T, CZ0 - T, 320)), ('N', (CX0 - T, CX1 + T, 360, CZ1 + T)), ('E', (CX0 - T, 104, 320, 360)), ('W', (144, CX1 + T, 320, 360))):
+    box('Cafe_Roof' + nm, 'Cafe', 'ceil', ((x0 + x1) / 2, CR + .5, (z0 + z1) / 2), (x1 - x0, 1, z1 - z0), 'cafe_ceil')
+for nm, (x0, x1, z0, z1) in (('S', (102, 146, 318, 320)), ('N', (102, 146, 360, 362)), ('E', (102, 104, 320, 360)), ('W', (144, 146, 320, 360))):
+    box('Cafe_Well' + nm, 'Cafe', 'wall', ((x0 + x1) / 2, CR + 6.5, (z0 + z1) / 2), (x1 - x0, 13, z1 - z0), 'cafe_wall')
+box('Cafe_RoofHi', 'Cafe', 'ceil', (124, CR + 13.5, 340), (44, 1, 44), 'cafe_ceil')
+# the kitchen (x 136..164, z 362..390): a partition with a 10-wide pass (the choke)
+wall_z('Cafe_KitS', 'Cafe', 134, CX1, 362, F - 1, CR, [(144, 154, F, F + 10)], 'cafe_wall', -1)
+wall_x('Cafe_KitE', 'Cafe', 362, CZ1, 136, F - 1, CR, [], 'cafe_wall', -1)
+# the W viewport: a short reveal from the cafe wall to the core's outer face, glass at the core
+VWX = CORE[0] + R_OUT * math.cos(math.radians(VP)) - .3
+for s in (-1, 1): box('Cafe_VPortSide%d' % s, 'Cafe', 'wall', ((VWX + 82) / 2, F + 10, CORE[1] + s * (VPW + 1)), (82 - VWX, 18, 2), 'cafe_wall')
+box('Cafe_VPortGlass', 'Cafe', 'glass', (CORE[0] + R_OUT + .3, F + 10, CORE[1]), (.3, 16, 2 * VPW), 'glass')
+box('Cafe_VPortSill', 'Cafe', 'floor', ((VWX + 82) / 2, F + 1.5, CORE[1]), (82 - VWX, 1, 2 * VPW + 2), 'cafe_wall')
+box('Cafe_VPortHead', 'Cafe', 'wall', ((VWX + 82) / 2, F + 18.5, CORE[1]), (82 - VWX, 1, 2 * VPW + 2), 'cafe_wall')
+door('Door_Cafe', 4, 1000, (83.0, F, 304), 270, 12, 12)
+hook('Viewport', 'ViewportW', (CORE[0] + R_OUT + .3, F + 10, CORE[1]), 270, Dir='W')
+hook('BoxSpot', 'BoxCafe', (124, F, 340), 0)
+hook('CoolantSpot', 'CoolantC', (150, F, 380), 0, Spot='C')
+hook('PerkSpot', 'PerkCafe', (162.0, F, 300), 90)
+light(4, 'Main', (124, CR + 12.5, 340), (255, 200, 150), 1.6, 18, 'Spot', shadows=True, face='Bottom', angle=110)
+
+# =====================================================================================================  zone 5 Server Room
+SX0, SX1, SZ0, SZ1 = -60.0, 130.0, 436.0, 496.0
+SR = F + 42                                                            # roof underside -4; its slab -4..0 is the upper floor
+ROD_TH = 45.0
+ROD_HW = 12.0                                                          # the Rod Bay: 24 clear (its walls close the core's 20-degree cut)
+ux, uz = math.sin(math.radians(ROD_TH)), math.cos(math.radians(ROD_TH))
+t_wall = (SZ0 - T - CORE[1]) / uz                                       # where the spoke's centre line meets the server S wall
+rod_x = CORE[0] + ux * t_wall
+rod_hw = (ROD_HW + T) / uz + 1.0                                         # half its footprint along the server wall
+room('ServerHall', 5, 112, 124, 392, 434, F, F + 14, 'server', skip='SN', label='Server Corridor')
+room('Server', 5, SX0, SX1, SZ0, SZ1, F, SR, 'server', roof_slab=False,
+     holes={'S': [(112, 124, F, F + 12), (rod_x - rod_hw, rod_x + rod_hw, F, F + 24), (-VPW, VPW, F + 4, F + 22)], 'E': [(446, 460, F, F + 14)]},
+     label='Server Room')
+TX0, TX1, TZ0, TZ1 = -60.0, -44.0, 466.0, 496.0                       # the stair tower in the server's NE corner (zone 7)
+box('Server_RoofA', 'Server', 'ceil', ((SX0 - T + TX1 + T) / 2, SR + 2, (SZ0 - T + TZ0 - T) / 2), (TX1 - SX0 + 2 * T, 4, TZ0 - SZ0), 'server_ceil')
+box('Server_RoofB', 'Server', 'ceil', ((TX1 + T + SX1 + T) / 2, SR + 2, (SZ0 + SZ1) / 2), (SX1 - TX1, 4, SZ1 - SZ0 + 2 * T), 'server_ceil')
+box('ServerHall_Roof', 'ServerHall', 'ceil', (118, F + 14.5, 413), (16, 1, 42), 'server_ceil')
+door('Door_Server', 5, 1250, (118, F, 391), 180, 12, 12)
+# the N viewport reveal (z 430..434) under T3
+VNZ = CORE[1] + R_OUT * math.cos(math.radians(VP)) - .3
+for s in (-1, 1): box('Server_VPortSide%d' % s, 'Server', 'wall', (s * (VPW + 1), F + 13, (VNZ + SZ0 - T) / 2), (2, 18, SZ0 - T - VNZ), 'server_wall')
+box('Server_VPortGlass', 'Server', 'glass', (0, F + 13, CORE[1] + R_OUT + .3), (2 * VPW, 18, .3), 'glass')
+box('Server_VPortSill', 'Server', 'floor', (0, F + 3.5, (VNZ + SZ0 - T) / 2), (2 * VPW + 2, 1, SZ0 - T - VNZ), 'server_wall')
+box('Server_VPortHead', 'Server', 'wall', (0, F + 22.5, (VNZ + SZ0 - T) / 2), (2 * VPW + 2, 1, SZ0 - T - VNZ), 'server_wall')
+# the cold-aisle catwalk (+16) along the N wall with two stairs
+CW = F + 16
+box('Server_Catwalk', 'Server', 'floor', (37, CW - .4, 491), (150, .8, 10), 'grate')
+stair('Server_CatStairA', 'Server', 104, 112, 452, 486, F, CW, 'z+', 'grate')
+stair('Server_CatStairB', 'Server', -30, -22, 452, 486, F, CW, 'z+', 'grate')
+hook('Terminal', 'T1', (40, F, 466), 90, Id='T1')
+hook('Terminal', 'T2', (20, CW, 488.5), 0, Id='T2')
+hook('Terminal', 'T3', (0, F, 440), 0, Id='T3')
+hook('Viewport', 'ViewportN', (0, F + 13, CORE[1] + R_OUT + .3), 180, Dir='N')
+hook('PerkSpot', 'PerkServer', (128.0, F, 466), 90)
+hook('BoxSpot', 'BoxServer', (-36, F, 444), 270)
+light(5, 'Main', (25, F + 0.3, 466), (205, 225, 255), 1.0, 10, 'Surface', face='Top', angle=120)
+
+# the Rod Bay spoke (zone 6): 24 clear at 45 deg (NW), from the core wall (r 76) to the server room; the pressure door at
+# the server end (RodBayDoor, Opens 6), the Vault Cell inside it
+def spoke_pt(t, o, y=0.0): return (CORE[0] + ux * t + uz * o, y, CORE[1] + uz * t - ux * o)
+RB_Y0, RB_Y1 = F, F + 24
+ROOMS['RodBay'] = dict(zone=6, r=None, f=F, top=RB_Y1)
+RB_T0, RB_T1 = R_OUT - 3, t_wall + 2
+for s in (-1, 1):
+    a = spoke_pt((RB_T0 + RB_T1) / 2, s * (ROD_HW + 1))
+    box('RodBay_Wall%d' % s, 'RodBay', 'wall', (a[0], (RB_Y0 + RB_Y1) / 2, a[2]), (2, RB_Y1 - RB_Y0 + 2, RB_T1 - RB_T0), 'core_wall', yaw=ROD_TH)
+m = spoke_pt((RB_T0 + RB_T1) / 2, 0)
+box('RodBay_Floor', 'RodBay', 'floor', (m[0], F - .5, m[2]), (2 * ROD_HW, 1, RB_T1 - RB_T0), 'core_floor', yaw=ROD_TH)
+box('RodBay_Roof', 'RodBay', 'ceil', (m[0], RB_Y1 + .5, m[2]), (2 * ROD_HW + 4, 1, RB_T1 - RB_T0), 'core_ceil', yaw=ROD_TH)
+p = spoke_pt(t_wall - 4, 0, F)
+hook('RodBayDoor', 'RodBayDoor', p, ROD_TH, Opens=6, Width=2 * ROD_HW, Height=16)
+p = spoke_pt(R_OUT + 12, -(ROD_HW - 3), F); hook('VaultCellSpot', 'VaultCellSpot', p, 360 - ROD_TH)
+ZONES.append(dict(name='RodBay', zone=6, c=list(spoke_pt((R_OUT + t_wall) / 2, 0, F)), s=[2 * ROD_HW, 24, t_wall - R_OUT], yaw=ROD_TH, label='Rod Bay'))
+hook('PA', 'PA_RodBay', spoke_pt(R_OUT + 14, 0, F + 20), 0, Zone=6)
+
+# =====================================================================================================  zone 8 East Long Hall
+HR = F + 24
+room('HallA', 8, -124, -110, 219, 300, F, HR, 'hall', skip='SN', label='East Long Hall')
+room('HallJ', 8, -124, -82, 300, 314, F, HR, 'hall', holes={'S': [(-124, -110, F, HR)], 'N': [(-96, -82, F, HR)]})
+room('HallB', 8, -96, -82, 314, 446, F, HR, 'hall', skip='SN', holes={'W': [(CORE[1] - VPW, CORE[1] + VPW, F + 2, F + 18)]})
+room('HallC', 8, -96, -62, 446, 460, F, HR, 'hall', skip='W', holes={'S': [(-96, -82, F, HR)]})
+VEX = CORE[0] - R_OUT * math.cos(math.radians(VP)) + .3
+for s in (-1, 1): box('Hall_VPortSide%d' % s, 'HallB', 'wall', ((VEX - 80) / 2, F + 10, CORE[1] + s * (VPW + 1)), (VEX + 80, 18, 2), 'hall_wall')
+box('Hall_VPortGlass', 'HallB', 'glass', (CORE[0] - R_OUT - .3, F + 10, CORE[1]), (.3, 16, 2 * VPW), 'glass')
+box('Hall_VPortSill', 'HallB', 'floor', ((VEX - 80) / 2, F + 1.5, CORE[1]), (VEX + 80, 1, 2 * VPW + 2), 'hall_wall')
+box('Hall_VPortHead', 'HallB', 'wall', ((VEX - 80) / 2, F + 18.5, CORE[1]), (VEX + 80, 1, 2 * VPW + 2), 'hall_wall')
+hook('BlastDoorEast', 'BlastDoorEast', (-117, F, 218), 180, Opens=8, Width=14, Height=14)
+hook('Viewport', 'ViewportE', (CORE[0] - R_OUT - .3, F + 10, CORE[1]), 90, Dir='E')
+light(8, 'Main', (-89, HR - 1, 380), (205, 225, 255), 1.2, 16, 'Surface', face='Bottom', angle=100)
+
+# =====================================================================================================  zone 6 Reactor Core
+ZONES.append(dict(name='Core', zone=6, c=[CORE[0], PIT, CORE[1]], s=[2 * R_IN, CROOF - PIT, 2 * R_IN], label='Reactor Core'))
+NSEG = 72                                                               # 5-degree wall segments: viewports cut whole segments
+VPORTS = {0: (F + 4, F + 22), 90: (F + 2, F + 18), 180: (WF - 1, WF + 40), 270: (F + 2, F + 18)}   # th: (y0, y1), half angle VP
+OBS_HA = 25.0
+
+
+def seg_holes(th0, th1):
+    """wall holes in the segment th0..th1 (whole segments: the hole edges sit on segment joints)"""
+    out = []; mid = (th0 + th1) / 2
+
+    def inside(c, ha): return abs((mid - c + 180) % 360 - 180) < ha
+    for th, (y0, y1) in VPORTS.items():
+        if inside(th, VP): out.append((y0, y1))
+    if inside(ROD_TH, VP): out.append((F - .06, RB_Y1 + .06))   # (off the bay's floor top / roof underside: no coplanar faces)
+    if inside(0, OBS_HA): out.append((OBS_Y - 1, OBS_Y + 15))
+    return out
+
+
+for i in range(NSEG):
+    th0, th1 = i * 360 / NSEG, (i + 1) * 360 / NSEG; th = (th0 + th1) / 2; rm = (R_IN + R_OUT) / 2; w = 2 * R_OUT * math.tan(math.pi / NSEG) + .05
+    ys = [(PIT - 1, CROOF + 1)]
+    for h0, h1 in seg_holes(th0, th1): ys = [q for p_, r_ in ys for q in ((p_, min(r_, h0)), (max(p_, h1), r_)) if q[1] - q[0] > .05]
+    c = polar(rm, th)
+    for j, (y0, y1) in enumerate(ys): box('Core_Wall_%d_%d' % (i, j), 'Core', 'wall', (c[0], (y0 + y1) / 2, c[2]), (w, y1 - y0, R_OUT - R_IN), 'core_wall', yaw=th)
+box('Core_Pit', 'Core', 'floor', (CORE[0], PIT - 1, CORE[1]), (2, 2 * R_OUT, 2 * R_OUT), 'core_floor'); BOXES[-1]['shape'] = 'cyl'
+box('Core_Roof', 'Core', 'ceil', (CORE[0], CROOF + 1, CORE[1]), (2, 2 * R_OUT + 2, 2 * R_OUT + 2), 'core_ceil'); BOXES[-1]['shape'] = 'cyl'
+
+
+def ring(name, y, r0, r1, n, pal='grate'):
+    for i in range(n):
+        th = (i + .5) * 360 / n; w = 2 * r1 * math.tan(math.pi / n) + .1; c = polar((r0 + r1) / 2, th, y - .4)
+        box('%s_%d' % (name, i), 'Core', 'floor', c, (w, .8 - (i % 2) * .02, r1 - r0), pal, yaw=th)
+
+
+ring('Core_Ring0', RING0, 56, R_IN + .5, 48)
+ring('Core_Ring18', RING18, 60, R_IN + .5, 48)
+ring('Core_Ring36', RING36, 60, R_IN + .5, 48)
+ring('Core_Collar', RING0, COL_R, COL_R + 8, 24)
+BRIDGE_TH = (45, 135, 225, 315)
+for k, th in enumerate(BRIDGE_TH):
+    r0, r1 = COL_R + 7.8, 56.2; c = polar((r0 + r1) / 2, th, RING0 - .42)
+    box('Core_Bridge%d' % (k + 1), 'Core', 'floor', c, (8, .8, r1 - r0), 'grate', yaw=th)
+    hook('Bridge', 'Bridge%d' % (k + 1), polar((r0 + r1) / 2, th, RING0), th, Id=k + 1, Length=round(r1 - r0, 2), Width=8)
+
+
+def flight(name, th, rc, ya, yb, length, width=6.0, land=(True, True)):
+    """a straight flight hung tangent to the ring at angle th, centred at radius rc, climbing ya -> yb toward +th; a
+    landing at each end reaching out over the deck's inner edge"""
+    c = polar(rc, th); t = math.radians(th); tang = (math.cos(t), -math.sin(t))
+    n = int(math.ceil(abs(yb - ya) / .55)); dy = (yb - ya) / n; run = length / n
+    for i in range(n):
+        o = -length / 2 + run * (i + .5); top = ya + dy * (i + .5) + dy / 2
+        box('%s_T%d' % (name, i), 'Core', 'stair', (c[0] + tang[0] * o, top - .4, c[2] + tang[1] * o), (width, .8, run + .05), 'grate', yaw=th + 90)
+    for k, (end, y) in enumerate(((-1, ya), (1, yb))):
+        if not land[k]: continue
+        o = end * (length / 2 + 2.5); p = (c[0] + tang[0] * o + math.sin(t) * 2.5, y - .42, c[2] + tang[1] * o + math.cos(t) * 2.5)   # 2.5 outward: it laps the deck's inner edge
+        box('%s_L%d' % (name, k), 'Core', 'floor', p, (width + 8, .8, 5.2), 'grate', yaw=th + 90)
+    STAIRS.append(dict(name=name, th=th, rc=rc, ya=ya, yb=yb, L=length))
+
+
+flight('Core_FlightPitW', 90, 52.0, PIT, RING0, 44, land=(False, True))       # pit <-> ring 0 (west + east)
+flight('Core_FlightPitE', 270, 52.0, RING0, PIT, 44, land=(True, False))
+flight('Core_Flight18S', 160, 52.5, RING0, RING18, 34)                         # ring 0 -> +18 (rc 52.5: the agent clears ring 18's inner edge over the top half)
+flight('Core_Flight18N', 340, 52.5, RING18, RING0, 34)
+flight('Core_Flight36W', 110, 56.0, RING18, RING36, 34)                        # +18 -> +36
+flight('Core_Flight36E', 250, 56.0, RING36, RING18, 34)
+hook('CoreCentre', 'CoreCentre', (CORE[0], PIT, CORE[1]), 0, Radius=COL_R, PitY=PIT, Ring0=RING0, Ring18=RING18, Ring36=RING36, Roof=CROOF)
+for k in range(6):
+    th = k * 60 + 30; y = PIT + 14 + (k % 3) * 16
+    hook('Clamp', 'Clamp%d' % (k + 1), polar(COL_R + 1.0, th, y), th + 180, Id=k + 1)
+for k, th in enumerate((90, 270)): hook('ChainAnchor', 'ChainAnchor%d' % (k + 1), polar(61.5, th, RING18 + 1), th, Id=k + 1)
+hook('RodSlot', 'RodSlot', polar(COL_R + 5, ROD_TH, RING0), ROD_TH)
+hook('RodCrane', 'RodCrane', polar(COL_R + 5, ROD_TH, RING36 + 30), ROD_TH)
+hook('RodLever', 'RodLever', polar(65, ROD_TH + 14, RING36), ROD_TH + 14)
+hook('PA', 'PA_Core', polar(0, 0, CROOF - 8), 0, Zone=6)
+light(6, 'Main', polar(COL_R + 2, 0, PIT + 1), (80, 210, 255), 3, 60, 'Spot', shadows=True, face='Top', angle=70)
+
+# =====================================================================================================  zone 7 Observatory
+OX0, OX1, OZ0, OZ1 = -30.0, 30.0, 398.0, 432.0
+OR = OBS_Y + 14
+room('ObsTower', 7, TX0, TX1, TZ0, TZ1, F, OR, 'obs', skip='NE', holes={'S': [(-58, -50, F, F + 10)], 'W': [(466, 474, OBS_Y, OBS_Y + 10)]}, label='Observatory Stair')
+box('ObsTower_NHi', 'ObsTower', 'wall', ((TX0 - T + TX1 + T) / 2, (SR + OR + 1) / 2, TZ1 + T / 2), (TX1 - TX0 + 2 * T, OR + 1 - SR, T), 'obs_wall')
+box('ObsTower_EHi', 'ObsTower', 'wall', (TX0 - T / 2, (SR + OR + 1) / 2, (TZ0 + TZ1 + T) / 2), (T, OR + 1 - SR, TZ1 - TZ0 + T), 'obs_wall')
+for k, (x0, x1, ya, yb, ax) in enumerate(((-60, -52, F, F + 11.5, 'z+'), (-52, -44, F + 11.5, F + 23, 'z-'), (-60, -52, F + 23, F + 34.5, 'z+'), (-52, -44, F + 34.5, OBS_Y, 'z-'))):
+    stair('ObsTower_F%d' % k, 'ObsTower', x0, x1, 474, 492, ya, yb, ax, 'obs_floor')
+for k, (za, zb, y) in enumerate(((492, 496, F + 11.5), (466, 474, F + 23), (492, 496, F + 34.5), (466, 474, OBS_Y))):
+    box('ObsTower_Land%d' % k, 'ObsTower', 'floor', (-52 + (k == 3), y - .5, (za + zb) / 2), (16 + 2 * (k == 3), 1, zb - za), 'obs_floor')
+hook('ObsStair', 'ObsStair', (-54, F, 465), 180, Opens=7, Width=8, Height=10)
+room('ObsP1', 7, -42, -18, 465, 475, OBS_Y, OBS_Y + 12, 'obs', skip='E', holes={'S': [(-30, -18, OBS_Y, OBS_Y + 12)]}, floor_slab=False, label='Observatory Walk')
+room('ObsP2', 7, -30, -18, 434, 465, OBS_Y, OBS_Y + 12, 'obs', skip='NS', floor_slab=False)
+room('Obs', 7, OX0, OX1, OZ0, OZ1, OBS_Y, OR, 'obs', skip='S', holes={'N': [(-30, -18, OBS_Y, OBS_Y + 10), (-7, 7, OBS_Y, OBS_Y + 10)]}, label="Director's Observatory")
+box('Obs_NSill', 'Obs', 'floor', (-12, OBS_Y - .5, OZ1 + 1), (38, 1, 2), 'obs_floor')
+box('Obs_Glass', 'Obs', 'glass', (0, OBS_Y + 7, OZ0 - 1.0), (2 * OX1 + 2 * T, 12.6, .3), 'glass')
+box('Obs_Sill', 'Obs', 'wall', (0, OBS_Y + .4, OZ0 - 1.0), (2 * OX1 + 2 * T, .8, 1.4), 'obs_wall')
+box('Obs_Head', 'Obs', 'wall', (0, OR, OZ0 - 1.0), (2 * OX1 + 2 * T, 1.4, 1.4), 'obs_wall')
+hook('PA', 'PA_Obs', (0, OR - 1, 420), 0, Zone=7)
+hook('PerkSpot', 'PerkObs', (-28.0, OBS_Y, 410), 270)
+light(7, 'Main', (0, OR - 1, 420), (255, 214, 170), 1.2, 14, 'Spot', face='Bottom', angle=90)
+
+# =====================================================================================================  zone 9 Freight Lift
+room('Lift', 9, -13, 13, 434, 460, OBS_Y, OBS_Y + 60, 'obs', skip='S', floor_slab=False, label='Freight Lift')
+hook('LiftPlatform', 'LiftPlatform', (0, OBS_Y, 447), 180, Width=22, Depth=22)
+hook('LiftDoor', 'LiftDoor', (0, OBS_Y, 433), 180, Width=14, Height=10)
+hook('LiftTop', 'LiftTop', (0, OBS_Y + 60, 447), 180)
+hook('LiftKeySlot', 'LiftKeySlot', (9.5, OBS_Y + 4, 431.6), 0)
+
+# =====================================================================================================  boards, PAs, spawns
+for z, pos, yaw in ((1, (-23.8, F + 9, 135), 270), (2, (-60, F + 9, 196.9), 0), (3, (-40, WF + 14, 269.9), 0), (4, (100, F + 10, 389.9), 0),
+                    (5, (40, F + 24, 495.9), 0), (6, polar(69.9, 180, RING18 + 6), 180), (7, (18, OBS_Y + 7, 431.9), 0), (8, (-95.9, F + 9, 390), 270)):
+    hook('Board', 'Board_Z%d' % z, pos, yaw, Zone=z)
+for z, pos in ((1, (0, -20, 160)), (2, (-60, DR - 1, 159)), (3, (0, WR - 2, 236)), (4, (124, CR - 1, 300)), (5, (25, SR - 1, 466)), (8, (-89, HR - 1, 300))):
+    hook('PA', 'PA_Z%d' % z, pos, 0, Zone=z)
+hook('CoolantSpot', 'CoolantA', (18, F, 135), 0, Spot='A')
+
+# ground spawns: vents, floor grates, tank bases, drains, out of the main sight lines (map rules)
+for i, (z, pos, burst) in enumerate((
+        (1, (-20, F, 131), False), (1, (20, F, 196), False),
+        (2, (-100, F, 158), False), (2, (-88, F, 190), False), (2, (-120, F, 212), False), (2, (-50, F, 156), False),
+        (3, (-95, WF, 208), False), (3, (85, WF, 265), False), (3, (-82, WF, 236), True), (3, (64, WF, 218), True), (3, (-28, WF, 254), True), (3, (46, WF, 254), True),
+        (4, (160, F, 294), False), (4, (160, F, 386), False), (4, (88, F, 386), False),
+        (5, (-56, F, 440), False), (5, (126, F, 492), False), (5, (-10, F, 480), False), (5, (60, F, 442), False),
+        (8, (-120, F, 226), False), (8, (-92, F, 440), False), (8, (-90, F, 318), False),
+        (6, polar(62, 200, RING0), False), (6, polar(62, 300, RING0), False), (6, polar(40, 120, PIT), False), (6, polar(40, 250, PIT), False),
+        (6, spoke_pt(R_OUT + 20, 4, F), False),
+        (7, (-24, OBS_Y, 428), False), (7, (24, OBS_Y, 428), False))):
+    spawn('Spawn_Z%d_%d' % (z, i), z, pos, burst)
+
+# =====================================================================================================  export
+def lua(v):
+    if isinstance(v, bool): return 'true' if v else 'false'
+    if isinstance(v, (int, float)): return ('%.3f' % v).rstrip('0').rstrip('.') if isinstance(v, float) else str(v)
+    if isinstance(v, str): return '"%s"' % v
+    if isinstance(v, (list, tuple)): return '{' + ', '.join(lua(x) for x in v) + '}'
+    if isinstance(v, dict): return '{' + ', '.join('%s = %s' % (k, lua(x)) for k, x in v.items() if x is not None) + '}'
+    return 'nil'
+
+
+if __name__ == '__main__':
+    HERE = os.path.dirname(os.path.abspath(__file__))
+    out = ['-- GENERATED by maps/Lab/lab_layout.py (Map 3 "The Lab" layout: shell boxes, hooks, spawns, zones, buy doors, lights).',
+           '-- Do not hand-edit: change lab_layout.py and run it. Consumed by Build/BuildLab.', 'local L = {}']
+    for key, arr in (('Boxes', BOXES), ('Hooks', HOOKS), ('Spawns', SPAWNS), ('Zones', ZONES), ('Doors', DOORS), ('Lights', LIGHTS)):
+        out.append('L.%s = {' % key)
+        out += ['\t%s,' % lua(e) for e in arr]
+        out.append('}')
+    out.append('return L')
+    open(os.path.join(HERE, '..', '..', 'src', 'server', 'Build', 'LabLayout.luau'), 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
+    json.dump(dict(rooms=ROOMS, stairs=STAIRS, hooks=HOOKS, spawns=SPAWNS, doors=DOORS), open(os.path.join(HERE, 'data', 'lab_layout.json'), 'w'), indent=0, default=str)
+
+    # assets/design/Map3/HOOKS.md: the contract S2 (objectives) and S3 (the core giant) read
+    md = ['# Map 3 "The Lab": hooks contract, as built (GENERATED by maps/Lab/lab_layout.py; do not hand-edit)', '',
+          'Everything lives under `workspace.Map.Level1` (attr `Map = "Lab"`, Version 2), built by `Build/BuildLab.build()` in the',
+          'Lab place (local file `C:/Users/yaq/RobloxProjects/Outbreak-lab/Lab.rbxl`). World frame = LabZ1 / Blackwell: antechamber',
+          'floor y -46, +X = WEST (left walking in), the spine = x 0 running +Z (north). Yaw: `CFrame.Angles(0, rad(yaw), 0)`, so',
+          'LookVector = (-sin yaw, 0, -cos yaw): yaw 0 faces -Z (south), 180 faces +Z (north), 90 faces -X (east), 270 faces +X (west).',
+          '',
+          '## Layout numbers', '',
+          '| What | Value |', '|---|---|',
+          '| Antechamber (zone 1) floor | y %g, x -24..24, z 121..202 (LabZ1 kit H) |' % F,
+          '| Decon Halls (2) | floor %g, roof %g; c1 z 185..197, U1, c2, the stair down to the wing (x -46..-34), hub x -126..-106 |' % (F, DR),
+          '| Specimen Wing (3) | floor %g, roof %g, x -100..90, z %g..%g |' % (WF, WR, WZ0, WZ1),
+          '| Cafeteria (4) | floor %g, roof %g (well to %g), x %g..%g, z %g..%g; kitchen x 136..164, z 362..390 |' % (F, CR, CR + 13, CX0, CX1, CZ0, CZ1),
+          '| Server Room (5) | floor %g, roof %g (slab to 0), x %g..%g, z %g..%g; catwalk y %g along z 486..496 |' % (F, SR, SX0, SX1, SZ0, SZ1, CW),
+          '| Reactor Core (6) | centre x %g z %g; wall r %g..%g; pit y %g; ring 0 y %g (r 56..70), +18 y %g, +36 y %g (r 60..70); roof y %g; column r %g |' % (CORE[0], CORE[1], R_IN, R_OUT, PIT, RING0, RING18, RING36, CROOF, COL_R),
+          '| Rod Bay (6) | spoke at %g deg (from +Z toward +X), 24 clear, from the core wall to the server room S wall |' % ROD_TH,
+          '| Observatory (7) | floor y %g, roof %g, x %g..%g, z %g..%g (glass front at z %g over the core); stair tower x -60..-44, z 466..496 |' % (OBS_Y, OR, OX0, OX1, OZ0, OZ1, OZ0 - 1),
+          '| East Long Hall (8) | floor %g, roof %g; A x -124..-110 z 219..300, J z 300..314, B x -96..-82 z 314..446, C z 446..460 |' % (F, HR),
+          '| Freight Lift (9) | shaft x -13..13, z 434..460, from y %g up |' % OBS_Y,
+          '',
+          '## Level1.LabHooks (invisible anchored parts, CanCollide/CanQuery off; attr `Kind` + the attrs below)', '',
+          'Doors/viewports/boards/PAs/bridges/clamps/anchors/crane: the part CENTRE is the point; the rest stand on it (centre = point + half height).', '',
+          '| Name | Kind | Position (x, y, z) | Yaw | Attrs |', '|---|---|---|---|---|']
+    for h in HOOKS:
+        if h['kind'] == 'marker': continue
+        md.append('| %s | %s | (%s) | %g | %s |' % (h['name'], h['kind'], ', '.join('%g' % v for v in h['pos']), h['yaw'], ', '.join('%s=%s' % kv for kv in h['attrs'].items())))
+    md += ['', 'CoolantRig has child Attachments `Socket1..3` (local x -2.6, 0, +2.6, y +0.5). PlayerSpawn: (0, -46, 140) facing +Z.', '',
+           '## Buy doors (Blackwell contract: `Structure.<Name>` Model with a `Shutter` leaf (Open = "Roll") + `Seal`, attrs Kind/Cost;',
+           '`Buyables.Buy_<Name>` with the ProximityPrompt (Kind, Cost, Label), attrs Target, Opens)', '',
+           '| Name | Opens | Cost | Floor point | Yaw (faces the zone it opens) | Size |', '|---|---|---|---|---|---|']
+    for d in DOORS:
+        md.append('| %s | %d | %d | (%s) | %g | %g x %g |' % (d['name'], d['opens'], d['cost'], ', '.join('%g' % v for v in d['pos']), d['yaw'], d['w'], d['h']))
+    md += ['', 'Story doors are NOT bought: BlastDoorEast (8), RodBayDoor (6), ObsStair (7), LiftDoor (9) are hooks; the map builds their',
+           'door models closed + a collider (`Structure.Story_<Hook>`, attr `Opens`); the objective system opens them with',
+           '`Unlocks.openZone(n)` and hides/animates `Story_<Hook>` (its `Leaf` model slides; `Seal` = the collider).', '',
+           '## Zones (`Structure.Zone_<Room>` Models: attrs Zone, Open (zone 1 open), Label; child `Bounds` ghost box)', '',
+           '| Model | Zone | Label |', '|---|---|---|']
+    for z in sorted(ZONES, key=lambda z: z['name']):
+        md.append('| Zone_%s | %d | %s |' % (z['name'], z['zone'], z['label']))
+    md += ['', '## Spawns (`Level1.Spawns`: attrs Zone, Ground = true, Burst on the tank bases)', '',
+           '| Name | Zone | Position | Burst |', '|---|---|---|---|']
+    for s_ in SPAWNS:
+        md.append('| %s | %d | (%s) | %s |' % (s_['name'], s_['attrs']['Zone'], ', '.join('%g' % v for v in s_['pos']), 'yes' if s_['attrs'].get('Burst') else ''))
+    md += ['', '## Lights (power states)', '',
+           '`Level1.Lights.Z<n>` holds every fixture of zone n: a ghost Part with the light, attrs `Group` = `Backup` | `Main` |',
+           '`Accent` and `Zone`. Build state = no power: `Backup` lit, `Main` lit but meant to be switched OFF by the objective',
+           'system at match start and ON at backup / full power as it decides; `Accent` = emissive set pieces (tanks, screens).',
+           'Until then the existing client `World/Power` drives them by workspace attr `Power`: Main parts are tagged `PowerLight`,',
+           'Backup `EmergencyLight`, the ceiling troffer lenses `PowerNeon`. Fixtures with attr `Flicker = true` stutter (World/LabFX).', '',
+           '## Dressing (`Structure.LabDress.Z<n>`, Build/BuildLab.dress() from maps/Lab/lab_dress.py)', '',
+           'Kit models carry attr `Zone`; the ones that stand on a hook carry attr `Hook` = the hook name: `Tank` / `TankBroken`',
+           '(Tank_*, TankBig; intact tanks also get `TankGlass_<hook>` parts), `Console` (Terminal hooks T1..T3), `LiftPlatform`',
+           '(the platform mesh: move it with the LiftPlatform hook), `Clamp` (Clamp1..6). Props players bump into have one',
+           'invisible `Collider` box child. The containment column = `ColRib_*` + `ColPane_*` parts (collide) + `ColBand` meshes.', '',
+           '## FX anchors (`Level1.FX`, client World/LabFX)', '',
+           'Ghost parts `FX_<Kind>_<n>`: attr `FX` (Steam, Coolant, Sparks, Beacon, Shower, Gas, Drip, TankLife, Screen, ColdAisle,',
+           'PoolGlow, Arcs, Dust, Cryo, Fog), `Zone`, optional `Floor`, `To` (Arcs), `Rate`, `Off` (true = stopped: e.g. a coolant',
+           'leak once its cell is in). Size = the volume; LookVector = the jet / pour direction (Steam leaks from the back face).', '']
+    open(os.path.join(HERE, '..', '..', 'assets', 'design', 'Map3', 'HOOKS.md'), 'w', encoding='utf-8', newline='\n').write('\n'.join(md) + '\n')
+    print('boxes', len(BOXES), 'hooks', len(HOOKS), 'spawns', len(SPAWNS), 'zones', len(ZONES), 'doors', len(DOORS))

@@ -183,4 +183,6 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - 2026-12-16 Last Stop trees (tools/trees): RoadPines model 81478485654716, FirBushes model 94255959083452, PineCards mesh 139180873132509, PineCardsAtlas image 70391483939173 (in use; 90741326208145 = old 2k version, unused)
 - 2026-12-17 Blackwell floors without the baked flat patches (32 meshes F_<part>, bw_floor_strip.py; swapped in by Build/BlackwellFloors, the old ids stay in the parts' OldMesh attribute): model asset 85315489395108
 - BlackwellDressH (Model, Vault Antechamber / Map 3 zone 1, KIT=H, maps/Lab/lab_z1.py): 116746085835762 (2026-12-17, revision 1)
+- LabKitL (Model, Map 3 Lab architecture kit, KIT=L, maps/Lab/lab_kit.py: wall bays, pilasters, ceiling bays, ducts, rails, ring braces, column bands, clamps): 122849151958468 (2026-12-18; v1 116299943254872 retired)
+- LabKitM (Model, Map 3 Lab props kit, KIT=M, maps/Lab/lab_props.py: tanks, benches, racks, consoles, cafe, lift, decon arches, debris): 125065348382722 (2026-12-18)
 - SubbShellCut (Model, Sub-Level B shell C0/C2 with the vault doorway, maps/Lab/subb_shell_cut.py): 121885853142364 (2026-12-17)

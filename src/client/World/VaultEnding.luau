@@ -146,7 +146,7 @@ local LIMP = {
 }
 -- the Specimen Wing (maps/Lab/lab_z1.py wing(): f = F - 20, tanks at x +-11, z 208.2 + 8k; the window ZE 202, y F+4..F+13)
 local WING_F, WING_TOP, WING_Z = F - 20, -20, 208.2
-local TANKBORN = Vector3.new(-11, F - 20 + 9, 224.2 - 2.37) -- (the 3rd tank on the left: seen over the wing, not straight down) -- the nearest full tank's front (glass r 2.5, the murk r 2.3)
+local TANKBORN = Vector3.new(-11, F - 20 + 9, 224.2 - 2.37) -- the 3rd tank on the left, its front (glass r 2.5, the murk r 2.3): seen over the wing, not straight down
 
 -- non-uniform Catmull-Rom through keys { t, v... } (channel c = 2, 3, 4), held flat past the ends
 local function track(keys: { { number } }, t: number, c: number): number
@@ -1121,7 +1121,8 @@ local function play()
 					end)
 				end
 			end
-			if t >= L0 + 2.5 then -- (at the glass: the rifle lowered out of the shot)
+			local atGlass = t >= L0 + 2.5 -- (at the glass: the rifle lowered out of the shot)
+			if atGlass then
 				gripCf = CFrame.new(0, -500, 0)
 			end
 			rifle.place(gripCf)
@@ -1175,7 +1176,10 @@ local function play()
 				pistol.place(pistolCf)
 			elseif t >= U0 then
 				pistol.place(CFrame.new(0, -500, 0))
-				if t >= grab0 then
+				if atGlass then
+					placeArm("RightArm", nil)
+					placeArm("LeftArm", nil)
+				elseif t >= grab0 then
 					armsOnGun(camCf, gripCf)
 				else
 					local k = t - U0

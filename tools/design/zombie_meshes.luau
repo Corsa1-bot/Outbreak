@@ -14,7 +14,7 @@ local CF, V3 = rb.CFrame, rb.Vector3
 local ARM_IN = { Runner = 0.2, Armoured = 0.24, SleeperZombie = 0.16, Feral = 0.16, Bloater = 0.14, Brute = 0.305 }
 local NECK = { Brute = { 0, -0.24, -0.1 } } -- head, its hit box and the neck joint move by this
 local PLAIN = { Walker2 = true, Walker3 = true, Runner = true, Brute = true }
-local ORDER = { "Walker1", "Walker2", "Walker3", "Runner", "Brute", "Feral", "Armoured", "Bloater", "Skeleton", "VentCrawlerZombie", "SleeperZombie", "NurseZombie", "StraitjacketZombie" }
+local ORDER = { "Walker1", "Walker2", "Walker3", "Runner", "Brute", "Feral", "Armoured", "Bloater", "Skeleton", "VentCrawlerZombie", "SleeperZombie", "NurseZombie", "StraitjacketZombie", "SubjectZombie", "DeconZombie", "ContainmentZombie" }
 
 local function nums(s)
 	local t = {}

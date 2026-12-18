@@ -577,48 +577,6 @@ local function cycle(at: number)
 	end)
 end
 
--- the keyhole while the key waits for it (Stage "ready", user 2026-12-18 "highlight the key hole so players know where
--- to put it"): the map's door has no keyhole of its own, so a brass plate with a slot sits on the hub in front of the
--- wheel, a pulsing orange halo + light behind it and an outline, gone once the key goes in (the copy takes over)
-local mark: Model? = nil
-local markConn: RBXScriptConnection? = nil
-local function showMark(on: boolean)
-	if markConn then
-		markConn:Disconnect()
-		markConn = nil
-	end
-	if mark then
-		mark:Destroy()
-		mark = nil
-	end
-	local door = on and findDoor()
-	if not door then
-		return
-	end
-	local D = door:GetPivot() * CFrame.new(0, R + 1, 0)
-	local m = Instance.new("Model")
-	m.Name = "KeyholeMark"
-	local halo = part(m, "Halo", Vector3.new(0.1, 2.6, 2.6), D * CFrame.new(0, 0, -3.9) * ZAX, GLOW, Enum.Material.Neon, true)
-	local plate = part(m, "Plate", Vector3.new(0.2, 1.7, 1.7), D * CFrame.new(0, 0, -3.95) * ZAX, Color3.fromRGB(138, 110, 56), Enum.Material.Metal, true)
-	part(m, "Slot", Vector3.new(0.3, 0.9, 0.06), D * CFrame.new(0, 0, -4.08), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic)
-	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness, light.Shadows = GLOW, 9, 1.5, false
-	light.Parent = plate
-	local hl = Instance.new("Highlight")
-	hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency = 1, GLOW, 0
-	hl.DepthMode = Enum.HighlightDepthMode.Occluded
-	hl.Adornee = m
-	hl.Parent = m
-	m.Parent = Fx.folder
-	mark = m
-	markConn = RunService.Heartbeat:Connect(function()
-		local k = 0.5 + 0.5 * math.sin(os.clock() * 4)
-		halo.Transparency = 0.45 - 0.4 * k
-		light.Brightness = 0.6 + 1.6 * k
-		hl.OutlineTransparency = 0.5 - 0.5 * k
-	end)
-end
-
 function VaultCutscene.start()
 	local state = ReplicatedStorage:WaitForChild("WardenKey", 30) :: Folder?
 	if not state or not state:GetAttribute("On") then
@@ -655,11 +613,7 @@ function VaultCutscene.start()
 	end
 	state:GetAttributeChangedSignal("CycleAt"):Connect(onCycle)
 	onCycle()
-	local function onStage()
-		showMark(state:GetAttribute("Stage") == "ready")
-	end
-	state:GetAttributeChangedSignal("Stage"):Connect(onStage)
-	onStage()
+
 end
 
 return VaultCutscene

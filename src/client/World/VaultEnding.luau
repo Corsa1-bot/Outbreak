@@ -685,7 +685,7 @@ local function play()
 		flashLight.Parent = flashPart
 		local mistHost = part("Mist", Vector3.one * 0.1, folder)
 		local mist = Fx.emitter({
-			Color = ColorSequence.new(Color3.fromRGB(78, 86, 70), Color3.fromRGB(34, 36, 32)), LightInfluence = 0.35,
+			Color = ColorSequence.new(Color3.fromRGB(110, 22, 18), Color3.fromRGB(40, 30, 28)), LightInfluence = 0.4,
 			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 3.6) }),
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) }),
 			Lifetime = NumberRange.new(0.9, 1.7), Speed = NumberRange.new(5, 12), SpreadAngle = Vector2.new(38, 38), Drag = 3,
@@ -1008,7 +1008,7 @@ local function play()
 			else
 				-- the shot: the body slumps right (onto its side beside us) and goes limp
 				local u = span(t, shot :: number + 0.04, (shot :: number) + 0.6)
-				local slumpPos = E + Vector3.new(-2.5, -0.35, 1.9)
+				local slumpPos = E + Vector3.new(-3.1, -0.3, 2.4)
 				local slump = CFrame.lookAt(slumpPos, slumpPos + Vector3.new(-0.3, 0, -1)) * CFrame.Angles(0, 0, rad(-84)) * CFrame.Angles(rad(-12), 0, 0)
 				local w = u * u
 				local cf = p2.pinAtShot:Lerp(slump, w)
@@ -1090,10 +1090,14 @@ local function play()
 						showGun = true
 					end
 				end
+				if shot and t > shot + 0.25 then -- (the arm drops, spent)
+					handAt = handAt:Lerp(camCf * Vector3.new(1.7, -2.3, -0.9), ease(span(t, shot + 0.25, shot + 1.0)))
+				end
 				placeArm("RightArm", handAt, (rSh - handAt).Unit, camCf.UpVector)
 				if showGun or (shot and t >= shot) then
 					local recoil = if shot and t > shot then CFrame.new(0, 0, 0.35 * math.exp(-(t - shot) * 7)) * CFrame.Angles(rad(28) * math.exp(-(t - shot) * 6), 0, 0) else CFrame.identity
-					pistolCf = CFrame.lookAt(handAt, aimPt, camCf.UpVector) * CFrame.Angles(0, 0, rad(-14)) * recoil
+					local sag = if shot and t > shot + 0.25 then CFrame.Angles(rad(-50) * ease(span(t, shot + 0.25, shot + 1.0)), 0, 0) else CFrame.identity
+					pistolCf = CFrame.lookAt(handAt, aimPt, camCf.UpVector) * CFrame.Angles(0, 0, rad(-14)) * recoil * sag
 				else
 					pistolCf = CFrame.new(0, -500, 0)
 				end
@@ -1171,25 +1175,50 @@ local function play()
 						if p.Transparency >= 0.95 then
 							continue -- (the invisible hit box: leave it)
 						end
-						local c = hc:PointToObjectSpace(p.Position):Dot(ax) * sgn
+						-- (uneven, user 2026-12-18 "dont make it even": the cut wanders per piece)
+						local c = hc:PointToObjectSpace(p.Position):Dot(ax) * sgn + rng:NextNumber(-0.22, 0.22)
 						local dlp = p.CFrame:VectorToObjectSpace(burstW)
 						local ap = if math.abs(dlp.X) >= math.abs(dlp.Y) and math.abs(dlp.X) >= math.abs(dlp.Z) then Vector3.xAxis
 							elseif math.abs(dlp.Y) >= math.abs(dlp.Z) then Vector3.yAxis else Vector3.zAxis
 						local sp = if dlp:Dot(ap) >= 0 then 1 else -1
 						local e = p.Size:Dot(ap) / 2
-						if e > 0.3 and math.abs(c) < e * 0.7 then
-							-- straddles the cut: the far half flies, the near half stays (riding p, which the joint still moves)
-							local keepSize = p.Size - ap * e
+						if e > 0.3 and math.abs(c) < e * 0.8 then
+							-- straddles the cut: a random share stays (riding p, which the joint still moves), the rest flies
+							local k = rng:NextNumber(0.35, 0.68) -- the share that stays
+							local keepSize = p.Size - ap * (2 * e * (1 - k))
+							local goSize = p.Size - ap * (2 * e * k)
 							local stay = copyOf(p)
 							stay.Size = keepSize
 							local goSide = copyOf(p)
-							goSide.Size = keepSize
-							goSide.CFrame = p.CFrame * CFrame.new(ap * sp * e / 2)
+							goSide.Size = goSize
+							goSide.CFrame = p.CFrame * CFrame.new(ap * sp * (e - goSize:Dot(ap) / 2))
 							fly(goSide, p.Transparency)
-							local cut = part("Cut", keepSize * (Vector3.one - ap) * 0.96 + ap * 0.04, folder)
+							local plane = ap * sp * (-e + 2 * e * k) -- the torn face, in p's space
+							local tilt = CFrame.Angles(rad(rng:NextNumber(-14, 14)), rad(rng:NextNumber(-14, 14)), rad(rng:NextNumber(-14, 14)))
+							local cut = part("Cut", keepSize * (Vector3.one - ap) * 0.92 + ap * 0.05, folder)
 							cut.Transparency = 0
-							cut.Color, cut.Material = Color3.fromRGB(30, 34, 28), Enum.Material.Slate
-							table.insert(stays, { src = p, part = stay, off = CFrame.new(-ap * sp * e / 2), cut = cut, cutOff = CFrame.new(ap * sp * 0.02) })
+							cut.Color, cut.Material, cut.Reflectance = Color3.fromRGB(78, 12, 10), Enum.Material.SmoothPlastic, 0.12
+							local st = { src = p, part = stay, off = CFrame.new(-ap * sp * (e - keepSize:Dot(ap) / 2)), cut = cut, cutOff = CFrame.new(plane) * tilt, gore = {} }
+							-- the torn edge: bone shards poking out, meat, dark blood
+							local face = keepSize * (Vector3.one - ap)
+							for _ = 1, 9 do
+								local kind = rng:NextInteger(1, 3)
+								local g = part("Gore", if kind == 1 then Vector3.new(0.09, 0.09, rng:NextNumber(0.3, 0.6))
+									else Vector3.one * rng:NextNumber(0.14, 0.3), folder)
+								g.Transparency = 0
+								if kind == 1 then
+									g.Color, g.Material = Color3.fromRGB(226, 216, 192), Enum.Material.SmoothPlastic -- bone
+								elseif kind == 2 then
+									g.Color, g.Material, g.Reflectance = Color3.fromRGB(96, 16, 14), Enum.Material.SmoothPlastic, 0.1 -- blood
+								else
+									g.Color, g.Material = Color3.fromRGB(120, 54, 50), Enum.Material.Slate -- meat
+								end
+								local onFace = Vector3.new(rng:NextNumber(-0.5, 0.5) * face.X, rng:NextNumber(-0.5, 0.5) * face.Y, rng:NextNumber(-0.5, 0.5) * face.Z)
+								local outV = ap * sp * rng:NextNumber(0, 0.12)
+								local rot = CFrame.Angles(rad(rng:NextNumber(-50, 50)), rad(rng:NextNumber(0, 360)), rad(rng:NextNumber(-50, 50)))
+								table.insert(st.gore, { part = g, off = CFrame.new(plane + onFace + outV) * rot })
+							end
+							table.insert(stays, st)
 						elseif c > 0 then
 							fly(copyOf(p), p.Transparency)
 						else
@@ -1202,9 +1231,11 @@ local function play()
 						p.Transparency = 1
 					end
 					p2.stays = stays
-					table.insert(cols, { Color3.fromRGB(30, 32, 30), Enum.Material.SmoothPlastic })
+					table.insert(cols, { Color3.fromRGB(96, 16, 14), Enum.Material.SmoothPlastic })
+					table.insert(cols, { Color3.fromRGB(226, 216, 192), Enum.Material.SmoothPlastic })
+					table.insert(cols, { Color3.fromRGB(120, 54, 50), Enum.Material.Slate })
 					table.insert(cols, { Color3.fromRGB(150, 255, 90), Enum.Material.Neon })
-					for i = 1, 8 do
+					for i = 1, 12 do
 						local c = cols[(i % #cols) + 1]
 						local sz = rng:NextNumber(0.15, 0.4)
 						local q = part("Chunk", Vector3.new(sz, sz * rng:NextNumber(0.6, 1.2), sz), folder)
@@ -1232,6 +1263,9 @@ local function play()
 			for _, st in p2.stays or {} do -- (the halves that stay ride the head's joint as the body slumps)
 				st.part.CFrame = st.src.CFrame * st.off
 				st.cut.CFrame = st.src.CFrame * st.cutOff
+				for _, g in st.gore do
+					g.part.CFrame = st.src.CFrame * g.off
+				end
 			end
 
 			-- ---- the click hint + the heart + the vignette while pinned

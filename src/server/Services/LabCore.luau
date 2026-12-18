@@ -309,7 +309,14 @@ function LabCore.setRound(n: number)
 	state:SetAttribute("Sag", row.Sag == true)
 	state:SetAttribute("Stir", row.Stir == true)
 	state:SetAttribute("Search", row.Search or 0)
-	state:SetAttribute("Clamps", if row.SnapAt then (row.Clamps or 1) - 1 else (row.Clamps or 0))
+	-- (never below what Services/LabContainment already snapped: its Clamp hooks carry Snapped = true)
+	local held = 0
+	for _, h in hooksOf("Clamp") do
+		if h:GetAttribute("Snapped") then
+			held = math.max(held, h:GetAttribute("Id") or 0)
+		end
+	end
+	state:SetAttribute("Clamps", math.max(held, if row.SnapAt then (row.Clamps or 1) - 1 else (row.Clamps or 0)))
 	for _, d in { "N", "E", "S", "W" } do
 		state:SetAttribute("Crack" .. d, row.Cracks and row.Cracks[d] or 0)
 	end
@@ -1149,6 +1156,22 @@ function LabCore.start()
 	resolve()
 	state:SetAttribute("Phase", "held")
 	task.spawn(markLoop)
+	-- S2's containment clock snaps clamps on its own schedule (attr Snapped on the Clamp hook): show it at once
+	local watched = {}
+	local function watchClamps()
+		for _, h in hooksOf("Clamp") do
+			if not watched[h] then
+				watched[h] = true
+				h:GetAttributeChangedSignal("Snapped"):Connect(function()
+					if h:GetAttribute("Snapped") and state:GetAttribute("Phase") == "held" then
+						snapClamp(h:GetAttribute("Id") or 0)
+					end
+				end)
+			end
+		end
+	end
+	watchClamps()
+	workspace:GetAttributeChangedSignal("Round"):Connect(watchClamps) -- (the map may be laid after start)
 	-- follow the match on the Lab map (S2 may also call setRound/roundEnd: both are idempotent)
 	workspace:GetAttributeChangedSignal("Round"):Connect(function()
 		local r = workspace:GetAttribute("Round") or 0

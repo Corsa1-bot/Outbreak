@@ -6,7 +6,8 @@
 - Flip a live client setting: FireServer SaveSettings { Id = v }, then FireServer Settings; the server reply reaches the live module (Net.on).
 - DevShot starts at the player's head, not the camera (a Scriptable test camera fails the server's origin check).
 - Never PivotTo the player into furniture in a solo test (the fling kills them and ends the match): walk in with Humanoid:MoveTo from open floor.
-- Fake a death in solo: SecondWindPending = true (keeps the match alive) + Health 0 + DevRound.
+- Fake a death in solo: SecondWindPending = true (keeps the match alive) + Health 0 + DevRound. A bare Downed = true on the only player ends the match (team down).
+- A new map's systems before its geometry exists: rojo-build your OWN place file, paste a stub hooks rig, DevMockSave (no DataStore in an unpublished file), unique hook names for DevPrompt (it presses the first name match). Map 3: skill dawn-lab-test.
 - Boss / zombie "stuck" tests: locked zones are unreachable by design; /open the map first.
 - "Got there" crowd counts check a box, not a bare y: a zombie falling out of the world passes y -30 too (Blackwell seal read 1/6, really 0/12).
 - EditableMesh works only in Edit (a Play server refuses it unless enabled in the experience's Security settings): compare collision vs render mesh in Edit.

@@ -38,6 +38,10 @@ local folder
 local rushing = false -- the bunker breach rush is on for the rest of this round (Zombies.rush)
 local rushAdd = 0 -- rush zombies not yet added to this round's count
 local bossDown = {} -- fn(tier, last, pos): a boss died (last = the final one of its fight's lineup; Services/Progress)
+-- a map's own boss rules (Map 3 Services/Lab, Zombies.mapHooks): spot(tier, kind) -> a floor point the fight's first boss
+-- bursts up at (nil = the usual entry); external(tier, kind) -> true = the map runs this fight itself (Subject Zero:
+-- Services/LabCore), nothing spawns; hold() -> true while the round must not end (the giant still lives)
+local mapHooks: { spot: ((number, string) -> Vector3?)?, external: ((number, string) -> boolean)?, hold: (() -> boolean)? } = {}
 
 local STUCK_TIME = 25 -- seconds with no progress toward anyone before the watchdog steps in
 local STRIKES = 3 -- relocations without progress before a (non-boss) zombie is removed
@@ -573,6 +577,9 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 	lineup = lineup or BossConfig.lineup(tier)
 	at = at or 1
 	local inside = hasAttr("Entry")
+	if not fellAt and at == 1 and mapHooks.spot then
+		fellAt = mapHooks.spot(tier, lineup[at]) -- (Map 3: out of the Rod Bay, the biggest tank, the Observatory stair)
+	end
 	local from, entry
 	if not fellAt and not inside and hasAttr("Forest") and Unlocks.isOpen(3) then
 		from, entry = forestLane()
@@ -654,6 +661,11 @@ function Zombies.onBossDown(fn)
 	table.insert(bossDown, fn)
 end
 
+-- Map 3 (Services/Lab): { spot, external, hold } (see mapHooks above)
+function Zombies.mapHooks(hooks)
+	mapHooks = hooks
+end
+
 -- Spawns this round's horde; returns once it's all dead or nobody is left alive.
 -- gap = quiet seconds before the first spawn (boss included); ZombiesLeft already shows the round's count meanwhile.
 function Zombies.runRound(round: number, players: number, anyAlive: () -> boolean, gap: number?)
@@ -682,8 +694,12 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 		end
 	end
 	if tier and not skipping and anyAlive() and not workspace:GetAttribute("NoSpawns") then
-		spawnBoss(tier, players)
-		Freeze.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
+		if mapHooks.external and mapHooks.external(tier, BossConfig.lineup(tier)[1]) then
+			setLeft(math.max(0, left - 1)) -- (the map's own fight: not a zombie in the count; hold() keeps the round)
+		else
+			spawnBoss(tier, players)
+			Freeze.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
+		end
 	end
 	-- Blackwell padded cells (spawn attr Burst, Zombie/Entry): the round opens with one zombie charging out of every open
 	-- cell at once (maps/Blackwell/PATHING.md)
@@ -695,7 +711,7 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 			end
 		end
 	end
-	while (toSpawn > 0 or next(live) ~= nil) and anyAlive() do
+	while (toSpawn > 0 or next(live) ~= nil or (not skipping and mapHooks.hold ~= nil and mapHooks.hold())) and anyAlive() do
 		if skipping then
 			toSpawn = 0
 			if next(live) ~= nil then

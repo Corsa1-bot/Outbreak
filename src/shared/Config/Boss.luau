@@ -154,7 +154,12 @@ local Blackwell = require(script.Parent.BossBlackwell)
 for name, kind in Blackwell.Kinds do
 	Boss.Kinds[name] = kind
 end
-Boss.MapOrder = { Blackwell = Blackwell.Order }
+-- Map 3 (The Lab) bosses (Config/BossLab: Map 2 stand-ins with their own names + drops, and the r25 core giant)
+local Lab = require(script.Parent.BossLab)
+for name, kind in Lab.Kinds do
+	Boss.Kinds[name] = kind
+end
+Boss.MapOrder = { Blackwell = Blackwell.Order, Lab = Lab.Order }
 
 local function merge(base, over)
 	local out = {}
@@ -172,7 +177,7 @@ function Boss.kind(name: string)
 	return merge(Boss, Boss.Kinds[name] or {})
 end
 
--- the map being played (Level1 attr Map: "Blackwell"; nil = Last Stop). Server and clients read the same attr.
+-- the map being played (Level1 attr Map: "Blackwell" | "Lab"; nil = Last Stop). Server and clients read the same attr.
 function Boss.map(): string?
 	local map = workspace:FindFirstChild("Map")
 	local level = map and map:FindFirstChild("Level1")

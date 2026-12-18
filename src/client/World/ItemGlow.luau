@@ -1,4 +1,4 @@
--- Item outlines, every map (fuses / files / tapes only exist on Blackwell; syringes + defibs everywhere) (user 2026-12-13: "fuse ... highlighted so player can see it in the rooms",
+-- Item outlines, every map (fuses / files / tapes only exist on Blackwell; Map 3's cells / code / rod / keycard; syringes + defibs everywhere) (user 2026-12-13: "fuse ... highlighted so player can see it in the rooms",
 -- "syringes ... needs highlight", files + tapes until discovered). One pool of POOL Highlights (Roblox draws ~31 at once
 -- and ElementStatus / LastZombie / VaultCell use some) moved onto the nearest RANGE studs of lying items, every SCAN s.
 -- Outline-led in each item's own colour with a faint fill and a slow breath, fading out with distance. Depth Occluded
@@ -31,6 +31,10 @@ local STYLE = {
 	File = Color3.fromRGB(240, 214, 160), -- manila
 	Tape = Color3.fromRGB(190, 210, 240), -- cool steel, the egg's own
 }
+-- Map 3 shared items (Level1.LabItems, Services/LabItems): coolant cells, the access code, the rod, the keycard
+for kind, it in require(game:GetService("ReplicatedStorage").Shared.Config.Lab).Items do
+	STYLE["Lab" .. kind] = it.Color:Lerp(Color3.new(1, 1, 1), 0.35)
+end
 
 local ItemGlow = {}
 local level: Instance?
@@ -72,6 +76,13 @@ local function candidates(): { any }
 					table.insert(out, { model = m, kind = "Defib" })
 				end
 			end
+		end
+	end
+	local lab = lvl:FindFirstChild("LabItems")
+	for _, m in lab and lab:GetChildren() or {} do
+		local kind = m:IsA("Model") and m:GetAttribute("LabItem")
+		if kind and STYLE["Lab" .. kind] then
+			table.insert(out, { model = m, kind = "Lab" .. kind })
 		end
 	end
 	local s = secret

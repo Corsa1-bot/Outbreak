@@ -4,7 +4,7 @@ description: Work on or test Map 3's core giant SUBJECT ZERO (Services/LabCore, 
 ---
 
 First: `vault/lessons.md` core + the vfx and "Zombies, bosses" rows (lessons/vfx.md giant lines, zombies.md "Bosses").
-Handoff: `vault/sessions/map3-core.md`. Clips/keys: the dawn-boss-anim rules (spline keys, planted feet, hit at AnimLen).
+Handoff: `vault/sessions/map3-core.md`. The objective chain around it (Services/Lab, LabContainment: clamps via hook attr Snapped, the heartbeat audio, r25 calls): dawn-lab-test. Clips/keys: the dawn-boss-anim rules (spline keys, planted feet, hit at AnimLen).
 
 ## Files
 - `src/shared/Config/LabCore.luau`: geometry fallbacks, `Rounds[1..25]` state rows (research 01 section 3), Sweep, Reach,

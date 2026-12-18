@@ -874,6 +874,15 @@ local function updateShards(dt: number)
 end
 
 -- ============================================================ heartbeat
+-- the audio is Services/Lab's (World/Lab: map-wide, louder by round) when S2's ReplicatedStorage.Lab runs: we keep only
+-- the column's visual pulse then (two LowHeart loops doubled every beat)
+local function heartSound(vol: number)
+	local lab = ReplicatedStorage:FindFirstChild("Lab")
+	if lab and lab:GetAttribute("Bpm") ~= nil then
+		return
+	end
+	playAt("LowHeart", nil, vol)
+end
 local beatPulse = 0
 local nextBeat = 0
 local function heartbeat(dt: number)
@@ -888,9 +897,9 @@ local function heartbeat(dt: number)
 		local cam = workspace.CurrentCamera
 		local d = (cam.CFrame.Position - G.C).Magnitude
 		local vol = 0.35 + 0.75 * math.clamp(1 - d / 260, 0, 1)
-		playAt("LowHeart", nil, vol)
+		heartSound(vol)
 		task.delay(0.24, function()
-			playAt("LowHeart", nil, vol * 0.7)
+			heartSound(vol * 0.7)
 		end)
 		beatPulse = 1
 		if d < 90 then
@@ -1488,7 +1497,7 @@ local function onCue(d: any)
 		G.offUntil = os.clock() + 2
 		task.delay(2, function()
 			beatPulse = 1
-			playAt("LowHeart", nil, 2)
+			heartSound(2)
 			playAt("PowerOn", G.C)
 		end)
 	elseif k == "lightsOut" then
@@ -1614,9 +1623,9 @@ function LabCore.breakoutFx(at: number)
 	G.offUntil = os.clock() + B.Fight
 	Sfx.hush(B.Beat)
 	at_(B.Beat, function()
-		playAt("LowHeart", nil, 3)
+		heartSound(3)
 		task.delay(0.24, function()
-			playAt("LowHeart", nil, 2)
+			heartSound(2)
 		end)
 		shake(G.C, 0.6, 600)
 	end)

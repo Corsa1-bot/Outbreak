@@ -16,6 +16,7 @@ local NAMES = {
 	"EvacHeli", -- Last Stop evac helicopter news (Services/EvacHeli -> World/EvacHeli): { kind = "Board", name }
 	"MapLock", -- map unlocks (Services/MapLocks <-> UI/Play): server { kind = "Unlocked", map, name }; client "Seen", mapId
 	"ClientReady", -- the join loader finished (ReplicatedFirst.Loader -> Services/GameServer starts the round)
+	"LabCore", -- Map 3 core giant one-shot cues (Services/LabCore -> World/LabCore): { k = name, ... }
 }
 -- cosmetic per-shot / per-hit traffic goes unreliable (2026-12-03 co-op desync): a dropped one is a missing tracer or
 -- blood puff, and it never queues the reliable stream (shots, hits, spawns) behind it on a slow connection

@@ -146,6 +146,8 @@ Boss.Kinds = {
 				Breath = { "HollowInhale", 1.35 }, Whoosh = { "MeleeWhooshBlade", 0.72 }, Hit = { "TsukiSlice", 0.7 }, Extra = "void" } },
 	},
 }
+-- Map 3 r25: the core giant's boss bar only (Services/LabCore runs the fight itself, never Zombie/Boss)
+Boss.Kinds.SubjectZero = { Titles = { "SUBJECT ZERO" }, EnrageAt = -1, Marks = { 0.66, 0.33 }, PhaseNames = { "CHAINED", "FREE", "THE CLIMB" } }
 
 -- Map 2 (Blackwell) bosses (Config/BossBlackwell): their kinds join Kinds, their order is picked on that map
 local Blackwell = require(script.Parent.BossBlackwell)

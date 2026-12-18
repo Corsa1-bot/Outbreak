@@ -71,8 +71,15 @@ end
 -- (to FIT_MIN) only if the gap is still too small. A grid of depth probes then rejects a doorway (no wall /
 -- a different depth). Returns the canvas CFrame on the wall surface and its size.
 local MARGIN = 0.45 -- the outer chalk line sat 0.2 off a side wall (Grinder): read as touching
+local LAB_SIZE = CANVAS * 0.78
 local function fit(board)
 	local cf = board.CFrame
+	-- Map 3: the kit wall panels are CanQuery off, so the rays below met the shell 0.7 behind them and buried the chalk
+	-- (review 2026-12-18). Its config already puts the board on the panel face: draw there, fixed size, backed.
+	local level = board.Parent and board.Parent.Parent
+	if level and level:GetAttribute("Map") == "Lab" then
+		return cf * CFrame.new(0, 0, -0.06), LAB_SIZE
+	end
 	local n = cf.LookVector
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -165,7 +172,8 @@ local function draw(board)
 	if SNUG[name] and workspace:FindFirstChild("LastStop", true) then
 		size *= SNUG[name]
 	end
-	if BACKED[name] and workspace:FindFirstChild("LastStop", true) then
+	local lab = board.Parent and board.Parent.Parent and board.Parent.Parent:GetAttribute("Map") == "Lab"
+	if lab or BACKED[name] and workspace:FindFirstChild("LastStop", true) then -- the Lab: a black board hides the panel's boxes
 		backing(canvasCF, size)
 	end
 	local canvas = ghost("Canvas_" .. name, Vector3.new(size.X, size.Y, 0.05), canvasCF)

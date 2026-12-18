@@ -19,6 +19,7 @@ rng = random.Random(3)
 TINT = {1: (1, 1, 1), 2: (1.12, 1.12, 1.1), 3: (.86, .94, .98), 4: (1.08, 1.0, .9), 5: (.7, .76, .82), 6: (.9, .92, .92), 7: (.78, .8, .86),
         8: (.96, .98, .98), 9: (.8, .8, .8)}
 MAIN, BACKUP = (205, 222, 255), (255, 150, 70)
+ZLIGHT = {5: ((150, 188, 255), .55, .6)}   # per zone (Main colour, Main x, Backup x): the server room colder + lower (research V14)
 ACCENT = {2: (170, 120, 255), 3: (60, 220, 200), 4: (255, 196, 140), 5: (60, 200, 255), 6: (70, 190, 255), 7: (255, 200, 150), 8: (255, 170, 80), 9: (255, 170, 80)}
 
 
@@ -26,9 +27,11 @@ def put(k, c, yaw=0.0, zone=0, sx=1.0, sy=1.0, kit='L', sz=1.0, **attrs):
     DRESS.append(dict(k=k, kit=kit, c=[round(v, 3) for v in c], yaw=round(yaw % 360, 3), sx=round(sx, 3), sy=round(sy, 3), sz=round(sz, 3), zone=zone, attrs=attrs or None))
 
 
-def light(zone, group, pos, col, b, r, kind='Spot', face='Bottom', ang=110, sh=False, flicker=False):
+def light(zone, group, pos, col, b, r, kind='Spot', face='Bottom', ang=110, sh=False, flicker=False, fix=None, yaw=0.0):
+    """fix = the fixture Build/LabPolish draws at the light (cage: a caged lamp under a deck / on a wall; flood: a wall
+    floodlight), yaw = which way a wall fixture faces (its back to the wall)"""
     LIGHTS.append(dict(zone=zone, group=group, pos=[round(v, 3) for v in pos], col=col, b=b, r=min(60, r), k=kind, sh=sh, n='Lab%s' % group,
-                       face=face if kind != 'Point' else None, ang=ang if kind == 'Spot' else None, flicker=flicker))
+                       face=face if kind != 'Point' else None, ang=ang if kind == 'Spot' else None, flicker=flicker, fix=fix, yaw=yaw if fix else None))
 
 
 def fx(kind, zone, c, s=(2, 2, 2), yaw=0.0, **attrs):
@@ -79,6 +82,49 @@ def dress_wall(name, zone, side, r, f, top, holes):
             y += BH
 
 
+def spans(u0, u1, y0, y1, holes, m):
+    """the wall run u0..u1 in the band y0..y1 minus every hole crossing the band (widened by m for its jamb pilaster)"""
+    out, a = [], u0
+    for c0, c1 in sorted((h[0] - m, h[1] + m) for h in holes if h[2] < y1 - .3 and h[3] > y0 + .3):
+        if c0 > a: out.append((a, min(c0, u1)))
+        a = max(a, c1)
+    if a < u1: out.append((a, u1))
+    return [(p, q) for p, q in out if q - p > .5]
+
+
+def dress_wall2(name, zone, side, r, f, top, holes, m=2.2):
+    """dress_wall with the bays fitted to the runs BETWEEN openings (sx .78-1.25), a steel pilaster as the jamb at every
+    opening edge, a lintel band over an opening that stops 4+ under the band top (lead review 2026-12-18: the hub W wall,
+    the wing's piers by the S viewport and the kitchen were bare where the even 14-bay split hit a hole)"""
+    yaw, at, axis = SIDES[side]; line = at(r); dx, dz = INTO[side]
+    u0, u1 = (r[0], r[1]) if axis == 'x' else (r[2], r[3])
+    def pos(u, y, out=.03):
+        return (u, y, line + dz * out) if axis == 'x' else (line + dx * out, y, u)
+    seed, band, y = int(abs(line) * 7 + u0), 0, f
+    while top - y >= 4.0:
+        h = min(BH, top - y); sy = h / BH
+        for p, q in spans(u0, u1, y, y + h, holes, m):
+            L = q - p; n = max(1, round(L / BW)); sx = L / n / BW
+            if sx > 1.3: n += 1; sx = L / n / BW
+            if sx < .78 and n > 1: n -= 1; sx = L / n / BW
+            if sx < .78 or sx > 1.3:                                       # too short for a bay: one pilaster in its middle
+                put('Pilaster', pos((p + q) / 2, y), yaw, zone, 1, sy); continue
+            for i in range(n):
+                k = WALL_LO[(seed + i) % len(WALL_LO)] if band == 0 else 'WallHi' if band == 1 else 'WallHiPlain'
+                put(k, pos(p + (i + .5) * L / n, y), yaw, zone, sx, 1 if band == 0 else sy)
+                if i: put('Pilaster', pos(p + i * L / n, y), yaw, zone, 1, sy)
+        for h_ in holes:
+            if h_[2] < y + h - .3 and h_[3] > y + .3:
+                for e in (h_[0] - m / 2, h_[1] + m / 2):                     # jamb pilasters
+                    if u0 + 1 < e < u1 - 1: put('Pilaster', pos(e, y), yaw, zone, 1, sy)
+                if y + h - h_[3] >= 4.0 and h_[3] > y:                       # the lintel band over the opening
+                    put('WallHiPlain', pos((h_[0] + h_[1]) / 2, h_[3]), yaw, zone, (h_[1] - h_[0] + m) / BW, (y + h - h_[3]) / BH)
+        y += BH; band += 1
+
+
+WALL2 = {('Wing', 'N')}                                                        # rooms whose side uses dress_wall2
+
+
 # the wing's south wall is built by hand (LabZ1's window wall sits in it): its two wings + over the decon stair's mouth
 dress_wall('Wing', 3, 'S', (-100.0, 90.0, L.WZ0, L.WZ1), L.WF, L.WR, [(-24.1, 24.1, L.WF - 1, L.WR + 2), (L.ST_X0 - 1, L.ST_X1 + 1, L.WF, L.WF + 12)])
 
@@ -108,11 +154,12 @@ def dress_ceiling(name, zone, r, f, lit=True):
             put('CeilBay', (x, y - .02, z), yaw, zone, su if along_x else sv, 1)
             if not lit: continue
             h = y - f; lx, lz = (x - 3.0 * su, z - 3.5 * sv) if along_x else (x + 3.5 * sv, z - 3.0 * su)   # the troffer's lens
+            mc, mk, bk = ZLIGHT.get(zone, (MAIN, 1, 1))
             if (i + j) % 2 == 0:
-                light(zone, 'Main', (lx, y - 3.6, lz), MAIN, 1.1 if h < 26 else 1.6, h + 10, ang=100, sh=(i + j) % 6 == 0,
+                light(zone, 'Main', (lx, y - 3.6, lz), mc, (1.1 if h < 26 else 1.6) * mk, h + 10, ang=100, sh=(i + j) % 6 == 0,
                       flicker=rng.random() < .16)
             elif (i + 2 * j) % 4 == 1:
-                light(zone, 'Backup', (lx, y - 3.6, lz), BACKUP, .75, max(h + 18, 42), ang=120)
+                light(zone, 'Backup', (lx, y - 3.6, lz), BACKUP, .75 * bk, max(h + 18, 42), ang=120)
         if nv >= 2 and i % 1 == 0:                                           # one duct run down the room, a third across
             x, z = (x0 + (i + .5) / nu * W, z0 + D / 3) if along_x else (x0 + W * 2 / 3, z0 + (i + .5) / nu * D)
             y = ceil_at(x, z, f)
@@ -125,11 +172,14 @@ for name, R in L.ROOMS.items():
     wf = R.get('wf'); f0 = f if wf is None or wf >= f else f   # walls start at the room's floor
     for sd in 'NSWE':
         if sd in skip: continue
-        dress_wall(name, R['zone'], sd, r, f0, top, holes.get(sd, []))
+        (dress_wall2 if (name, sd) in WALL2 else dress_wall)(name, R['zone'], sd, r, f0, top, holes.get(sd, []))
     dress_ceiling(name, R['zone'], r, f)
+
+dress_wall2('DeconHub', 2, 'W', (-126.0, -106.0, 165.0, 217.0), L.F, L.DR, [(185, 197, L.F, L.F + 12)])   # the hub's W wall (Decon_HubLine)
 
 # ----------------------------------------------------------------------------------------------- the Reactor Core
 HOLE_TH = (0, 45, 90, 180, 270)
+BRIDGE_TH_ = (45, 135, 225, 315)
 def near(th, lst, d): return any(abs((th - t + 180) % 360 - 180) < d for t in lst)
 FLIGHTS = [(90, 52, 44, (RING0,)), (270, 52, 44, (RING0,)), (160, 52.5, 34, (RING0, RING18)), (340, 52.5, 34, (RING0, RING18)),
            (110, 56, 34, (RING18, RING36)), (250, 56, 34, (RING18, RING36))]
@@ -167,6 +217,20 @@ for h in L.HOOKS:
 # core lights: high bays round the roof, the pit glow (Accent), the column's under-light
 for k in range(8):
     th = 22.5 + k * 45; light(6, 'Main', polar(46, th, CROOF - 2), MAIN, 2.2, 60, ang=70, sh=k % 2 == 0, flicker=k == 5)
+# light pools on the decks (lead review 2026-12-18: the core read as the column only): caged lamps under ring +18 over ring
+# 0 and under ring +36 over ring +18, floods on the core wall over ring +36 (Main cool / Backup amber by turns, so both power
+# states have pools), and a lamp under ring +18's inner edge at each bridge's outer end. Fixtures: Build/LabPolish (fix).
+for ry, yl in ((RING0, RING18 - 1.4), (RING18, RING36 - 1.4)):
+    for k in range(8):
+        th = 22.5 + k * 45; main = k % 2 == 0
+        light(6, 'Main' if main else 'Backup', polar(64.5, th, yl), MAIN if main else BACKUP, 1.0 if main else .6, 22, ang=115, fix='cage')
+for k in range(8):
+    th = 22.5 + k * 45; main = k % 2 == 1           # between the wall openings
+    light(6, 'Main' if main else 'Backup', polar(R_IN - .9, th, RING36 + 9), MAIN if main else BACKUP, 1.1 if main else .6, 26, ang=120, fix='flood', yaw=th)
+for th in BRIDGE_TH_:
+    light(6, 'Backup', polar(61.5, th, RING18 - 1.4), BACKUP, .7, 30, ang=100, fix='cage')
+    light(6, 'Main', polar(23.2, th + 10, RING0 + 4.3), MAIN, .9, 24, 'Point', fix='post')           # a lamp post on the collar beside the bridge's root
+    light(6, 'Backup', polar(23.2, th + 10, RING0 + 4.2), BACKUP, .5, 18, 'Point')
 light(6, 'Accent', polar(COL_R + 3, 0, PIT + .6), ACCENT[6], 2.4, 50, face='Top', ang=80, sh=True)
 light(6, 'Accent', polar(COL_R + 3, 180, PIT + .6), ACCENT[6], 2.4, 50, face='Top', ang=80)
 fx('PoolGlow', 6, (CORE[0], PIT + 4, CORE[1]), (90, 8, 90))
@@ -176,6 +240,15 @@ for th in (30, 150, 210, 330): fx('Steam', 6, polar(R_IN - .6, th, RING18 + 9), 
 for th in (75, 285): fx('Drip', 6, polar(64, th, RING36 - 1), (1, 1, 1), Floor=RING18)
 for th in (100, 260): fx('Beacon', 6, polar(R_IN - .4, th, RING0 + 12), (1, 1.2, 1), th)
 put('Crates', polar(66, 30, RING0), 210, 6, kit='M'); put('DebrisA', polar(62, 200, RING0), 40, 6, kit='M'); put('DebrisB', polar(30, 300, PIT), 0, 6, kit='M')
+
+# ----------------------------------------------------------------------------------------------- zone 1 power groups
+# (lead review 2026-12-18) the Vault Antechamber's lamps follow the power states like every zone: Main = its pendant
+# high-bays (lab_z1 pendant(): bulbs at y -26.7) + a cold fill in the airlock + the observation bay;
+# Backup = LabZ1's own red lamps + cold fill (tagged in place by Build/LabPolish); Accent = the window's glow on the tanks.
+for x, z, fl in ((-5.0, 133.5, False), (-5.0, 146.0, True), (12.0, 147.0, False)):
+    light(1, 'Main', (x, -27.0, z), MAIN, 1.1, 32, ang=110, flicker=fl)
+for x, z in ((0, 162), (0, 174), (-11, 190), (11, 190)): light(1, 'Main', (x, -30.0, z), MAIN, .55, 22, 'Point')   # airlock + bay fill
+light(1, 'Accent', (0, -40, 199), (60, 220, 200), .5, 14, 'Point')
 
 # ----------------------------------------------------------------------------------------------- zone props + their FX
 F, WF = L.F, L.WF
@@ -206,38 +279,84 @@ for x, z, yaw in ((-37, 227, 0), (37, 227, 0), (-55, 245, 180), (55, 245, 180), 
     put('LabBench', (x, WF, z), yaw, 3, kit='M')
 put('Gurney', (-12, WF, 226), 15, 3, kit='M'); put('Gurney', (70, WF, 262), 100, 3, kit='M')
 for x in (-72, -62): put('Lockers', (x, WF, L.WZ0), 180, 3, kit='M')
-put('Crates', (-92, WF, 212), 30, 3, kit='M'); put('Crates', (82, WF, 210), -20, 3, kit='M')
+put('Crates', (-92, WF, 212), 30, 3, kit='M'); put('Crates', (58, WF, 208), -20, 3, kit='M')  # (off the wing W window's landing)
 for x, z in ((-50, 230), (30, 248), (-18, 262), (62, 236)): put('DebrisA' if x % 2 else 'DebrisB', (x, WF, z), rng.uniform(0, 360), 3, kit='M')
 fx('Fog', 3, (-5, WF + 1.5, 236), (180, 3, 60)); fx('Steam', 3, (-99.4, WF + 30, 240), (1, 1, 1), 270); fx('Steam', 3, (89.4, WF + 30, 228), (1, 1, 1), 90)
 fx('Sparks', 3, (60, WF + 20, 269.4), (1, 1, 1), 0, Floor=WF); fx('Beacon', 3, (-99.4, WF + 14, 215), (1, 1.2, 1), 270)
 fx('Coolant', 3, (-88, WF + 12, 268.6), (1, 1, 1), 0, Floor=WF)
-# 4 Cafeteria: tables (two overturned), the counter on the kitchen wall, vending machines, the kitchen's steam
-for x, z, k in ((98, 326, 'CafeTable'), (98, 344, 'CafeTable'), (98, 374, 'CafeTableTipped'), (140, 318, 'CafeTable'), (152, 334, 'CafeTable'),
-                (140, 348, 'CafeTableTipped'), (110, 300, 'CafeTable')):
-    put(k, (x, F, z), rng.uniform(-6, 6) if k == 'CafeTable' else rng.uniform(0, 360), 4, kit='M')
+# 4 Cafeteria (lead review 2026-12-18: "a huge empty floor"): the break room, overrun. The middle stays a clear ring round
+# the Mystery Box (BoxCafe 124,340: no prop within RING_R, the kite loop) - the story: the survivors dragged the tables out of
+# it into a barricade across the south end (front to the entrance), held it, and lost it through the breach. The rest:
+# tables pushed to the walls (some tipped), chairs thrown, trays on the floor, the kitchen behind its pass (range + hood,
+# shelving, prep table), a lit notice board and a vending machine on the partition by the pass, tiles hanging at the
+# broken rim of the dropped ceiling with the fallen ones under it. Kept clear: the door lane (z 298..310 from x 84), the
+# N lane to the server door (x 110..126), PerkCafe (162,300) 10 round, CoolantC (150,380), the W viewport (x < 94), the
+# lead's barricade windows (W 164,340 / S 144,290: a 4-stud landing) + the wall-buy board (S 104,290.7).
+RING_C, RING_R = (124.0, 340.0), 25.0
+KITCHEN = (134.0, 164.0, 360.0, 390.0)
+
+
+def cafe(k, x, z, yaw, kit='N', **a):
+    inside = KITCHEN[0] <= x <= KITCHEN[1] and KITCHEN[2] <= z <= KITCHEN[3]
+    assert inside or math.hypot(x - RING_C[0], z - RING_C[1]) >= RING_R, (k, x, z)
+    put(k, (x, F, z), yaw, 4, kit=kit, **a)
+
+
+cafe('Barricade', 106.0, 312.5, 0); cafe('Barricade', 140.5, 311.5, -3)                         # the last stand, breached in the middle
+cafe('CafeTableTipped', 118.0, 294.0, 172, 'M')   # (clear of the Shotgun board at x 104)
+for x, z, yw in ((116, 304, 40), (129, 300, 200), (138, 303, 120), (98.8, 327, 75), (99, 381, 200), (127, 368, 250), (152, 338, 20), (155, 376, 30)):
+    cafe('ChairTipped', x, z, yw)
+for x, z, yw in ((110, 298, 15), (98.5, 321, 100), (107, 381, 330), (96, 366, 60), (151.5, 330, 300), (162, 351, 260)):
+    cafe('Chair', x, z, yw)
+for x, z, yw, k in ((92, 324, 90, 'CafeTable'), (90.5, 378, 90, 'CafeTable'), (157, 324, 92, 'CafeTable'), (103, 371, 150, 'CafeTableTipped'), (154.5, 354, 75, 'CafeTableTipped')):
+    cafe(k, x, z, yw + rng.uniform(-3, 3), 'M')
+for x, z, yw in ((122, 305, 30), (93, 333, 0), (127.5, 386, 80), (153, 368, 10)): cafe('FoodTrays', x, z, yw)
+for x, z, yw in ((101, 360, 30), (150, 318, 0), (104, 324, 70)): cafe('DebrisA', x, z, yw, 'M')
+cafe('Crates', 160, 316, 6, 'M')
 put('Counter', (131.4, F, 376), 90, 4, kit='M')
 for x in (95, 100.5): put('Vending', (x, F, L.CZ1), 0, 4, kit='M'); light(4, 'Accent', (x, F + 5, L.CZ1 - 2.5), (190, 230, 255), .6, 8, 'Point')
-put('Crates', (156, F, 370), 0, 4, kit='M'); put('DebrisB', (122, F, 310), 30, 4, kit='M')
+put('Vending', (159, F, 360), 0, 4, kit='M'); light(4, 'Accent', (159, F + 5, 357.5), (190, 230, 255), .6, 8, 'Point')     # on the partition by the pass
+put('NoticeBoard', (139, F, 360), 0, 4, kit='N'); light(4, 'Backup', (139, F + 7.55, 359.0), (255, 196, 140), .9, 12, 'Point')   # its caged lamp
+put('KitchenRange', (136, F, 377), 270, 4, kit='N'); put('Shelving', (136, F, 367.5), 270, 4, kit='N'); put('Shelving', (159, F, 362), 180, 4, kit='N')
+put('PrepTable', (145, F, 372), 0, 4, kit='N')
+light(4, 'Backup', (138.5, F + 6.9, 377), (255, 170, 90), .5, 10, 'Point')                          # a dim lamp under the hood (kitchen)
+for x, z, yw in ((102.5, 328, 90), (145.5, 351, 270), (115, 318.5, 0), (136, 361.5, 180)): put('CeilTileHang', (x, L.CR - .02, z), yw, 4, kit='N')
 fx('Steam', 4, (163.4, F + 14, 372), (1, 1, 1), 90); fx('Drip', 4, (110, L.CR - .5, 352), Floor=F); fx('Dust', 4, (124, F + 20, 340), (36, 24, 36), Rate=.7)
 fx('Sparks', 4, (100.5, F + 7.5, L.CZ1 - 3.2), (1, 1, 1), 0, Floor=F)
-# 5 Server Room: two blocks of rack rows (cold aisles between), cross-aisles kept for the routes, consoles at the terminals
+# 5 Server Room: two blocks of rack rows (cold aisles between), cross-aisles kept for the routes, consoles at the terminals.
+# Polish (lead review 2026-12-18): racks v2 (near-black, ~600 tris) with a few left open, perforated cold-aisle tiles with a
+# dim cold glow under them, ladder cable trays over every rack row (P44), colder + lower Main light (ZLIGHT).
+nrack = 0
 for z0 in (450.0, 474.0):
     for x0, x1 in ((-18.0, -5.0), (5.0, 30.0), (50.0, 68.0), (78.0, 96.0)):
         x = x0
         while x <= x1:
-            put('Rack', (x, F, z0), 180, 5, kit='M'); put('Rack', (x, F, z0 + 8), 0, 5, kit='M'); x += 2.7
+            for zz, yw in ((z0, 180), (z0 + 8, 0)):
+                put('RackOpen' if nrack % 11 == 7 else 'Rack', (x, F, zz), yw, 5, kit='M'); nrack += 1
+            if nrack % 10 not in (4, 6): put('AisleTile', (x, F, z0 + 4), 0, 5, kit='N')
+            x += 2.7
         fx('ColdAisle', 5, ((x0 + x1) / 2, F + 1.5, z0 + 4), (x1 - x0 + 2, 3, 4))
         light(5, 'Accent', ((x0 + x1) / 2, F + 9.6, z0 + 4), ACCENT[5], .8, 14, 'Point')
+        Lr = x1 - x0 + 2.5; n = max(1, round(Lr / 14)); sxr = min(1.25, Lr / n / 14)
+        for zz in (z0, z0 + 8):
+            for i in range(n): put('CableTray', (x0 - 1.25 + (i + .5) * Lr / n, F + 14, zz), 0, 5, sxr, kit='N')
 for h in L.HOOKS:
     if h['kind'] == 'Terminal':
         x, y, z = h['pos']; t = math.radians(h['yaw'])
-        put('Console', (x - math.sin(t) * 3, y, z - math.cos(t) * 3), h['yaw'] + 180, 5, kit='M', Hook=h['name'])
-        fx('Screen', 5, (x - math.sin(t) * 3.5, y + 4.2, z - math.cos(t) * 3.5), (5, 1.6, .2), h['yaw'] + 180)
+        # T2 on the catwalk (deck z 486..496): against its back wall, not over the edge, the walkway kept clear (review)
+        k, d, yw = (-1, 3, h['yaw'] + 180) if y < F + 8 else (1, 5.75, h['yaw'])
+        put('Console', (x + k * math.sin(t) * d, y, z + k * math.cos(t) * d), yw, 5, kit='M', Hook=h['name'])
+        fx('Screen', 5, (x + k * math.sin(t) * (d + .5), y + 4.2, z + k * math.cos(t) * (d + .5)), (5, 1.6, .2), yw)
 fx('Sparks', 5, (-59.4, F + 16, 480), (1, 1, 1), 270, Floor=F); fx('Steam', 5, (129.4, F + 26, 450), (1, 1, 1), 90); fx('Beacon', 5, (60, F + 20, 495.4), (1, 1.2, 1), 0)
 fx('Dust', 5, (35, F + 24, 466), (150, 30, 50), Rate=.5)
-for x in [-34.5 + k * 5.6 for k in range(24)]:                              # the catwalk's open edge (stair mouths left open)
-    if 98 < x < 114 or -33 < x < -19: continue
-    put('Rail', (x, L.CW, 486.3), 0, 5, 5.6 / 6.0)
+# the catwalk (x -38..112, z 486..496): its open edge railed up to the stair rails (Build/LabPolish builds the stairs + their
+# rails at x0 - .2 / x1 + .2), both open ends railed (they dropped 16 to the floor)
+CAT_RUNS = [((-38.0, -30.4), 486.3, 0), ((-21.6, 103.6), 486.3, 0), ((486.6, 496.0), 111.7, 90), ((486.6, 496.0), -37.7, 90)]
+for (u0, u1), at_, yw in CAT_RUNS:
+    n = max(1, round((u1 - u0) / 6)); w = (u1 - u0) / n
+    for i in range(n):
+        u = u0 + (i + .5) * w
+        put('Rail', (u, L.CW, at_) if yw == 0 else (at_, L.CW, u), yw, 5, w / 6.0)
 # 7 Observatory: consoles along the glass, its screens; 9 the lift cage + platform
 for x in (-14, 0, 14):
     put('Console', (x, L.OBS_Y, 402), 180, 7, kit='M'); fx('Screen', 7, (x, L.OBS_Y + 4.2, 401.5), (5, 1.6, .2), 180)

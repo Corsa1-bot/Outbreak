@@ -18,3 +18,8 @@
    change it; it also fails any wall module with no shell wall behind it, WALL_LOOSE); sweep.luau's room-join clips, Map 1 wall-buys and y-0 routes are false positives on this map.
 8. Look: LookLibrary.apply(level, "Lab") + GrimePass (Lab entry; walls = Structure.LabShell, areas = LabDressLayout.GrimeAreas).
    Judge BOTH power states (Main off = Backup only) and take each Edit capture twice after a big camera move.
+9. Polish (map3-polish): the kit export groups colours by rounding to an 18-grid (close shades merge, cool steel turns
+   lavender): check the PART lines the export prints, then remap per module in BuildLab finish() (RACK roles, GLOW, kit N
+   desaturate). A kit at ~100 parts -> a new letter (KIT=N: JOBS_NEW in lab_props.py, 'N' in bw_dress_export, KIT_IDS.N).
+   Parts-built polish (stairs over the hidden shell boxes, the lift gate in Story_LiftDoor.Leaf as a Roll model, glass
+   cracks, services runs, light fixtures from DressLayout.Lights `fix`) lives in Build/LabPolish, called at dress()'s end.

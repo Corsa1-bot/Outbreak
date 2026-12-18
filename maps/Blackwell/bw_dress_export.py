@@ -1,5 +1,5 @@
 # The Blackwell dressing -> GLB + material/colour/centre per part (the same recipe as maps/LastStop/remodel_export.py):
-#   KIT=A (scrub, suite, theatre, chapel, loggia) | B (the other rooms) | C (the garden front) | D (bw_dress2: baths, cells, power room) | E (bw_dress3: the morgue) | F (bw_dress4: Sub-Level B) | G (the generator alone, in its own space: Build/BlackwellPropFixes.generator) | H (maps/Lab/lab_z1: the Vault Antechamber, Build/LabZ1) | M (maps/Lab/lab_props: the Lab zone props kit)
+#   KIT=A (scrub, suite, theatre, chapel, loggia) | B (the other rooms) | C (the garden front) | D (bw_dress2: baths, cells, power room) | E (bw_dress3: the morgue) | F (bw_dress4: Sub-Level B) | G (the generator alone, in its own space: Build/BlackwellPropFixes.generator) | H (maps/Lab/lab_z1: the Vault Antechamber, Build/LabZ1) | M (maps/Lab/lab_props: the Lab zone props kit) | N (lab_props JOBS_NEW: the Lab wreck layer, cafe/kitchen/server)
 #   OUT_DIR=<upload-approved folder> KIT=A blender -b --factory-startup --python bw_dress_export.py
 # -> BlackwellDress<KIT>.glb + src/server/Build/BlackwellDressKit<KIT>.luau (Parts, Boxes). One upload each (< 100 meshes);
 # Build/Remodel.assemble(imported, kit, "BlackwellDressKitA") groups them, Build/BlackwellDress places them.
@@ -10,7 +10,7 @@ import bw_dress as D, bw_facade as F, bw_props_b as BB
 sys.path.insert(0, os.path.join(HERE, '..', 'Lab')); import lab_z1 as LZ; import lab_props as LP; import lab_kit as LK
 G = D.G; bpy.ops.wm.read_factory_settings(use_empty=True); G.MATS.clear(); sc = bpy.context.scene
 MAP = json.load(open('material_map.json')); KIT = os.environ.get('KIT', 'A'); OUT = os.environ.get('OUT_DIR', 'out'); os.makedirs(OUT, exist_ok=True)
-jobs = {'A': D.JOBS[:10], 'B': D.JOBS[10:], 'C': F.JOBS, 'D': D.JOBS2, 'E': D.JOBS3, 'F': D.JOBS4, 'G': [(BB.generator, 9)], 'H': LZ.JOBS_Z1, 'M': LP.JOBS_PROPS, 'L': LK.JOBS_KIT}[KIT]; PARTS, done, TRIS = {}, [], 0
+jobs = {'A': D.JOBS[:10], 'B': D.JOBS[10:], 'C': F.JOBS, 'D': D.JOBS2, 'E': D.JOBS3, 'F': D.JOBS4, 'G': [(BB.generator, 9)], 'H': LZ.JOBS_Z1, 'M': LP.JOBS_PROPS, 'N': LP.JOBS_NEW, 'L': LK.JOBS_KIT}[KIT]; PARTS, done, TRIS = {}, [], 0
 
 
 def warm(c): return c[0] - c[2]                                            # brass never joins steel
@@ -19,7 +19,7 @@ def warm(c): return c[0] - c[2]                                            # bra
 def split(ob, limit):
     me = ob.data; img = me.materials[0].node_tree.nodes['Image Texture'].image; w, h = img.size; px = list(img.pixels); uvl = me.uv_layers.active.data; groups = {}
     for p in me.polygons:
-        uv = uvl[p.loop_indices[0]].uv; mat = MAP['columns'].get(str(min(15, int(uv.x * 16))), 'SmoothPlastic'); mat = 'Metal' if KIT in 'FHML' and mat in ('Brick', 'Plaster') else mat; mat = 'SmoothPlastic' if mat == 'CeramicTiles' and ob.name.startswith(('BwDressBath', 'BwDressCage', 'BwDressGen', 'BwDressMorgueItems')) else mat
+        uv = uvl[p.loop_indices[0]].uv; mat = MAP['columns'].get(str(min(15, int(uv.x * 16))), 'SmoothPlastic'); mat = 'Metal' if KIT in 'FHMLN' and mat in ('Brick', 'Plaster') else mat; mat = 'SmoothPlastic' if mat == 'CeramicTiles' and ob.name.startswith(('BwDressBath', 'BwDressCage', 'BwDressGen', 'BwDressMorgueItems')) else mat
         i = (int(min(.999, max(0, uv.y)) * (h - 1)) * w + int(min(.999, max(0, uv.x)) * (w - 1))) * 4
         groups.setdefault((mat, tuple(min(255, round(px[i + k] * 255 / 18) * 18) for k in range(3))), []).append(p.index)
     while len(groups) > limit:                                             # merge the two closest groups, same material first, small ones first

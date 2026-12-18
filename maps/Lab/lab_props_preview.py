@@ -1,5 +1,5 @@
 # Lab props kit preview: blender -b --factory-startup --python lab_props_preview.py -- <shot> ...  -> previews/LabProps_<shot>.png
-# shots: rowA rowA3 rowB rowB3 rowC rowC3 (the three rows, eye height + 3/4), <module> / <module>3 (close-up from the front at 5 studs / 3/4)
+# shots: rowA rowA3 rowB rowB3 rowC rowC3 rowD rowD3 rowE rowE3 (the three rows, eye height + 3/4), <module> / <module>3 (close-up from the front at 5 studs / 3/4)
 # every module is laid in one line along +X at z 0 (wall props with their back on z 0), so a row shot is a window of that line
 import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -14,8 +14,10 @@ w.node_tree.nodes['Background'].inputs[0].default_value = (.12, .14, .16, 1)
 sc.render.engine = 'BLENDER_EEVEE'; sc.render.resolution_x, sc.render.resolution_y = 1280, 720; sc.view_settings.view_transform = 'AgX'
 args = sys.argv[sys.argv.index('--') + 1:]
 ROWS = {'rowA': ('tank', 'tank_broken', 'bench', 'gurney', 'lockers'), 'rowB': ('cafe_table', 'cafe_table_tipped', 'counter', 'vending', 'rack', 'console'),
-        'rowC': ('crates', 'debris_a', 'debris_b', 'lift_platform', 'decon_arch', 'lift_cage')}
-JOBS = {fn.__name__: fn for fn, _ in LP.JOBS_PROPS}
+        'rowC': ('crates', 'debris_a', 'debris_b', 'lift_platform', 'decon_arch', 'lift_cage'),
+        'rowD': ('rack', 'rack_open', 'chair', 'chair_tipped', 'barricade', 'food_trays', 'aisle_tile'),
+        'rowE': ('kitchen_range', 'prep_table', 'shelving', 'notice_board', 'ceil_tile_hang', 'cable_tray')}
+JOBS = {fn.__name__: fn for fn, _ in LP.JOBS_PROPS + LP.JOBS_NEW}
 XS, BOX, T = {}, {}, 0
 x = 0.0
 for row in ROWS.values():

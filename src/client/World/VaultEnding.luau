@@ -43,7 +43,7 @@ local T = {
 	fadeIn = 0.9,
 	torch = 8.15, -- the click (flickers to 8.55)
 	grit = 10.2, scrape = 10.45, lookUp = 10.35, -- the tell
-	stop = 11.6, -- (this slice ends here: fade out)
+	stop = 12.9, -- (this slice ends here: fade out; the drop lands at 12.0 next)
 }
 local STRIDE = 1.45 -- studs a step
 -- the rifle at low ready in view space (grip point; angles: pitch, yaw, roll in degrees) + the shoulders the arms run from
@@ -404,15 +404,15 @@ local function play()
 			sway += swayVel * dt
 			local rbY = -math.abs(math.sin(ph - 0.5)) * 0.07 * walkK
 			local rbX = math.sin(ph - 0.5) * 0.05 * walkK
-			local raise = ease(span(t, T.lookUp + 0.2, T.lookUp + 1.2)) -- the rifle comes up a little as we look up
+			local raise = ease(span(t, T.lookUp, T.lookUp + 1.0)) -- looking up, the rifle stays at the chest: it sinks out of frame
 			-- (Studio tuning: workspace attrs VEGrip (view-space grip point) / VEAim (view-space muzzle direction) / VERoll
 			-- (deg) / VERs / VELs override the constants)
 			local gp: Vector3 = workspace:GetAttribute("VEGrip") or GRIP
 			local aimV: Vector3 = (workspace:GetAttribute("VEAim") or AIM).Unit
 			local rollD: number = workspace:GetAttribute("VERoll") or ROLL
-			aimV = (aimV + Vector3.new(0, 0.55, 0.25) * raise).Unit -- (up a little with the look up)
+			aimV = (aimV + Vector3.new(0.3, 0.2, 0) * raise).Unit -- (the muzzle swings a little as it drops)
 			local gripCf = camCf
-				* CFrame.new(gp.X + rbX + sway.X * 0.4, gp.Y + rbY + sway.Y * 0.4 + raise * 0.12, gp.Z)
+				* CFrame.new(gp.X + rbX + sway.X * 0.4 + raise * 0.3, gp.Y + rbY + sway.Y * 0.4 - raise * 1.25, gp.Z + raise * 0.4)
 				* CFrame.lookAt(Vector3.zero, aimV, Vector3.yAxis)
 				* CFrame.Angles(sway.Y * 0.6, sway.X * 0.8, rad(rollD) + math.sin(ph - 0.5) * rad(1.4) * walkK)
 			rifle.place(gripCf)
@@ -426,7 +426,7 @@ local function play()
 
 			-- ---- the torch: off the rifle's front, aimed mostly where we look
 			local front = if rifle.muzzle then (gripCf * rifle.muzzle).Position else gripCf * Vector3.new(0, 0.1, -1.8)
-			local aim = (look * 0.75 + gripCf.LookVector * 0.25).Unit
+			local aim = (look * (0.75 + 0.25 * up) + gripCf.LookVector * 0.25 * (1 - up)).Unit -- (on the vent once we look up)
 			torchHost.CFrame = CFrame.lookAt(front - gripCf.LookVector * 0.3, front + aim)
 			local tk = 0
 			if t >= T.torch then

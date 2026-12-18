@@ -627,6 +627,11 @@ local function play()
 		local chunks = {}
 		local pistol = rigidGun("Pistol", folder, workspace:GetAttribute("VEScale") or RIFLE_SCALE)
 		pistol.place(CFrame.new(0, -500, 0))
+		-- a faint cold fill on its face from below (the floor torch's bounce), else it's a black shape
+		local faceFill = Instance.new("PointLight")
+		faceFill.Color, faceFill.Range, faceFill.Brightness, faceFill.Shadows = Color3.fromRGB(190, 205, 225), 7, 0, false
+		local fillHost = part("FaceFill", Vector3.one * 0.1, folder)
+		faceFill.Parent = fillHost
 		local flashPart = part("MuzzleFlash", Vector3.one * 0.7, folder)
 		flashPart.Shape = Enum.PartType.Ball
 		flashPart.Material = Enum.Material.Neon
@@ -768,7 +773,7 @@ local function play()
 			if not p2 then
 				local eye0 = lastCamCf.Position
 				local eye = Vector3.new(eye0.X - 0.15, F + 0.95, eye0.Z - 1.7)
-				local pinPos = eye + Vector3.new(0.15, 1.85, 1.75) -- (its root over our chest: the head ~2 over the lens)
+				local pinPos = eye + Vector3.new(0.15, 2.35, 1.75) -- (its root over our chest: the head ~2 over the lens)
 				p2 = {
 					cam0 = lastCamCf, grip0 = lastGrip, subj0 = subject.root.CFrame, eye = eye,
 					pin = CFrame.lookAt(pinPos, pinPos - Vector3.zAxis) * CFrame.Angles(rad(-74), 0, 0), -- (face down at us, head toward ours)
@@ -886,6 +891,8 @@ local function play()
 			flashF.BackgroundTransparency = math.min(1, flashF.BackgroundTransparency + dt * 5)
 			camera.CameraType = Enum.CameraType.Scriptable
 			camera.CFrame = camCf
+			fillHost.CFrame = camCf * CFrame.new(-0.8, -1.2, 0.4)
+			faceFill.Brightness = if t < U0 then 0.9 * span(t, T.fall, land) else 0
 
 			if shot and not p2.atShot and t >= shot - 0.02 then
 				p2.pinAtShot = subject.root.CFrame

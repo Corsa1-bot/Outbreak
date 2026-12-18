@@ -113,7 +113,7 @@ function VaultTube.build(folder: Instance)
 	local surface = cyl(root, R - 0.16, 0.06, Y1 - 1.6, Color3.fromRGB(170, 255, 200), Enum.Material.Neon)
 	surface.Transparency = 0.55
 	-- steel bands + struts
-	for _, y in { Y0 + 5.5, Y0 + 12.5, Y0 + 18.5 } do -- (rings of segments: a solid band read as a floor through the body)
+	for _, y in { Y0 + 4, Y0 + 10.5, Y0 + 20.4 } do -- (the top one over its head: one at eye height hid the eyes) -- (rings of segments: a solid band read as a floor through the body)
 		local n = 28
 		local w = 2 * math.pi * (R + 0.22) / n + 0.06
 		for k = 0, n - 1 do
@@ -155,8 +155,11 @@ function VaultTube.build(folder: Instance)
 		limb(Vector3.new(1.0, 0.5, 1.6), face * CFrame.new(s * 0.85, -11.0, -0.1), Color3.fromRGB(120, 130, 120))
 	end
 	-- seams + a dark spine port (read through the green as stitched, grown, not born)
-	limb(Vector3.new(0.12, 3.0, 0.05), face * CFrame.new(0, 0, -0.87), Color3.fromRGB(70, 78, 70))
-	limb(Vector3.new(2.2, 0.1, 0.05), face * CFrame.new(0, 0.9, -0.87), Color3.fromRGB(70, 78, 70))
+	-- a Y-incision (shoulders to sternum, then down; a plain + read as a cross)
+	limb(Vector3.new(0.1, 2.3, 0.05), face * CFrame.new(0, -0.5, -0.87), Color3.fromRGB(58, 66, 60))
+	for _, s in { -1, 1 } do
+		limb(Vector3.new(0.1, 1.5, 0.05), face * CFrame.new(s * 0.55, 1.05, -0.87) * CFrame.Angles(0, 0, math.rad(s * 52)), Color3.fromRGB(58, 66, 60))
+	end
 	-- a breathing mask over its mouth, its hose up to the cap; dark vein lines down the arms
 	local mask = part(body, Vector3.new(0.95, 0.7, 0.45), head.CFrame, Color3.fromRGB(28, 30, 30), Enum.Material.SmoothPlastic)
 	local MASK_REL = CFrame.new(0, -0.55, -0.98)
@@ -166,7 +169,7 @@ function VaultTube.build(folder: Instance)
 	end
 	local eyes = {}
 	for _, s in { -1, 1 } do
-		local e = part(body, Vector3.new(0.5, 0.06, 0.06), head.CFrame, Color3.fromRGB(40, 52, 40), Enum.Material.Neon)
+		local e = part(body, Vector3.new(0.6, 0.06, 0.06), head.CFrame, Color3.fromRGB(40, 52, 40), Enum.Material.Neon)
 		table.insert(eyes, { p = e, rel = CFrame.new(s * 0.42, 0.15, -0.93) })
 	end
 	local eyeLight = Instance.new("PointLight")
@@ -315,9 +318,9 @@ function VaultTube.build(folder: Instance)
 		opened = k
 		for _, e in eyes do
 			e.p.Color = Color3.fromRGB(40, 52, 40):Lerp(Color3.fromRGB(190, 255, 120), k)
-			e.p.Size = Vector3.new(0.5, 0.06 + 0.12 * k, 0.06)
+			e.p.Size = Vector3.new(0.6, 0.06 + 0.18 * k, 0.06)
 		end
-		eyeLight.Brightness = 5 * k
+		eyeLight.Brightness = 8 * k
 		glow.Color = Color3.fromRGB(110, 255, 160):Lerp(Color3.fromRGB(170, 255, 120), k)
 	end
 

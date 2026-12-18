@@ -146,7 +146,7 @@ local LIMP = {
 }
 -- the Specimen Wing (maps/Lab/lab_z1.py wing(): f = F - 20, tanks at x +-11, z 208.2 + 8k; the window ZE 202, y F+4..F+13)
 local WING_F, WING_TOP, WING_Z = F - 20, -20, 208.2
-local TANKBORN = Vector3.new(-11, F - 20 + 9, 208.2 - 2.37) -- the nearest full tank's front (glass r 2.5, the murk r 2.3)
+local TANKBORN = Vector3.new(-11, F - 20 + 9, 224.2 - 2.37) -- (the 3rd tank on the left: seen over the wing, not straight down) -- the nearest full tank's front (glass r 2.5, the murk r 2.3)
 
 -- non-uniform Catmull-Rom through keys { t, v... } (channel c = 2, 3, 4), held flat past the ends
 local function track(keys: { { number } }, t: number, c: number): number
@@ -900,8 +900,8 @@ local function play()
 						pos += Vector3.new(math.sin(l * 5.2) * 0.03, (math.cos(l * 10.4) - 1) * 0.03, 0)
 						tgt = Vector3.new(0, F + 4.2, 202)
 					else
-						local lk = { { 2.5, -2, -52, 222 }, { 4.2, -6, -55, 213 }, { 5.0, -10.2, TANKBORN.Y, TANKBORN.Z + 0.6 } }
-						pos = Vector3.new(0.4, F + 5.4, 200.9) + Vector3.new(0, 0, 0.12 * ease(span(l, 4.6, 6.2)))
+						local lk = { { 2.5, 0, -57, 244 }, { 4.2, -5, -57.5, 234 }, { 5.0, TANKBORN.X + 0.6, TANKBORN.Y, TANKBORN.Z + 0.6 } }
+						pos = Vector3.new(0.4, F + 6.4, 201.55) + Vector3.new(0, 0, 0.12 * ease(span(l, 4.6, 6.2)))
 						tgt = Vector3.new(track(lk, l, 2), track(lk, l, 3), track(lk, l, 4))
 					end
 				end
@@ -1120,6 +1120,9 @@ local function play()
 						Sfx.play("GunGrab")
 					end)
 				end
+			end
+			if t >= L0 + 2.5 then -- (at the glass: the rifle lowered out of the shot)
+				gripCf = CFrame.new(0, -500, 0)
 			end
 			rifle.place(gripCf)
 			torchFrom(gripCf, if t >= grab1 then (camCf.LookVector * 0.6 + gripCf.LookVector * 0.4).Unit else gripCf.LookVector)

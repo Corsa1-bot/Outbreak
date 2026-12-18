@@ -189,3 +189,4 @@
 - 2026-12-18 'use the projects we have remember claude design moved into the app' (lead drove the old browser chat) -> skill dawn-design-part + models-vfx line
 - 2026-12-18 Map 3 hazmat: 'needs more of a zombie vibe', 'add the textures we've been working on new zombie models', 'some broken clothing', '3 of these hazmat types' -> lessons/zombies (zombie looks) + review/feel F30
 - 2026-12-18 user stopped me clicking Rojo Connect in their Studio window (computer-use) -> lessons/studio (Rojo crash line: the user reconnects)
+- 2026-12-18 vault ending: gaps round the door copy, nothing on INSERT (vote gated it), ending skipped the cinematic, keyhole unmarked + hub z-fight -> lessons/vfx + camera, game.md order, review/feel F31

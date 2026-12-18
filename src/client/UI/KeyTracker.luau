@@ -312,7 +312,7 @@ function KeyTracker.start()
 		have = function(where)
 			return where == "Have"
 		end,
-		-- the vault ending (Services/WardenKey): vote at the round break -> to the vault -> hold it while the door opens
+		-- the vault ending (Services/WardenKey): key whole -> to the vault, INSERT -> hold it while the door draws its bolts -> vote
 		footer = function(got, n)
 			local stage = state:GetAttribute("Stage")
 			if stage == "cycling" then
@@ -320,6 +320,8 @@ function KeyTracker.start()
 				return ("HOLD THE VAULT  0:%02d"):format(math.clamp(math.ceil(left), 0, 59))
 			elseif stage == "ready" then
 				return "TAKE THE KEY TO THE VAULT: SUB-LEVEL B"
+			elseif stage == "choice" then
+				return "THE VAULT IS UNLOCKED"
 			elseif state:GetAttribute("Endless") then
 				return "ENDLESS: THE VAULT STAYS SHUT"
 			elseif state:GetAttribute("ChoiceWait") then

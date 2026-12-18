@@ -7,7 +7,8 @@
 --   3.0-5.2 close: the key turns, the wheel spins, the 12 locking bolts draw back one by one (ratchets);
 --   5.2-9.0 wide: the door unseats (steam ring + air burst), grinds open on its hinge (dust off the top), white light
 --   floods out of the vault and the room's red alarm turns to white; a slam at the stop;
---   9.0-10.0 push into the light, fade to white; then the end card (Config/WardenKey EndCardTime).
+--   9.0-10.0 push into the light, fade to white; then the walk into Map 3 (World/VaultEnding, Config/WardenKey
+--   WalkInTime; not when skipped), then the end card (EndCardTime).
 -- The door: the map's VaultDoor model (colour-split meshes) has its steel pieces hidden locally and a Part-built copy
 -- (disc, brass ring, bolts, wheel, hinge) drawn in their place, so its pieces can move; the concrete surround stays.
 -- Everything is restored when the state's CutAt clears (new match / DevKey reset).
@@ -27,6 +28,7 @@ local Theme = require(script.Parent.Parent.UI.Theme)
 local new = require(script.Parent.Parent.UI.New)
 local fit = require(script.Parent.Parent.UI.Scale)
 local W = require(script.Parent.Parent.UI.Widgets)
+local VaultEnding = require(script.Parent.VaultEnding)
 
 local player = Players.LocalPlayer
 local GLOW = KeyParts.GLOW
@@ -138,11 +140,19 @@ local function buildCopy(door: Model)
 		table.insert(list, { part = p, rest = D:ToObjectSpace(p.CFrame) })
 	end
 	-- the light beyond the door: black at rest, white once it opens (+ a spot shining out into the arena)
-	local glow = part(m, "Beyond", Vector3.new(0.2, 2 * R + 0.8, 2 * R + 0.8), D * CFrame.new(0, 0, -0.25) * ZAX, Color3.new(0, 0, 0), Enum.Material.SmoothPlastic, true)
+	local glow = part(m, "Beyond", Vector3.new(0.2, 2 * R + 3.4, 2 * R + 3.4), D * CFrame.new(0, 0, -0.25) * ZAX, Color3.new(0, 0, 0), Enum.Material.SmoothPlastic, true)
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Right -- the cylinder's +X = -Z after the turn = out into the room
 	spot.Angle, spot.Range, spot.Brightness, spot.Color, spot.Shadows = 100, 60, 0, WHITE, true
 	spot.Parent = glow
+	-- the frame: the map's steel steps aside with the door, and the concrete surround's hole (r R + 1.4) is wider than the
+	-- disc, so a fixed steel jamb fills r R..R + 1.5 (user 2026-12-18: "gaps on side of vault": the antechamber's light
+	-- showed through round the disc during the hold-out)
+	for k = 0, 35 do
+		local a = k * math.pi * 2 / 36
+		local w = 2 * math.pi * (R + 0.75) / 36 + 0.12
+		part(m, "Jamb", Vector3.new(1.5, w, 2.6), D * CFrame.Angles(0, 0, a) * CFrame.new(R + 0.75, 0, -1.3), steel2)
+	end
 	-- the disc: a stepped steel slab, a brass locking ring, a front plate
 	add(disc, part(m, "Disc", Vector3.new(1.6, 2 * R, 2 * R), D * CFrame.new(0, 0, -1.4) * ZAX, steel, nil, true))
 	add(disc, part(m, "Disc2", Vector3.new(0.8, 2 * R - 1.2, 2 * R - 1.2), D * CFrame.new(0, 0, -2.6) * ZAX, steel2, nil, true))
@@ -152,7 +162,7 @@ local function buildCopy(door: Model)
 		add(disc, part(m, "Ring", Vector3.new(2.5, 0.7, 0.7), D * CFrame.Angles(0, 0, a) * CFrame.new(R - 1, 0, -3.05) * CFrame.Angles(0, 0, math.pi / 2), brass))
 	end
 	add(disc, part(m, "Hub", Vector3.new(1.4, 1.6, 1.6), D * CFrame.new(0, 0, -3.3) * ZAX, brass, nil, true))
-	add(disc, part(m, "Keyhole", Vector3.new(0.06, 0.5, 0.9), D * CFrame.new(0, 0, -4.02) * ZAX, Color3.new(0, 0, 0), Enum.Material.SmoothPlastic))
+	add(disc, part(m, "Keyhole", Vector3.new(0.3, 0.9, 0.08), D * CFrame.new(0, 0, -4.04), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic))
 	-- 12 locking bolts reaching out into the frame (they draw back toward the centre)
 	for k = 0, 11 do
 		local a = k * math.pi * 2 / 12
@@ -168,7 +178,7 @@ local function buildCopy(door: Model)
 		local a = k * math.pi / 3
 		add(wheelParts, part(m, "Spoke", Vector3.new(2.6, 0.38, 0.38), D * CFrame.Angles(0, 0, a) * CFrame.new(1.3, 0, -3.7), wheel, nil, true))
 	end
-	add(wheelParts, part(m, "Boss", Vector3.new(0.5, 1.1, 1.1), D * CFrame.new(0, 0, -3.75) * ZAX, brass2, nil, true))
+	add(wheelParts, part(m, "Boss", Vector3.new(0.3, 2.1, 2.1), D * CFrame.new(0, 0, -3.72) * ZAX, brass2, nil, true)) -- (a collar round the hub: never on the hub's front plane)
 	part(m, "Hinge", Vector3.new(2.6, 6, 2.4), D * CFrame.new(R + 0.8, 0, -1.4), steel2)
 	for _, y in { -2, 2 } do
 		part(m, "HingePin", Vector3.new(0.5, 1.4, 0.5), D * CFrame.new(R + 0.8, y, -2.8), brass)
@@ -459,10 +469,21 @@ local function play(startAt: number)
 	skipConn:Disconnect()
 	skipHint.Visible = false
 	pose(1, 1, math.pi * 3, 1) -- the door stays open behind the card
-	-- the card: white -> black, TO BE CONTINUED / MAP 3
+	-- white -> black, then the walk through the open door into Map 3 (World/VaultEnding: the antechamber, the Subject's
+	-- drop + dash, a hard cut; skipped with the door), then the card: TO BE CONTINUED / MAP 3
+	local skipped = skipTo ~= nil
 	flash.BackgroundTransparency = 0
 	TweenService:Create(flash, TweenInfo.new(0.9), { BackgroundColor3 = Color3.new(0, 0, 0) }):Play()
 	task.wait(0.5)
+	if not skipped then
+		task.wait(0.4)
+		local ok, err = pcall(VaultEnding.run)
+		if not ok then
+			warn("[VaultCutscene] the walk-in failed: " .. tostring(err))
+		end
+		player:SetAttribute("CamOverride", true) -- (it handed the camera back: the card is still ours)
+		ProximityPromptService.Enabled = false
+	end
 	card(true)
 	task.wait(Config.EndCardTime - 0.9)
 	card(false)
@@ -556,6 +577,48 @@ local function cycle(at: number)
 	end)
 end
 
+-- the keyhole while the key waits for it (Stage "ready", user 2026-12-18 "highlight the key hole so players know where
+-- to put it"): the map's door has no keyhole of its own, so a brass plate with a slot sits on the hub in front of the
+-- wheel, a pulsing orange halo + light behind it and an outline, gone once the key goes in (the copy takes over)
+local mark: Model? = nil
+local markConn: RBXScriptConnection? = nil
+local function showMark(on: boolean)
+	if markConn then
+		markConn:Disconnect()
+		markConn = nil
+	end
+	if mark then
+		mark:Destroy()
+		mark = nil
+	end
+	local door = on and findDoor()
+	if not door then
+		return
+	end
+	local D = door:GetPivot() * CFrame.new(0, R + 1, 0)
+	local m = Instance.new("Model")
+	m.Name = "KeyholeMark"
+	local halo = part(m, "Halo", Vector3.new(0.1, 2.6, 2.6), D * CFrame.new(0, 0, -3.9) * ZAX, GLOW, Enum.Material.Neon, true)
+	local plate = part(m, "Plate", Vector3.new(0.2, 1.7, 1.7), D * CFrame.new(0, 0, -3.95) * ZAX, Color3.fromRGB(138, 110, 56), Enum.Material.Metal, true)
+	part(m, "Slot", Vector3.new(0.3, 0.9, 0.06), D * CFrame.new(0, 0, -4.08), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows = GLOW, 9, 1.5, false
+	light.Parent = plate
+	local hl = Instance.new("Highlight")
+	hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency = 1, GLOW, 0
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Adornee = m
+	hl.Parent = m
+	m.Parent = Fx.folder
+	mark = m
+	markConn = RunService.Heartbeat:Connect(function()
+		local k = 0.5 + 0.5 * math.sin(os.clock() * 4)
+		halo.Transparency = 0.45 - 0.4 * k
+		light.Brightness = 0.6 + 1.6 * k
+		hl.OutlineTransparency = 0.5 - 0.5 * k
+	end)
+end
+
 function VaultCutscene.start()
 	local state = ReplicatedStorage:WaitForChild("WardenKey", 30) :: Folder?
 	if not state or not state:GetAttribute("On") then
@@ -592,6 +655,11 @@ function VaultCutscene.start()
 	end
 	state:GetAttributeChangedSignal("CycleAt"):Connect(onCycle)
 	onCycle()
+	local function onStage()
+		showMark(state:GetAttribute("Stage") == "ready")
+	end
+	state:GetAttributeChangedSignal("Stage"):Connect(onStage)
+	onStage()
 end
 
 return VaultCutscene

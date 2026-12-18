@@ -49,8 +49,8 @@ local STRIDE = 1.45 -- studs a step
 -- the rifle at low ready in view space (grip point; angles: pitch, yaw, roll in degrees) + the shoulders the arms run from
 -- (placed from the frame: grip at ~(0.5, -0.3) of the screen, the muzzle toward ~(-0.35, -0.6): the gun reads diagonal,
 -- its stock out of frame bottom right, the barrel down-left)
-local GRIP = Vector3.new(1.3, -0.42, -1.8)
-local AIM = Vector3.new(-0.875, -0.3, -0.43)
+local GRIP = Vector3.new(1.3, -0.62, -1.8)
+local AIM = Vector3.new(-0.88, -0.22, -0.43)
 local ROLL = -10
 local RIFLE_SCALE = 1.6 -- (the viewmodel model next to world-size R6 fists: 1.05 made the gloves bigger than the gun)
 local R_SHOULDER = Vector3.new(1.45, -2.0, 0.2)

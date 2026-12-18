@@ -188,3 +188,4 @@
 - 2026-12-18 Vault ending: 'have some sparks and vfx off things that are loose in the map, afterwards add the zombie dashing into screen' -> lessons/camera (cutscene life + scares) + review/feel F29
 - 2026-12-18 'use the projects we have remember claude design moved into the app' (lead drove the old browser chat) -> skill dawn-design-part + models-vfx line
 - 2026-12-18 Map 3 hazmat: 'needs more of a zombie vibe', 'add the textures we've been working on new zombie models', 'some broken clothing', '3 of these hazmat types' -> lessons/zombies (zombie looks) + review/feel F30
+- 2026-12-18 user stopped me clicking Rojo Connect in their Studio window (computer-use) -> lessons/studio (Rojo crash line: the user reconnects)

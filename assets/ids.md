@@ -163,6 +163,7 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - 2026-12-15 climb sounds (Roblox library, Config/Sounds; envelopes NOT verified yet): ClimbBreath 9125573322 / 9125572953, ClimbGrunt 9120415873 / 9120415958 / 9120415788, LadderCreak 9125407239 / 9125405209
 - 2026-12-15 evac heli rotor blur (tools/fx/heli_tex.py, RGBA white, tinted; World/EvacHeli): rotor_disc 75317683379443, rotor_tip 135831607958388
 - 2026-12-15 zombie body shapes (group 64639297, Approved; mesh numbers in assets/design/ZombieMesh/ids.json): CharacterMeshKit1-11 83166628915786, 102997501072695, 104713747101508, 84669731653186, 132732207598583, 80825152787983, 137392777310581, 128793833160266, 85487912220999, 74312465467261, 76660320264733
+- 2026-12-18 Map 3 hazmat zombie shapes (group 64639297, Approved; numbers in assets/design/ZombieMesh/ids.json): LabSubjectZombieMesh 81303265949739, LabDeconZombieMesh 117234805316011, LabContainmentZombieMesh 116267252930443
 
 - LastStopBunkerDress (Model, bunker room dressing, KIT=bunkerdress): 112388764811131 (2026-12-15 detail pass; before: 137503621935826, 98180605286428)
 - ArmSleeves (Model, 2026-12-15, first-person cloth sleeves SleeveLong / SleeveMid / SleeveFore with baked maps, tools/arms, Build/ArmSleeves): 138272720541903 (before: 140555281343189)

@@ -63,7 +63,7 @@ local T = {
 }
 -- slow motion: scene time runs at SLOW.k between a and b (eased in + out over `ramp`), real time elsewhere
 local SLOW = { a = 10.75, b = 11.32, k = 0.35, ramp = 0.08 } -- (the drop + the impact)
-local SUBJECT_LAND = Vector3.new(1, 0, 165.2) -- (x, -, z) on the floor under the vent
+local SUBJECT_LAND = Vector3.new(1, 0, 166.8) -- (x, -, z) on the floor under the vent
 -- The Subject's drop as key poses (s from T.burst; joint x, y, z in degrees, R15: +X shoulder = arm forward/up, +Z =
 -- right arm out (left: -Z), +X elbow = bend, +X hip = thigh up, -X knee = bend, -X waist = lean in, +X neck = look up).
 -- Every channel is a non-uniform Catmull-Rom through its keys, evaluated every rendered frame (smooth at any rate).
@@ -86,14 +86,14 @@ local SUBJ = {
 	LeftKnee = { { 0, -100 }, { 0.16, -122 }, { 0.34, -106 }, { 0.53, -56 }, { 0.64, -72 }, { 0.77, -116 }, { 0.98, -110 }, { 1.2, -126 }, { 1.47, -130 }, { 1.58, -62 }, { 1.95, -90 } },
 	RightAnkle = { { 0, -20 }, { 0.5, -30 }, { 0.62, 0 }, { 0.74, 22 }, { 1.45, 26 }, { 1.56, -30 }, { 1.95, 0 } },
 	LeftAnkle = { { 0, -10 }, { 0.53, -34 }, { 0.66, 4 }, { 0.77, -12 }, { 1.2, 18 }, { 1.5, 24 }, { 1.6, -24 }, { 1.95, 0 } },
-	Waist = { { 0, -30, 0, 0 }, { 0.14, -36, 4, 8 }, { 0.32, -20, -8, -5 }, { 0.5, -12, 0, 0 }, { 0.62, -28, 0, 2 }, { 0.74, -46, 4, 6 }, { 0.95, -38, 0, 4 }, { 1.17, -30, 10, -4 }, { 1.32, -32, 4, -2 }, { 1.45, -42, 0, 0 }, { 1.56, -14, -6, 0 }, { 1.95, -26, 0, 0 } },
-	Neck = { { 0, -36, 0, 0 }, { 0.14, -26, 10, 0 }, { 0.32, 0, -6, 4 }, { 0.5, 10, 0, 0 }, { 0.64, -8, 0, 0 }, { 0.78, 12, -6, 0 }, { 0.97, 26, 10, 6 }, { 1.17, 30, -8, 12 }, { 1.3, 42, 0, -10 }, { 1.45, 46, 0, -4 }, { 1.58, 30, 0, 0 }, { 1.95, 20, 0, 0 } },
+	Waist = { { 0, -30, 0, 0 }, { 0.14, -36, 4, 8 }, { 0.32, -20, -8, -5 }, { 0.5, -12, 0, 0 }, { 0.62, -22, 0, 2 }, { 0.74, -32, 4, 6 }, { 0.95, -26, 0, 4 }, { 1.17, -20, 10, -4 }, { 1.32, -22, 4, -2 }, { 1.45, -30, 0, 0 }, { 1.56, -12, -6, 0 }, { 1.95, -22, 0, 0 } },
+	Neck = { { 0, -36, 0, 0 }, { 0.14, -26, 10, 0 }, { 0.32, 0, -6, 4 }, { 0.5, 10, 0, 0 }, { 0.64, 4, 0, 0 }, { 0.78, 28, -6, 0 }, { 0.97, 36, 10, 6 }, { 1.17, 38, -8, 12 }, { 1.3, 48, 0, -10 }, { 1.45, 50, 0, -4 }, { 1.58, 34, 0, 0 }, { 1.95, 22, 0, 0 } },
 }
 -- the root: drop + squash (studs under standing), its pitch (deg, - = pitched forward), its turn off square to us (deg),
 -- a shuffle sideways as it repositions (studs, + = its right)
 local SUBJ_ROOT = {
 	sink = { { 0.62, -0.2 }, { 0.74, -1.7 }, { 0.95, -1.22 }, { 1.17, -1.36 }, { 1.3, -1.26 }, { 1.45, -1.56 }, { 1.55, -1.1 } },
-	pitch = { { 0, -34 }, { 0.3, -8 }, { 0.5, 6 }, { 0.62, 0 }, { 0.74, -14 }, { 0.95, -8 }, { 1.17, -6 }, { 1.45, -15 }, { 1.55, -24 }, { 1.95, -30 } },
+	pitch = { { 0, -34 }, { 0.3, -8 }, { 0.5, 6 }, { 0.62, 0 }, { 0.74, -5 }, { 0.95, -2 }, { 1.17, 0 }, { 1.45, -8 }, { 1.55, -20 }, { 1.95, -28 } },
 	yaw = { { 0, 30 }, { 0.74, 26 }, { 0.95, 22 }, { 1.2, 6 }, { 1.32, 0 }, { 1.95, 0 } },
 	side = { { 0.62, 0 }, { 0.95, 0 }, { 1.2, -0.38 }, { 1.55, -0.32 } },
 }
@@ -695,7 +695,9 @@ local function play()
 			aimV = aimV:Lerp(READY_AIM.Unit, ready).Unit
 			rollD += (READY_ROLL - rollD) * ready
 			local ahead = camCf:VectorToObjectSpace(lookAt(t + M.lead))
-			aimV = (aimV + (ahead - Vector3.new(0, 0, -1)) * (0.35 + 0.65 * ready)).Unit
+			local lead = ahead - Vector3.new(0, 0, -1)
+			lead = Vector3.new(lead.X, math.clamp(lead.Y, -0.12, 0.12), lead.Z) -- (a steep look up at the drop swung the stock into the lens)
+			aimV = (aimV + lead * (0.35 + 0.65 * ready)).Unit
 			local off = gp + gunO + gbob + breathO
 			local gripCf = camCf * CFrame.new(off) * CFrame.lookAt(Vector3.zero, aimV, Vector3.yAxis)
 				* CFrame.Angles(gunA.X + (chest - 0.5) * 2 * rad(M.breathRot) + math.cos(2 * gph) * rad(M.gunPitch) * walkK,

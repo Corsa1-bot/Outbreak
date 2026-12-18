@@ -60,7 +60,10 @@ local function paint(p: BasePart)
 	else
 		p.Color = c:Lerp(GRIME, 0.35)
 	end
-	p.MaterialVariant = VARIANT[name] or ""
+	-- a big mesh (the airlock's wall modules, the bay walls) takes the calm long-repeat wall map: the 4-stud paint map put
+	-- the same smudge on every 4-stud panel (user 2026-12-18: "same stain across these walls"); LookLibrary's BIG rule
+	local big = math.max(p.Size.X, p.Size.Y, p.Size.Z) > 10
+	p.MaterialVariant = if big and name == "Metal" then "LK_WallMetal" elseif big and name == "SmoothPlastic" then "LK_WallSmooth" else VARIANT[name] or ""
 end
 
 -- stain cards (seated on the real faces by the export): laid twice, the images are soft (BlackwellSubB.cards)

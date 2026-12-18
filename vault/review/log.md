@@ -182,3 +182,4 @@
 - 2026-12-17 Vault Antechamber v3: 'feels kind of small, the player should feel smaller', 'detail ... not like the rest of the map ... lacking detail on small props like dials and wires' -> lessons/map think-sheet line + review/map C10 (scale + small-prop density by count vs Sub-Level B).
 - 2026-12-18 Vault Antechamber v4: 'remove some of the small details ... does too much to the room makes it look too messy mainly the ones on wall' -> lessons/map + review/map C10 (one services run per wall, a device every 6-9 studs).
 - 2026-12-18 Vault Antechamber v5: 'more texturising and depth on some of the props (boxes)', 'crane hanging look better', 'ladders ... go up too far'; spawn-room lamps 'part glitch ... disjointed'; library fireplace '2 floating boards' -> lessons/map v5 + review/map A6
+- 2026-12-18 Vault Antechamber: 'remove ... the hazmat and rubble ... the chair'; airlock 'same stain across these walls, vary it and not so many' -> lessons/map + review/map A6

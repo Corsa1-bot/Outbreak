@@ -13,6 +13,14 @@ local ServerStorage = game:GetService("ServerStorage")
 local Here = script.Parent or game:GetService("ServerScriptService").Server.Build
 local Layout = require((Here :: any).LabLayout:Clone())
 local DressLayout = require((Here :: any).LabDressLayout:Clone())
+do -- (lab_dress.py spills the Dress rows past 1400 into LabDressRows2: a Studio Source caps at 200k chars)
+	local more = (Here :: any):FindFirstChild("LabDressRows2")
+	if more then
+		for _, row in require(more:Clone()) do
+			table.insert(DressLayout.Dress, row)
+		end
+	end
+end
 
 local Build = {}
 
@@ -562,7 +570,7 @@ local function finish(p: BasePart, zone: number, kit: string, k: string)
 		p.Material = if l < 70 then Enum.Material.SmoothPlastic else Enum.Material.Metal
 	elseif k == "Console" and (p.Color.R + p.Color.G + p.Color.B) / 3 > 0.3 and p.Color.R - p.Color.B < 0.1 then -- its pale body read as a white block (review)
 		p.Color, p.Material = Color3.fromRGB(58, 66, 74), Enum.Material.Metal
-	elseif kit == "N" and p.Material == Enum.Material.Metal then -- the export rounds cool steel to lavender: neutral grey
+	elseif (kit == "N" or k == "Pilaster") and p.Material == Enum.Material.Metal then -- the export rounds cool steel to lavender: neutral grey (the pilasters read lavender in the server hall + power station: haiku review)
 		local c = p.Color
 		if c.B - math.min(c.R, c.G) > 0.04 then
 			local l = (c.R + c.G + c.B) / 3

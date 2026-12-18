@@ -16,6 +16,10 @@
    id (read-only use of that window; it edits nothing there).
 7. Gates: `tools/review/lab_routes.luau` (real agent, every leg) after the shell AND after the dressing (colliders + rails
    change it; it also fails any wall module with no shell wall behind it, WALL_LOOSE); sweep.luau's room-join clips, Map 1 wall-buys and y-0 routes are false positives on this map.
+   Then `tools/review/lab_drops.luau` (flood from the spawns: every step off an edge >6 down = a hit; LAB_DROPS CLEAN or the
+   3-cell pit niche under the Wing viewport glass, a known artifact). Edge rails come from LabRework.edgeGuards (PassThrough
+   for the navmesh, so lab_routes can't see them): after a guard change diff the flood's reach with GuardCols off vs on
+   (`_G.LAB_DROP_SEEN`); every lost cell must be an edge cell.
 8. Look: LookLibrary.apply(level, "Lab") + GrimePass (Lab entry; walls = Structure.LabShell, areas = LabDressLayout.GrimeAreas).
    Judge BOTH power states (Main off = Backup only) and take each Edit capture twice after a big camera move.
 9. Polish (map3-polish): the kit export groups colours by rounding to an 18-grid (close shades merge, cool steel turns

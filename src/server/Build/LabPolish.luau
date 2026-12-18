@@ -597,6 +597,34 @@ local function z1Lights(level: Instance): number
 	return n
 end
 
+-- LabZ1 pieces that float over the floor (haiku detail review: debris .49, two bay feet .45, a bore pipe 1.94): settled
+-- onto what is under them. Idempotent (a settled piece has no gap). Returns how many moved.
+local Z1_SETTLE = { BwDressLabDebris_C9 = true, BwDressLabBay_C13 = true, BwDressLabBay_C12 = true, BwDressLabBore_C6 = true }
+local function z1Settle(level: Instance): number
+	local z1 = level.Structure:FindFirstChild("LabZ1")
+	local n = 0
+	for _, p in z1 and z1:GetDescendants() or {} do
+		if p:IsA("BasePart") and Z1_SETTLE[p.Name] then
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances = { p }
+			local bottom = p.Position.Y - p.ExtentsSize.Y / 2
+			local best = math.huge
+			for _, o in { Vector3.zero, Vector3.new(p.ExtentsSize.X * 0.3, 0, 0), Vector3.new(-p.ExtentsSize.X * 0.3, 0, 0), Vector3.new(0, 0, p.ExtentsSize.Z * 0.3), Vector3.new(0, 0, -p.ExtentsSize.Z * 0.3) } do
+				local r = workspace:Raycast(Vector3.new(p.Position.X, bottom + 0.05, p.Position.Z) + o, Vector3.new(0, -4, 0), rp)
+				if r then
+					best = math.min(best, bottom - r.Position.Y)
+				end
+			end
+			if best > 0.05 and best < 3 then
+				p.CFrame -= Vector3.new(0, best, 0)
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
 -- =============================================================================== the core viewports' reveals (liners)
 -- (map3-leftovers: the reveals were long plain planes in the rooms' pale wall paint) steel ribs every ~3.6, a kick plate,
 -- a mid band and a head channel on the inner face of each VPortSide; backs sunk into the wall by different depths
@@ -850,11 +878,12 @@ function LabPolish.apply(level: Instance, Layout, DressLayout): string
 	kitchenWalls(root)
 	local nf = fixtures(root, DressLayout)
 	local nz = z1Lights(level)
+	local settled = z1Settle(level)
 	local nb = bridgeRails(level, root)
 	local nv = vportLiners(level, root)
 	local dev = wallDevices(level, root)
 	root.Parent = level.Structure
-	return ("stairs %d, %s, cracks %d, fixtures %d, z1 lights %d, bridge rails %d, viewport liners %d, %s"):format(ns, gate, nc, nf, nz, nb, nv, dev)
+	return ("stairs %d, %s, cracks %d, fixtures %d, z1 lights %d (settled %d), bridge rails %d, viewport liners %d, %s"):format(ns, gate, nc, nf, nz, settled, nb, nv, dev)
 end
 
 return LabPolish

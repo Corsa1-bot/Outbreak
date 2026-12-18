@@ -91,7 +91,7 @@ end
 
 -- YOU ARE HERE plan: the whole lab from Layout.Zones, north up, area colours; a marker where the board stands.
 local function planBoard(name: string, z: number, at: Vector3, face: Enum.NormalId, mark: Vector2, zones: { any })
-	local p = part(name, zroot(z), Vector3.new(0.2, 12, 12), CFrame.new(at), DARK, SMOOTH)
+	local p = part(name, zroot(z), Vector3.new(0.2, 10, 11), CFrame.new(at), DARK, SMOOTH)
 	local g = gui(p, face)
 	frame(g, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Color3.fromRGB(20, 22, 26), 0)
 	label(g, UDim2.fromScale(0.03, 0.02), UDim2.fromScale(0.94, 0.11), "YOU ARE HERE", Color3.fromRGB(245, 245, 245))
@@ -122,7 +122,7 @@ end
 
 -- MENU board on the cafeteria's east wall (the queue side reads it first)
 local function menuBoard(at: Vector3)
-	local p = part("MenuBoard", zroot(4), Vector3.new(0.2, 10, 14), CFrame.new(at), DARK, SMOOTH)
+	local p = part("MenuBoard", zroot(4), Vector3.new(0.2, 7, 11), CFrame.new(at), DARK, SMOOTH)
 	local g = gui(p, Enum.NormalId.Left)
 	frame(g, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Color3.fromRGB(22, 24, 26), 0)
 	label(g, UDim2.fromScale(0.04, 0.04), UDim2.fromScale(0.92, 0.14), "MENU", Color3.fromRGB(240, 240, 240))
@@ -151,29 +151,69 @@ local function servingLine()
 	return 1
 end
 
--- an overturned trolley group in the dark west half of the canteen (render-only)
+-- service trolleys (render-only): two upright carts at the serving line's end + one tipped in the dark west half. Pale
+-- shelves on a dark frame + a red handle: they read as carts, not slabs (haiku review)
+local function cart(m: Instance, cf: CFrame)
+	local FRAME, SHELF, HANDLE = Color3.fromRGB(46, 50, 54), Color3.fromRGB(158, 164, 166), Color3.fromRGB(150, 62, 46)
+	for _, ex in { -1, 1 } do
+		for _, ez in { -1, 1 } do
+			part("Post", m, Vector3.new(0.14, 3.2, 0.14), cf * CFrame.new(ex * 1.55, 1.9, ez * 0.85), FRAME, METAL)
+			part("Wheel", m, Vector3.new(0.22, 0.5, 0.5), cf * CFrame.new(ex * 1.45, 0.25, ez * 0.85) * CFrame.Angles(0, math.rad(90), 0), DARK, METAL, CYL)
+		end
+	end
+	for i, y in { 0.7, 1.9, 3.1 } do
+		part("Shelf", m, Vector3.new(3.3, 0.14, 1.9), cf * CFrame.new(0, y, 0), SHELF, METAL)
+		if i < 3 then
+			for k = -1, 1 do
+				part("Tray", m, Vector3.new(0.9, 0.08, 1.3), cf * CFrame.new(k * 1.0, y + 0.12, 0), STEEL_LT, METAL)
+			end
+		end
+	end
+	part("Handle", m, Vector3.new(0.12, 0.12, 1.9), cf * CFrame.new(1.85, 3.3, 0), HANDLE, SMOOTH)
+	for _, ez in { -1, 1 } do
+		part("HandlePost", m, Vector3.new(0.12, 0.5, 0.12), cf * CFrame.new(1.75, 3.15, ez * 0.85), HANDLE, SMOOTH)
+	end
+end
 local function trolleys()
 	local m = model("TrolleyGroup", zroot(4))
-	part("TrolleyShelf", m, Vector3.new(3.2, 0.18, 2.0), CFrame.new(96, F + 1.4, 372) * CFrame.Angles(0, 0, math.rad(72)), STEEL, METAL)
-	part("TrolleyLower", m, Vector3.new(3.0, 0.12, 1.8), CFrame.new(96.6, F + 0.25, 374.4) * CFrame.Angles(0, math.rad(12), 0), STEEL, METAL)
-	for _, wz in { 371.2, 373.2 } do
-		part("Wheel", m, Vector3.new(0.25, 0.5, 0.5), CFrame.new(97.6, F + 0.3, wz), DARK, METAL, CYL)
+	cart(m, CFrame.new(134.5, F, 351.5) * CFrame.Angles(0, math.rad(8), 0))
+	cart(m, CFrame.new(134, F, 356.5) * CFrame.Angles(0, math.rad(-14), 0))
+	cart(m, CFrame.new(96, F + 0.95, 372) * CFrame.Angles(0, math.rad(30), math.rad(90))) -- tipped on its side
+	local sign = part("TraysSign", m, Vector3.new(4, 0.9, 0.12), CFrame.new(149, F + 6.6, 352.15), DARK, SMOOTH)
+	local g = gui(sign, Enum.NormalId.Front) -- (-z: the dining side)
+	label(g, UDim2.fromScale(0.05, 0.1), UDim2.fromScale(0.9, 0.8), "TRAYS  +  SERVING", COL.cafe).TextXAlignment = Enum.TextXAlignment.Center
+	return 3
+end
+
+-- WallDevice / pipe dressing behind a board goes (a board reads flat, nothing over it): {centre, size (x across the wall)}
+local function clearDevices(level: Instance, boxes: { { Vector3 } }): number
+	local n = 0
+	local polish = level.Structure:FindFirstChild("LabPolish")
+	for _, m in polish and polish:GetDescendants() or {} do
+		if m:IsA("Model") and (m.Name == "WallDevice" or m.Name:match("^Svc")) then
+			local p = m:GetPivot().Position
+			for _, b in boxes do
+				local d = p - b[1]
+				if math.abs(d.X) < b[2].X / 2 and math.abs(d.Y) < b[2].Y / 2 and math.abs(d.Z) < b[2].Z / 2 then
+					m:Destroy()
+					n += 1
+					break
+				end
+			end
+		end
 	end
-	part("TrolleyRail", m, Vector3.new(3.4, 0.14, 0.14), CFrame.new(95.2, F + 0.12, 371.1), STEEL, METAL)
-	part("TrayA", m, Vector3.new(1.4, 0.1, 1.0), CFrame.new(90.5, F + 0.06, 368.5) * CFrame.Angles(0, math.rad(20), 0), STEEL_LT, METAL)
-	part("TrayB", m, Vector3.new(1.2, 0.1, 0.9), CFrame.new(101.5, F + 0.06, 377.5) * CFrame.Angles(0, math.rad(-35), 0), STEEL_LT, METAL)
-	return 1
+	return n
 end
 
 -- STAFF NOTICES on the Staff Hall's east wall (the hall side, face Left), cork with pinned papers
 local function noticeBoard()
-	local p = part("NoticeBoard", zroot(8), Vector3.new(0.2, 10, 22), CFrame.new(-110.15, -38, 236), Color3.fromRGB(120, 92, 62), SMOOTH)
+	local p = part("NoticeBoard", zroot(8), Vector3.new(0.2, 7, 10.5), CFrame.new(-110.95, F + 8.5, 252.75), Color3.fromRGB(120, 92, 62), SMOOTH)
 	local g = gui(p, Enum.NormalId.Left)
 	frame(g, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Color3.fromRGB(120, 92, 62), 0)
 	label(g, UDim2.fromScale(0.04, 0.03), UDim2.fromScale(0.92, 0.13), "STAFF NOTICES", Color3.fromRGB(30, 24, 20))
-	local papers = {
-		{ "SHIFT ROTA: SEE DESK", -0.04, 0.2 }, { "BUNKS: DORM WEST", 0.52, 0.22 },
-		{ "SHOWERS: 5 MIN LIMIT", 0.02, 0.56 }, { "VAULT CELL LIFT: AUTHORISED ONLY", 0.5, 0.58 },
+	local papers = { -- (three lines, big: read from across the hall)
+		{ "BUNKS + SHOWERS: AHEAD", 0.03, 0.2 }, { "VAULT CELL LIFT: AUTHORISED ONLY", 0.51, 0.22 },
+		{ "POWER STATION: EAST DOOR", 0.27, 0.6 },
 	}
 	for i, pp in papers do
 		local sheet = frame(g, UDim2.fromScale(pp[2], pp[3]), UDim2.fromScale(0.46, 0.3), Color3.fromRGB(232, 228, 214), 0)
@@ -213,16 +253,19 @@ function LabExtras.apply(level: Instance, Layout): string
 	local plans = 0
 	-- Decon Control: the hub's west wall (DeconHub_WE_0, x -128..-126: the room face is -126; the board sits above the
 	-- locker fins, which reach y -39.5)
-	plans += planBoard("PlanDeconHub", 2, Vector3.new(-125.9, -33, 172), Enum.NormalId.Right, Vector2.new(-119, 172), Layout.Zones)
+	plans += planBoard("PlanDeconHub", 2, Vector3.new(-125.05, -34, 172), Enum.NormalId.Right, Vector2.new(-119, 172), Layout.Zones)
 	-- the cafeteria's east wall (Cafe_WW_0, x 164..166: the room face is 164, so the board stands at 163.8)
-	plans += planBoard("PlanCafe", 4, Vector3.new(163.8, -35, 300), Enum.NormalId.Left, Vector2.new(158, 300), Layout.Zones)
-	menuBoard(Vector3.new(163.8, -36, 314))
+	-- (boards .95 off the wall: in front of the kit modules, centred in a bay between pilasters; haiku review)
+	plans += planBoard("PlanCafe", 4, Vector3.new(163.05, F + 9, 297.15), Enum.NormalId.Left, Vector2.new(158, 297), Layout.Zones)
+	menuBoard(Vector3.new(163.05, F + 8, 311.45))
+	local cleared = clearDevices(level, { { Vector3.new(163.05, F + 9, 297.15), Vector3.new(4, 12, 12) }, { Vector3.new(163.05, F + 8, 311.45), Vector3.new(4, 9, 12) },
+		{ Vector3.new(-110.95, F + 8.5, 252.75), Vector3.new(4, 9, 11.5) }, { Vector3.new(-125.05, -34, 172), Vector3.new(4, 12, 12) } })
 	local lights = doorLights(Layout)
 	local sl = servingLine()
 	local tr = trolleys()
 	local nb = noticeBoard()
 	root.Parent = level.Structure
-	return ("extras: plans %d, menu 1, serving %d, trolleys %d, notices %d, door lights %d"):format(plans, sl, tr, nb, lights)
+	return ("extras: plans %d, menu 1, serving %d, trolleys %d, notices %d, door lights %d, devices cleared %d"):format(plans, sl, tr, nb, lights, cleared)
 end
 
 return LabExtras

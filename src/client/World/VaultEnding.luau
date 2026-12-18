@@ -287,7 +287,7 @@ local function play()
 		end
 
 		-- the rifle (low ready) + the arms on it
-		local rifle = rigidGun("Patriot", folder, RIFLE_SCALE)
+		local rifle = rigidGun("Patriot", folder, workspace:GetAttribute("VEScale") or RIFLE_SCALE)
 		local placeArm = blockArms(folder)
 		-- the torch: a host part off the rifle's front, a spot + its glow
 		local torchHost = part("Torch", Vector3.one * 0.1, folder)

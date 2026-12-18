@@ -681,7 +681,7 @@ local function play()
 
 		-- CLICK / TAP while pinned
 		table.insert(conns, UserInputService.InputBegan:Connect(function(input)
-			if not p2 or floorEnd or not p2.floorAt or tScene < p2.floorAt then
+			if not p2 or floorEnd or not p2.floorAt or tScene < p2.floorAt or holdAt then -- (dev holds: time only, repeatable)
 				return
 			end
 			local u = input.UserInputType

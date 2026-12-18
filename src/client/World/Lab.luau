@@ -9,7 +9,7 @@
 --     at full volume;
 --   breaches (attr Breach = zone, BreachAt): the containment klaxon for Breach.Time s (quieter outside the zone) and an
 --     amber pulse on the screen while you stand in that zone (its Structure Bounds box);
---   light groups: Lights under any Level1 instance with attr LightGroup follow attr LabPower (Config.LightGroups).
+--   light groups: Lights under any Level1 instance with attr LightGroup (or attr Group under Level1.Lights, BuildLab) follow attr LabPower (Config.LightGroups).
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -255,8 +255,9 @@ local groups = {} -- [name] = { Light }
 
 local function collectLights()
 	table.clear(groups)
+	local fixtures = level:FindFirstChild("Lights")
 	for _, d in level:GetDescendants() do
-		local g = d:GetAttribute("LightGroup")
+		local g = d:GetAttribute("LightGroup") or (fixtures and d:IsDescendantOf(fixtures) and d:GetAttribute("Group"))
 		if type(g) == "string" then
 			groups[g] = groups[g] or {}
 			for _, l in d:GetDescendants() do
@@ -322,7 +323,7 @@ function Lab.start()
 	-- lights that stream in later join their group on the next sweep
 	local dirty = false
 	level.DescendantAdded:Connect(function(d)
-		if d:IsA("Light") or d:GetAttribute("LightGroup") then
+		if d:IsA("Light") or d:GetAttribute("LightGroup") or d:GetAttribute("Group") then
 			dirty = true
 		end
 	end)

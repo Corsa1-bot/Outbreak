@@ -21,7 +21,7 @@ Lab.ZoneNames = { "VAULT ANTECHAMBER", "DECON HALLS", "SPECIMEN WING", "CAFETERI
 -- these names has its Lights (Point / Spot / Surface) switched on or off with ReplicatedStorage.Lab attr LabPower
 -- (the map build tags them; untagged lights are never touched)
 Lab.LightGroups = {
-	off = { Emergency = true },
+	off = { Backup = true, Emergency = true }, -- (the build's Backup fixtures are the dim no-power set, HOOKS.md "Lights")
 	backup = { Backup = true, Accent = true },
 	full = { Backup = true, Main = true, Accent = true },
 	cut = { Backup = true, Emergency = true },
@@ -61,7 +61,8 @@ Lab.Upload = {
 
 -- ---------------------------------------------------------------- r11-14: the reactor rod + the core defence
 Lab.Rod = {
-	LoadHold = 1.2, -- hold E at the RodCrane with the rod
+	LoadHold = 1.2, -- hold E at the crane's controls (hook RodLoad) with the rod
+	LoadRingR = 63, -- the controls stand on the +36 ring walkway (r 60..70, HOOKS.md) on the crane's bearing
 	LowerTime = 8, -- s the crane takes to lower it into the RodSlot
 	DefendTime = 45, -- then the core defence
 	Radius = 110, -- studs (flat) from CoreCentre a standing player must be within for the clock to run

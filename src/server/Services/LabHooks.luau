@@ -9,6 +9,9 @@
 --   VaultCellSpot -> Level1.Structure.VaultCellSpot (Services/VaultCell: a floor point, the machine faces the hook's +Z).
 -- API: LabHooks.on(), .all(kind) -> { BasePart }, .one(kind, attr?, value?) -> BasePart?, .floor(part) -> CFrame,
 --   .target(hook) -> Instance?, .level() -> Model
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config.Lab)
+
 local LabHooks = {}
 local on = false
 local level: Model
@@ -56,10 +59,18 @@ function LabHooks.floor(p: BasePart): CFrame
 end
 
 -- the Structure geometry a door hook clears
+-- the door geometry a story-door hook opens: attr Target, else the map's Structure.Story_<hook name> (BuildLab: a Leaf
+-- model + a Seal collider, HOOKS.md), else a Structure descendant named like the Kind
 function LabHooks.target(hook: BasePart): Instance?
 	local structure = level:FindFirstChild("Structure")
-	local name = hook:GetAttribute("Target") or hook:GetAttribute("Kind")
-	return structure and type(name) == "string" and structure:FindFirstChild(name, true) or nil
+	if not structure then
+		return nil
+	end
+	local t = hook:GetAttribute("Target")
+	if type(t) == "string" then
+		return structure:FindFirstChild(t, true)
+	end
+	return structure:FindFirstChild("Story_" .. hook.Name) or structure:FindFirstChild(tostring(hook:GetAttribute("Kind")), true)
 end
 
 -- BoxSpot hooks -> the handles Services/Box reads (workspace.Map.BoxSpots: Models with a Handle part)
@@ -105,6 +116,40 @@ local function vaultCell()
 	p.Parent = structure
 end
 
+-- hooks the chain needs within reach, made when the map has none: RodLoad (the crane's controls on the +36 ring walkway,
+-- on the crane's bearing from CoreCentre: the crane head itself hangs over the pit) and LiftKeySlot (at the LiftDoor)
+local function derive(kind: string, cf: CFrame, why: string)
+	if not folder or #LabHooks.all(kind) > 0 then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Name = kind
+	p.Size = Vector3.new(2, 4, 2)
+	p.CFrame = cf + Vector3.new(0, 2, 0)
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
+	p:SetAttribute("Kind", kind)
+	p:SetAttribute("Derived", why)
+	p.Parent = folder
+	print(("[LabHooks] %s derived: %s"):format(kind, why))
+end
+
+local function deriveAll()
+	local crane, centre = LabHooks.all("RodCrane")[1], LabHooks.all("CoreCentre")[1]
+	local ringY = centre and centre:GetAttribute("Ring36")
+	if crane and centre and type(ringY) == "number" then
+		local flat = (crane.Position - centre.Position) * Vector3.new(1, 0, 1)
+		local dir = if flat.Magnitude > 0.1 then flat.Unit else Vector3.new(0, 0, 1)
+		local at = Vector3.new(centre.Position.X, ringY, centre.Position.Z) + dir * Config.Rod.LoadRingR
+		derive("RodLoad", CFrame.lookAt(at, Vector3.new(centre.Position.X, ringY, centre.Position.Z)), "the +36 ring under the crane")
+	elseif crane then
+		derive("RodLoad", LabHooks.floor(crane), "at the crane hook (no CoreCentre Ring36)")
+	end
+	local door = LabHooks.all("LiftDoor")[1]
+	if door then
+		derive("LiftKeySlot", LabHooks.floor(door) * CFrame.new(door.Size.X / 2 + 2, 0, 1), "beside the LiftDoor")
+	end
+end
+
 function LabHooks.start()
 	local map = workspace:FindFirstChild("Map")
 	level = map and map:FindFirstChild("Level1") :: Model
@@ -132,6 +177,7 @@ function LabHooks.start()
 	print("[LabHooks] " .. table.concat(list, ", "))
 	boxSpots()
 	vaultCell()
+	deriveAll()
 end
 
 return LabHooks

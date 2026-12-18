@@ -3,7 +3,7 @@
 --   * the OBJECTIVE line under the round counter (UI/KeyTracker's spot: the Lab has no key checklist): GoalText, or what
 --     your carried item is for ("INSERT THE COOLANT CELL" ...);
 --   * a screen-space chevron + label + metres over each goal on screen (up to 3; gone within NEAR, the prompt takes over);
---     carrying an item points you at where it goes (Cell -> CoolantRig, Rod -> RodCrane, Keycard -> LiftDoor);
+--     carrying an item points you at where it goes (Cell -> CoolantRig, Rod -> RodLoad, Keycard -> LiftKeySlot (server-derived when the map has none));
 --   * a lit ring of strokes with a breathing halo on the floor round a hook goal (the hooks are invisible parts);
 --   * a floating timer over the work in progress: the upload (UPLOADING 64% / PAUSED: STAY CLOSE), the rod lowering,
 --     the core defence (HOLD THE CORE 0:32), the lift boarding (EVERYONE ON THE LIFT 2/3).
@@ -34,8 +34,8 @@ local level: Instance
 
 local CARRY = {
 	Cell = { goal = "hook:CoolantRig", text = "INSERT THE COOLANT CELL AT THE RIG" },
-	Rod = { goal = "hook:RodCrane", text = "LOAD THE ROD AT THE CRANE" },
-	Keycard = { goal = "hook:LiftDoor", text = "SWIPE THE KEYCARD AT THE LIFT" },
+	Rod = { goal = "hook:RodLoad", text = "LOAD THE ROD AT THE CRANE" },
+	Keycard = { goal = "hook:LiftKeySlot", text = "SWIPE THE KEYCARD AT THE LIFT" },
 }
 
 local function busy(): boolean

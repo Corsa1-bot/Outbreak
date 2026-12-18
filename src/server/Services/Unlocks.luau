@@ -268,7 +268,17 @@ function Unlocks.openDoor(target: Instance?, zone: number?, kind: string?)
 				saved[p] = { p.CFrame, p.Transparency, p.CanCollide, p.CanQuery, p.Size }
 			end
 		end
-		clear(target, kind or "Door")
+		local leaf = target:FindFirstChild("Leaf")
+		local seal = target:FindFirstChild("Seal")
+		if leaf and leaf:IsA("Model") then
+			-- a Map 3 story door (BuildLab Story_<hook>): its Leaf's shutter rolls up, the Seal stops blocking
+			clear(leaf, kind or "Door")
+			if seal and seal:IsA("BasePart") then
+				seal.CanCollide, seal.CanQuery = false, false
+			end
+		else
+			clear(target, kind or "Door")
+		end
 	end
 	if zone then
 		locked[zone] = nil

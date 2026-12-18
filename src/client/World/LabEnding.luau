@@ -116,7 +116,7 @@ local function play()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local plat, topHook, centre = hook("LiftPlatform"), hook("LiftTop"), hook("CoreCentre")
 	local here = if root then root.Position else camera.CFrame.Position
-	local base = if plat then plat.CFrame * CFrame.new(0, plat.Size.Y / 2, 0) else CFrame.new(here - Vector3.new(0, 3, 0))
+	local base = if plat then plat.CFrame * CFrame.new(0, -plat.Size.Y / 2, 0) else CFrame.new(here - Vector3.new(0, 3, 0))
 	local top = if topHook then topHook.CFrame * CFrame.new(0, -topHook.Size.Y / 2, 0) else base * CFrame.new(0, 60, 0)
 	local outward = top.LookVector * Vector3.new(1, 0, 1)
 	outward = if outward.Magnitude > 0.01 then outward.Unit else Vector3.new(0, 0, -1)

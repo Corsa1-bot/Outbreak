@@ -8,14 +8,14 @@
 --   r6-9  3 TERMINALS (T1-T3, any order, one at a time): hold E to hack, then a DEFENDED UPLOAD (pauses while nobody
 --         stands within Radius; progress kept server-side; zombie pushes). The 3rd opens BlastDoorEast (zone 8).
 --   R10   the Containment Chief (out of the Rod Bay) drops the REACTOR ROD; the Rod Bay door opens (zone 6).
---   r11-14 the rod to the RodCrane -> lowered into the RodSlot (LowerTime) -> the CORE DEFENCE (DefendTime, runs while
+--   r11-14 the rod to the crane controls (RodLoad) -> lowered into the RodSlot (LowerTime) -> the CORE DEFENCE (DefendTime, runs while
 --         someone stands within Radius of CoreCentre) -> FULL POWER (LabPower "full", workspace Power: the Vault Cell
 --         wakes, PerkSpot hooks attr Powered; containment goes UP).
 --   R15   the Overgrown bursts from TankBig; its death opens ObsStair (zone 7).
 --   R20   the Director (Observatory stair); his phase 3 rips the reactor cables (LabPower "cut", clamp 2); drops the KEYCARD.
 --   r25   SUBJECT ZERO: Services/LabCore.breakout() (S3) runs the fight; the round holds while it lives, zombies trickle
 --         in. Without LabCore a stand-in boss is spawned. Its death = LIFT POWER (attr LiftPower).
---   Lift  the Keycard at the LiftDoor -> the door opens (zone 9) -> the ESCAPE / ENDLESS vote at the round break
+--   Lift  the Keycard at the LiftKeySlot -> the door opens (zone 9) -> the ESCAPE / ENDLESS vote at the round break
 --         (Services/EndChoice) -> ESCAPE: everyone standing on the LiftPlatform for BoardHold s -> THE RIDE (client
 --         World/LabEnding: up past the core, sunrise, "YOU SURVIVED UNTIL DAWN") -> the run is WON (flags Survivor:Lab,
 --         SeenLabLift). ENDLESS: the lift waits, the match goes on.
@@ -203,7 +203,7 @@ local function refreshGoal()
 		text = "KILL SUBJECT ZERO"
 	elseif stage == "lift" then
 		local lying = lyingGoals("Keycard")
-		goal, text = if lying ~= "" then lying else "hook:LiftDoor", "TAKE THE KEYCARD TO THE LIFT"
+		goal, text = if lying ~= "" then lying else "hook:LiftKeySlot", "TAKE THE KEYCARD TO THE LIFT"
 	elseif stage == "vote" then
 		text = "THE LIFT IS OPEN: HOLD OUT TILL THE ROUND ENDS"
 	elseif stage == "board" then
@@ -801,7 +801,10 @@ local function bossSpot(tier: number, _kind: string): Vector3?
 	if kind == "TankBig" then
 		hook:SetAttribute("Broken", true) -- (the map / LabCore shatter it)
 	end
-	return (LabHooks.floor(hook) * CFrame.new(0, 0, -8)).Position
+	-- a story door's LookVector points INTO the zone it opens (HOOKS.md): the boss comes out on the near side; a tank
+	-- faces where it bursts. Clear of the hook's own depth (TankBig is 20 deep).
+	local out = hook.Size.Z / 2 + 7
+	return (LabHooks.floor(hook) * CFrame.new(0, 0, if kind == "TankBig" then -out else out)).Position
 end
 
 -- ---------------------------------------------------------------- the round hooks (Match)
@@ -1118,8 +1121,8 @@ function Lab.start()
 			hack(player, id)
 		end)
 	end
-	prompt("Crane", LabHooks.one("RodCrane"), { action = "LOAD THE REACTOR ROD", object = "ROD CRANE", hold = Config.Rod.LoadHold, reach = 11 }, loadRod)
-	prompt("Lift", LabHooks.one("LiftDoor"), { action = "THE LIFT HAS NO POWER", object = "FREIGHT LIFT", hold = Config.Lift.InsertHold }, insertKeycard)
+	prompt("Crane", LabHooks.one("RodLoad"), { action = "LOAD THE REACTOR ROD", object = "ROD CRANE", hold = Config.Rod.LoadHold }, loadRod)
+	prompt("Lift", LabHooks.one("LiftKeySlot"), { action = "THE LIFT HAS NO POWER", object = "FREIGHT LIFT", hold = Config.Lift.InsertHold }, insertKeycard)
 
 	-- the Server Room door: a normal buyable, sealed (Unlocks.lockZone) until backup power
 	local buyables = level:FindFirstChild("Buyables")

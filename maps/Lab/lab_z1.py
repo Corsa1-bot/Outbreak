@@ -368,7 +368,7 @@ def drum(P, x, z, rng, sh, tipped=False, yaw=0.0):
     """a 55-gallon drum: rolled chimes top and bottom, two rolling hoops, the lid with its two bungs; tipped = on its side"""
     rot = (0, yaw, 90) if tipped else (0, yaw, 0); o = (x, F + (1.0 if tipped else 0), z)
     P_ = At(P, *o, 0)
-    P_.add(at(lathe([(0, 0), (.95, 0), (1.0, .08), (.97, .16), (.97, 1.0), (1.02, 1.06), (.97, 1.12), (.97, 2.0), (1.02, 2.06), (.97, 2.12), (.97, 2.86), (1.0, 2.94), (.95, 3.0), (0, 3.0)], 16), (0, -1.0 if tipped else 0, 0), rot), sh, True)
+    P_.add(at(lathe([(0, 0), (.95, 0), (1.0, .08), (.97, .16), (.97, 1.0), (1.02, 1.06), (.97, 1.12), (.97, 2.0), (1.02, 2.06), (.97, 2.12), (.97, 2.86), (1.0, 2.94), (.95, 3.0), (0, 3.0)], 16), (1.5 if tipped else 0, 0, 0), rot), sh, True)                                                   # tipped: the axis lies along x, centred, resting on the floor
     if not tipped:
         for e in ((.5, .2), (-.45, -.3)): P_.c(.12, .08, (e[0], 3.03, e[1]), ST(.45), 8)
 

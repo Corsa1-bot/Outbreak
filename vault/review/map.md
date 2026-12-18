@@ -6,7 +6,7 @@ A. Placement
 - A3 Wall items flush on the wall (posters, wall-buys, signs, panels), never in a doorway or over a frame. Wall trim (dado rail, skirting) is cut behind wall-hugging props; measure against the visible wall mesh, not the collider (Blackwell rail ran 0.21 through the gunsmith pegboard while the collider read flush).
 - A4 Cars, wrecks, barriers grounded: wheels on the ground, no sinking.
 - A5 Window frames fitted: centred on the opening, sill level, planks inside.
-- A6 Assembly (user 2026-12-12): every sub-piece touches what holds it, gap <= 0.05: bench/chair arms reach the back post, book tops sit on the books, balls on their bowl, lamp heads on arms; back panels straight (dawn-build R2.1-2.2). Gate: preship 'assembly' (floating groups per prop).
+- A6 Assembly (user 2026-12-12): every sub-piece touches what holds it, gap <= 0.05: bench/chair arms reach the back post, book tops sit on the books, balls on their bowl, lamp heads on arms; back panels straight (dawn-build R2.1-2.2). Gate: preship 'assembly' (floating groups per prop). Ladders end at the deck (rails curl over); lamp shades are one solid shell (no flicker); no wood/board pieces floating on chimney or column faces (library fireplace 12-18).
 - A7 Wall/ceiling fixtures (bulkheads, boxes, signs): back flush on the VISIBLE wall face, facing out along the wall normal; ceiling fixtures reach the ceiling (R2.3).
 - A8 Structure lines up: every pillar/post centred under the beam or gallery edge it carries (within 0.1), foot on the floor, nothing poking past (TheatreGallery_iron, all iron pillars; R2.4). Gate: bw_check COLUMN.
 B. Structure

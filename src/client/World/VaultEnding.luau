@@ -418,9 +418,17 @@ local function rigidGun(name: string, folder: Instance, scale: number)
 	end
 	m.Parent = folder
 	local cfs = table.create(#parts)
+	-- no Muzzle attachment (the Pistol): the front-most part's nose along the grip's -Z
+	local front, fy = 0, 0
+	for i, off in offs do
+		local z = -off.Position.Z + parts[i].Size.Z / 2
+		if z > front then
+			front, fy = z, off.Position.Y
+		end
+	end
 	return {
 		model = m,
-		left = attOff("LeftGrip"), muzzle = attOff("Muzzle"),
+		left = attOff("LeftGrip"), muzzle = attOff("Muzzle") or CFrame.new(0, fy, -front),
 		place = function(gripCf: CFrame)
 			for i, off in offs do
 				cfs[i] = gripCf * off

@@ -62,11 +62,63 @@ def wall_z(name, room, x0, x1, z, y0, y1, holes, pal, side):
 
 ROOMS = {}
 
+# ----------------------------------------------------------------------------- barricade windows (Maps 1/2 contract)
+# A boarded service hatch in a wall bay: a 6 x 6 opening (sill 3, head 9) into a dark maintenance void behind the wall
+# (10 wide, 12 deep, closed), where the window's two spawns stand. BuildLab.windows() builds the hatch surround over the
+# bay's lower band (the kit's WallLo is skipped there: the hole blocks it), the Windows model (Block, Outside, Inside, 6
+# planks, Repair prompt) and the spawns (attrs Window, Zone). Per room: (side, u near the bay wanted).
+WIN_SILL, WIN_TOP, WIN_W, POCKET_W, POCKET_D, POCKET_H = 3.0, 9.0, 6.0, 10.0, 12.0, 11.0
+WIN_SPEC = {'DeconC2': [('S', -71)], 'DeconHub': [('E', 208)], 'Wing': [('E', 252), ('W', 245)], 'Cafe': [('W', 336), ('S', 140)],
+            'Server': [('N', 74), ('W', 483)], 'HallA': [('E', 240)], 'HallB': [('E', 330)]}
+WINDOWS = []
+BAY = 14.0                                                              # lab_dress.BW: the kit's bay width
+
+
+def bay_at(u0, u1, want):
+    """the dressing's bay (lab_dress.dress_wall: n = round(L / 14) equal bays) holding u = want -> (a, b)"""
+    n = max(1, round((u1 - u0) / BAY)); w = (u1 - u0) / n; i = min(n - 1, max(0, int((want - u0) // w)))
+    return u0 + i * w, u0 + (i + 1) * w
+
+
+def win_plan(name, zone, r, f, holes):
+    """add each window's hole to holes; record it (+ its void's boxes) in WINDOWS / BOXES"""
+    x0, x1, z0, z1 = r
+    for k, (sd, want) in enumerate(WIN_SPEC.get(name, [])):
+        u0, u1 = (x0, x1) if sd in 'NS' else (z0, z1)
+        a, b = bay_at(u0, u1, want); u = (a + b) / 2
+        holes.setdefault(sd, []).append((u - WIN_W / 2, u + WIN_W / 2, f + WIN_SILL, f + WIN_TOP))
+        line = {'N': z1, 'S': z0, 'W': x1, 'E': x0}[sd]
+        out = {'N': (0, 1), 'S': (0, -1), 'W': (1, 0), 'E': (-1, 0)}[sd]                       # outward (into the void)
+        yaw = {'N': 180, 'S': 0, 'W': 270, 'E': 90}[sd]                                          # LookVector = outward
+        pos = (u, f, line) if sd in 'NS' else (line, f, u)
+        wn = 'Window_%s_%d' % (name, k + 1)
+        WINDOWS.append(dict(name=wn, zone=zone, pos=[round(v, 3) for v in pos], yaw=yaw, bay=[round(a, 3), round(b, 3)], side=sd))
+        # the void: floor, back, two sides, lid (outside the wall: wall line + T .. + T + POCKET_D)
+        d0, d1 = T, T + POCKET_D; dm = (d0 + d1) / 2
+        def P(along, depth, y): return (u + along, y, line + out[1] * depth) if sd in 'NS' else (line + out[0] * depth, y, u + along)
+        def S(w_along, w_depth, h): return (w_along, h, w_depth) if sd in 'NS' else (w_depth, h, w_along)
+        box(wn + '_VFloor', name, 'floor', P(0, dm, f - .5), S(POCKET_W + 2 * T, POCKET_D, 1), 'fill')
+        box(wn + '_VLid', name, 'ceil', P(0, dm, f + POCKET_H + .5), S(POCKET_W + 2 * T, POCKET_D, 1), 'fill')
+        box(wn + '_VBack', name, 'wall', P(0, d1 + T / 2, f + POCKET_H / 2), S(POCKET_W + 2 * T, T, POCKET_H + 2), 'fill')
+        for s in (-1, 1):
+            box('%s_VSide%d' % (wn, s), name, 'wall', P(s * (POCKET_W / 2 + T / 2), dm, f + POCKET_H / 2), S(T, POCKET_D, POCKET_H + 2), 'fill')
+
+
+# ----------------------------------------------------------------------------- wall-buys (Config/WallBuysLab, generated)
+# (room, side, u near the bay wanted, weapon): the chalk board on the centre of a bay's lower band, 5.4 over the floor.
+# The board's plane = the shell wall's inner face + WB_OUT (the kit WallLo field's face; measured in Studio).
+WB_SPEC = [('DeconC1', 'N', -53, 'SMG'), ('DeconHub', 'W', 208, 'Patriot'), ('Wing', 'E', 222, 'Ranger'), ('Cafe', 'S', 100, 'Shotgun'),
+           ('Server', 'S', 38, 'MG'), ('HallB', 'W', 410, 'Coachgun'), ('Obs', 'W', 420, 'Speakeasy')]
+WB_OUT = .7
+WALLBUYS = []
+
 
 def room(name, zone, x0, x1, z0, z1, floor, roof, pal, skip='', holes=None, floor_slab=True, roof_slab=True, label=None, wall_floor=None):
     """holes: {'N'|'S'|'E'|'W': [(u0, u1, y0, y1)]} with u = x on N/S walls, z on E/W walls (absolute). N = +z, S = -z,
     W = +x (west, left walking in), E = -x"""
-    holes = holes or {}; ROOMS[name] = dict(zone=zone, r=(x0, x1, z0, z1), f=floor, top=roof, skip=skip, holes=holes, wf=wall_floor)
+    holes = {k: list(v) for k, v in (holes or {}).items()}
+    win_plan(name, zone, (x0, x1, z0, z1), floor, holes)
+    ROOMS[name] = dict(zone=zone, r=(x0, x1, z0, z1), f=floor, top=roof, skip=skip, holes=holes, wf=wall_floor)
     y0, y1 = (wall_floor if wall_floor is not None else floor) - 1.0, roof + 1.0
 
     def ext(side, at):            # does side's wall close the corner at u = at?
@@ -441,11 +493,26 @@ def lua(v):
     return 'nil'
 
 
+for rn, sd, want, weapon in WB_SPEC:
+    R = ROOMS[rn]; x0, x1, z0, z1 = R['r']
+    a, b = bay_at(*((x0, x1) if sd in 'NS' else (z0, z1)), want); u = (a + b) / 2
+    assert not any(h[0] < b and h[1] > a and h[2] < R['f'] + 10 for h in R['holes'].get(sd, [])), 'wall-buy bay has a hole: %s %s' % (rn, sd)
+    line = {'N': z1, 'S': z0, 'W': x1, 'E': x0}[sd]; into = {'N': (0, -1), 'S': (0, 1), 'W': (-1, 0), 'E': (1, 0)}[sd]
+    p = (u, R['f'] + 5.4, line + into[1] * WB_OUT) if sd in 'NS' else (line + into[0] * WB_OUT, R['f'] + 5.4, u)
+    WALLBUYS.append(dict(weapon=weapon, pos=[round(v, 3) for v in p], n=[into[0], 0, into[1]], where='%s %s wall, bay %.1f..%.1f' % (rn, sd, a, b)))
+
+
 if __name__ == '__main__':
     HERE = os.path.dirname(os.path.abspath(__file__))
+    wb = ['-- GENERATED by maps/Lab/lab_layout.py (WB_SPEC): wall-buy spots on MAP 3 (The Lab): the board plane on the centre of a wall',
+          '-- bay\'s lower band (kit WallLo field) + its normal (into the room). Prices in Config/Weapons. Services/WallBuys picks this',
+          '-- list when workspace.Map.Level1 has attr Map = "Lab". Do not hand-edit: change lab_layout.py and run it.', 'return {']
+    wb += ['\t{ Weapon = "%s", Pos = Vector3.new(%s), Normal = Vector3.new(%s) }, -- %s' % (w['weapon'], ', '.join('%g' % v for v in w['pos']),
+                                                                                           ', '.join('%g' % v for v in w['n']), w['where']) for w in WALLBUYS]
+    open(os.path.join(HERE, '..', '..', 'src', 'shared', 'Config', 'WallBuysLab.luau'), 'w', encoding='utf-8', newline='\n').write('\n'.join(wb + ['}']) + '\n')
     out = ['-- GENERATED by maps/Lab/lab_layout.py (Map 3 "The Lab" layout: shell boxes, hooks, spawns, zones, buy doors, lights).',
            '-- Do not hand-edit: change lab_layout.py and run it. Consumed by Build/BuildLab.', 'local L = {}']
-    for key, arr in (('Boxes', BOXES), ('Hooks', HOOKS), ('Spawns', SPAWNS), ('Zones', ZONES), ('Doors', DOORS), ('Lights', LIGHTS)):
+    for key, arr in (('Boxes', BOXES), ('Hooks', HOOKS), ('Spawns', SPAWNS), ('Zones', ZONES), ('Doors', DOORS), ('Lights', LIGHTS), ('Windows', WINDOWS)):
         out.append('L.%s = {' % key)
         out += ['\t%s,' % lua(e) for e in arr]
         out.append('}')
@@ -496,6 +563,13 @@ if __name__ == '__main__':
            '| Name | Zone | Position | Burst |', '|---|---|---|---|']
     for s_ in SPAWNS:
         md.append('| %s | %d | (%s) | %s |' % (s_['name'], s_['attrs']['Zone'], ', '.join('%g' % v for v in s_['pos']), 'yes' if s_['attrs'].get('Burst') else ''))
+    md += ['', '## Barricade windows (`Level1.Windows`: Maps 1/2 contract, Services/Windows) + their spawns', '',
+           'Boarded service hatches (6 x 6, sill 3) into a closed void behind the wall; each has 2 spawns (attrs Window, Zone) 9 studs',
+           'out in the void. Floor point = the opening\'s centre on the wall\'s inner face; yaw: LookVector = outward (into the void).', '',
+           '| Window | Zone | Floor point | Yaw |', '|---|---|---|---|']
+    md += ['| %s | %d | (%s) | %g |' % (w['name'], w['zone'], ', '.join('%g' % v for v in w['pos']), w['yaw']) for w in WINDOWS]
+    md += ['', '## Wall-buys (`Config/WallBuysLab`, generated; Services/WallBuys)', '', '| Weapon | Board point | Where |', '|---|---|---|']
+    md += ['| %s | (%s) | %s |' % (w['weapon'], ', '.join('%g' % v for v in w['pos']), w['where']) for w in WALLBUYS]
     md += ['', '## Lights (power states)', '',
            '`Level1.Lights.Z<n>` holds every fixture of zone n: a ghost Part with the light, attrs `Group` = `Backup` | `Main` |',
            '`Accent` and `Zone`. Build state = no power: `Backup` lit, `Main` lit but meant to be switched OFF by the objective',
@@ -512,4 +586,4 @@ if __name__ == '__main__':
            'PoolGlow, Arcs, Dust, Cryo, Fog), `Zone`, optional `Floor`, `To` (Arcs), `Rate`, `Off` (true = stopped: e.g. a coolant',
            'leak once its cell is in). Size = the volume; LookVector = the jet / pour direction (Steam leaks from the back face).', '']
     open(os.path.join(HERE, '..', '..', 'assets', 'design', 'Map3', 'HOOKS.md'), 'w', encoding='utf-8', newline='\n').write('\n'.join(md) + '\n')
-    print('boxes', len(BOXES), 'hooks', len(HOOKS), 'spawns', len(SPAWNS), 'zones', len(ZONES), 'doors', len(DOORS))
+    print('boxes', len(BOXES), 'hooks', len(HOOKS), 'spawns', len(SPAWNS), 'zones', len(ZONES), 'doors', len(DOORS), 'windows', len(WINDOWS), 'wallbuys', len(WALLBUYS))

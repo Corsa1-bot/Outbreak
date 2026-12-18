@@ -186,6 +186,36 @@ door models closed + a collider (`Structure.Story_<Hook>`, attr `Opens`); the ob
 | Spawn_Z7_27 | 7 | (-24, 0, 428) |  |
 | Spawn_Z7_28 | 7 | (24, 0, 428) |  |
 
+## Barricade windows (`Level1.Windows`: Maps 1/2 contract, Services/Windows) + their spawns
+
+Boarded service hatches (6 x 6, sill 3) into a closed void behind the wall; each has 2 spawns (attrs Window, Zone) 9 studs
+out in the void. Floor point = the opening's centre on the wall's inner face; yaw: LookVector = outward (into the void).
+
+| Window | Zone | Floor point | Yaw |
+|---|---|---|---|
+| Window_DeconC2_1 | 2 | (-69, -46, 153) | 0 |
+| Window_DeconHub_1 | 2 | (-126, -46, 210.5) | 90 |
+| Window_Wing_1 | 3 | (-100, -66, 249.96) | 90 |
+| Window_Wing_2 | 3 | (90, -66, 249.96) | 270 |
+| Window_Cafe_1 | 4 | (164, -46, 340) | 270 |
+| Window_Cafe_2 | 4 | (144, -46, 290) | 0 |
+| Window_Server_1 | 5 | (68.929, -46, 496) | 180 |
+| Window_Server_2 | 5 | (130, -46, 488.5) | 270 |
+| Window_HallA_1 | 8 | (-124, -46, 239.25) | 90 |
+| Window_HallB_1 | 8 | (-96, -46, 336) | 90 |
+
+## Wall-buys (`Config/WallBuysLab`, generated; Services/WallBuys)
+
+| Weapon | Board point | Where |
+|---|---|---|
+| SMG | (-59, -40.6, 196.3) | DeconC1 N wall, bay -65.6..-52.4 |
+| Patriot | (-106.7, -40.6, 210.5) | DeconHub W wall, bay 204.0..217.0 |
+| Ranger | (-99.3, -60.6, 223.24) | Wing E wall, bay 216.6..229.9 |
+| Shotgun | (104, -40.6, 290.7) | Cafe S wall, bay 97.3..110.7 |
+| MG | (41.786, -40.6, 436.7) | Server S wall, bay 35.0..48.6 |
+| Coachgun | (-82.7, -40.6, 409.333) | HallB W wall, bay 402.0..416.7 |
+| Speakeasy | (29.3, 5.4, 423.5) | Obs W wall, bay 415.0..432.0 |
+
 ## Lights (power states)
 
 `Level1.Lights.Z<n>` holds every fixture of zone n: a ghost Part with the light, attrs `Group` = `Backup` | `Main` |

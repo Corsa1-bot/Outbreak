@@ -3,6 +3,8 @@
 --   * a prop goes when it is too far away to matter for its size (FAR x its radius, never nearer than NEAREST)
 --   * the bunker's underground only from near its box (its outside always: it is a landmark); from deep inside, no outdoors
 --   * a lamp casts shadows only with the camera near it
+--   * The Lab (Map 3, Config/LabRooms): every dressing model by the same distance rule, and a zone's dressing only from
+--     inside a zone that looks into it (Sees) or within its See distance; the shell, glass and the giant are never culled
 -- Hiding = LocalTransparencyModifier 1: not drawn, no shadow; collision, prompts and scripts don't notice.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,7 +24,7 @@ local SHADOW_NEAR = 45
 local BUNKER_SEE = 70
 local DEEP = -9 -- camera below this in the bunker: no outdoors
 
-type Unit = { root: Instance, at: Vector3, r: number, far: number, room: any?, bunker: boolean?, on: boolean }
+type Unit = { root: Instance, at: Vector3, r: number, far: number, room: any?, bunker: boolean?, zone: number?, on: boolean }
 
 local units: { Unit } = {}
 local lamps: { { light: any, at: Vector3 } } = {}
@@ -173,7 +175,85 @@ local function followCards(structure: Instance)
 	end
 end
 
+-- The Lab: units = the dressing's models per zone (LabDress.Z<n>, LabPolish), the zone from attr Zone / the folder name
+local labZones: { any }? = nil
+local function collectLab(level: Instance, structure: Instance)
+	labZones = require(ReplicatedStorage.Shared.Config.LabRooms)
+	for _, name in { "LabDress", "LabPolish" } do
+		local root = structure:FindFirstChild(name)
+		for _, z in root and root:GetChildren() or {} do
+			local zone = tonumber(string.match(z.Name, "^Z(%d+)$"))
+			if z:IsA("Model") and zone then
+				for _, m in z:GetChildren() do
+					if m:IsA("Model") or m:IsA("BasePart") then
+						add(m)
+						units[#units].zone = m:GetAttribute("Zone") or zone
+					end
+				end
+			end
+		end
+	end
+	for _, name in { "Decals", "LookDecals" } do
+		local f = level:FindFirstChild(name)
+		for _, p in f and f:GetChildren() or {} do
+			add(p)
+		end
+	end
+	for _, d in level:GetDescendants() do
+		if d:IsA("Light") and (d :: any).Shadows and d.Parent and d.Parent:IsA("BasePart") then
+			table.insert(lamps, { light = d, at = d.Parent.Position })
+		end
+	end
+end
+
+local function labBoxDistance(p: Vector3, b: { number }): number
+	local dx = math.max(b[1] - p.X, 0, p.X - b[2])
+	local dz = math.max(b[3] - p.Z, 0, p.Z - b[4])
+	local dy = math.max(b[5] - p.Y, 0, p.Y - b[6])
+	return math.sqrt(dx * dx + dy * dy + dz * dz)
+end
+
+local function passLab(at: Vector3)
+	local zones = labZones :: { any }
+	local inZone = nil
+	for _, z in zones do
+		if labBoxDistance(at, z.Box) == 0 then
+			inZone = z
+			break
+		end
+	end
+	local show = {}
+	for _, z in zones do
+		local seen = inZone == z or (inZone and table.find(inZone.Sees, z.Zone) ~= nil)
+		show[z.Zone] = { seen = seen, z = z }
+	end
+	for _, u in units do
+		local band = u.on and BAND or 0
+		local on = (u.at - at).Magnitude - u.r < u.far + band
+		local s = u.zone and show[u.zone]
+		if on and s and not s.seen then
+			on = labBoxDistance(at, s.z.Box) < s.z.See + band
+		end
+		if on ~= u.on then
+			u.on = on
+			paint(u.root, on)
+		end
+	end
+	if me:GetAttribute("PerfMode") then
+		return
+	end
+	for _, l in lamps do
+		local on = (l.at - at).Magnitude < SHADOW_NEAR
+		if l.light.Shadows ~= on then
+			l.light.Shadows = on
+		end
+	end
+end
+
 local function pass(at: Vector3)
+	if labZones then
+		return passLab(at)
+	end
 	local inRoom = nil
 	for _, r in Rooms do
 		if boxDistance(at, r.Box) == 0 then
@@ -219,9 +299,14 @@ end
 function MapCull.start()
 	local level = workspace:WaitForChild("Map"):WaitForChild("Level1")
 	local structure = level:WaitForChild("Structure")
-	local stop = structure:WaitForChild("LastStop", 10) -- Map 2 has none: only its dirt cards
+	local lab = level:GetAttribute("Map") == "Lab"
+	local stop = if lab then nil else structure:WaitForChild("LastStop", 10) -- Map 2 has none: only its dirt cards
 	task.wait(1) -- client dressing (BodyTidy, Look) settles first
-	if stop then
+	if lab then
+		structure:WaitForChild("LabDress", 10)
+		collectLab(level, structure)
+		followCards(structure)
+	elseif stop then
 		collect(level, structure, stop)
 	else
 		followCards(structure)

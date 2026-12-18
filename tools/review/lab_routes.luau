@@ -37,6 +37,23 @@ for _, d in level.Structure:GetDescendants() do
 	end
 end
 local fails, out = 0, {}
+-- every barricade window (Level1.Windows, lab_layout WIN_SPEC): its Inside point reaches the spawn room (the way a zombie
+-- goes once it is through the boards), and its landing (4 studs in from the wall) is clear of solid props
+local wlist = level:FindFirstChild("Windows") and level.Windows:GetChildren() or {}
+for _, w in wlist do
+	P[w.Name] = w.Inside.Position - Vector3.new(0, 3, 0)
+	table.insert(LEGS, { w.Name, "spawn" })
+	local face = CFrame.lookAt(w.Inside.Position, w.Outside.Position)
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Exclude
+	op.FilterDescendantsInstances = { w, level.Structure:FindFirstChild("LabShell") }
+	op.RespectCanCollide = true
+	local hits = workspace:GetPartBoundsInBox(face * CFrame.new(0, 0, 1.5), Vector3.new(6, 4, 4), op)
+	if #hits > 0 then
+		table.insert(out, ("WIN_LANDING %s blocked by %s"):format(w.Name, hits[1]:GetFullName()))
+		fails += 1
+	end
+end
 for _, leg in LEGS do
 	local a, b = P[leg[1]] + Vector3.new(0, 3, 0), P[leg[2]] + Vector3.new(0, 3, 0)
 	local path = PathfindingService:CreatePath({ AgentRadius = 1.8, AgentHeight = 5.5, AgentCanJump = false, WaypointSpacing = 4 })

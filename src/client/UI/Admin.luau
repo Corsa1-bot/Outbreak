@@ -333,6 +333,40 @@ local function menu()
 		end
 		towerState()
 	end)
+	-- Blackwell's ending at once (user 2026-12-18): every Warden's Key piece in (server /key: WardenKey.giveAll, the vote
+	-- opens at the round's break) + the round 15 Sub-Level B seal open (server /seal). Only shown on Blackwell.
+	local keyRow = section(pRound, "BLACKWELL ENDING")
+	keyRow:FindFirstChildOfClass("UIGridLayout").CellSize = UDim2.fromOffset(240, 36)
+	local keyBtn = button(keyRow, "KEY: ALL 4 PARTS", function()
+		send("key")
+	end, 1)
+	local sealBtn = button(keyRow, "OPEN SUB-LEVEL B (R15)", function()
+		send("seal")
+	end, 2)
+	task.spawn(function()
+		local key = ReplicatedStorage:WaitForChild("WardenKey", 30)
+		local function keyState()
+			local shown = key ~= nil and key:GetAttribute("On") == true
+			keyRow.Visible = shown
+			for _, c in pRound:GetChildren() do
+				if c:IsA("TextLabel") and c.LayoutOrder == keyRow.LayoutOrder - 1 then
+					c.Visible = shown -- (the section's title)
+				end
+			end
+			local whole = shown and (key:GetAttribute("Stage") or "parts") ~= "parts"
+			keyBtn.Text = if whole then "KEY IS WHOLE" else "KEY: ALL 4 PARTS"
+			lit(keyBtn, whole)
+			local open = shown and workspace:GetAttribute("SealOpen") == true
+			sealBtn.Text = if open then "SUB-LEVEL B OPEN" else "OPEN SUB-LEVEL B (R15)"
+			lit(sealBtn, open)
+		end
+		if key then
+			key:GetAttributeChangedSignal("On"):Connect(keyState)
+			key:GetAttributeChangedSignal("Stage"):Connect(keyState)
+		end
+		workspace:GetAttributeChangedSignal("SealOpen"):Connect(keyState)
+		keyState()
+	end)
 	local tag = new("TextLabel", {
 		Text = "ROUND FROZEN",
 		FontFace = Theme.Font,

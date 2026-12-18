@@ -140,8 +140,9 @@ local SUBJ2 = {
 }
 -- the body after the shot (it goes limp as it slumps)
 local LIMP = {
-	RightShoulder = { 36, 0, 34 }, LeftShoulder = { 14, 0, -64 }, RightElbow = { 22 }, LeftElbow = { 8 },
-	RightHip = { 34 }, LeftHip = { 12 }, RightKnee = { -44 }, LeftKnee = { -22 }, Waist = { -10, 0, 0 }, Neck = { -40, 0, 0 },
+	-- (lying on its left side facing us: limbs reach forward along the floor, nothing points down into it)
+	RightShoulder = { 62, 0, 6 }, LeftShoulder = { 38, 0, -4 }, RightElbow = { 30 }, LeftElbow = { 14 },
+	RightHip = { 46 }, LeftHip = { 22 }, RightKnee = { -58 }, LeftKnee = { -30 }, Waist = { -12, 0, 0 }, Neck = { -18, 0, 6 },
 }
 -- the Specimen Wing (maps/Lab/lab_z1.py wing(): f = F - 20, tanks at x +-11, z 208.2 + 8k; the window ZE 202, y F+4..F+13)
 local WING_F, WING_TOP, WING_Z = F - 20, -20, 208.2

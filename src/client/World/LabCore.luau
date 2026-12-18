@@ -42,6 +42,7 @@ local BLACK = Color3.new(0, 0, 0)
 
 local state: Folder
 local root: Folder -- every client part of the core lives here
+local clampOrig = {} -- Clamp Id -> the parts that snap (the map's, or our own column kit's)
 local built = false
 local G: any = {}
 local W: any = nil -- the current solved bones
@@ -249,7 +250,7 @@ local function buildColumn()
 	-- the glow: curved slats on the far side of the column from the camera (turned every frame), 4 rows: brightest at
 	-- the bottom (backlit from the pool) and behind the body's middle, falling off to the sides and up = a halo round
 	-- the cut-out, never a flat card. Nothing of ours sits IN FRONT of the body (a murk shell tinted it grey-green).
-	local ROWS = { { 4, 14, 1.0 }, { 18, 14, 0.8 }, { 32, 14, 0.55 }, { 46, 16, 0.32 } }
+	local ROWS = { { 4, 14, 1.0 }, { 18, 14, 0.88 }, { 32, 14, 0.74 }, { 46, 16, 0.52 } } -- (upper rows lifted: seen from the S wing floor, under the decks, the chest + head read too)
 	for k = 0, 25 do
 		local a = -88 + k * (176 / 25)
 		local side = math.cos(math.rad(a) * 0.9) ^ 1.2
@@ -406,6 +407,38 @@ local function build()
 			end
 		end
 	end
+	-- no column in the map yet (S1's shell is walls + hooks): build our own containment column round the giant, so the
+	-- glass, collars and the 6 clamps that snap r19-24 exist. Skipped as soon as the map dresses its own column glass.
+	G.ownGlass = {}
+	if #G.glass == 0 then
+		local H = 62
+		local g = part(Vector3.new(H, 2 * G.colR, 2 * G.colR), CFrame.new(G.C + Vector3.new(0, H / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color3.fromRGB(70, 96, 104), Enum.Material.SmoothPlastic, nil, Enum.PartType.Cylinder)
+		g.Transparency, g.Reflectance = 0.9, 0.1
+		table.insert(G.ownGlass, g)
+		G.kit = {} -- (gone with the glass at the blowout; the base collar stays as the plinth)
+		for _, y in { 1.5, H - 1.5 } do
+			local collar = part(Vector3.new(3, 2 * G.colR + 3, 2 * G.colR + 3), CFrame.new(G.C + Vector3.new(0, y, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+				Color3.fromRGB(46, 48, 52), Enum.Material.Metal, nil, Enum.PartType.Cylinder)
+			if y > 2 then
+				table.insert(G.kit, collar)
+			end
+		end
+		for _, h in hooksOf("Clamp") do
+			local out = flat(h.Position - G.C)
+			out = if out.Magnitude > 0.1 then out.Unit else Vector3.xAxis
+			local base = Vector3.new(G.C.X, h.Position.Y, G.C.Z) + out * (G.colR + 1.2)
+			local cf = CFrame.lookAt(base, base + out)
+			local jaw = part(Vector3.new(5, 3.2, 2.4), cf, Color3.fromRGB(196, 150, 40), Enum.Material.Metal) -- amber hazard paint
+			local bolt = part(Vector3.new(2.2, 2.2, 3.4), cf * CFrame.new(0, 0, -1.6), Color3.fromRGB(46, 48, 52), Enum.Material.Metal)
+			local band = part(Vector3.new(0.7, 2 * G.colR + 0.8, 2 * G.colR + 0.8), CFrame.new(Vector3.new(G.C.X, h.Position.Y, G.C.Z)) * CFrame.Angles(0, 0, math.rad(90)),
+				Color3.fromRGB(40, 42, 46), Enum.Material.Metal, nil, Enum.PartType.Cylinder)
+			clampOrig[h:GetAttribute("Id")] = { jaw, bolt } -- (the band stays: only the jaw tears off)
+			table.insert(G.kit, jaw)
+			table.insert(G.kit, bolt)
+			table.insert(G.kit, band)
+		end
+	end
 	cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "LabCoreCC"
 	cc.Parent = Lighting
@@ -547,7 +580,6 @@ local function setVapour(on: boolean)
 end
 
 -- the clamps: hide the map's clamp parts locally (whatever sits in the Clamp hook's box), throw a copy, leave a stump
-local clampOrig = {}
 local snapped = {}
 local stumps = {}
 local function clampParts(h: BasePart): { BasePart }
@@ -1221,6 +1253,12 @@ local function update(dt: number)
 		local pos = Vector3.new(G.C.X + math.sin(a) * (G.colR + 0.3), G.C.Y + 34, G.C.Z + math.cos(a) * (G.colR + 0.3))
 		st.p.CFrame = CFrame.lookAt(pos, Vector3.new(G.C.X, pos.Y, G.C.Z))
 		st.p.Transparency = if born then 1 else 0.9
+	end
+	for _, gp in G.ownGlass or {} do
+		gp.Transparency = if born then 1 else 0.9
+	end
+	for _, kp in G.kit or {} do
+		kp.Transparency = if born then 1 else 0
 	end
 	if G.glass then
 		for _, gp in G.glass do

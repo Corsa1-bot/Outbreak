@@ -393,6 +393,14 @@ local function build()
 	edge.BackgroundTransparency = 1
 	edge.BorderSizePixel = 0
 	edge.Parent = screen
+	-- the reveal's boss lights (driven in update while the body is born)
+	G.rimHost = host(CFrame.new(G.C))
+	G.rim = light(G.rimHost, Color3.fromRGB(170, 215, 255), 60, 9, "SpotLight")
+	G.rim.Angle, G.rim.Face, G.rim.Shadows = 40, Enum.NormalId.Front, true
+	G.underHost = host(CFrame.new(G.C))
+	G.under = light(G.underHost, Color3.fromRGB(255, 140, 60), 55, 2.5, "SpotLight")
+	G.under.Angle, G.under.Face = 60, Enum.NormalId.Front
+	G.rim.Enabled, G.under.Enabled = false, false
 	-- the map's column glass (transparent parts round the column), pushed toward clear while held
 	G.glass = {}
 	local l1 = level1()
@@ -1181,28 +1189,51 @@ local function update(dt: number)
 	eyesK += (eyesTarget - eyesK) * math.min(1, dt * (if eyesTarget > eyesK then 3 else 1.5))
 	local on = math.min(1, eyesK * 4)
 	local lift = math.clamp((eyesK - 0.4) / 0.6, 0, 1)
+	-- born (the fight, lit body): two narrow slits + a small bloom only; the held-state lens / star / streak / wide slit
+	-- read as one purple blob over a lit head (lead review #717)
+	local bornEyes = rig.look == "born"
+	local slitLift = if bornEyes then 0.25 * lift else lift
 	local head = w.Head
 	for i, e in eyes do
 		e.p.CFrame = head * CFrame.new(e.s * 0.42 * S, 1.05 * S, -1.06 * S)
 		local k = eyesK * (1 + 0.1 * math.noise(t * 9, i * 3))
 		e.p.Color = Color3.fromRGB(8, 6, 12):Lerp(EYE_CORE, on)
-		e.p.Size = Vector3.new(0.55 * S, 0.06 + 0.2 * lift * S, 0.06)
+		e.p.Size = Vector3.new((if bornEyes then 0.42 else 0.55) * S, 0.06 + 0.2 * slitLift * S, 0.06)
 		e.bloom.Rate = if on > 0.02 then 60 else 0
-		e.bloom.Size = seq((0.7 + 1.1 * k) * K)
-		e.bloom.Transparency = seq(1 - (0.22 * on + 0.3 * lift))
-		local th = (0.05 + 0.2 * lift * S) * 1
+		e.bloom.Size = seq((if bornEyes then 0.35 + 0.25 * k else 0.7 + 1.1 * k) * K)
+		e.bloom.Transparency = seq(1 - (if bornEyes then 0.25 * on else 0.22 * on + 0.3 * lift))
+		local th = (0.05 + 0.2 * slitLift * S) * 1
 		e.core.Width0, e.core.Width1 = th, th
 		e.core.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 1 - on), NumberSequenceKeypoint.new(0.75, 1 - on), NumberSequenceKeypoint.new(1, 1) })
-		e.wisp.Rate = 2 * on + 14 * lift
+		e.wisp.Rate = if bornEyes then 1.5 * on else 2 * on + 14 * lift
 	end
 	glare.host.CFrame = head * CFrame.new(0, 1.05 * S, -1.4 * S)
-	glare.streak.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 1 - 0.5 * lift), NumberSequenceKeypoint.new(1, 1) })
+	glare.streak.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, if bornEyes then 1 else 1 - 0.5 * lift), NumberSequenceKeypoint.new(1, 1) })
 	glare.streak.Width0, glare.streak.Width1 = (0.12 + 0.16 * lift) * K, (0.12 + 0.16 * lift) * K
-	glare.lens.Rate = if lift > 0.02 then 30 else 0
+	glare.lens.Rate = if lift > 0.02 and not bornEyes then 30 else 0
 	glare.lens.Transparency = seq(1 - 0.3 * lift)
 	-- (held: the eye light is the only light on it; born: kept low or it floods the wet skin purple)
-	glare.light.Brightness = if rig.look == "born" then 0.4 * on + 0.8 * lift else 1.5 * on + 5 * lift
-	glare.light.Range = if rig.look == "born" then 12 else 26
+	glare.light.Brightness = if bornEyes then 0.35 * on else 1.5 * on + 5 * lift
+	glare.light.Range = if bornEyes then 8 else 26
+	-- ---- the reveal's boss light (born): a cool rim from above/behind (away from the camera) + an amber underlight from
+	-- the pit, so the dark wet body reads as volume, not flat grey; veins pulse on a fast agitated beat
+	local lit = bornEyes and phase ~= "dead"
+	G.rim.Enabled, G.under.Enabled = lit, lit
+	if lit then
+		local chest = w.Chest.Position
+		local cam = workspace.CurrentCamera.CFrame.Position
+		local away = flat(chest - cam)
+		away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
+		local rimAt = chest + Vector3.new(0, 26, 0) + away * 22
+		G.rimHost.CFrame = CFrame.lookAt(rimAt, chest)
+		local underAt = Vector3.new(chest.X, math.max(G.C.Y + 2, chest.Y - 30), chest.Z) - away * 10
+		G.underHost.CFrame = CFrame.lookAt(underAt, chest + Vector3.new(0, 8, 0))
+		local beat = (0.5 + 0.5 * math.sin(t * math.pi * 2 * 1.25)) ^ 10
+		local vt = 0.62 - 0.5 * math.max(beat, beatPulse)
+		for _, v in rig.veins do
+			v.Transparency = vt
+		end
+	end
 	-- the searchlight beams (sweep / search): along the gaze, through the glass and out the viewports
 	local beamOn = held and by ~= nil
 	local gaze = head.LookVector
@@ -1303,7 +1334,7 @@ local function update(dt: number)
 			seg.Size = Vector3.new(c.r * 2, c.r * 2, len + c.r)
 			cableCFs[(ci - 1) * CABLE_SEGS + i] = CFrame.lookAt((prev + pt) / 2, pt)
 			if born and seg.Material ~= Enum.Material.SmoothPlastic then
-				seg.Material, seg.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(40, 46, 50)
+				seg.Material, seg.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(20, 24, 26)
 			end
 			prev = pt
 		end
@@ -1698,7 +1729,7 @@ function LabCore.breakoutFx(at: number)
 		end)
 		for _, c in cables do -- torn
 			for _, s in c.segs do
-				s.Material, s.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(40, 46, 50)
+				s.Material, s.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(20, 24, 26)
 			end
 		end
 	end)

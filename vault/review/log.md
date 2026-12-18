@@ -191,3 +191,4 @@
 - 2026-12-18 user stopped me clicking Rojo Connect in their Studio window (computer-use) -> lessons/studio (Rojo crash line: the user reconnects)
 - 2026-12-18 vault ending: gaps round the door copy, nothing on INSERT (vote gated it), ending skipped the cinematic, keyhole unmarked + hub z-fight -> lessons/vfx + camera, game.md order, review/feel F31
 - 2026-12-18 vault ending phase 2: zombie too close, arms flail, click prompt not 'wow', head glitch, pick-up arm glitch, lab view not dramatic / no scale / body visible / eye VFX terrible -> lessons/camera (fight + arm rule), lessons/vfx (held giant reveal), review/feel F32
+- 2026-12-18 lead #717: revealed Subject Zero pale grey, flat-lit, purple face blob, reads player-scale -> lessons/vfx (reveal line), review/vfx V40

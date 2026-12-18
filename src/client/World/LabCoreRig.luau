@@ -29,7 +29,7 @@ local BONES = {
 	{ "AnR", "KnR", Vector3.new(0, -3.3, 0) },
 }
 Rig.BONES = BONES
-local UPPER, LOWER, HANDLEN = 3.4, 3.4, 1.3
+local UPPER, LOWER = 3.4, 3.4
 
 -- ============================================================ pieces: { bone, size, offset CFrame, kind }
 -- kind: "skin" (body: shadow black / born pale skin), "inner" (born only: the darker insides seen through the skin),
@@ -59,11 +59,12 @@ for _, s in { -1, 1 } do
 	add(sh, Vector3.new(1.1, UPPER, 1.1), CFrame.new(0, -UPPER / 2, 0))
 	add(el, Vector3.new(0.95, LOWER, 0.95), CFrame.new(0, -LOWER / 2, 0))
 	add(el, Vector3.new(1.05, 1.2, 1.05), CFrame.new(0, -0.7, 0.05)) -- forearm swell
-	add(wr, Vector3.new(0.9, 1.35, 0.5), CFrame.new(0, -0.65, -0.05))
+	-- the hand: wrist -> fingertip 1.65 units = ~6 studs, about a player's height (lead #717 scale read)
+	add(wr, Vector3.new(0.9, 0.95, 0.5), CFrame.new(0, -0.47, -0.05))
 	for f = -1, 1 do
-		add(wr, Vector3.new(0.17, 1.05, 0.17), CFrame.new(f * 0.26, -1.75, -0.08) * A(-6, 0, f * 5))
+		add(wr, Vector3.new(0.17, 0.72, 0.17), CFrame.new(f * 0.26, -1.29, -0.08) * A(-6, 0, f * 5))
 	end
-	add(wr, Vector3.new(0.17, 0.75, 0.17), CFrame.new(-s * 0.42, -0.95, -0.25) * A(-20, 0, -s * 30)) -- thumb
+	add(wr, Vector3.new(0.17, 0.6, 0.17), CFrame.new(-s * 0.42, -0.75, -0.25) * A(-20, 0, -s * 30)) -- thumb
 	add(hip, Vector3.new(1.3, UPPER, 1.3), CFrame.new(0, -UPPER / 2, 0))
 	add(kn, Vector3.new(1.1, 3.3, 1.1), CFrame.new(0, -1.65, 0))
 	add(an, Vector3.new(1.05, 0.5, 1.75), CFrame.new(0, -0.12, -0.3))
@@ -101,6 +102,30 @@ local SHARDS = {
 for _, s in SHARDS do
 	add(s[1], Vector3.new(0.12, 0.9, 0.45), CFrame.new(s[2]) * s[3], "shard")
 end
+-- veins (born only): thin sick-green Neon strips just over the skin on the chest, arms and neck, pulsing with the heart
+-- (0.042 body units = 0.15 studs; World/LabCore drives their Transparency off the beat)
+local VW = 0.042
+local VEINS = {
+	-- chest front (z -0.9 = just over the 1.85-deep chest's face): a trunk up the sternum, branches out to the pecs
+	{ "Chest", Vector3.new(0.15, 1.0, -0.9), Vector3.new(VW, 1.3, VW), A(0, 0, 8) },
+	{ "Chest", Vector3.new(0.55, 1.65, -0.9), Vector3.new(VW, 0.9, VW), A(0, 0, -55) },
+	{ "Chest", Vector3.new(-0.35, 1.5, -0.9), Vector3.new(VW, 1.0, VW), A(0, 0, 60) },
+	{ "Chest", Vector3.new(-0.9, 0.9, -0.9), Vector3.new(VW, 0.8, VW), A(0, 0, -25) },
+	{ "Waist", Vector3.new(0.2, 0.7, -0.72), Vector3.new(VW, 0.9, VW), A(0, 0, -12) },
+	{ "Neck", Vector3.new(0.25, 0.35, -0.5), Vector3.new(VW, 0.8, VW), A(0, 0, 10) },
+	{ "Head", Vector3.new(-0.35, 0.55, -1.04), Vector3.new(VW, 0.6, VW), A(0, 0, -20) },
+}
+for _, s in { -1, 1 } do
+	local sh, el = if s < 0 then "ShL" else "ShR", if s < 0 then "ElL" else "ElR"
+	table.insert(VEINS, { sh, Vector3.new(s * 0.12, -1.6, -0.58), Vector3.new(VW, 2.4, VW), A(0, 0, s * 6) })
+	table.insert(VEINS, { sh, Vector3.new(-s * 0.2, -2.4, -0.58), Vector3.new(VW, 1.1, VW), A(0, 0, -s * 35) })
+	table.insert(VEINS, { el, Vector3.new(0, -1.5, -0.5), Vector3.new(VW, 2.2, VW), A(0, 0, -s * 8) })
+	table.insert(VEINS, { el, Vector3.new(s * 0.25, -2.4, -0.5), Vector3.new(VW, 0.9, VW), A(0, 0, s * 40) })
+end
+for _, v in VEINS do
+	add(v[1], v[3], CFrame.new(v[2]) * v[4], "vein")
+end
+
 -- feeding sockets on the back (cables run from these: World/LabCore draws the lines)
 Rig.SOCKETS = {
 	{ "Chest", Vector3.new(-0.5, 1.8, 1.2) }, { "Chest", Vector3.new(0.5, 1.8, 1.2) }, { "Chest", Vector3.new(0, 0.9, 1.2) },
@@ -111,12 +136,14 @@ Rig.CHAIN = { L = { "WrL", Vector3.new(0, 0.15, 0) }, R = { "WrR", Vector3.new(0
 
 -- ============================================================ build
 local BLACK = Color3.new(0, 0, 0)
-local SKIN = Color3.fromRGB(84, 108, 124) -- (dark, cold, wet: 150/182/198 read as a glowing ice toy under the amber)
+-- born skin: deep blue-grey/black-teal, wet (lead #717: pale or mid grey read as a flat-lit toy, never pale)
+local SKIN = Color3.fromRGB(20, 28, 33)
 local INNER = Color3.fromRGB(26, 34, 44)
-local STEEL = Color3.fromRGB(46, 50, 56)
+local STEEL = Color3.fromRGB(34, 32, 30) -- dark leather/steel harness
+local VEIN = Color3.fromRGB(120, 255, 140)
 
 function Rig.build(parent: Instance, S: number)
-	local self: any = { S = S, parts = {}, list = {}, cfs = {}, look = "" }
+	local self: any = { S = S, parts = {}, list = {}, cfs = {}, look = "", veins = {} }
 	local folder = Instance.new("Folder")
 	folder.Name = "Giant"
 	folder.Parent = parent
@@ -131,6 +158,9 @@ function Rig.build(parent: Instance, S: number)
 		self.parts[i] = { p = p, bone = pc.bone, off = CFrame.new(pc.off.Position * S) * pc.off.Rotation, kind = pc.kind }
 		self.list[i] = p
 		self.cfs[i] = CFrame.identity
+		if pc.kind == "vein" then
+			table.insert(self.veins, p)
+		end
 	end
 	Rig.setLook(self, "shadow")
 	return self
@@ -146,13 +176,15 @@ function Rig.setLook(self, look: string)
 		local p = e.p
 		if look == "shadow" then
 			p.Material, p.Color, p.Reflectance = Enum.Material.Neon, BLACK, 0
-			p.Transparency = if e.kind == "inner" or e.kind == "shard" then 1 else 0
+			p.Transparency = if e.kind == "inner" or e.kind == "shard" or e.kind == "vein" then 1 else 0
 		elseif e.kind == "skin" then
-			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, SKIN, 0.22, 0.16
+			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, SKIN, 0.14, 0 -- (0.2+ mirrored the sky: mid blue-grey up close)
 		elseif e.kind == "inner" then
-			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, INNER, 0, 0
+			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, INNER, 0, 1 -- (opaque skin now)
+		elseif e.kind == "vein" then
+			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.Neon, VEIN, 0, 0.4
 		elseif e.kind == "steel" then
-			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.Metal, STEEL, 0.05, 0
+			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.Metal, STEEL, 0.1, 0
 		else -- shard
 			p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.Ice, Color3.fromRGB(190, 235, 240), 0.2, 0.35
 		end

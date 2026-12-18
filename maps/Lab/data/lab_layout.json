@@ -1,0 +1,1862 @@
+{
+"rooms": {
+"Ante": {
+"zone": 1,
+"r": [
+-24,
+24,
+121,
+202
+],
+"f": -46.0,
+"top": -18
+},
+"DeconC1": {
+"zone": 2,
+"r": [
+-92,
+-26,
+185,
+197
+],
+"f": -46.0,
+"top": -26.0
+},
+"DeconU1": {
+"zone": 2,
+"r": [
+-104,
+-92,
+153,
+197
+],
+"f": -46.0,
+"top": -26.0
+},
+"DeconC2": {
+"zone": 2,
+"r": [
+-92,
+-46,
+153,
+165
+],
+"f": -46.0,
+"top": -26.0
+},
+"DeconHub": {
+"zone": 2,
+"r": [
+-126,
+-106,
+165,
+217
+],
+"f": -46.0,
+"top": -26.0
+},
+"DeconStair": {
+"zone": 2,
+"r": [
+-46.0,
+-34.0,
+153,
+202
+],
+"f": -46.0,
+"top": -26.0
+},
+"Wing": {
+"zone": 3,
+"r": [
+-100,
+90,
+203.2,
+270.0
+],
+"f": -66.0,
+"top": -22.0
+},
+"CafeStair": {
+"zone": 4,
+"r": [
+70,
+82,
+272,
+310
+],
+"f": -66.0,
+"top": -24.0
+},
+"Cafe": {
+"zone": 4,
+"r": [
+84.0,
+164.0,
+290.0,
+390.0
+],
+"f": -46.0,
+"top": -24.0
+},
+"ServerHall": {
+"zone": 5,
+"r": [
+112,
+124,
+392,
+434
+],
+"f": -46.0,
+"top": -32.0
+},
+"Server": {
+"zone": 5,
+"r": [
+-60.0,
+130.0,
+436.0,
+496.0
+],
+"f": -46.0,
+"top": -4.0
+},
+"RodBay": {
+"zone": 6,
+"r": null,
+"f": -46.0,
+"top": -22.0
+},
+"HallA": {
+"zone": 8,
+"r": [
+-124,
+-110,
+219,
+300
+],
+"f": -46.0,
+"top": -22.0
+},
+"HallJ": {
+"zone": 8,
+"r": [
+-124,
+-82,
+300,
+314
+],
+"f": -46.0,
+"top": -22.0
+},
+"HallB": {
+"zone": 8,
+"r": [
+-96,
+-82,
+314,
+446
+],
+"f": -46.0,
+"top": -22.0
+},
+"HallC": {
+"zone": 8,
+"r": [
+-96,
+-62,
+446,
+460
+],
+"f": -46.0,
+"top": -22.0
+},
+"ObsTower": {
+"zone": 7,
+"r": [
+-60.0,
+-44.0,
+466.0,
+496.0
+],
+"f": -46.0,
+"top": 14.0
+},
+"ObsP1": {
+"zone": 7,
+"r": [
+-42,
+-18,
+465,
+475
+],
+"f": 0.0,
+"top": 12.0
+},
+"ObsP2": {
+"zone": 7,
+"r": [
+-30,
+-18,
+434,
+465
+],
+"f": 0.0,
+"top": 12.0
+},
+"Obs": {
+"zone": 7,
+"r": [
+-30.0,
+30.0,
+398.0,
+432.0
+],
+"f": 0.0,
+"top": 14.0
+},
+"Lift": {
+"zone": 9,
+"r": [
+-13,
+13,
+434,
+460
+],
+"f": 0.0,
+"top": 60.0
+}
+},
+"stairs": [
+{
+"name": "DeconStair_Flight",
+"r": [
+-46.0,
+-34.0,
+163,
+200
+],
+"ya": -46.0,
+"yb": -66.0,
+"axis": "z+"
+},
+{
+"name": "CafeStair_Flight",
+"r": [
+70,
+82,
+272,
+306
+],
+"ya": -66.0,
+"yb": -46.0,
+"axis": "z+"
+},
+{
+"name": "Server_CatStairA",
+"r": [
+104,
+112,
+452,
+486
+],
+"ya": -46.0,
+"yb": -30.0,
+"axis": "z+"
+},
+{
+"name": "Server_CatStairB",
+"r": [
+-30,
+-22,
+452,
+486
+],
+"ya": -46.0,
+"yb": -30.0,
+"axis": "z+"
+},
+{
+"name": "Core_FlightPitW",
+"th": 90,
+"rc": 52.0,
+"ya": -70.0,
+"yb": -46.0,
+"L": 44
+},
+{
+"name": "Core_FlightPitE",
+"th": 270,
+"rc": 52.0,
+"ya": -46.0,
+"yb": -70.0,
+"L": 44
+},
+{
+"name": "Core_Flight18S",
+"th": 160,
+"rc": 55.0,
+"ya": -46.0,
+"yb": -28.0,
+"L": 34
+},
+{
+"name": "Core_Flight18N",
+"th": 340,
+"rc": 55.0,
+"ya": -28.0,
+"yb": -46.0,
+"L": 34
+},
+{
+"name": "Core_Flight36W",
+"th": 110,
+"rc": 56.0,
+"ya": -28.0,
+"yb": -10.0,
+"L": 34
+},
+{
+"name": "Core_Flight36E",
+"th": 250,
+"rc": 56.0,
+"ya": -10.0,
+"yb": -28.0,
+"L": 34
+},
+{
+"name": "ObsTower_F0",
+"r": [
+-60,
+-52,
+474,
+492
+],
+"ya": -46.0,
+"yb": -34.5,
+"axis": "z+"
+},
+{
+"name": "ObsTower_F1",
+"r": [
+-52,
+-44,
+474,
+492
+],
+"ya": -34.5,
+"yb": -23.0,
+"axis": "z-"
+},
+{
+"name": "ObsTower_F2",
+"r": [
+-60,
+-52,
+474,
+492
+],
+"ya": -23.0,
+"yb": -11.5,
+"axis": "z+"
+},
+{
+"name": "ObsTower_F3",
+"r": [
+-52,
+-44,
+474,
+492
+],
+"ya": -11.5,
+"yb": 0.0,
+"axis": "z-"
+}
+],
+"hooks": [
+{
+"kind": "marker",
+"name": "PlayerSpawn",
+"pos": [
+0,
+-46.0,
+140
+],
+"yaw": 180,
+"attrs": {}
+},
+{
+"kind": "CoolantSpot",
+"name": "CoolantB",
+"pos": [
+-98,
+-46.0,
+160
+],
+"yaw": 0,
+"attrs": {
+"Spot": "B"
+}
+},
+{
+"kind": "Viewport",
+"name": "ViewportS",
+"pos": [
+0,
+-46.0,
+277.7
+],
+"yaw": 0,
+"attrs": {
+"Dir": "S"
+}
+},
+{
+"kind": "CoolantRig",
+"name": "CoolantRig",
+"pos": [
+0,
+-66.0,
+274.5
+],
+"yaw": 0,
+"attrs": {}
+},
+{
+"kind": "PowerSwitch",
+"name": "PowerSwitch",
+"pos": [
+10.0,
+-66.0,
+272.5
+],
+"yaw": 0,
+"attrs": {}
+},
+{
+"kind": "TankBig",
+"name": "TankBig",
+"pos": [
+0,
+-66.0,
+244
+],
+"yaw": 0,
+"attrs": {
+"Row": 0
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_1_-82",
+"pos": [
+-82,
+-66.0,
+218.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 1
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_1_-64",
+"pos": [
+-64,
+-66.0,
+218.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 1
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_1_-46",
+"pos": [
+-46,
+-66.0,
+218.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 1
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_1_-28",
+"pos": [
+-28,
+-66.0,
+218.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 1
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_1_28",
+"pos": [
+28,
+-66.0,
+218.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 1
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_1_46",
+"pos": [
+46,
+-66.0,
+218.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 1
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_1_64",
+"pos": [
+64,
+-66.0,
+218.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 1
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_1_80",
+"pos": [
+80,
+-66.0,
+218.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 1
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_2_-82",
+"pos": [
+-82,
+-66.0,
+236.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 2
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_2_-64",
+"pos": [
+-64,
+-66.0,
+236.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 2
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_2_-46",
+"pos": [
+-46,
+-66.0,
+236.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 2
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_2_46",
+"pos": [
+46,
+-66.0,
+236.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 2
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_2_64",
+"pos": [
+64,
+-66.0,
+236.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 2
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_2_80",
+"pos": [
+80,
+-66.0,
+236.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 2
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_3_-82",
+"pos": [
+-82,
+-66.0,
+254.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 3
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_3_-64",
+"pos": [
+-64,
+-66.0,
+254.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 3
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_3_-46",
+"pos": [
+-46,
+-66.0,
+254.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 3
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_3_-28",
+"pos": [
+-28,
+-66.0,
+254.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 3
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_3_28",
+"pos": [
+28,
+-66.0,
+254.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 3
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_3_46",
+"pos": [
+46,
+-66.0,
+254.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 3
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_3_64",
+"pos": [
+64,
+-66.0,
+254.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 3
+}
+},
+{
+"kind": "Tank",
+"name": "Tank_3_80",
+"pos": [
+80,
+-66.0,
+254.0
+],
+"yaw": 0,
+"attrs": {
+"Row": 3
+}
+},
+{
+"kind": "CoolantSpot",
+"name": "CoolantD",
+"pos": [
+-90,
+-66.0,
+262
+],
+"yaw": 0,
+"attrs": {
+"Spot": "D"
+}
+},
+{
+"kind": "Viewport",
+"name": "ViewportW",
+"pos": [
+76.3,
+-36.0,
+354.0
+],
+"yaw": 270,
+"attrs": {
+"Dir": "W"
+}
+},
+{
+"kind": "BoxSpot",
+"name": "BoxCafe",
+"pos": [
+124,
+-46.0,
+340
+],
+"yaw": 0,
+"attrs": {}
+},
+{
+"kind": "CoolantSpot",
+"name": "CoolantC",
+"pos": [
+150,
+-46.0,
+380
+],
+"yaw": 0,
+"attrs": {
+"Spot": "C"
+}
+},
+{
+"kind": "PerkSpot",
+"name": "PerkCafe",
+"pos": [
+162.0,
+-46.0,
+300
+],
+"yaw": 90,
+"attrs": {}
+},
+{
+"kind": "Terminal",
+"name": "T1",
+"pos": [
+40,
+-46.0,
+466
+],
+"yaw": 90,
+"attrs": {
+"Id": "T1"
+}
+},
+{
+"kind": "Terminal",
+"name": "T2",
+"pos": [
+20,
+-30.0,
+488.5
+],
+"yaw": 0,
+"attrs": {
+"Id": "T2"
+}
+},
+{
+"kind": "Terminal",
+"name": "T3",
+"pos": [
+0,
+-46.0,
+440
+],
+"yaw": 0,
+"attrs": {
+"Id": "T3"
+}
+},
+{
+"kind": "Viewport",
+"name": "ViewportN",
+"pos": [
+0,
+-33.0,
+430.3
+],
+"yaw": 180,
+"attrs": {
+"Dir": "N"
+}
+},
+{
+"kind": "PerkSpot",
+"name": "PerkServer",
+"pos": [
+128.0,
+-46.0,
+466
+],
+"yaw": 90,
+"attrs": {}
+},
+{
+"kind": "BoxSpot",
+"name": "BoxServer",
+"pos": [
+-36,
+-46.0,
+444
+],
+"yaw": 270,
+"attrs": {}
+},
+{
+"kind": "RodBayDoor",
+"name": "RodBayDoor",
+"pos": [
+77.172,
+-46.0,
+431.172
+],
+"yaw": 45.0,
+"attrs": {
+"Opens": 6,
+"Width": 24.0,
+"Height": 16
+}
+},
+{
+"kind": "VaultCellSpot",
+"name": "VaultCellSpot",
+"pos": [
+55.861,
+-46.0,
+422.589
+],
+"yaw": 315.0,
+"attrs": {}
+},
+{
+"kind": "PA",
+"name": "PA_RodBay",
+"pos": [
+63.64,
+-26.0,
+417.64
+],
+"yaw": 0,
+"attrs": {
+"Zone": 6
+}
+},
+{
+"kind": "BlastDoorEast",
+"name": "BlastDoorEast",
+"pos": [
+-117,
+-46.0,
+218
+],
+"yaw": 180,
+"attrs": {
+"Opens": 8,
+"Width": 14,
+"Height": 14
+}
+},
+{
+"kind": "Viewport",
+"name": "ViewportE",
+"pos": [
+-76.3,
+-36.0,
+354.0
+],
+"yaw": 90,
+"attrs": {
+"Dir": "E"
+}
+},
+{
+"kind": "Bridge",
+"name": "Bridge1",
+"pos": [
+28.284,
+-46.0,
+382.284
+],
+"yaw": 45,
+"attrs": {
+"Id": 1,
+"Length": 32.4,
+"Width": 8
+}
+},
+{
+"kind": "Bridge",
+"name": "Bridge2",
+"pos": [
+28.284,
+-46.0,
+325.716
+],
+"yaw": 135,
+"attrs": {
+"Id": 2,
+"Length": 32.4,
+"Width": 8
+}
+},
+{
+"kind": "Bridge",
+"name": "Bridge3",
+"pos": [
+-28.284,
+-46.0,
+325.716
+],
+"yaw": 225,
+"attrs": {
+"Id": 3,
+"Length": 32.4,
+"Width": 8
+}
+},
+{
+"kind": "Bridge",
+"name": "Bridge4",
+"pos": [
+-28.284,
+-46.0,
+382.284
+],
+"yaw": 315,
+"attrs": {
+"Id": 4,
+"Length": 32.4,
+"Width": 8
+}
+},
+{
+"kind": "CoreCentre",
+"name": "CoreCentre",
+"pos": [
+0.0,
+-70.0,
+354.0
+],
+"yaw": 0,
+"attrs": {
+"Radius": 16.0,
+"PitY": -70.0,
+"Ring0": -46.0,
+"Ring18": -28.0,
+"Ring36": -10.0,
+"Roof": 44.0
+}
+},
+{
+"kind": "Clamp",
+"name": "Clamp1",
+"pos": [
+8.5,
+-56.0,
+368.722
+],
+"yaw": 210,
+"attrs": {
+"Id": 1
+}
+},
+{
+"kind": "Clamp",
+"name": "Clamp2",
+"pos": [
+17.0,
+-40.0,
+354.0
+],
+"yaw": 270,
+"attrs": {
+"Id": 2
+}
+},
+{
+"kind": "Clamp",
+"name": "Clamp3",
+"pos": [
+8.5,
+-24.0,
+339.278
+],
+"yaw": 330,
+"attrs": {
+"Id": 3
+}
+},
+{
+"kind": "Clamp",
+"name": "Clamp4",
+"pos": [
+-8.5,
+-56.0,
+339.278
+],
+"yaw": 390,
+"attrs": {
+"Id": 4
+}
+},
+{
+"kind": "Clamp",
+"name": "Clamp5",
+"pos": [
+-17.0,
+-40.0,
+354.0
+],
+"yaw": 450,
+"attrs": {
+"Id": 5
+}
+},
+{
+"kind": "Clamp",
+"name": "Clamp6",
+"pos": [
+-8.5,
+-24.0,
+368.722
+],
+"yaw": 510,
+"attrs": {
+"Id": 6
+}
+},
+{
+"kind": "ChainAnchor",
+"name": "ChainAnchor1",
+"pos": [
+61.5,
+-27.0,
+354.0
+],
+"yaw": 90,
+"attrs": {
+"Id": 1
+}
+},
+{
+"kind": "ChainAnchor",
+"name": "ChainAnchor2",
+"pos": [
+-61.5,
+-27.0,
+354.0
+],
+"yaw": 270,
+"attrs": {
+"Id": 2
+}
+},
+{
+"kind": "RodSlot",
+"name": "RodSlot",
+"pos": [
+14.849,
+-46.0,
+368.849
+],
+"yaw": 45.0,
+"attrs": {}
+},
+{
+"kind": "RodCrane",
+"name": "RodCrane",
+"pos": [
+14.849,
+20.0,
+368.849
+],
+"yaw": 45.0,
+"attrs": {}
+},
+{
+"kind": "RodLever",
+"name": "RodLever",
+"pos": [
+55.716,
+-10.0,
+387.477
+],
+"yaw": 59.0,
+"attrs": {}
+},
+{
+"kind": "PA",
+"name": "PA_Core",
+"pos": [
+0.0,
+36.0,
+354.0
+],
+"yaw": 0,
+"attrs": {
+"Zone": 6
+}
+},
+{
+"kind": "ObsStair",
+"name": "ObsStair",
+"pos": [
+-54,
+-46.0,
+465
+],
+"yaw": 180,
+"attrs": {
+"Opens": 7,
+"Width": 8,
+"Height": 10
+}
+},
+{
+"kind": "PA",
+"name": "PA_Obs",
+"pos": [
+0,
+13.0,
+420
+],
+"yaw": 0,
+"attrs": {
+"Zone": 7
+}
+},
+{
+"kind": "PerkSpot",
+"name": "PerkObs",
+"pos": [
+-28.0,
+0.0,
+410
+],
+"yaw": 270,
+"attrs": {}
+},
+{
+"kind": "LiftPlatform",
+"name": "LiftPlatform",
+"pos": [
+0,
+0.0,
+447
+],
+"yaw": 180,
+"attrs": {
+"Width": 22,
+"Depth": 22
+}
+},
+{
+"kind": "LiftDoor",
+"name": "LiftDoor",
+"pos": [
+0,
+0.0,
+433
+],
+"yaw": 180,
+"attrs": {
+"Width": 14,
+"Height": 10
+}
+},
+{
+"kind": "LiftTop",
+"name": "LiftTop",
+"pos": [
+0,
+60.0,
+447
+],
+"yaw": 180,
+"attrs": {}
+},
+{
+"kind": "LiftKeySlot",
+"name": "LiftKeySlot",
+"pos": [
+9.5,
+4.0,
+431.6
+],
+"yaw": 0,
+"attrs": {}
+},
+{
+"kind": "Board",
+"name": "Board_Z1",
+"pos": [
+-23.8,
+-37.0,
+135
+],
+"yaw": 270,
+"attrs": {
+"Zone": 1
+}
+},
+{
+"kind": "Board",
+"name": "Board_Z2",
+"pos": [
+-60,
+-37.0,
+196.9
+],
+"yaw": 0,
+"attrs": {
+"Zone": 2
+}
+},
+{
+"kind": "Board",
+"name": "Board_Z3",
+"pos": [
+-40,
+-52.0,
+269.9
+],
+"yaw": 0,
+"attrs": {
+"Zone": 3
+}
+},
+{
+"kind": "Board",
+"name": "Board_Z4",
+"pos": [
+100,
+-36.0,
+389.9
+],
+"yaw": 0,
+"attrs": {
+"Zone": 4
+}
+},
+{
+"kind": "Board",
+"name": "Board_Z5",
+"pos": [
+40,
+-22.0,
+495.9
+],
+"yaw": 0,
+"attrs": {
+"Zone": 5
+}
+},
+{
+"kind": "Board",
+"name": "Board_Z6",
+"pos": [
+0.0,
+-22.0,
+284.1
+],
+"yaw": 180,
+"attrs": {
+"Zone": 6
+}
+},
+{
+"kind": "Board",
+"name": "Board_Z7",
+"pos": [
+18,
+7.0,
+431.9
+],
+"yaw": 0,
+"attrs": {
+"Zone": 7
+}
+},
+{
+"kind": "Board",
+"name": "Board_Z8",
+"pos": [
+-95.9,
+-37.0,
+390
+],
+"yaw": 270,
+"attrs": {
+"Zone": 8
+}
+},
+{
+"kind": "PA",
+"name": "PA_Z1",
+"pos": [
+0,
+-20,
+160
+],
+"yaw": 0,
+"attrs": {
+"Zone": 1
+}
+},
+{
+"kind": "PA",
+"name": "PA_Z2",
+"pos": [
+-60,
+-27.0,
+159
+],
+"yaw": 0,
+"attrs": {
+"Zone": 2
+}
+},
+{
+"kind": "PA",
+"name": "PA_Z3",
+"pos": [
+0,
+-24.0,
+236
+],
+"yaw": 0,
+"attrs": {
+"Zone": 3
+}
+},
+{
+"kind": "PA",
+"name": "PA_Z4",
+"pos": [
+124,
+-25.0,
+300
+],
+"yaw": 0,
+"attrs": {
+"Zone": 4
+}
+},
+{
+"kind": "PA",
+"name": "PA_Z5",
+"pos": [
+25,
+-5.0,
+466
+],
+"yaw": 0,
+"attrs": {
+"Zone": 5
+}
+},
+{
+"kind": "PA",
+"name": "PA_Z8",
+"pos": [
+-89,
+-23.0,
+300
+],
+"yaw": 0,
+"attrs": {
+"Zone": 8
+}
+},
+{
+"kind": "CoolantSpot",
+"name": "CoolantA",
+"pos": [
+18,
+-46.0,
+135
+],
+"yaw": 0,
+"attrs": {
+"Spot": "A"
+}
+}
+],
+"spawns": [
+{
+"name": "Spawn_Z1_0",
+"pos": [
+-20,
+-46.0,
+131
+],
+"attrs": {
+"Zone": 1,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z1_1",
+"pos": [
+20,
+-46.0,
+196
+],
+"attrs": {
+"Zone": 1,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z2_2",
+"pos": [
+-100,
+-46.0,
+158
+],
+"attrs": {
+"Zone": 2,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z2_3",
+"pos": [
+-88,
+-46.0,
+190
+],
+"attrs": {
+"Zone": 2,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z2_4",
+"pos": [
+-120,
+-46.0,
+212
+],
+"attrs": {
+"Zone": 2,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z2_5",
+"pos": [
+-50,
+-46.0,
+156
+],
+"attrs": {
+"Zone": 2,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z3_6",
+"pos": [
+-95,
+-66.0,
+208
+],
+"attrs": {
+"Zone": 3,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z3_7",
+"pos": [
+85,
+-66.0,
+265
+],
+"attrs": {
+"Zone": 3,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z3_8",
+"pos": [
+-82,
+-66.0,
+236
+],
+"attrs": {
+"Zone": 3,
+"Ground": true,
+"Burst": true
+}
+},
+{
+"name": "Spawn_Z3_9",
+"pos": [
+64,
+-66.0,
+218
+],
+"attrs": {
+"Zone": 3,
+"Ground": true,
+"Burst": true
+}
+},
+{
+"name": "Spawn_Z3_10",
+"pos": [
+-28,
+-66.0,
+254
+],
+"attrs": {
+"Zone": 3,
+"Ground": true,
+"Burst": true
+}
+},
+{
+"name": "Spawn_Z3_11",
+"pos": [
+46,
+-66.0,
+254
+],
+"attrs": {
+"Zone": 3,
+"Ground": true,
+"Burst": true
+}
+},
+{
+"name": "Spawn_Z4_12",
+"pos": [
+160,
+-46.0,
+294
+],
+"attrs": {
+"Zone": 4,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z4_13",
+"pos": [
+160,
+-46.0,
+386
+],
+"attrs": {
+"Zone": 4,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z4_14",
+"pos": [
+88,
+-46.0,
+386
+],
+"attrs": {
+"Zone": 4,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z5_15",
+"pos": [
+-56,
+-46.0,
+440
+],
+"attrs": {
+"Zone": 5,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z5_16",
+"pos": [
+126,
+-46.0,
+492
+],
+"attrs": {
+"Zone": 5,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z5_17",
+"pos": [
+-10,
+-46.0,
+480
+],
+"attrs": {
+"Zone": 5,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z5_18",
+"pos": [
+60,
+-46.0,
+442
+],
+"attrs": {
+"Zone": 5,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z8_19",
+"pos": [
+-120,
+-46.0,
+226
+],
+"attrs": {
+"Zone": 8,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z8_20",
+"pos": [
+-92,
+-46.0,
+440
+],
+"attrs": {
+"Zone": 8,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z8_21",
+"pos": [
+-90,
+-46.0,
+318
+],
+"attrs": {
+"Zone": 8,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z6_22",
+"pos": [
+-21.205,
+-46.0,
+295.739
+],
+"attrs": {
+"Zone": 6,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z6_23",
+"pos": [
+-53.694,
+-46.0,
+385.0
+],
+"attrs": {
+"Zone": 6,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z6_24",
+"pos": [
+34.641,
+-70.0,
+334.0
+],
+"attrs": {
+"Zone": 6,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z6_25",
+"pos": [
+-37.588,
+-70.0,
+340.319
+],
+"attrs": {
+"Zone": 6,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z6_26",
+"pos": [
+70.711,
+-46.0,
+419.054
+],
+"attrs": {
+"Zone": 6,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z7_27",
+"pos": [
+-24,
+0.0,
+428
+],
+"attrs": {
+"Zone": 7,
+"Ground": true
+}
+},
+{
+"name": "Spawn_Z7_28",
+"pos": [
+24,
+0.0,
+428
+],
+"attrs": {
+"Zone": 7,
+"Ground": true
+}
+}
+],
+"doors": [
+{
+"name": "Door_Decon",
+"opens": 2,
+"cost": 750,
+"pos": [
+-25.0,
+-46.0,
+191
+],
+"yaw": 90,
+"w": 8,
+"h": 12,
+"kind": "Door"
+},
+{
+"name": "Door_Wing",
+"opens": 3,
+"cost": 1000,
+"pos": [
+-40.0,
+-66.0,
+202.2
+],
+"yaw": 180,
+"w": 12,
+"h": 12,
+"kind": "Door"
+},
+{
+"name": "Door_Cafe",
+"opens": 4,
+"cost": 1000,
+"pos": [
+83.0,
+-46.0,
+304
+],
+"yaw": 270,
+"w": 12,
+"h": 12,
+"kind": "Door"
+},
+{
+"name": "Door_Server",
+"opens": 5,
+"cost": 1250,
+"pos": [
+118,
+-46.0,
+391
+],
+"yaw": 180,
+"w": 12,
+"h": 12,
+"kind": "Door"
+}
+]
+}

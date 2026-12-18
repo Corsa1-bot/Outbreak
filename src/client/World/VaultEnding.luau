@@ -768,10 +768,10 @@ local function play()
 			if not p2 then
 				local eye0 = lastCamCf.Position
 				local eye = Vector3.new(eye0.X - 0.15, F + 0.95, eye0.Z - 1.7)
-				local pinPos = eye + Vector3.new(0.15, 1.65, 2.75) -- (Play: its head ~2.5 over our face, a touch toward our feet)
+				local pinPos = eye + Vector3.new(0.15, 1.85, 1.75) -- (its root over our chest: the head ~2 over the lens)
 				p2 = {
 					cam0 = lastCamCf, grip0 = lastGrip, subj0 = subject.root.CFrame, eye = eye,
-					pin = CFrame.lookAt(pinPos, pinPos - Vector3.zAxis) * CFrame.Angles(rad(-40), 0, 0),
+					pin = CFrame.lookAt(pinPos, pinPos - Vector3.zAxis) * CFrame.Angles(rad(-74), 0, 0), -- (face down at us, head toward ours)
 					rifleEnd = CFrame.lookAt(eye + Vector3.new(-3.7, 0.22 - 0.95, 3.4), eye + Vector3.new(-3.2, 0.22 - 0.95, 4.4)) * CFrame.Angles(0, 0, rad(88)),
 					floorAt = T.fall + P2.fall + P2.floorIn,
 				}
@@ -783,6 +783,9 @@ local function play()
 				end
 			end
 			local E: Vector3 = p2.eye
+			if holdAt then
+				folder:SetAttribute("Dbg", ("pull %.2f clicks %d shot %s"):format(pull, clicks, tostring(shotAt)))
+			end
 			local land = T.fall + P2.fall
 			local camCf: CFrame
 			local head = subject.head :: BasePart

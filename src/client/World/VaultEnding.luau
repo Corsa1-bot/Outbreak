@@ -52,11 +52,11 @@ local STRIDE = 1.45 -- studs a step
 -- on the chest on a look up (it slides out of frame). Values est., tuned by eye in Play.
 local M = {
 	speed = 3.8, -- the walk's pace (bob amplitudes are scaled to this)
-	headV = 0.08, headH = 0.045, headRoll = 0.5, headNod = 0.65, drift = 0.6, kick = 1,
-	gunV = 0.07, gunH = 0.06, gunLag = 0.8, gunPitch = 1.6, gunYaw = 1.8, gunRoll = 2.4,
-	gunKick = 0.55, gunKickRot = 0.9,
-	k = 150, c = 17, inertia = 0.018, -- position spring (w ~12 rad/s, zeta 0.7: c = 2*0.7*sqrt k) + how hard the head's accel throws it
-	kr = 160, cr = 18, lagRot = 0.9, maxRot = 4, -- rotation spring, how far it trails the look, its clamp (deg)
+	headV = 0.1, headH = 0.05, headRoll = 0.6, headNod = 0.8, drift = 0.7, kick = 1.2,
+	gunV = 0.11, gunH = 0.09, gunLag = 0.8, gunPitch = 2.4, gunYaw = 2.7, gunRoll = 3.4,
+	gunKick = 0.85, gunKickRot = 1.3,
+	k = 150, c = 17, inertia = 0.026, -- position spring (w ~12 rad/s, zeta 0.7: c = 2*0.7*sqrt k) + how hard the head's accel throws it
+	kr = 160, cr = 18, lagRot = 1.3, maxRot = 6, -- rotation spring, how far it trails the look, its clamp (deg)
 	breathY = 0.012, breathRot = 0.35,
 }
 -- the rifle at low ready in view space (grip point; angles: pitch, yaw, roll in degrees) + the shoulders the arms run from

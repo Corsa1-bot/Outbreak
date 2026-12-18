@@ -1,0 +1,66 @@
+-- Map 3 (The Lab) route gate, Edit mode, read-only (seals/shutters are switched off for the run and put back): the real
+-- zombie agent (radius 1.8, no jump) paths every leg of the ring, the core's levels and the Observatory climb. Prints
+-- "ROUTE ok|FAIL <from> -> <to> (waypoints, length)" and "LAB_ROUTES CLEAN|FAIL n". Run after BuildLab.build() /
+-- LabDress.apply(). Points are floor points from maps/Lab/lab_layout.py (keep them in step).
+local PathfindingService = game:GetService("PathfindingService")
+local F, WF = -46, -66
+local CORE = Vector3.new(0, 0, 354)
+local function polar(r, th, y)
+	local t = math.rad(th)
+	return CORE + Vector3.new(r * math.sin(t), y, r * math.cos(t))
+end
+local P = {
+	spawn = Vector3.new(0, F, 140), airlock = Vector3.new(0, F, 166), obsbay = Vector3.new(0, F, 191),
+	c1 = Vector3.new(-60, F, 191), u1 = Vector3.new(-98, F, 175), c2 = Vector3.new(-70, F, 159), land = Vector3.new(-40, F, 158),
+	wing = Vector3.new(-40, WF, 210), wingW = Vector3.new(84, WF, 262), rig = Vector3.new(0, WF, 268), hub = Vector3.new(-116, F, 200),
+	cafeStair = Vector3.new(76, F, 308), cafe = Vector3.new(124, F, 340), kitchen = Vector3.new(150, F, 376), srvHall = Vector3.new(118, F, 413),
+	server = Vector3.new(40, F, 470), t3 = Vector3.new(0, F, 442), catwalk = Vector3.new(20, F + 16, 491), rodBay = polar(95, 45, F),
+	ring0 = polar(63, 45, F), ring0S = polar(63, 180, F), collar = polar(20, 45, F), bridge3 = polar(40, 225, F), pit = polar(40, 180, -70),
+	ring18 = polar(65, 180, -28), ring36 = polar(65, 180, -10), lever = polar(65, 59, -10), foot18 = polar(63, 140, F),
+	hallC = Vector3.new(-80, F, 453), hallB = Vector3.new(-89, F, 380), hallJ = Vector3.new(-110, F, 307), hallA = Vector3.new(-117, F, 250),
+	tower = Vector3.new(-54, F, 470), towerLo = Vector3.new(-56, -34.5, 494), towerMid = Vector3.new(-48, -23, 470), towerHi = Vector3.new(-56, -11.5, 494), towerTop = Vector3.new(-50, 0, 470), p1 = Vector3.new(-30, 0, 470), obs = Vector3.new(0, 0, 410), lift = Vector3.new(0, 0, 447),
+}
+local LEGS = {
+	{ "spawn", "airlock" }, { "airlock", "obsbay" }, { "obsbay", "c1" }, { "c1", "u1" }, { "u1", "c2" }, { "c2", "land" }, { "land", "wing" },
+	{ "c1", "hub" }, { "wing", "rig" }, { "wing", "wingW" }, { "wingW", "cafeStair" }, { "cafeStair", "cafe" }, { "cafe", "kitchen" },
+	{ "cafe", "srvHall" }, { "srvHall", "server" }, { "server", "t3" }, { "server", "catwalk" }, { "server", "rodBay" }, { "rodBay", "ring0" },
+	{ "ring0", "collar" }, { "ring0", "ring0S" }, { "ring0S", "bridge3" }, { "ring0", "pit" }, { "ring0S", "foot18" }, { "foot18", "ring18" }, { "ring18", "ring36" },
+	{ "ring36", "lever" }, { "server", "hallC" }, { "hallC", "hallB" }, { "hallB", "hallJ" }, { "hallJ", "hallA" }, { "hallA", "hub" },
+	{ "server", "tower" }, { "tower", "towerLo" }, { "towerLo", "towerMid" }, { "towerMid", "towerHi" }, { "towerHi", "towerTop" }, { "towerTop", "p1" }, { "p1", "obs" }, { "obs", "lift" },
+}
+local level = workspace.Map.Level1
+local off = {}
+for _, d in level.Structure:GetDescendants() do
+	if d:IsA("BasePart") and d.CanCollide and (d.Name == "Seal" or d:FindFirstAncestor("Shutter")) then
+		off[d] = true
+		d.CanCollide = false
+	end
+end
+local fails, out = 0, {}
+for _, leg in LEGS do
+	local a, b = P[leg[1]] + Vector3.new(0, 3, 0), P[leg[2]] + Vector3.new(0, 3, 0)
+	local path = PathfindingService:CreatePath({ AgentRadius = 1.8, AgentHeight = 5.5, AgentCanJump = false, WaypointSpacing = 4 })
+	local ok = pcall(function()
+		path:ComputeAsync(a, b)
+	end)
+	local good = ok and path.Status == Enum.PathStatus.Success
+	local wps = good and path:GetWaypoints() or {}
+	local len = 0
+	for i = 2, #wps do
+		len += (wps[i].Position - wps[i - 1].Position).Magnitude
+	end
+	-- a "success" that ends far from the goal is a fail (the path snapped to another floor)
+	if good and #wps > 0 and (wps[#wps].Position - (b - Vector3.new(0, 3, 0))).Magnitude > 6 then
+		good = false
+	end
+	if not good then
+		fails += 1
+	end
+	table.insert(out, ("ROUTE %s %s -> %s (%d wp, %.0f)"):format(good and "ok" or "FAIL", leg[1], leg[2], #wps, len))
+	task.wait()
+end
+for d in off do
+	d.CanCollide = true
+end
+table.insert(out, fails == 0 and "LAB_ROUTES CLEAN" or ("LAB_ROUTES FAIL " .. fails))
+return table.concat(out, "\n")

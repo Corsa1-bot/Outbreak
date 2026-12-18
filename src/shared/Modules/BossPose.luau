@@ -194,6 +194,10 @@ local STYLE = {
 			lean = -2, runLean = -10, arm = 14, runArm = 24, armLag = 0.4, elbow = 16, wrist = 8, headStab = 0.9, width = 0.25 } }),
 }
 STYLE.Default = STYLE.Behemoth
+-- Map 3 stand-ins (Config/BossLab PoseAs) move as the Map 2 boss they copy until their own looks land
+for alias, base in { NightGuard = "Orderly", ContainmentChief = "HeadDoctor", Overgrown = "Patient", Director = "Warden" } do
+	STYLE[alias] = STYLE[base]
+end
 BossPose.Style = STYLE
 local function styleOf(kind): any
 	return STYLE[kind] or STYLE.Default

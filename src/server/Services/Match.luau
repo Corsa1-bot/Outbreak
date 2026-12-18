@@ -22,6 +22,7 @@ local Bunker = require(script.Parent.Bunker)
 local VaultCell = require(script.Parent.VaultCell)
 local Progress = require(script.Parent.Progress)
 local WardenKey = require(script.Parent.WardenKey)
+local Lab = require(script.Parent.Lab) -- Map 3: the objective chain, round 25's breakout, the lift ending
 local EndChoice = require(script.Parent.EndChoice) -- every map: the escape / endless vote (an escape = a won run)
 local RadioTower = require(script.Parent.RadioTower) -- Map 1: the radio tower parts
 local Pickups = require(script.Parent.Pickups) -- Map 2 items (bw-items)
@@ -151,6 +152,7 @@ local function runGame()
 	VaultCell.reset()
 	Progress.reset() -- Map 2: fresh fuse picks, Sub-Level B sealed (after Unlocks.reset)
 	WardenKey.reset() -- Map 2: no key parts, the Warden's Seal back on his desk
+	Lab.reset() -- Map 3: fresh cell spots, power off, the doors sealed, containment 100%
 	RadioTower.reset() -- Map 1: no tower parts, empty sockets
 	EndChoice.reset() -- no vote, no endless XP
 	Pickups.reset() -- Map 2: patient files out, fresh syringe spots, nobody carrying items
@@ -207,6 +209,7 @@ local function runGame()
 			Freeze.wait(if round == 1 then Rounds.IntroTime else Rounds.StartTime)
 		end
 		LightsOut.roundStart(round) -- Map 2: some rounds in the dark
+		Lab.roundStart(round) -- Map 3: containment %, clamps, heartbeat, PA, breaches, the giant's state
 		Daily.roundStart(round, Survivors.list()) -- (the round's clock starts with the fighting; round 1 = a match played)
 		-- (nobody standing but a REVIVE hold running = the round goes on: Services/Revive, "REVIVE TO CONTINUE")
 		local function alive()
@@ -235,8 +238,8 @@ local function runGame()
 				again = true
 				continue
 			end
-			if WardenKey.retry(round) then
-				-- Map 2's final round outside hardcore: the field is cleared and the round starts over (the next round's
+			if WardenKey.retry(round) or Lab.retry(round) then
+				-- Map 2's final round (Map 3: round 25) outside hardcore: the field is cleared and the round starts over (the next round's
 				-- start revives the downed and respawns the dead, as usual)
 				Zombies.clear()
 				Drops.reset()
@@ -251,6 +254,7 @@ local function runGame()
 			continue -- jumped (admin /round): straight into the asked round, no banner or upgrade pick
 		end
 		roundEvent({ kind = "Survived", round = round, boss = tier ~= nil })
+		Lab.roundEnd(round) -- Map 3: the heartbeat stops after round 24
 		workspace:SetAttribute("Cleared", round)
 		for _, p in Survivors.list() do
 			PlayerData.addPassXP(p, Market.Pass.XP.Round * EndChoice.xpMult()) -- (ENDLESS rounds pay more: Config/EndChoice)
@@ -269,6 +273,8 @@ local function runGame()
 	local won = WardenKey.won() or EndChoice.won()
 	if WardenKey.won() then
 		WardenKey.finish() -- the vault cutscene + TO BE CONTINUED card play out first
+	elseif Lab.won() then
+		Lab.finish() -- Map 3: the lift ride + the sunrise card play out first
 	elseif won then
 		EndChoice.finish()
 	end

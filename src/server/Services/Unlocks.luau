@@ -169,7 +169,7 @@ local function swing(leaf: Model, dir: number, seal: BasePart?)
 	end)
 end
 
-local function clear(model: Model, kind: string)
+local function clear(model: Instance, kind: string)
 	local done = {}
 	for _, leaf in model:GetChildren() do
 		local mode = leaf:IsA("Model") and leaf:GetAttribute("Open")
@@ -199,7 +199,11 @@ local function clear(model: Model, kind: string)
 			end
 		end
 	end
-	for _, p in model:GetDescendants() do
+	local all = model:GetDescendants()
+	if model:IsA("BasePart") then
+		table.insert(all, model) -- (Map 3 objective doors may be one part: Unlocks.openDoor)
+	end
+	for _, p in all do
 		if p:IsA("BasePart") and not done[p] then
 			p.CanCollide = false
 			p.CanQuery = false
@@ -249,6 +253,26 @@ function Unlocks.openZone(n: number?)
 				Windows.seal(name)
 			end
 		end
+	end
+end
+
+-- Map 3 objective doors (Services/Lab: the blast door, the Rod Bay, the Observatory stair, the lift): no buyable owns
+-- them. target = a Structure model / part to clear like a bought door (saved first, so reset() puts it back); zone =
+-- unsealed (lockZone off) and opened.
+function Unlocks.openDoor(target: Instance?, zone: number?, kind: string?)
+	if target then
+		local all = target:GetDescendants()
+		table.insert(all, target)
+		for _, p in all do
+			if p:IsA("BasePart") and not saved[p] then
+				saved[p] = { p.CFrame, p.Transparency, p.CanCollide, p.CanQuery, p.Size }
+			end
+		end
+		clear(target, kind or "Door")
+	end
+	if zone then
+		locked[zone] = nil
+		Unlocks.openZone(zone)
 	end
 end
 

@@ -35,6 +35,7 @@ local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
 local Upgrades = require(script.Parent.Upgrades)
 local WardenKey = require(script.Parent.WardenKey)
+local Lab = require(script.Parent.Lab) -- (Map 3: round 25 restarts free, the lift ride)
 local Receipts = require(script.Parent.Receipts)
 local Blast = require(script.Parent.Blast)
 local SpawnFormation = require(script.Parent.SpawnFormation)
@@ -60,7 +61,7 @@ local function step(player): number
 end
 
 local function playing(): boolean
-	return workspace:GetAttribute("GameState") == "Playing" and not WardenKey.won()
+	return workspace:GetAttribute("GameState") == "Playing" and not WardenKey.won() and not Lab.won()
 end
 
 -- in the run and still has a revive to spend
@@ -75,7 +76,7 @@ end
 
 -- the Map 2 final round: a fallen team plays it again for free, so no paid revive while the team is down
 local function freeRetry(): boolean
-	return WardenKey.canRetry(workspace:GetAttribute("Round") or 0)
+	return WardenKey.canRetry(workspace:GetAttribute("Round") or 0) or Lab.canRetry(workspace:GetAttribute("Round") or 0)
 end
 
 -- "dead" | "held" (downed while the team-wipe hold runs) | nil = no offer

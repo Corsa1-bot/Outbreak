@@ -23,6 +23,18 @@ local RED = Color3.fromRGB(255, 42, 30)
 local ZONE = { x = 50, y = -14, z0 = 95, z1 = 260 } -- the camera is at the vault end of Sub-Level B or inside
 local BEACON = Vector3.new(0, -27.4, 151.45) -- the dome over the outer door, its wall faces -Z
 local SPARK_AT = Vector3.new(-9.55, -43.7, 150.85) -- the split conduit under the outer door's interlock
+-- the loose things that spark (user 2026-12-18 "sparks and vfx off things that are loose"; lab_z1.py): the split conduit,
+-- the broken pendant's dead bulb (bay, over the walk), the torn cable loop off the +X tray, the pendant hanging off one
+-- bracket (it stutters). v = a spark's launch velocity; every = s between bursts; n = sparks a burst; flash = its light
+local SOURCES = {
+	conduit = { at = SPARK_AT, every = { 2.5, 6.5 }, n = { 3, 6 }, life = { 0.5, 1.0 }, flash = 4, range = 9,
+		v = function() return Vector3.new(math.random() * 5 - 1.5, math.random() * 3 - 0.5, -(2 + math.random() * 4)) end },
+	bulb = { at = Vector3.new(1.5, -26.8, 133.5), every = { 4, 9 }, n = { 2, 5 }, life = { 1.0, 1.4 }, flash = 2.5, range = 14,
+		v = function() return Vector3.new(math.random() * 2 - 1, -math.random() * 1.5, 2.5 + math.random() * 3.5) end },
+	cable = { at = Vector3.new(16.9, -24.6, 140.3), every = { 3, 7 }, n = { 3, 6 }, life = { 1.0, 1.3 }, flash = 3, range = 12,
+		v = function() return Vector3.new(-(1 + math.random() * 3), math.random() * 2 - 0.5, math.random() * 2 - 1) end },
+}
+local HANG_AT = Vector3.new(-5, -26.7, 146) -- the pendant hanging off one bracket: its light stutters
 local SPIN = 1.1 -- beacon turns a second
 
 local folder: Folder?
@@ -153,9 +165,9 @@ local function build()
 	beacon = { parts = parts, t = 0 }
 end
 
--- sparks: a few pooled bodies with short Trails, flung down and out, bouncing once on the floor (lessons/vfx)
+-- sparks: a few pooled bodies with short Trails, flung from a source, bouncing once on the floor (lessons/vfx)
 local pool: { { p: BasePart, t: Trail, v: Vector3, life: number } } = {}
-local function spark()
+local function spark(at: Vector3, v: Vector3, life: number)
 	local s
 	for _, q in pool do
 		if q.life <= 0 then
@@ -179,27 +191,43 @@ local function spark()
 		s = { p = p, t = t, v = Vector3.zero, life = 0 }
 		table.insert(pool, s)
 	end
-	s.p.CFrame = CFrame.new(SPARK_AT)
+	s.p.CFrame = CFrame.new(at)
 	s.t:Clear()
 	s.p.Transparency = 0
-	s.v = Vector3.new(math.random() * 5 - 1.5, math.random() * 3 - 0.5, -(2 + math.random() * 4))
-	s.life = 0.5 + math.random() * 0.5
+	s.v = v
+	s.life = life
 end
 
-local flash: PointLight?
-local function burst()
-	for _ = 1, math.random(3, 6) do
-		spark()
+local flashes: { [string]: PointLight } = {}
+local nextAt: { [string]: number } = {}
+local bulbGlow: PointLight?, hangGlow: PointLight? -- the broken bulb's dying glow + the hanging lamp's stutter
+local function burst(name: string)
+	local src = SOURCES[name]
+	if not src or not folder then
+		return
 	end
-	if flash then
-		flash.Enabled = true
-		task.delay(0.07, function()
-			if flash then
-				flash.Enabled = false
-			end
+	for _ = 1, math.random(src.n[1], src.n[2]) do
+		spark(src.at, src.v(), src.life[1] + math.random() * (src.life[2] - src.life[1]))
+	end
+	local l = flashes[name]
+	if l then
+		l.Enabled = true
+		task.delay(0.05 + math.random() * 0.05, function()
+			l.Enabled = false
 		end)
 	end
-	Sfx.play("BoxZap", SPARK_AT)
+	Sfx.play("BoxZap", src.at)
+	if name == "bulb" and bulbGlow then
+		-- the dead bulb catches with the sparks: two quick blinks, then dark
+		local g = bulbGlow
+		task.spawn(function()
+			for _, b in { 1.6, 0, 0.9, 0.15, 0 } do
+				g.Brightness = b
+				task.wait(0.05 + math.random() * 0.05)
+			end
+		end)
+		Sfx.play("LightFlicker", src.at)
+	end
 end
 
 local function setActive(on: boolean)
@@ -218,6 +246,14 @@ local function inZone(cam: Camera): boolean
 	return math.abs(p.X) < ZONE.x and p.Y < ZONE.y and p.Z > ZONE.z0 and p.Z < ZONE.z1
 end
 
+-- the vault ending fires a source on cue so it lands in shot (and pushes that source's own timer back)
+function LabZ1FX.burst(name: string)
+	if active then
+		burst(name)
+		nextAt[name] = os.clock() + 3
+	end
+end
+
 function LabZ1FX.start()
 	task.spawn(function()
 		local level
@@ -232,12 +268,32 @@ function LabZ1FX.start()
 			return
 		end
 		build()
-		local f = holder("SparkFlash", CFrame.new(SPARK_AT + Vector3.new(0, 0.3, -0.4)), Vector3.one * 0.2)
-		local l = Instance.new("PointLight")
-		l.Color, l.Brightness, l.Range, l.Shadows, l.Enabled = Color3.fromRGB(255, 190, 120), 4, 9, false, false
-		l.Parent = f
-		flash = l
-		local check, nextSpark = 0, 0
+		for name, src in SOURCES do
+			local f = holder("SparkFlash_" .. name, CFrame.new(src.at + Vector3.new(0, 0.3, -0.4)), Vector3.one * 0.2)
+			local l = Instance.new("PointLight")
+			l.Color, l.Brightness, l.Range, l.Shadows, l.Enabled = Color3.fromRGB(255, 190, 120), src.flash, src.range, false, false
+			l.Parent = f
+			flashes[name] = l
+			nextAt[name] = 0
+		end
+		local function glow(at: Vector3, col: Color3, range: number): PointLight
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness, l.Shadows = col, range, 0, false
+			l.Parent = holder("Glow", CFrame.new(at), Vector3.one * 0.2)
+			return l
+		end
+		bulbGlow = glow(SOURCES.bulb.at, Color3.fromRGB(210, 225, 255), 16)
+		hangGlow = glow(HANG_AT - Vector3.new(0, 0.4, 0), Color3.fromRGB(255, 225, 180), 18)
+		-- a thin wisp off the torn cable (lit by the room: LightInfluence 1, very faint)
+		emitter(holder("CableSmoke", CFrame.new(SOURCES.cable.at), Vector3.one * 0.2), {
+			Texture = TEX.mist, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random,
+			Color = ColorSequence.new(Color3.fromRGB(120, 118, 115)), LightInfluence = 1, LightEmission = 0,
+			Size = seq(0, 0.25, 1, 1.4), Transparency = seq(0, 1, 0.2, 0.82, 1, 1),
+			Lifetime = NumberRange.new(2.2, 3.2), Rate = 2.5, Speed = NumberRange.new(0.3, 0.6), SpreadAngle = Vector2.new(20, 20),
+			EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(-0.15, 0.25, 0), Drag = 0.6,
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-20, 20),
+		})
+		local check = 0
 		RunService.RenderStepped:Connect(function(dt)
 			local cam = workspace.CurrentCamera
 			if not cam then
@@ -261,14 +317,21 @@ function LabZ1FX.start()
 				p.CFrame = CFrame.lookAt(BEACON, BEACON + Vector3.new(math.cos(a), math.sin(a), -0.55))
 			end
 			local now = os.clock()
-			if now >= nextSpark then
-				nextSpark = now + 2.5 + math.random() * 4
-				burst()
+			for name, src in SOURCES do
+				if now >= nextAt[name] then
+					nextAt[name] = now + src.every[1] + math.random() * (src.every[2] - src.every[1])
+					burst(name)
+				end
+			end
+			-- the hanging lamp: mostly on, a stutter every few seconds (a loose contact as it hangs)
+			if hangGlow then
+				local n = math.noise(now * 7.3, 11.1)
+				hangGlow.Brightness = if n > 0.32 then 0.05 elseif n > 0.24 then 0.4 else 0.75
 			end
 			for _, s in pool do
 				if s.life > 0 then
 					s.life -= dt
-					s.v += Vector3.new(0, -60 * dt, 0)
+					s.v += Vector3.new(0, -50 * dt, 0)
 					local pos = s.p.Position + s.v * dt
 					if pos.Y < F + 0.05 and s.v.Y < 0 then
 						pos = Vector3.new(pos.X, F + 0.05, pos.Z)

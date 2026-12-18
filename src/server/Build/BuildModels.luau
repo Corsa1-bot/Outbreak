@@ -25,6 +25,9 @@ local KitMelee = require(script.Parent.MeleeKit)
 -- NurseZombie, StraitjacketZombie, VentCrawlerZombie, SleeperZombie), one Claude Design file each in assets/design/Map2Bosses:
 -- node tools/design/kit_to_parts.mjs assets/design/Map2Bosses/asylum-*-kit.js > src/server/Build/AsylumKit.luau
 local KitAsylum = require(script.Parent.AsylumKit)
+-- LabKit: Map 3 (The Lab) hazmat zombies (SubjectZombie, DeconZombie, ContainmentZombie), same build as AsylumKit:
+-- node tools/design/kit_to_parts.mjs assets/design/Map3Zombies/lab-subject-kit.js > src/server/Build/LabKit.luau
+local KitLab = require(script.Parent.LabKit)
 -- CharacterKit: the player character (Operator, the menu campfire's survivors), same tool on assets/design/Operator/operator-kit.js
 local KitChar = require(script.Parent.CharacterKit)
 -- LullabyKit: THE LULLABY (Blackwell easter egg wonder weapon), interim Parts-code model on the Thumper's frame
@@ -35,7 +38,7 @@ local WeaponTidy = require(script.Parent.WeaponTidy)
 local ZombieMesh = require(script.Parent.ZombieMesh)
 local REV = "b32" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
-local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. KitAsylum.Version .. KitLullaby.Version .. ZombieMesh.Version .. REV
+local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. KitAsylum.Version .. KitLab.Version .. KitLullaby.Version .. ZombieMesh.Version .. REV
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,6 +61,8 @@ local MAT = {
 	Soul = Enum.Material.Neon,
 	-- Map 2 Warden: the greatcoat is worn wool (lead 2026-12-13: lifted from near-black so it reads at night)
 	Coat = Enum.Material.Fabric, CoatWear = Enum.Material.Fabric,
+	-- Map 3 hazmat suits (LabKit): the suit + its grime are cloth (the worked-mesh pass folds and rags them)
+	Canvas = Enum.Material.Fabric, CanvasDirty = Enum.Material.Fabric,
 	-- MeleeKit blades + fittings (the rest of its slots stay SmoothPlastic)
 	BladeSteel = Enum.Material.Metal, BladeEdge = Enum.Material.Metal, Hamon = Enum.Material.Metal, Silver = Enum.Material.Metal,
 	Gold = Enum.Material.Metal, Ito = Enum.Material.Fabric, Paracord = Enum.Material.Fabric, Tape = Enum.Material.Fabric,
@@ -445,7 +450,7 @@ local function buildCustom(name: string, groups)
 				local p = makePart(e, body, cf, k ~= 1 and Vector3.one * k or nil)
 				finish(p, e, name)
 				-- Map 2 kits design their own eye colour: Rig.make skips KeepColor parts when it recolours *Eye
-				if KitAsylum.Assets[name] and e.name:match("Eye$") then
+				if (KitAsylum.Assets[name] or KitLab.Assets[name]) and e.name:match("Eye$") then
 					p:SetAttribute("KeepColor", true)
 				end
 				for layer, pattern in LAYERS[name] or {} do
@@ -566,6 +571,9 @@ function Build.build()
 	for name, groups in KitAsylum.Assets do
 		buildCustom(name, groups).Parent = zombies
 	end
+	for name, groups in KitLab.Assets do
+		buildCustom(name, groups).Parent = zombies
+	end
 	for name, groups in Kit3.Assets do
 		local m = buildProp(name, groups)
 		WeaponTidy.run(m)
@@ -674,8 +682,8 @@ end
 -- clone the Build folder, require the clone, then Build.preview("OrderlyBoss", CFrame.new(0, 0, 0)) -> the model, anchored
 -- in workspace, feet at the given CFrame. Destroy it after the capture.
 function Build.preview(name: string, at: CFrame?)
-	local groups = KitAsylum.Assets[name]
-	assert(groups, name .. " is not in AsylumKit")
+	local groups = KitAsylum.Assets[name] or KitLab.Assets[name]
+	assert(groups, name .. " is not in AsylumKit or LabKit")
 	local m = buildCustom(name, groups)
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then

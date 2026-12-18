@@ -18,6 +18,8 @@ First: `vault/lessons.md` (core) + the Zombies row (lessons/zombies.md + code.md
   a uniform; a thin add-on sized to the hit box hides inside the body. `bind()` turns are in the joint frame: Rx(+) swings
   a limb forward/up, elbow Rz(-90 * side) folds a forearm across the chest. Check the dress with ONE front capture.
   When the model is baked nothing else changes: Rig.template prefers it automatically.
+  Worked look (folds, rags, torn edges): name the kit for tools/design/zombie_upgrade.luau (lessons/zombies "Zombie looks"),
+  then the vault/game.md "Zombie looks are meshes" chain; a new kit's rows: copy tools/design/lab_source.luau (offline).
 - Tuning that isn't a stat goes in the map's config (`Config/Asylum` for Map 2).
 
 ## 2. Behaviour (`src/server/Zombie/Kinds.luau`)

@@ -6,7 +6,7 @@
 -- player's own character hidden, everything local and restored at the end.
 -- Timeline (s, from the cut in; the shot list's 6.0):
 --   0-0.9 black -> in | 0-7.2 the walk through the bay (head bob + rifle sway per step, glances right then left, cold
---   breath every 2.4 s, the red lamps pulsing, the beacon turning) | 7.2-9.4 through the airlock door, the rifle torch
+--   a slow cold breath every 4.6 s, the rifle up to scan on each glance, the red lamps pulsing, the beacon turning) | 7.2-9.4 through the airlock door, the rifle torch
 --   clicks on (two flickers) | 9.4-10.9 stop under the vent: grit falls through the beam, a scrape overhead, the view
 --   drifts up to the open vent | (the drop, floor fight, shot, get up, the lab: next slice) | END fade.
 -- Studio: workspace attr DevVaultEnd = "play" | "hold:<s>" (plays, freezes at s for stills) | "" stops.
@@ -45,19 +45,19 @@ local T = {
 	grit = 10.2, scrape = 10.45, lookUp = 10.35, -- the tell
 	stop = 12.9, -- (this slice ends here: fade out; the drop lands at 12.0 next)
 }
-local STRIDE = 1.45 -- studs a step
+local STRIDE = 2.3 -- studs a step (user 2026-12-18: longer, slower paces, less bop)
 -- the motion (studs, degrees, spring k/c per unit mass). Reference pass (2026-12-18: MW2019 'heft' + Active Idle, Ready or
 -- Not low ready, Valve/Opsive bob): a figure-8 (lateral = step rate, vertical 2x), the gun 1.5-2x the head's bob and
 -- ~90 deg of the dip behind it, springs at zeta 0.7, sway clamped, step kicks recovering in ~150 ms, the gun pivoting
 -- on the chest on a look up (it slides out of frame). Values est., tuned by eye in Play.
 local M = {
 	speed = 3.8, -- the walk's pace (bob amplitudes are scaled to this)
-	headV = 0.1, headH = 0.05, headRoll = 0.6, headNod = 0.8, drift = 0.7, kick = 1.2,
-	gunV = 0.11, gunH = 0.09, gunLag = 0.8, gunPitch = 2.4, gunYaw = 2.7, gunRoll = 3.4,
-	gunKick = 0.85, gunKickRot = 1.3,
+	headV = 0.045, headH = 0.035, headRoll = 0.45, headNod = 0.3, drift = 0.6, kick = 0.45,
+	gunV = 0.06, gunH = 0.06, gunLag = 0.8, gunPitch = 1.2, gunYaw = 1.6, gunRoll = 2.0,
+	gunKick = 0.35, gunKickRot = 0.5,
 	k = 150, c = 17, inertia = 0.026, -- position spring (w ~12 rad/s, zeta 0.7: c = 2*0.7*sqrt k) + how hard the head's accel throws it
-	kr = 160, cr = 18, lagRot = 1.3, maxRot = 6, -- rotation spring, how far it trails the look, its clamp (deg)
-	breathY = 0.012, breathRot = 0.35,
+	kr = 160, cr = 18, lagRot = 0.45, maxRot = 5, lead = 0.16, -- (+ the gun LEADS the look by `lead` s: the camera follows the muzzle) -- rotation spring, how far it trails the look, its clamp (deg)
+	breathY = 0.022, breathRot = 0.5,
 }
 -- the rifle at low ready in view space (grip point; angles: pitch, yaw, roll in degrees) + the shoulders the arms run from
 -- (placed from the frame: grip at ~(0.5, -0.3) of the screen, the muzzle toward ~(-0.35, -0.6): the gun reads diagonal,
@@ -68,7 +68,15 @@ local ROLL = -10
 local RIFLE_SCALE = 1.6 -- (the viewmodel model next to world-size R6 fists: 1.05 made the gloves bigger than the gun)
 local R_SHOULDER = Vector3.new(1.45, -2.0, 0.2)
 local L_SHOULDER = Vector3.new(-0.7, -2.1, -0.7)
-local BREATH = 2.4 -- s an exhale
+local BREATH = 4.6 -- s a breath: a slow exhale (0-45%), a slow draw in (user: chilled, ice-cold-room breathing)
+local EXHALE = 0.45
+-- ready: the rifle up off low ready, the muzzle where we look (scanning on the glances, up for good once the torch clicks)
+local READY_GRIP = Vector3.new(0.62, -0.66, -1.5)
+local READY_AIM = Vector3.new(-0.04, -0.05, -1)
+local READY_ROLL = -3
+-- the hands as the game's viewmodel holds the Patriot (Combat/Viewmodel LEFT.Patriot: palm cupped under the handguard)
+local LEFT_OFF = Vector3.new(0.02, -0.14, 0.03)
+local LEFT_ROLL = 30
 
 local VaultEnding = {}
 local running = false
@@ -329,10 +337,10 @@ local function play()
 		local breath = Fx.emitter({
 			Texture = "rbxassetid://80766095500800", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random,
 			LightEmission = 0.05, LightInfluence = 0.12, Color = ColorSequence.new(Color3.fromRGB(205, 212, 222)),
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 1.1) }),
-			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.62), NumberSequenceKeypoint.new(1, 1) }),
-			Lifetime = NumberRange.new(0.9, 1.4), Rate = 0, Speed = NumberRange.new(1.6, 2.4), SpreadAngle = Vector2.new(14, 10),
-			Drag = 2.4, Acceleration = Vector3.new(0, 0.5, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1.5) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.7), NumberSequenceKeypoint.new(1, 1) }),
+			Lifetime = NumberRange.new(1.8, 2.6), Rate = 0, Speed = NumberRange.new(0.9, 1.4), SpreadAngle = Vector2.new(12, 8),
+			Drag = 1.4, Acceleration = Vector3.new(0, 0.25, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
 			EmissionDirection = Enum.NormalId.Front,
 		})
 		breath.Parent = mouth
@@ -395,15 +403,21 @@ local function play()
 			local nod = math.cos(2 * ph + 0.6) * rad(M.headNod) * walkK
 			-- glances: right at the lockers, left at the crates + the hook, then ahead through the airlock door (the
 			-- eyes lead: a quick start, a slow settle)
-			local function glance(a: number, b: number, c: number, d: number): number
-				return easeOut(span(t, a, b)) * (1 - ease(span(t, c, d)))
+			local function glance(tt: number, a: number, b: number, c: number, d: number): number
+				return ease(span(tt, a, b)) * (1 - ease(span(tt, c, d)))
 			end
-			local yaw = -rad(30) * glance(2.0, 2.8, 3.9, 4.9) + rad(28) * glance(4.6, 5.4, 6.2, 7.2)
-			local pitch = -rad(7) + rad(4) * glance(4.6, 5.4, 6.2, 7.2) - rad(3) * glance(8.1, 8.6, 9.2, 9.8)
+			local function lookAt(tt: number): Vector3
+				local p = pathAt(tt)
+				local yaw = -rad(30) * glance(tt, 2.0, 3.0, 3.9, 4.9) + rad(28) * glance(tt, 4.6, 5.6, 6.2, 7.2)
+				local pitch = -rad(7) + rad(4) * glance(tt, 4.6, 5.6, 6.2, 7.2) - rad(3) * glance(tt, 8.1, 8.6, 9.2, 9.8)
+				local l = (CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)):VectorToWorldSpace(-Vector3.zAxis)
+				l = Vector3.new(-l.X, l.Y, -l.Z) -- (facing +Z)
+				return l:Lerp((VENT - p).Unit, ease(span(tt, T.lookUp, T.lookUp + 1.1))).Unit
+			end
 			local up = ease(span(t, T.lookUp, T.lookUp + 1.1))
-			local look = (CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)):VectorToWorldSpace(-Vector3.zAxis)
-			look = Vector3.new(-look.X, look.Y, -look.Z) -- (facing +Z)
-			look = look:Lerp((VENT - pos).Unit, up).Unit
+			local look = lookAt(t)
+			-- ready: up to scan on each glance, then up for good from the torch click
+			local ready = math.max(0.8 * glance(t, 1.8, 2.6, 4.0, 4.9), 0.8 * glance(t, 4.5, 5.3, 6.3, 7.2), ease(span(t, T.torch - 0.35, T.torch + 0.5)))
 			-- the step kick: each footfall knocks the head down a touch (decays)
 			local step = math.floor(dist / STRIDE)
 			if step > lastStep then
@@ -459,32 +473,42 @@ local function play()
 			gunA = Vector3.new(math.clamp(gunA.X, -mr, mr), math.clamp(gunA.Y, -mr, mr), 0)
 			local gph = ph - M.gunLag -- the gun's own figure-8, a beat behind
 			local gbob = Vector3.new(math.sin(gph) * M.gunH, (math.cos(2 * gph) - 1) * 0.5 * M.gunV, 0) * walkK
-			local bt = (t + 0.6) / BREATH * 2 * math.pi
-			local breathO = Vector3.new(0, math.sin(bt) * M.breathY, 0)
-			local raise = ease(span(t, T.lookUp, T.lookUp + 1.0)) -- looking up, the rifle stays at the chest: it sinks out of frame
+			-- the chest: falls on the exhale, rises on the slow draw in (the gun rides it)
+			local bp = ((t + 0.6) % BREATH) / BREATH
+			local chest = if bp < EXHALE then 1 - ease(bp / EXHALE) else ease((bp - EXHALE) / (1 - EXHALE))
+			local breathO = Vector3.new(0, (chest - 0.5) * 2 * M.breathY, 0)
 			-- (Studio tuning: workspace attrs VEGrip (view-space grip point) / VEAim (view-space muzzle direction) / VERoll
 			-- (deg) / VERs / VELs override the constants)
 			local gp: Vector3 = workspace:GetAttribute("VEGrip") or GRIP
 			local aimV: Vector3 = (workspace:GetAttribute("VEAim") or AIM).Unit
 			local rollD: number = workspace:GetAttribute("VERoll") or ROLL
-			aimV = (aimV + Vector3.new(0.3, 0.2, 0) * raise).Unit -- (the muzzle swings a little as it drops)
-			local off = gp + gunO + gbob + breathO + Vector3.new(raise * 0.3, -raise * 1.25, raise * 0.4)
+			-- low ready -> ready, then the lead: the muzzle turns toward where the look is going a beat before the head
+			gp = gp:Lerp(READY_GRIP, ready)
+			aimV = aimV:Lerp(READY_AIM.Unit, ready).Unit
+			rollD += (READY_ROLL - rollD) * ready
+			local ahead = camCf:VectorToObjectSpace(lookAt(t + M.lead))
+			aimV = (aimV + (ahead - Vector3.new(0, 0, -1)) * (0.35 + 0.65 * ready)).Unit
+			local off = gp + gunO + gbob + breathO
 			local gripCf = camCf * CFrame.new(off) * CFrame.lookAt(Vector3.zero, aimV, Vector3.yAxis)
-				* CFrame.Angles(gunA.X + math.sin(bt) * rad(M.breathRot) + math.cos(2 * gph) * rad(M.gunPitch) * walkK,
+				* CFrame.Angles(gunA.X + (chest - 0.5) * 2 * rad(M.breathRot) + math.cos(2 * gph) * rad(M.gunPitch) * walkK,
 					gunA.Y + math.sin(gph) * rad(M.gunYaw) * walkK,
 					rad(rollD) + gunA.Y * 0.6 + math.sin(gph) * rad(M.gunRoll) * walkK)
 			rifle.place(gripCf)
 			-- the arms: the right fist on the grip, the left on the handguard; shoulders below + behind the eye
 			local rShoulder = camCf * (workspace:GetAttribute("VERs") or R_SHOULDER)
 			local lShoulder = camCf * (workspace:GetAttribute("VELs") or L_SHOULDER)
-			local rAt = gripCf.Position
-			local lAt = if rifle.left then (gripCf * rifle.left).Position else (gripCf * Vector3.new(0, 0, -0.62))
-			placeArm("RightArm", rAt, (rShoulder - rAt).Unit, gripCf.UpVector)
-			placeArm("LeftArm", lAt, (lShoulder - lAt).Unit, -gripCf.RightVector)
+			-- right: the fist round the pistol grip, the back of the hand out to the right; left: the palm cupped under the
+			-- handguard (LEFT_OFF below LeftGrip), rolled 30 deg so the back of the hand faces down-left
+			local sc: number = workspace:GetAttribute("VEScale") or RIFLE_SCALE
+			local rAt = gripCf * Vector3.new(0, -0.08 * sc, 0.02 * sc)
+			local lAt = gripCf * ((rifle.left or CFrame.new(0, 0.09 * sc, -0.62 * sc)).Position + LEFT_OFF * sc)
+			local lr = rad(LEFT_ROLL)
+			placeArm("RightArm", rAt, (rShoulder - rAt).Unit, gripCf.RightVector)
+			placeArm("LeftArm", lAt, (lShoulder - lAt).Unit, -gripCf.UpVector * math.cos(lr) - gripCf.RightVector * math.sin(lr))
 
 			-- ---- the torch: off the rifle's front, aimed mostly where we look
 			local front = if rifle.muzzle then (gripCf * rifle.muzzle).Position else gripCf * Vector3.new(0, 0.1, -1.8)
-			local aim = (look * (0.62 + 0.38 * up) + gripCf.LookVector * 0.38 * (1 - up)).Unit -- (sways with the gun; on the vent once we look up)
+			local aim = (look * (0.62 - 0.27 * ready) + gripCf.LookVector * (0.38 + 0.27 * ready)).Unit -- (rides the muzzle more once it's up)
 			torchHost.CFrame = CFrame.lookAt(front - gripCf.LookVector * 0.3, front + aim)
 			local tk = 0
 			if t >= T.torch then
@@ -509,12 +533,13 @@ local function play()
 			if b > lastBreath then
 				lastBreath = b
 				if t > 0.4 then
-					breath:Emit(7)
-					Sfx.play("ClimbBreath")
+					Sfx.play("ColdBreath")
 				end
 			end
-			local bp = ((t + 0.6) % BREATH) / BREATH
-			blur.Size = 1.2 * math.max(0, math.sin(bp * math.pi)) ^ 2
+			-- the vapour rolls out over the first part of the exhale (a long slow plume, not a puff)
+			local ex = bp / EXHALE
+			breath.Rate = if t > 0.4 and ex < 0.7 then 18 * (1 - ex / 0.7) + 4 else 0
+			blur.Size = if ex < 1 then 0.9 * math.sin(ex * math.pi) ^ 2 else 0
 
 			-- ---- the room: reds pulse (the alarm), fills down to a glow
 			local pulse = 0.55 + 0.45 * math.sin(t * 4.2)

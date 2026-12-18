@@ -39,12 +39,7 @@ Where things are (for the next agents):
 - Gates: lab_routes CLEAN (staff block, pit by stair, car top/foot, power, lever); preship zfight on the dump (classes
   left = kit-mesh internals, need a kit re-export: see REVIEW.md); sweep = only the known Lab false positives.
 
-## Open (next session)
-- Kit-mesh zfight classes (WallLo/WallHi/CeilBay/Rack/Tank... internals + abutting ends) need a kit re-export + upload
-  through a cloud-place Studio. LabZ1 (approved) is the spawn view's 117k. LabDressLayout is ~193k chars (Source cap 200k).
-- Map3Lab cloud place untouched; Lab.rbxl stays the local file (DevMockSave true).
-
-## Published (lead, 2026-12-18)
-Lab.rbxl after #721 + #722 (orientation pass + Haiku playtest/detail fixes) re-transferred into Map3Lab (70810823156477) and
-published (Alt+P). Reports: maps/Lab/RESEARCH.md, PLAYTEST.md, DETAIL.md. Left open: the Server corridor -> lift with doors
-shut, a SERVER ROOM sign at (-54,-34,466) maybe inside the dressing, kit-mesh zfight (needs a kit re-export).
+## Open (next session; Map3Lab 70810823156477 published 2026-12-18 with #721 + #722, reports maps/Lab/RESEARCH|PLAYTEST|DETAIL.md)
+- Kit-mesh zfight (WallLo/WallHi/CeilBay/Rack/Tank internals) needs a kit re-export + upload via a cloud-place Studio.
+- Unchecked: Server corridor -> lift with doors shut; SERVER ROOM sign (-54,-34,466) maybe inside the dressing.
+- Lab.rbxl stays the build file (DevMockSave true); re-transfer = labplace step 10.

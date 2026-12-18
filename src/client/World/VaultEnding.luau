@@ -5,10 +5,11 @@
 -- (Patriot, at low ready: diagonal, muzzle down-left), letterbox + vignette + a cold grade, HUD + prompts held, the
 -- player's own character hidden, everything local and restored at the end.
 -- Timeline (s, from the cut in; the shot list's 6.0):
---   0-0.9 black -> in | 0-7.2 the walk through the bay (head bob + rifle sway per step, glances right then left, cold
---   a slow cold breath every 4.6 s, the rifle up to scan on each glance, the red lamps pulsing, the beacon turning) | 7.2-9.4 through the airlock door, the rifle torch
---   clicks on (two flickers) | 9.4-10.9 stop under the vent: grit falls through the beam, a scrape overhead, the view
---   drifts up to the open vent | (the drop, floor fight, shot, get up, the lab: next slice) | END fade.
+--   0-0.9 black -> in, already walking inside the bay | 0-9.5 one smooth glide + a continuous left-right scan of the room
+--   (the rifle up at ready the whole way, leading the look; slow cold breaths every 4.6 s with the vapour on the exhale;
+--   motion blur on the turns; the red lamps pulsing) | 6.8 the rifle torch clicks on (two flickers) by the airlock door |
+--   10.2-11.6 stop under the vent: grit falls through the beam, a scrape overhead, the view drifts up to the open vent |
+--   (the drop, floor fight, shot, get up, the lab: next slice) | END fade.
 -- Studio: workspace attr DevVaultEnd = "play" | "hold:<s>" (plays, freezes at s for stills) | "" stops.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -34,14 +35,20 @@ local ease, easeIn, easeOut, span = C.ease, C.easeIn, C.easeOut, C.span
 local F = -46 -- the floor
 local EYE = 4.85 -- eye over the floor
 local VENT = Vector3.new(1, -28.2, 166) -- the airlock's open vent (lab_z1 VENT, AC -28)
--- the walk: (x, z, t) keys, eased between; the bay, the airlock door (z 152-154), the stop under the vent
-local PATH = {
-	{ 0.0, 117.5, 0.0 }, { -0.2, 124.0, 1.9 }, { -0.6, 133.0, 4.1 }, { 0.2, 142.0, 6.3 }, { 0.3, 149.5, 7.9 },
-	{ 0.4, 155.5, 9.0 }, { 0.5, 159.6, 10.0 }, { 0.5, 160.6, 10.6 },
+-- the walk (user 2026-12-18: start further in the room, no skip): one smooth glide from inside the bay to the stop under
+-- the vent: a steady pace, then a linear slow-down over the last DECEL s (position + speed continuous: nothing jumps)
+local Z0, Z1 = 126, 160.6
+local WALK_T, DECEL = 10.6, 1.8
+local V0 = (Z1 - Z0) / (WALK_T - DECEL / 2)
+-- the look: one continuous scan of the room (t, yaw, pitch in degrees; yaw + = left), Catmull-Rom through the keys, then
+-- up to the vent: the crates + hook on the left, across to the lockers on the right, ahead into the airlock as the torch
+-- clicks, a last check left
+local SCAN = {
+	{ 0, -10, -5 }, { 1.5, 8, -4 }, { 3.3, 30, -6 }, { 4.4, 23, -4 }, { 6.0, -32, -5 }, { 7.1, -2, -3 }, { 8.4, 10, -4 }, { 9.5, 0, -2 },
 }
 local T = {
 	fadeIn = 0.9,
-	torch = 8.15, -- the click (flickers to 8.55)
+	torch = 6.8, -- the click (flickers to 7.2), as we near the airlock door
 	grit = 10.2, scrape = 10.45, lookUp = 10.35, -- the tell
 	stop = 12.9, -- (this slice ends here: fade out; the drop lands at 12.0 next)
 }
@@ -51,8 +58,8 @@ local STRIDE = 2.3 -- studs a step (user 2026-12-18: longer, slower paces, less 
 -- ~90 deg of the dip behind it, springs at zeta 0.7, sway clamped, step kicks recovering in ~150 ms, the gun pivoting
 -- on the chest on a look up (it slides out of frame). Values est., tuned by eye in Play.
 local M = {
-	speed = 3.8, -- the walk's pace (bob amplitudes are scaled to this)
-	headV = 0.045, headH = 0.035, headRoll = 0.45, headNod = 0.3, drift = 0.6, kick = 0.45,
+	speed = 3.5, -- the walk's pace (bob amplitudes are scaled to this)
+	headV = 0.04, headH = 0.03, headRoll = 0.4, headNod = 0.25, drift = 0.75, kick = 0.2,
 	gunV = 0.06, gunH = 0.06, gunLag = 0.8, gunPitch = 1.2, gunYaw = 1.6, gunRoll = 2.0,
 	gunKick = 0.35, gunKickRot = 0.5,
 	k = 150, c = 17, inertia = 0.026, -- position spring (w ~12 rad/s, zeta 0.7: c = 2*0.7*sqrt k) + how hard the head's accel throws it
@@ -124,26 +131,40 @@ local function part(name: string, size: Vector3, parent: Instance): Part
 	return p
 end
 
--- the path at t: position (flat) + the distance walked (drives the steps)
+-- the path at t: position + the distance walked (drives the steps)
 local function pathAt(t: number): (Vector3, number)
-	local dist = 0
-	for i = 1, #PATH - 1 do
-		local a, b = PATH[i], PATH[i + 1]
-		local seg = Vector3.new(b[1] - a[1], 0, b[2] - a[2]).Magnitude
-		if t <= b[3] or i == #PATH - 1 then
-			local k = math.clamp((t - a[3]) / (b[3] - a[3]), 0, 1)
-			-- (the first leg eases in from standing, the last eases out to the stop; the rest is a steady walk)
-			if i == 1 then
-				k = easeIn(k * 0.5) * 2 * 0.5 + k * 0.5
-			elseif i == #PATH - 1 then
-				k = easeOut(k)
-			end
-			return Vector3.new(a[1] + (b[1] - a[1]) * k, F + EYE, a[2] + (b[2] - a[2]) * k), dist + seg * k
-		end
-		dist += seg
+	local tc = math.clamp(t, 0, WALK_T)
+	local ta = WALK_T - DECEL
+	local d = if tc <= ta then V0 * tc else V0 * ta + V0 * ((tc - ta) - (tc - ta) ^ 2 / (2 * DECEL))
+	local z = Z0 + d
+	local x = 0.35 * math.sin(d / 11) + 0.3 * d / (Z1 - Z0) -- a gentle drift, ending under the vent
+	return Vector3.new(x, F + EYE, z), d
+end
+
+-- the scan at t: yaw, pitch (deg), a Catmull-Rom spline through SCAN (velocity continuous: no stop-start)
+local function scanAt(t: number): (number, number)
+	local n = #SCAN
+	if t <= SCAN[1][1] then
+		return SCAN[1][2], SCAN[1][3]
+	elseif t >= SCAN[n][1] then
+		return SCAN[n][2], SCAN[n][3]
 	end
-	local l = PATH[#PATH]
-	return Vector3.new(l[1], F + EYE, l[2]), dist
+	local i = 1
+	while SCAN[i + 1][1] <= t do
+		i += 1
+	end
+	local a, b = SCAN[i], SCAN[i + 1]
+	local p0, p3 = SCAN[i - 1], SCAN[i + 2]
+	local h = b[1] - a[1]
+	local u = (t - a[1]) / h
+	local u2, u3 = u * u, u * u * u
+	local out = {}
+	for k = 2, 3 do
+		local m0 = if p0 then (b[k] - p0[k]) / (b[1] - p0[1]) else 0
+		local m1 = if p3 then (p3[k] - a[k]) / (p3[1] - a[1]) else 0
+		out[k] = (2 * u3 - 3 * u2 + 1) * a[k] + (u3 - 2 * u2 + u) * h * m0 + (-2 * u3 + 3 * u2) * b[k] + (u3 - u2) * h * m1
+	end
+	return out[2], out[3]
 end
 
 local function gloveOf(key: string?)
@@ -345,7 +366,7 @@ local function play()
 			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1.5) }),
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.7), NumberSequenceKeypoint.new(1, 1) }),
 			Lifetime = NumberRange.new(1.8, 2.6), Rate = 0, Speed = NumberRange.new(0.9, 1.4), SpreadAngle = Vector2.new(12, 8),
-			Drag = 1.4, Acceleration = Vector3.new(0, 0.25, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
+			Drag = 0.5, Acceleration = Vector3.new(0, 0.25, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
 			EmissionDirection = Enum.NormalId.Front,
 		})
 		breath.Parent = mouth
@@ -385,6 +406,8 @@ local function play()
 		local kick = 0
 		local lastCamPos: Vector3?, lastCamVel: Vector3? = nil, nil
 		local lastLook: Vector3? = nil
+		local lastLook2: Vector3? = nil
+		local mblur = 0
 		local torchOn = 0
 		local frozen: number? = nil
 
@@ -406,23 +429,17 @@ local function play()
 			local bobX = math.sin(ph) * M.headH * walkK
 			local roll = math.sin(ph - 0.35) * rad(M.headRoll) * walkK
 			local nod = math.cos(2 * ph + 0.6) * rad(M.headNod) * walkK
-			-- glances: right at the lockers, left at the crates + the hook, then ahead through the airlock door (the
-			-- eyes lead: a quick start, a slow settle)
-			local function glance(tt: number, a: number, b: number, c: number, d: number): number
-				return ease(span(tt, a, b)) * (1 - ease(span(tt, c, d)))
-			end
+			-- the look: the room scan (SCAN, a spline), then up to the vent
 			local function lookAt(tt: number): Vector3
 				local p = pathAt(tt)
-				local yaw = -rad(30) * glance(tt, 2.0, 3.0, 3.9, 4.9) + rad(28) * glance(tt, 4.6, 5.6, 6.2, 7.2)
-				local pitch = -rad(7) + rad(4) * glance(tt, 4.6, 5.6, 6.2, 7.2) - rad(3) * glance(tt, 8.1, 8.6, 9.2, 9.8)
-				local l = (CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)):VectorToWorldSpace(-Vector3.zAxis)
+				local yd, pd = scanAt(tt)
+				local l = (CFrame.Angles(0, rad(yd), 0) * CFrame.Angles(rad(pd), 0, 0)):VectorToWorldSpace(-Vector3.zAxis)
 				l = Vector3.new(-l.X, l.Y, -l.Z) -- (facing +Z)
-				return l:Lerp((VENT - p).Unit, ease(span(tt, T.lookUp, T.lookUp + 1.1))).Unit
+				return l:Lerp((VENT - p).Unit, ease(span(tt, T.lookUp, T.lookUp + 1.3))).Unit
 			end
-			local up = ease(span(t, T.lookUp, T.lookUp + 1.1))
+			local up = ease(span(t, T.lookUp, T.lookUp + 1.3))
 			local look = lookAt(t)
-			-- ready: up to scan on each glance, then up for good from the torch click
-			local ready = math.max(0.8 * glance(t, 1.8, 2.6, 4.0, 4.9), 0.8 * glance(t, 4.5, 5.3, 6.3, 7.2), ease(span(t, T.torch - 0.35, T.torch + 0.5)))
+			local ready = 1 -- (user: the gun never goes down; up at ready the whole walk)
 			-- the step kick: each footfall knocks the head down a touch (decays)
 			local step = math.floor(dist / STRIDE)
 			if step > lastStep then
@@ -534,7 +551,12 @@ local function play()
 			end)
 
 			-- ---- breath
-			mouth.CFrame = camCf * CFrame.new(0, -0.42, -0.55)
+			mouth.CFrame = camCf * CFrame.new(0, -0.5, -0.6) * CFrame.Angles(-rad(14), 0, 0)
+			-- motion blur: the turn rate (deg/s) softens the frame a touch, eased so it never pops
+			local turn = if lastLook2 then math.deg(math.acos(math.clamp(look:Dot(lastLook2), -1, 1))) / math.max(dt, 1e-3) else 0
+			lastLook2 = look
+			mblur += (math.clamp((turn - 6) * 0.07, 0, 2.6) - mblur) * math.min(1, dt * 10)
+			blur.Size = mblur
 			local b = math.floor((t + 0.6) / BREATH)
 			if b > lastBreath then
 				lastBreath = b
@@ -543,9 +565,16 @@ local function play()
 				end
 			end
 			-- the vapour rolls out over the first part of the exhale (a long slow plume, not a puff)
-			local ex = bp / EXHALE
-			breath.Rate = if t > 0.4 and ex < 0.7 then 18 * (1 - ex / 0.7) + 4 else 0
-			blur.Size = if ex < 1 then 0.9 * math.sin(ex * math.pi) ^ 2 else 0
+			-- the vapour rides the exhale sound: a puff on its attack (~0.08 s), then a fading plume while the tail runs
+			-- (~1.4 s). It leaves at our walking speed + a bit, so we see it roll out ahead instead of walking through it.
+			local es = bp * BREATH -- s into this breath
+			once("puff" .. b, b * BREATH - 0.6 + 0.08, t, function()
+				if t > 0.4 then
+					breath:Emit(5)
+				end
+			end)
+			breath.Rate = if t > 0.4 and es >= 0.08 and es < 1.5 then 22 * (1 - (es - 0.08) / 1.42) ^ 1.4 + 2 else 0
+			breath.Speed = NumberRange.new(speed + 0.6, speed + 1.1)
 
 			-- ---- the room: reds pulse (the alarm), fills down to a glow
 			local pulse = 0.55 + 0.45 * math.sin(t * 4.2)
@@ -560,7 +589,7 @@ local function play()
 				end
 			end
 			-- the vignette tightens on the tell
-			vignette(0.62 - 0.08 * up, 0.75 + 0.15 * up)
+			vignette(0.62 - 0.08 * up - 0.02 * (1 - chest), 0.75 + 0.15 * up + 0.05 * (1 - chest)) -- (breathes with the chest, tightens on the tell)
 			black.BackgroundTransparency = math.min(span(t, 0, T.fadeIn), 1 - span(t, T.stop - 0.6, T.stop))
 
 			-- ---- the tell

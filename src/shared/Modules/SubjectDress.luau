@@ -9,7 +9,7 @@
 local SubjectDress = {}
 
 local rad = math.rad
-local YELLOW = Color3.fromRGB(206, 168, 36)
+local YELLOW = Color3.fromRGB(188, 150, 34) -- (206,168,36 blew out under the torch)
 local RUBBER = Color3.fromRGB(30, 30, 28)
 local GRIME = Color3.fromRGB(70, 60, 40)
 local VISOR = Color3.fromRGB(26, 34, 34)
@@ -123,7 +123,7 @@ function SubjectDress.apply(model: Model)
 			add(head, Vector3.new(0.1, vh, 0.12), CFrame.new(sx * vw / 2, vy, vz), RUBBER)
 		end
 		local glass = add(head, Vector3.new(vw, vh, 0.04), CFrame.new(0, vy, vz + 0.02), VISOR, Enum.Material.Glass, nil, "Visor")
-		glass.Transparency = 0.35
+		glass.Transparency = 0.5 -- (the green eyes read through it)
 		glass.Reflectance = 0.15
 		for _, c in { { -0.05, 0.08, 0.5, 28 }, { 0.16, -0.02, 0.34, -40 }, { -0.22, -0.06, 0.26, 70 }, { 0.05, 0.16, 0.2, -12 } } do
 			add(head, Vector3.new(c[3], 0.025, 0.02), CFrame.new(c[1], vy + c[2], vz - 0.01) * CFrame.Angles(0, 0, rad(c[4])), CRACK, Enum.Material.SmoothPlastic, nil, "Crack")

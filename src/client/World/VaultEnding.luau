@@ -360,7 +360,7 @@ local function play()
 				local head = subject.head
 				if head then
 					local g = Instance.new("PointLight") -- the eyes throw a little green on the visor + the hood
-					g.Color, g.Range, g.Brightness, g.Shadows = Color3.fromRGB(150, 255, 90), 5, 0.8, false
+					g.Color, g.Range, g.Brightness, g.Shadows = Color3.fromRGB(150, 255, 90), 4, 1.6, false
 					g.Parent = head
 				end
 			end
@@ -382,7 +382,7 @@ local function play()
 				return CFrame.lookAt(land - Vector3.new(0, crouch, 0), face - Vector3.new(0, crouch, 0)), "crouch"
 			else
 				local u = span(tt, T.dash, T.hit)
-				local to = camPos + (land - camPos).Unit * 0.95
+				local to = camPos + (land - camPos).Unit * 1.9 -- (the visor stops ~1.6 off the lens: it fills the frame, no clipping)
 				local p = land:Lerp(Vector3.new(to.X, land.Y, to.Z), easeIn(u) * 0.6 + u * 0.4)
 				p += Vector3.new(0, -0.8 * (1 - u) + 1.1 * math.sin(u * math.pi * 0.5) * u, 0) -- up out of the crouch, a leap at the face
 				return CFrame.lookAt(p, Vector3.new(face.X, p.Y, face.Z)) * CFrame.Angles(rad(-28) * u, 0, 0), "dash"
@@ -653,7 +653,7 @@ local function play()
 				tk = if f < 0.08 then 1 elseif f < 0.2 then 0 elseif f < 0.3 then 0.7 elseif f < 0.4 then 0.1 else 1
 			end
 			torchOn = tk
-			spot.Brightness = 4.2 * tk
+			spot.Brightness = (4.2 - 1.6 * span(t, T.burst, T.land)) * tk -- (down a touch once it's close: the suit blew out)
 			spill.Brightness = 0.5 * tk
 			motesHost.CFrame = CFrame.lookAt(pos + aim * 8, pos + aim * 16)
 			motes.Rate = if tk > 0 then 26 else 0

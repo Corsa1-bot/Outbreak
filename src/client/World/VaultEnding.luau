@@ -1,0 +1,535 @@
+-- Map 2 END, part 2 (user 2026-12-18 "Go, build it"; shots: assets/design/VaultEnding/SHOTLIST.md): after the vault door
+-- (World/VaultCutscene) the first-person walk INTO Map 3's Vault Antechamber (Build/LabZ1, maps/Lab/lab_z1.py), the
+-- Subject dropping from the airlock vent, the floor fight, the pistol shot, getting up, the lab beyond the window.
+-- Built like Map 1's climb (World/EvacCutscene): the game's own R6 block arms in the player's glove, a real gun model
+-- (Patriot, at low ready: diagonal, muzzle down-left), letterbox + vignette + a cold grade, HUD + prompts held, the
+-- player's own character hidden, everything local and restored at the end.
+-- Timeline (s, from the cut in; the shot list's 6.0):
+--   0-0.9 black -> in | 0-7.2 the walk through the bay (head bob + rifle sway per step, glances right then left, cold
+--   breath every 2.4 s, the red lamps pulsing, the beacon turning) | 7.2-9.4 through the airlock door, the rifle torch
+--   clicks on (two flickers) | 9.4-10.9 stop under the vent: grit falls through the beam, a scrape overhead, the view
+--   drifts up to the open vent | (the drop, floor fight, shot, get up, the lab: next slice) | END fade.
+-- Studio: workspace attr DevVaultEnd = "play" | "hold:<s>" (plays, freezes at s for stills) | "" stops.
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local C = require(script.Parent.EvacCine)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Fx = require(script.Parent.Parent.FX.Fx)
+local GloveKit = require(script.Parent.Parent.Combat.GloveKit)
+local SleeveKit = require(script.Parent.Parent.Combat.SleeveKit)
+local Models = require(script.Parent.Parent.Combat.Models)
+local new = require(script.Parent.Parent.UI.New)
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local rad = math.rad
+local ease, easeIn, easeOut, span = C.ease, C.easeIn, C.easeOut, C.span
+
+-- ---------------------------------------------------------------- the set (Build/LabZ1: ANCHOR (0,-46,121))
+local F = -46 -- the floor
+local EYE = 4.85 -- eye over the floor
+local VENT = Vector3.new(1, -28.2, 166) -- the airlock's open vent (lab_z1 VENT, AC -28)
+-- the walk: (x, z, t) keys, eased between; the bay, the airlock door (z 152-154), the stop under the vent
+local PATH = {
+	{ 0.0, 117.5, 0.0 }, { -0.2, 124.0, 1.9 }, { -0.6, 133.0, 4.1 }, { 0.2, 142.0, 6.3 }, { 0.3, 149.5, 7.9 },
+	{ 0.4, 155.5, 9.0 }, { 0.5, 159.6, 10.0 }, { 0.5, 160.6, 10.6 },
+}
+local T = {
+	fadeIn = 0.9,
+	torch = 8.15, -- the click (flickers to 8.55)
+	grit = 10.2, scrape = 10.45, lookUp = 10.35, -- the tell
+	stop = 11.6, -- (this slice ends here: fade out)
+}
+local STRIDE = 1.45 -- studs a step
+local BREATH = 2.4 -- s an exhale
+
+local VaultEnding = {}
+local running = false
+local holdAt: number? = nil
+
+-- ---------------------------------------------------------------- UI: letterbox, vignette (Map 1's), black
+local gui = new("ScreenGui", {
+	Name = "VaultEnding", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 56,
+	ScreenInsets = Enum.ScreenInsets.None, Enabled = false, Parent = player:WaitForChild("PlayerGui"),
+})
+local rings = {}
+for i = 1, 12 do
+	local f = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 1, Parent = gui })
+	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = f })
+	local s = new("UIStroke", { Color = Color3.fromRGB(4, 3, 4), Thickness = 2500, Transparency = 1, Parent = f })
+	rings[i] = { f = f, s = s }
+end
+local function vignette(radius: number, strength: number)
+	local half = (gui.AbsoluteSize / 2).Magnitude
+	for i, r in rings do
+		local d = 2 * half * radius * (1 + (i - 1) * 0.045)
+		r.f.Size = UDim2.fromOffset(d, d)
+		r.s.Transparency = 1 - strength * 0.13
+	end
+end
+local black = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 2, Parent = gui })
+local bars = {}
+for _, y in { 0, 1 } do
+	table.insert(bars, new("Frame", {
+		AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.new(1, 0, 0.09, 0),
+		BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 3, Parent = gui,
+	}))
+end
+
+-- ---------------------------------------------------------------- helpers
+local function part(name: string, size: Vector3, parent: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Transparency = 1
+	C.quiet(p, true)
+	p.CastShadow = false
+	p.Parent = parent
+	return p
+end
+
+-- the path at t: position (flat) + the distance walked (drives the steps)
+local function pathAt(t: number): (Vector3, number)
+	local dist = 0
+	for i = 1, #PATH - 1 do
+		local a, b = PATH[i], PATH[i + 1]
+		local seg = Vector3.new(b[1] - a[1], 0, b[2] - a[2]).Magnitude
+		if t <= b[3] or i == #PATH - 1 then
+			local k = math.clamp((t - a[3]) / (b[3] - a[3]), 0, 1)
+			-- (the first leg eases in from standing, the last eases out to the stop; the rest is a steady walk)
+			if i == 1 then
+				k = easeIn(k * 0.5) * 2 * 0.5 + k * 0.5
+			elseif i == #PATH - 1 then
+				k = easeOut(k)
+			end
+			return Vector3.new(a[1] + (b[1] - a[1]) * k, F + EYE, a[2] + (b[2] - a[2]) * k), dist + seg * k
+		end
+		dist += seg
+	end
+	local l = PATH[#PATH]
+	return Vector3.new(l[1], F + EYE, l[2]), dist
+end
+
+local function gloveOf(key: string?)
+	local Market = require(ReplicatedStorage.Shared.Config.Market)
+	return Market.GloveByKey[key or ""] or Market.GloveByKey[Market.DefaultGlove]
+end
+
+-- the R6 block arms in the player's glove + sleeve (Map 1's climb arms): fist + sleeve, placed by the fist + the way the
+-- hand points (from the shoulder) + the back of the hand
+local function blockArms(folder: Instance)
+	local clothCol, clothMat = Color3.fromRGB(70, 74, 60), Enum.Material.Fabric
+	local ok, Viewmodel = pcall(require, script.Parent.Parent.Combat.Viewmodel)
+	local src = ok and Viewmodel and (Viewmodel :: any).arms
+	local cloth = src and src:FindFirstChild("Sleeve", true)
+	if cloth and cloth:IsA("BasePart") then
+		clothCol, clothMat = cloth.Color, cloth.Material
+	end
+	local W6, END6, REACH = 0.36, 0.38, 2.5
+	local out = {}
+	for _, side in { "RightArm", "LeftArm" } do
+		local function blk(name: string, size: Vector3): BasePart
+			local q = Instance.new("Part")
+			q.Name = name
+			q.Size = size
+			q.Color, q.Material = clothCol, clothMat
+			C.quiet(q, true)
+			q.CastShadow = false
+			q.CFrame = CFrame.new(0, -500, 0)
+			return q
+		end
+		local fist = blk(side .. "Glove", Vector3.new(W6, W6, END6))
+		fist:SetAttribute("GloveTip", -Vector3.zAxis)
+		fist:SetAttribute("GloveBack", Vector3.yAxis)
+		fist:SetAttribute("GloveLeft", side == "LeftArm")
+		fist:SetAttribute("GloveArm", W6)
+		fist.Parent = folder
+		GloveKit.wear(fist, gloveOf(player:GetAttribute("Gloves")))
+		local sleeve = blk(side .. "Sleeve", Vector3.new(W6, W6, REACH - END6 / 2))
+		sleeve.Parent = folder
+		SleeveKit.block(sleeve, -1)
+		local parts, offs = { fist, sleeve }, { CFrame.identity, CFrame.new(0, 0, END6 / 2 + sleeve.Size.Z / 2 - 0.02) }
+		for _, d in fist:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(parts, d)
+				table.insert(offs, fist.CFrame:ToObjectSpace(d.CFrame))
+			end
+		end
+		out[side] = { parts = parts, offs = offs, cfs = table.create(#parts) }
+	end
+	return function(side: string, at: Vector3?, dir: Vector3?, up: Vector3?)
+		local bk = out[side]
+		local cf = if at and dir then CFrame.lookAt(at, at - dir, up or Vector3.yAxis) else CFrame.new(0, -500, 0)
+		for i, off in bk.offs do
+			bk.cfs[i] = cf * off
+		end
+		workspace:BulkMoveTo(bk.parts, bk.cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- a gun model as a rigid body moved by one CFrame (its grip attachment), every part anchored, no shadow
+local function rigidGun(name: string, folder: Instance, scale: number)
+	local m = Models.weapon(name)
+	pcall(function()
+		m:ScaleTo(scale)
+	end)
+	C.strip(m)
+	local grip = m:FindFirstChild("Grip", true) :: Attachment?
+	local base = (grip and grip.WorldCFrame) or m:GetPivot()
+	local function attOff(n: string): CFrame?
+		local a = m:FindFirstChild(n, true) :: Attachment?
+		return a and base:ToObjectSpace(a.WorldCFrame)
+	end
+	local parts, offs = {}, {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			C.quiet(d, true)
+			d.CastShadow = false
+			table.insert(parts, d)
+			table.insert(offs, base:ToObjectSpace(d.CFrame))
+		end
+	end
+	m.Parent = folder
+	local cfs = table.create(#parts)
+	return {
+		model = m,
+		left = attOff("LeftGrip"), muzzle = attOff("Muzzle"),
+		place = function(gripCf: CFrame)
+			for i, off in offs do
+				cfs[i] = gripCf * off
+			end
+			workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		end,
+	}
+end
+
+-- ---------------------------------------------------------------- the play
+local function play()
+	if running then
+		return
+	end
+	running = true
+	local folder = Instance.new("Folder")
+	folder.Name = "VaultEnding"
+	folder.Parent = Fx.folder
+	local conns = {}
+	local release: (() -> ())? = nil
+	local lit = {} -- [Light] = { Brightness, Color }
+	local hiddenChar = {}
+	local cc, blur
+	local loops = {}
+	local function body()
+		player:SetAttribute("CamOverride", true)
+		ProximityPromptService.Enabled = false
+		C.controls(false)
+		release = C.holdGuis(gui)
+		gui.Enabled = true
+		black.BackgroundTransparency = 0
+		vignette(0.62, 0.75)
+		local char = player.Character
+		if char then
+			for _, d in char:GetDescendants() do
+				if d:IsA("BasePart") or d:IsA("Decal") then
+					hiddenChar[d] = d.LocalTransparencyModifier
+				end
+			end
+		end
+		-- the grade: cold + hard, a breath blur
+		cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "VaultEndingGrade"
+		cc.TintColor, cc.Saturation, cc.Contrast, cc.Brightness = Color3.fromRGB(226, 232, 255), -0.22, 0.2, -0.02
+		cc.Parent = Lighting
+		blur = Instance.new("BlurEffect")
+		blur.Name = "VaultEndingBlur"
+		blur.Size = 0
+		blur.Parent = Lighting
+		-- the room's lamps: fills down (dark), reds pulse
+		local lab = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
+		lab = lab and lab:FindFirstChild("LabZ1", true)
+		if lab then
+			for _, l in lab:GetDescendants() do
+				if l:IsA("Light") then
+					lit[l] = { l.Brightness, l.Color }
+				end
+			end
+		end
+
+		-- the rifle (low ready) + the arms on it
+		local rifle = rigidGun("Patriot", folder, 1.05)
+		local placeArm = blockArms(folder)
+		-- the torch: a host part off the rifle's front, a spot + its glow
+		local torchHost = part("Torch", Vector3.one * 0.1, folder)
+		local spot = Instance.new("SpotLight")
+		spot.Angle, spot.Range, spot.Brightness, spot.Shadows = 52, 48, 0, true
+		spot.Color = Color3.fromRGB(255, 240, 214)
+		spot.Face = Enum.NormalId.Front
+		spot.Parent = torchHost
+		local spill = Instance.new("PointLight") -- the torch's own spill round the gun (the hands read in the dark)
+		spill.Range, spill.Brightness, spill.Color, spill.Shadows = 5, 0, Color3.fromRGB(255, 236, 205), false
+		spill.Parent = torchHost
+		-- dust that only shows in the beam (LightInfluence 1: unlit = unseen)
+		local motesHost = part("Motes", Vector3.new(9, 6, 14), folder)
+		local motes = Fx.emitter({
+			Texture = "rbxassetid://74722404292384", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random,
+			LightEmission = 0, LightInfluence = 1, Brightness = 2.2, Color = ColorSequence.new(Color3.fromRGB(235, 230, 220)),
+			Size = NumberSequence.new(0.05, 0.035), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.35), NumberSequenceKeypoint.new(1, 1) }),
+			Lifetime = NumberRange.new(4, 6), Rate = 0, Speed = NumberRange.new(0.1, 0.3), SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(0, -0.05, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-30, 30),
+			Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+		})
+		motes.Parent = motesHost
+		-- the breath (cold vapour off the mouth; LightInfluence low: lesson vfx cold vapour <= 0.15)
+		local mouth = part("Breath", Vector3.one * 0.1, folder)
+		local breath = Fx.emitter({
+			Texture = "rbxassetid://80766095500800", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random,
+			LightEmission = 0.05, LightInfluence = 0.12, Color = ColorSequence.new(Color3.fromRGB(205, 212, 222)),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 1.1) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.62), NumberSequenceKeypoint.new(1, 1) }),
+			Lifetime = NumberRange.new(0.9, 1.4), Rate = 0, Speed = NumberRange.new(1.6, 2.4), SpreadAngle = Vector2.new(14, 10),
+			Drag = 2.4, Acceleration = Vector3.new(0, 0.5, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
+			EmissionDirection = Enum.NormalId.Front,
+		})
+		breath.Parent = mouth
+		-- grit out of the vent (lit by the torch)
+		local gritHost = part("Grit", Vector3.new(2.2, 0.2, 2.2), folder)
+		gritHost.CFrame = CFrame.new(VENT - Vector3.new(0, 0.3, 0))
+		local grit = Fx.emitter({
+			Texture = "rbxassetid://74722404292384", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random,
+			LightInfluence = 1, Brightness = 1.6, Color = ColorSequence.new(Color3.fromRGB(190, 180, 165)),
+			Size = NumberSequence.new(0.09, 0.06), Transparency = NumberSequence.new(0.1, 0.5),
+			Lifetime = NumberRange.new(1.2, 1.8), Rate = 0, Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(25, 25),
+			EmissionDirection = Enum.NormalId.Bottom, Acceleration = Vector3.new(0, -26, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-200, 200),
+			Shape = Enum.ParticleEmitterShape.Box,
+		})
+		grit.Parent = gritHost
+
+		-- sound beds
+		for _, k in { "RoomTone", "AsylumAir" } do
+			local s = Sfx.play(k)
+			if s then
+				s.Looped = true
+				table.insert(loops, s)
+			end
+		end
+
+		local t0 = os.clock()
+		local fired = {}
+		local function once(key: string, at: number, t: number, fn: () -> ())
+			if t >= at and not fired[key] then
+				fired[key] = true
+				fn()
+			end
+		end
+		local lastStep, lastBreath = 0, -1
+		local swayVel, sway = Vector2.zero, Vector2.zero -- the rifle's lag behind the view (yaw, pitch)
+		local lastLook: Vector3? = nil
+		local torchOn = 0
+		local frozen: number? = nil
+
+		RunService:BindToRenderStep("VaultEnding", Enum.RenderPriority.Camera.Value + 2, function(dt)
+			local t = os.clock() - t0
+			if holdAt then
+				frozen = frozen or holdAt
+				t = frozen :: number
+			end
+			-- ---- where we are + where we look
+			local pos, dist = pathAt(t)
+			local walkK = 1 - span(t, 9.7, 10.6) -- the bob dies with the stop
+			local ph = dist / STRIDE * math.pi -- one step = half a turn
+			local bobY = -math.abs(math.sin(ph)) * 0.16 * walkK + 0.05
+			local bobX = math.sin(ph) * 0.07 * walkK
+			local ahead = Vector3.new(0, 0, 1)
+			-- glances: right at the lockers, left at the crates + the hook, then ahead through the airlock door
+			local yaw = -rad(28) * ease(span(t, 2.0, 3.0)) * (1 - ease(span(t, 3.9, 4.8)))
+				+ rad(26) * ease(span(t, 4.6, 5.5)) * (1 - ease(span(t, 6.2, 7.0)))
+			local pitch = -rad(6) + rad(3) * ease(span(t, 4.6, 5.5)) * (1 - ease(span(t, 6.2, 7.0)))
+			-- the tell: up toward the vent
+			local up = ease(span(t, T.lookUp, T.lookUp + 1.1))
+			local look = (CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)):VectorToWorldSpace(-Vector3.zAxis)
+			look = Vector3.new(-look.X, look.Y, -look.Z) -- (facing +Z)
+			local toVent = (VENT - pos).Unit
+			look = look:Lerp(toVent, up).Unit
+			local roll = math.sin(ph) * rad(0.7) * walkK
+			local camCf = CFrame.lookAt(pos, pos + look) * CFrame.new(bobX, bobY, 0) * CFrame.Angles(0, 0, roll)
+			-- a slow handheld drift on top
+			camCf *= CFrame.Angles(math.noise(t * 0.35, 3) * rad(0.9), math.noise(t * 0.3, 7) * rad(1.1), 0)
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.FieldOfView = 70
+			camera.CFrame = camCf
+			for d, _ in hiddenChar do
+				d.LocalTransparencyModifier = 1
+			end
+
+			-- ---- the rifle: low ready (diagonal, muzzle down-left), lagging the view, bobbing out of phase
+			if lastLook then
+				local dYaw = math.atan2(look.X, look.Z) - math.atan2(lastLook.X, lastLook.Z)
+				local dPitch = look.Y - lastLook.Y
+				swayVel += Vector2.new(-dYaw, -dPitch) * 6
+			end
+			lastLook = look
+			swayVel = swayVel - sway * 90 * dt - swayVel * 11 * dt
+			sway += swayVel * dt
+			local rbY = -math.abs(math.sin(ph - 0.5)) * 0.07 * walkK
+			local rbX = math.sin(ph - 0.5) * 0.05 * walkK
+			local raise = ease(span(t, T.lookUp + 0.2, T.lookUp + 1.2)) -- the rifle comes up a little as we look up
+			local gripCf = camCf
+				* CFrame.new(0.42 + rbX + sway.X * 0.4, -0.78 + rbY + sway.Y * 0.4 + raise * 0.12, -1.05)
+				* CFrame.Angles(rad(-24 + raise * 14) + sway.Y * 0.6, rad(42 - raise * 12) + sway.X * 0.8, rad(-22) + math.sin(ph - 0.5) * rad(1.4) * walkK)
+			rifle.place(gripCf)
+			-- the arms: the right fist on the grip, the left on the handguard; shoulders below + behind the eye
+			local rShoulder = camCf * Vector3.new(0.95, -1.55, 0.35)
+			local lShoulder = camCf * Vector3.new(-0.85, -1.5, 0.2)
+			local rAt = gripCf.Position
+			local lAt = if rifle.left then (gripCf * rifle.left).Position else (gripCf * Vector3.new(0, 0, -0.62))
+			placeArm("RightArm", rAt, (rAt - rShoulder).Unit, gripCf.UpVector)
+			placeArm("LeftArm", lAt, (lAt - lShoulder).Unit, -gripCf.RightVector)
+
+			-- ---- the torch: off the rifle's front, aimed mostly where we look
+			local front = if rifle.muzzle then (gripCf * rifle.muzzle).Position else gripCf * Vector3.new(0, 0.1, -1.8)
+			local aim = (look * 0.75 + gripCf.LookVector * 0.25).Unit
+			torchHost.CFrame = CFrame.lookAt(front - gripCf.LookVector * 0.3, front + aim)
+			local tk = 0
+			if t >= T.torch then
+				local f = t - T.torch
+				tk = if f < 0.08 then 1 elseif f < 0.2 then 0 elseif f < 0.3 then 0.7 elseif f < 0.4 then 0.1 else 1
+			end
+			torchOn = tk
+			spot.Brightness = 4.2 * tk
+			spill.Brightness = 0.5 * tk
+			motesHost.CFrame = CFrame.lookAt(pos + aim * 8, pos + aim * 16)
+			motes.Rate = if tk > 0 then 26 else 0
+			once("click", T.torch, t, function()
+				Sfx.play("DryFire")
+				task.delay(0.05, function()
+					Sfx.play("LightFlicker")
+				end)
+			end)
+
+			-- ---- steps + breath
+			local step = math.floor(dist / STRIDE)
+			if step > lastStep then
+				lastStep = step
+				local s = Sfx.play(if pos.Z > 152 then "StepGear" else "StepBoots")
+				if s then
+					s.Volume *= 0.7
+				end
+			end
+			mouth.CFrame = camCf * CFrame.new(0, -0.42, -0.55)
+			local b = math.floor((t + 0.6) / BREATH)
+			if b > lastBreath then
+				lastBreath = b
+				if t > 0.4 then
+					breath:Emit(7)
+					Sfx.play("ClimbBreath")
+				end
+			end
+			local bp = ((t + 0.6) % BREATH) / BREATH
+			blur.Size = 1.2 * math.max(0, math.sin(bp * math.pi)) ^ 2
+
+			-- ---- the room: reds pulse (the alarm), fills down to a glow
+			local pulse = 0.55 + 0.45 * math.sin(t * 4.2)
+			for l, v in lit do
+				if l.Parent then
+					local n = l.Parent.Name
+					if n:find("Fill") then
+						l.Brightness = v[1] * 0.25
+					elseif n:find("Red") then
+						l.Brightness = v[1] * (0.35 + 0.95 * pulse)
+					end
+				end
+			end
+			-- the vignette tightens on the tell
+			vignette(0.62 - 0.08 * up, 0.75 + 0.15 * up)
+			black.BackgroundTransparency = math.min(span(t, 0, T.fadeIn), 1 - span(t, T.stop - 0.6, T.stop))
+
+			-- ---- the tell
+			once("grit", T.grit, t, function()
+				grit:Emit(40)
+				Sfx.play("DustFall")
+			end)
+			once("scrape", T.scrape, t, function()
+				local s = Sfx.play("MetalCreak")
+				if s then
+					s.Volume *= 1.3
+				end
+			end)
+			local _ = torchOn
+		end)
+		while running and (holdAt or os.clock() - t0 < T.stop) do
+			task.wait()
+		end
+	end
+	local ok, err = pcall(body)
+	if not ok then
+		warn("[VaultEnding] " .. tostring(err))
+	end
+	-- ---- hand everything back
+	RunService:UnbindFromRenderStep("VaultEnding")
+	for _, c in conns do
+		c:Disconnect()
+	end
+	for _, s in loops do
+		s:Destroy()
+	end
+	for l, v in lit do
+		if l.Parent then
+			l.Brightness, l.Color = v[1], v[2]
+		end
+	end
+	for d, v in hiddenChar do
+		if d.Parent then
+			d.LocalTransparencyModifier = v
+		end
+	end
+	if cc then
+		cc:Destroy()
+	end
+	if blur then
+		blur:Destroy()
+	end
+	folder:Destroy()
+	gui.Enabled = false
+	if release then
+		release()
+	end
+	C.controls(true)
+	ProximityPromptService.Enabled = true
+	camera.CameraType = Enum.CameraType.Custom
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		camera.CameraSubject = hum
+	end
+	camera.FieldOfView = 70
+	player:SetAttribute("CamOverride", nil)
+	running = false
+end
+
+-- (the vault cutscene hands over here; for now the Dev hook only)
+VaultEnding.play = function()
+	task.spawn(play)
+end
+
+function VaultEnding.start()
+	local function dev()
+		local v = workspace:GetAttribute("DevVaultEnd")
+		if type(v) ~= "string" or v == "" then
+			holdAt = nil
+			running = false
+			return
+		end
+		local h = v:match("^hold:([%d%.]+)$")
+		holdAt = if h then tonumber(h) else nil
+		if not running then
+			task.spawn(play)
+		end
+	end
+	workspace:GetAttributeChangedSignal("DevVaultEnd"):Connect(dev)
+	local _ = TweenService
+end
+
+return VaultEnding

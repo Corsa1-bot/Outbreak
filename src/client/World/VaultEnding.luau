@@ -46,6 +46,11 @@ local T = {
 	stop = 11.6, -- (this slice ends here: fade out)
 }
 local STRIDE = 1.45 -- studs a step
+-- the rifle at low ready in view space (grip point; angles: pitch, yaw, roll in degrees) + the shoulders the arms run from
+local GRIP = Vector3.new(0.5, -0.6, -1.3)
+local GRIP_ANG = Vector3.new(-24, 42, -22)
+local R_SHOULDER = Vector3.new(0.95, -1.55, 0.35)
+local L_SHOULDER = Vector3.new(-0.85, -1.5, 0.2)
 local BREATH = 2.4 -- s an exhale
 
 local VaultEnding = {}
@@ -120,8 +125,8 @@ local function gloveOf(key: string?)
 	return Market.GloveByKey[key or ""] or Market.GloveByKey[Market.DefaultGlove]
 end
 
--- the R6 block arms in the player's glove + sleeve (Map 1's climb arms): fist + sleeve, placed by the fist + the way the
--- hand points (from the shoulder) + the back of the hand
+-- the R6 block arms in the player's glove + sleeve (Map 1's climb arms): fist + sleeve, placed by the fist + dir (from the
+-- fist back up the arm, toward the shoulder) + the back of the hand
 local function blockArms(folder: Instance)
 	local clothCol, clothMat = Color3.fromRGB(70, 74, 60), Enum.Material.Fabric
 	local ok, Viewmodel = pcall(require, script.Parent.Parent.Combat.Viewmodel)
@@ -377,17 +382,20 @@ local function play()
 			local rbY = -math.abs(math.sin(ph - 0.5)) * 0.07 * walkK
 			local rbX = math.sin(ph - 0.5) * 0.05 * walkK
 			local raise = ease(span(t, T.lookUp + 0.2, T.lookUp + 1.2)) -- the rifle comes up a little as we look up
+			local G = (_G :: any).VETune or {} -- (Studio tuning: _G.VETune = { grip = Vector3, ang = Vector3 (deg), rs = Vector3, ls = Vector3 })
+			local gp: Vector3 = G.grip or GRIP
+			local ga: Vector3 = G.ang or GRIP_ANG
 			local gripCf = camCf
-				* CFrame.new(0.42 + rbX + sway.X * 0.4, -0.78 + rbY + sway.Y * 0.4 + raise * 0.12, -1.05)
-				* CFrame.Angles(rad(-24 + raise * 14) + sway.Y * 0.6, rad(42 - raise * 12) + sway.X * 0.8, rad(-22) + math.sin(ph - 0.5) * rad(1.4) * walkK)
+				* CFrame.new(gp.X + rbX + sway.X * 0.4, gp.Y + rbY + sway.Y * 0.4 + raise * 0.12, gp.Z)
+				* CFrame.Angles(rad(ga.X + raise * 14) + sway.Y * 0.6, rad(ga.Y - raise * 12) + sway.X * 0.8, rad(ga.Z) + math.sin(ph - 0.5) * rad(1.4) * walkK)
 			rifle.place(gripCf)
 			-- the arms: the right fist on the grip, the left on the handguard; shoulders below + behind the eye
-			local rShoulder = camCf * Vector3.new(0.95, -1.55, 0.35)
-			local lShoulder = camCf * Vector3.new(-0.85, -1.5, 0.2)
+			local rShoulder = camCf * (G.rs or R_SHOULDER)
+			local lShoulder = camCf * (G.ls or L_SHOULDER)
 			local rAt = gripCf.Position
 			local lAt = if rifle.left then (gripCf * rifle.left).Position else (gripCf * Vector3.new(0, 0, -0.62))
-			placeArm("RightArm", rAt, (rAt - rShoulder).Unit, gripCf.UpVector)
-			placeArm("LeftArm", lAt, (lAt - lShoulder).Unit, -gripCf.RightVector)
+			placeArm("RightArm", rAt, (rShoulder - rAt).Unit, gripCf.UpVector)
+			placeArm("LeftArm", lAt, (lShoulder - lAt).Unit, -gripCf.RightVector)
 
 			-- ---- the torch: off the rifle's front, aimed mostly where we look
 			local front = if rifle.muzzle then (gripCf * rifle.muzzle).Position else gripCf * Vector3.new(0, 0.1, -1.8)

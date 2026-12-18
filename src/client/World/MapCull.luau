@@ -181,7 +181,7 @@ end
 local labZones: { any }? = nil
 local function collectLab(level: Instance, structure: Instance)
 	labZones = require(ReplicatedStorage.Shared.Config.LabRooms)
-	for _, name in { "LabDress", "LabPolish", "LabRework" } do
+	for _, name in { "LabDress", "LabPolish", "LabRework", "LabExtras" } do
 		local root = structure:FindFirstChild(name)
 		for _, z in root and root:GetChildren() or {} do
 			local zone = tonumber(string.match(z.Name, "^Z(%d+)$"))

@@ -688,6 +688,7 @@ function Build.dress(): string
 	gp:Destroy()
 	local polish = require((Here :: any).LabPolish:Clone()).apply(level, Layout, DressLayout) -- stairs, lift gate, cracks, services, fixtures
 	polish ..= ", " .. require((Here :: any).LabRework:Clone()).apply(level, Layout) -- doors + signs + stripes, power, quarters, vault lift, suits
+	polish ..= ", " .. require((Here :: any).LabExtras:Clone()).apply(level, Layout) -- YOU ARE HERE boards, canteen + staff landmarks, door lights
 	local miss = {}
 	for k in missing do
 		table.insert(miss, k)

@@ -47,8 +47,7 @@ D. World
 - E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height.
 
 ## Scripted sweeps (Server, read-only) - run BEFORE any walk
-- loose items (Spill*, Prop parts < 3 studs, posters, flyers, bins, chairs): raycast down from the bottom face; gap > 0.05 = FLOAT, sunk > 0.15 = SUNK. Wall items: gap to wall > 0.05 = OFF-WALL.
-- GetPartsInPart of every prop against wall/floor/ceiling parts = CLIP.
+- loose items (Spill*, Prop parts < 3 studs, posters, flyers, bins, chairs): raycast down from the bottom face; gap > 0.05 = FLOAT, sunk > 0.15 = SUNK. Wall items: gap to wall > 0.05 = OFF-WALL. GetPartsInPart of every prop against wall/floor/ceiling parts = CLIP.
 - wall-buy boards: distance + overlap vs wall, door frames, other props (board or outline in a doorway = FAIL).
 - rails/fences: gaps > 0.5 between runs, posts not touching the floor/stair, rails cutting a walkway.
 - window sockets: frame centred on the opening, bottom on the sill, planks inside the frame.
@@ -68,3 +67,4 @@ Walk with Humanoid:MoveTo between waypoints (every doorway, stair, aisle, alley;
 - D1 Look pass (look.md): only LookLibrary variants; no duplicate image assets; texture memory measured and <= 20 MB/place (quality 1 too); no big surface gone black at night (metalness); no wallpaper on ceilings; textures tile without visible seams/stretch at eye height; no recognisable mark repeating across a wall (big surfaces = calm set); modelled depth still reads (frame vs inset, trim vs wall); stains varied in type/size/tint, placed where they form, no same stain twice within ~12 studs, never baked in a tiled map; stations untouched.
 - Reach: every door, station and secret is reachable: clear walking width >= 2.5 between collider faces along the route (measured by raycasts, not eyeballed); desks/props must not seal off a room's end. A11: no rail/fence/low wall rings a station; walk-in from 10 studs on every open side without jumping (step <= 1 stud); its front faces the open side, not a wall.
 - A10 Collision + ways in (2026-12-13): sweep `boxfill` clean (no colliding Box-fidelity mesh whose box is mostly empty: merged columns, arches, drawer banks); entry_map shows no '#' block in an open room; 2-4 zombie ways in per open zone, spread, none within 8 of a station / wall buy / buyable / the player spawn (BlackwellPathing prints `near: -`). Every gated zone has a path from its Via zone once open (PathfindingService r1.8 h7, e.g. morgue -> Sub-Level B) and NoPath while shut.
+- A12 Repeats + stairs (2026-12-18 Map 3 polish): every module placed 50+ times is <=700 tris (report before/after); no white/pale block that is not a lamp; a stair has stringers, nosed treads, posts + handrail + mid-rail both sides (none across its top/foot), never a bare stepped box; no blank pier/jamb stretch >6 studs beside an opening.

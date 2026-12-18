@@ -196,7 +196,7 @@ out in the void. Floor point = the opening's centre on the wall's inner face; ya
 | Window_DeconC2_1 | 2 | (-69, -46, 153) | 0 |
 | Window_DeconHub_1 | 2 | (-126, -46, 210.5) | 90 |
 | Window_Wing_1 | 3 | (-100, -66, 249.96) | 90 |
-| Window_Wing_2 | 3 | (90, -66, 249.96) | 270 |
+| Window_Wing_2 | 3 | (90, -66, 209.88) | 270 |
 | Window_Cafe_1 | 4 | (164, -46, 340) | 270 |
 | Window_Cafe_2 | 4 | (144, -46, 290) | 0 |
 | Window_Server_1 | 5 | (68.929, -46, 496) | 180 |

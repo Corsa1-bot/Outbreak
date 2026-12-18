@@ -279,7 +279,7 @@ for x, z, yaw in ((-37, 227, 0), (37, 227, 0), (-55, 245, 180), (55, 245, 180), 
     put('LabBench', (x, WF, z), yaw, 3, kit='M')
 put('Gurney', (-12, WF, 226), 15, 3, kit='M'); put('Gurney', (70, WF, 262), 100, 3, kit='M')
 for x in (-72, -62): put('Lockers', (x, WF, L.WZ0), 180, 3, kit='M')
-put('Crates', (-92, WF, 212), 30, 3, kit='M'); put('Crates', (82, WF, 210), -20, 3, kit='M')
+put('Crates', (-92, WF, 212), 30, 3, kit='M'); put('Crates', (58, WF, 208), -20, 3, kit='M')  # (off the wing W window's landing)
 for x, z in ((-50, 230), (30, 248), (-18, 262), (62, 236)): put('DebrisA' if x % 2 else 'DebrisB', (x, WF, z), rng.uniform(0, 360), 3, kit='M')
 fx('Fog', 3, (-5, WF + 1.5, 236), (180, 3, 60)); fx('Steam', 3, (-99.4, WF + 30, 240), (1, 1, 1), 270); fx('Steam', 3, (89.4, WF + 30, 228), (1, 1, 1), 90)
 fx('Sparks', 3, (60, WF + 20, 269.4), (1, 1, 1), 0, Floor=WF); fx('Beacon', 3, (-99.4, WF + 14, 215), (1, 1.2, 1), 270)
@@ -303,12 +303,12 @@ def cafe(k, x, z, yaw, kit='N', **a):
 
 
 cafe('Barricade', 106.0, 312.5, 0); cafe('Barricade', 140.5, 311.5, -3)                         # the last stand, breached in the middle
-cafe('CafeTableTipped', 104.0, 296.0, 172, 'M')
+cafe('CafeTableTipped', 118.0, 294.0, 172, 'M')   # (clear of the Shotgun board at x 104)
 for x, z, yw in ((116, 304, 40), (129, 300, 200), (138, 303, 120), (98.8, 327, 75), (99, 381, 200), (127, 368, 250), (152, 338, 20), (155, 376, 30)):
     cafe('ChairTipped', x, z, yw)
 for x, z, yw in ((110, 298, 15), (98.5, 321, 100), (107, 381, 330), (96, 366, 60), (151.5, 330, 300), (162, 351, 260)):
     cafe('Chair', x, z, yw)
-for x, z, yw, k in ((92, 324, 90, 'CafeTable'), (90.5, 378, 90, 'CafeTable'), (157, 324, 92, 'CafeTable'), (103, 371, 150, 'CafeTableTipped'), (158, 346, 75, 'CafeTableTipped')):
+for x, z, yw, k in ((92, 324, 90, 'CafeTable'), (90.5, 378, 90, 'CafeTable'), (157, 324, 92, 'CafeTable'), (103, 371, 150, 'CafeTableTipped'), (156, 354, 75, 'CafeTableTipped')):
     cafe(k, x, z, yw + rng.uniform(-3, 3), 'M')
 for x, z, yw in ((122, 305, 30), (93, 333, 0), (127.5, 386, 80), (153, 368, 10)): cafe('FoodTrays', x, z, yw)
 for x, z, yw in ((101, 360, 30), (150, 318, 0), (102, 318, 70)): cafe('DebrisA', x, z, yw, 'M')

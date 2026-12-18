@@ -68,7 +68,7 @@ ROOMS = {}
 # bay's lower band (the kit's WallLo is skipped there: the hole blocks it), the Windows model (Block, Outside, Inside, 6
 # planks, Repair prompt) and the spawns (attrs Window, Zone). Per room: (side, u near the bay wanted).
 WIN_SILL, WIN_TOP, WIN_W, POCKET_W, POCKET_D, POCKET_H = 3.0, 9.0, 6.0, 10.0, 12.0, 11.0
-WIN_SPEC = {'DeconC2': [('S', -71)], 'DeconHub': [('E', 208)], 'Wing': [('E', 252), ('W', 245)], 'Cafe': [('W', 336), ('S', 140)],
+WIN_SPEC = {'DeconC2': [('S', -71)], 'DeconHub': [('E', 208)], 'Wing': [('E', 252), ('W', 210)], 'Cafe': [('W', 336), ('S', 140)],
             'Server': [('N', 74), ('W', 483)], 'HallA': [('E', 240)], 'HallB': [('E', 330)]}
 WINDOWS = []
 BAY = 14.0                                                              # lab_dress.BW: the kit's bay width

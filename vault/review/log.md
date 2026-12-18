@@ -184,3 +184,4 @@
 - 2026-12-18 Vault Antechamber v5: 'more texturising and depth on some of the props (boxes)', 'crane hanging look better', 'ladders ... go up too far'; spawn-room lamps 'part glitch ... disjointed'; library fireplace '2 floating boards' -> lessons/map v5 + review/map A6
 - 2026-12-18 Vault Antechamber: 'remove ... the hazmat and rubble ... the chair'; airlock 'same stain across these walls, vary it and not so many' -> lessons/map + review/map A6
 - 2026-12-18 Vault ending walk-in: 'more dynamic movement with the gun', 'breathing is way out of pace way too fast', 'chilled breathing ... gun ... moving ... towards where its aiming, hands properly on gun', 'walk smoother, less bop, larger pacing steps' -> lessons/camera + review/feel F28
+- 2026-12-18 Vault ending walk-in: 'skips a bit forward' on entering, 'gun doesnt even go down', 'smooth everything out', 'breathing vfx ... timed with the breathing sfx' -> lessons/camera (cutscene walks)

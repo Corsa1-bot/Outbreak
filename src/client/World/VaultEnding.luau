@@ -77,6 +77,7 @@ local R_SHOULDER = Vector3.new(1.45, -2.0, 0.2)
 local L_SHOULDER = Vector3.new(-0.7, -2.1, -0.7)
 local BREATH = 4.6 -- s a breath: a slow exhale (0-45%), a slow draw in (user: chilled, ice-cold-room breathing)
 local EXHALE = 0.45
+local BREATH_OFF = 3.7 -- (the first exhale lands at 0.9 s, just after the fade in)
 -- ready: the rifle up off low ready, the muzzle where we look (scanning on the glances, up for good once the torch clicks)
 local READY_GRIP = Vector3.new(0.62, -0.66, -1.5)
 local READY_AIM = Vector3.new(-0.04, -0.05, -1)
@@ -362,9 +363,9 @@ local function play()
 		local mouth = part("Breath", Vector3.one * 0.1, folder)
 		local breath = Fx.emitter({
 			Texture = "rbxassetid://80766095500800", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random,
-			LightEmission = 0.05, LightInfluence = 0.12, Color = ColorSequence.new(Color3.fromRGB(205, 212, 222)),
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1.5) }),
-			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.7), NumberSequenceKeypoint.new(1, 1) }),
+			LightEmission = 0.25, LightInfluence = 0.12, Color = ColorSequence.new(Color3.fromRGB(220, 228, 240)),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.22), NumberSequenceKeypoint.new(1, 1.3) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.5), NumberSequenceKeypoint.new(1, 1) }),
 			Lifetime = NumberRange.new(1.8, 2.6), Rate = 0, Speed = NumberRange.new(0.9, 1.4), SpreadAngle = Vector2.new(12, 8),
 			Drag = 0.5, Acceleration = Vector3.new(0, 0.25, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
 			EmissionDirection = Enum.NormalId.Front,
@@ -496,7 +497,7 @@ local function play()
 			local gph = ph - M.gunLag -- the gun's own figure-8, a beat behind
 			local gbob = Vector3.new(math.sin(gph) * M.gunH, (math.cos(2 * gph) - 1) * 0.5 * M.gunV, 0) * walkK
 			-- the chest: falls on the exhale, rises on the slow draw in (the gun rides it)
-			local bp = ((t + 0.6) % BREATH) / BREATH
+			local bp = ((t + BREATH_OFF) % BREATH) / BREATH
 			local chest = if bp < EXHALE then 1 - ease(bp / EXHALE) else ease((bp - EXHALE) / (1 - EXHALE))
 			local breathO = Vector3.new(0, (chest - 0.5) * 2 * M.breathY, 0)
 			-- (Studio tuning: workspace attrs VEGrip (view-space grip point) / VEAim (view-space muzzle direction) / VERoll
@@ -551,16 +552,16 @@ local function play()
 			end)
 
 			-- ---- breath
-			mouth.CFrame = camCf * CFrame.new(0, -0.5, -0.6) * CFrame.Angles(-rad(14), 0, 0)
+			mouth.CFrame = camCf * CFrame.new(-0.1, -0.42, -0.8) * CFrame.Angles(-rad(10), 0, 0) -- (low centre of frame, ahead of the lens)
 			-- motion blur: the turn rate (deg/s) softens the frame a touch, eased so it never pops
 			local turn = if lastLook2 then math.deg(math.acos(math.clamp(look:Dot(lastLook2), -1, 1))) / math.max(dt, 1e-3) else 0
 			lastLook2 = look
 			mblur += (math.clamp((turn - 6) * 0.07, 0, 2.6) - mblur) * math.min(1, dt * 10)
 			blur.Size = mblur
-			local b = math.floor((t + 0.6) / BREATH)
+			local b = math.floor((t + BREATH_OFF) / BREATH)
 			if b > lastBreath then
 				lastBreath = b
-				if t > 0.4 then
+				if t > 0.5 then
 					Sfx.play("ColdBreath")
 				end
 			end
@@ -568,12 +569,12 @@ local function play()
 			-- the vapour rides the exhale sound: a puff on its attack (~0.08 s), then a fading plume while the tail runs
 			-- (~1.4 s). It leaves at our walking speed + a bit, so we see it roll out ahead instead of walking through it.
 			local es = bp * BREATH -- s into this breath
-			once("puff" .. b, b * BREATH - 0.6 + 0.08, t, function()
-				if t > 0.4 then
-					breath:Emit(5)
+			once("puff" .. b, b * BREATH - BREATH_OFF + 0.08, t, function()
+				if t > 0.5 then
+					breath:Emit(6)
 				end
 			end)
-			breath.Rate = if t > 0.4 and es >= 0.08 and es < 1.5 then 22 * (1 - (es - 0.08) / 1.42) ^ 1.4 + 2 else 0
+			breath.Rate = if t > 0.5 and es >= 0.08 and es < 1.5 then 22 * (1 - (es - 0.08) / 1.42) ^ 1.4 + 2 else 0
 			breath.Speed = NumberRange.new(speed + 0.6, speed + 1.1)
 
 			-- ---- the room: reds pulse (the alarm), fills down to a glow

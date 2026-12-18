@@ -1008,11 +1008,27 @@ local function play()
 			else
 				-- the shot: the body slumps right (onto its side beside us) and goes limp
 				local u = span(t, shot :: number + 0.04, (shot :: number) + 0.6)
-				local slumpPos = E + Vector3.new(-3.1, -0.3, 2.4)
-				local slump = CFrame.lookAt(slumpPos, slumpPos + Vector3.new(-0.3, 0, -1)) * CFrame.Angles(0, 0, rad(-84)) * CFrame.Angles(rad(-12), 0, 0)
+				-- (user 2026-12-18 "falls to the right shoulder without clipping"): rolls off us to our right (-X) onto its side,
+				-- facing us, head by ours, legs along ours; held on the floor by its lowest visible part
+				local slumpPos = Vector3.new(E.X - 3.0, F + 1.0 + (p2.lift or 0), E.Z + 2.2)
+				local slump = CFrame.lookAt(slumpPos, slumpPos + Vector3.new(1, 0, 0.15), -Vector3.zAxis)
 				local w = u * u
-				local cf = p2.pinAtShot:Lerp(slump, w)
-				subject.root.CFrame = cf + Vector3.new(0, 0.25 * math.sin(math.pi * math.clamp((u - 0.85) / 0.15, 0, 1)) * (if u > 0.85 then 1 else 0), 0)
+				local cf = p2.pinAtShot:Lerp(slump, w) + Vector3.new(-0.5 * math.sin(math.pi * u), 0, 0)
+				subject.root.CFrame = cf + Vector3.new(0, 0.18 * math.sin(math.pi * math.clamp((u - 0.85) / 0.15, 0, 1)) * (if u > 0.85 then 1 else 0), 0)
+				if u > 0.6 then
+					local lo = math.huge
+					for _, d in subject.model:GetDescendants() do
+						if d:IsA("BasePart") and d.Transparency < 0.9 then
+							local h = d.Size * 0.5
+							local cfp = d.CFrame
+							local ext = math.abs(cfp.RightVector.Y) * h.X + math.abs(cfp.UpVector.Y) * h.Y + math.abs(cfp.LookVector.Y) * h.Z
+							lo = math.min(lo, cfp.Position.Y - ext)
+						end
+					end
+					if lo < math.huge then
+						p2.lift = (p2.lift or 0) + 0.5 * ((F + 0.03) - lo) * (if u >= 1 then 1 else u)
+					end
+				end
 				local lw = ease(span(t, shot :: number, (shot :: number) + 0.45))
 				for name, v in LIMP do
 					local j = subject.joints[name]

@@ -1018,6 +1018,9 @@ local function play()
 					local me = part("MeCollider", Vector3.new(2.4, 1.1, 5.5), folder)
 					me.CFrame = CFrame.new(E + Vector3.new(0, -0.4, 2.3))
 					me.CanCollide = true
+					local ground = part("RagFloor", Vector3.new(30, 2, 40), folder) -- (LabZ1 is a cutscene set: nothing in it collides)
+					ground.CFrame = CFrame.new(E.X, F - 1, E.Z + 4)
+					ground.CanCollide = true
 					local hum = subject.model:FindFirstChildOfClass("Humanoid")
 					if hum then -- (no getting up, no dying on the disabled neck)
 						hum.BreakJointsOnDeath = false

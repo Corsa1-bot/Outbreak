@@ -264,7 +264,7 @@ function LabZ1FX.start()
 				task.wait(1)
 			end
 		until level
-		if level:GetAttribute("Map") ~= "Blackwell" then
+		if level:GetAttribute("Map") ~= "Blackwell" and level:GetAttribute("Map") ~= "Lab" then -- Map 3 keeps LabZ1 as its zone 1
 			return
 		end
 		build()

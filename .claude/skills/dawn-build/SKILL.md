@@ -33,6 +33,7 @@ reviewer uses. Then [rules.md](rules.md): the building rules. Every builder AND 
 | Ship a Blender map change into the place | [rebuild.md](rebuild.md) | Blackwell export.sh loop |
 | The 1-2 quick checks | [check.md](check.md) | - |
 | Whole new map | skill `roblox-map-builder` + vault/map-building.md, then this set | Blackwell BRIEF.md |
+| A map in its OWN local place (no Rojo): one layout .py -> shell + hooks + instanced kits | [labplace.md](labplace.md) | Map 3 maps/Lab/lab_layout.py + lab_dress.py |
 | VFX on a feature (water, sparks) | skill dawn-vfx (+ dawn-sound-pick) | World/VaultCellFX |
 | Depth pass: wall detail, furniture and wear for a finished room | [dress.md](dress.md) | Build/SpawnDress, Build/BlackwellDress |
 | FPS: shadows, culling, draw calls; read it after adding props to a map | [fps.md](fps.md) | Build/MapShadows, World/Shadows |

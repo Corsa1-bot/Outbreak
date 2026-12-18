@@ -1,0 +1,20 @@
+# Recipe: a map in its own LOCAL place, built from one layout file (Map 3 The Lab, 2026-12-18)
+
+1. ONE layout script (`maps/Lab/lab_layout.py`) = rooms (walls outside the rect, holes in absolute u), stairs, hooks,
+   spawns, zones, doors -> `Build/LabLayout.luau` + the hooks doc (`assets/design/Map3/HOOKS.md`, generated: never hand-edit).
+2. Place file: `rojo build -o <place>.rbxl` from the worktree, open it in a NEW Studio process; never touch other Studio windows.
+3. Code into that Studio without Rojo: `python -m http.server 34990 --bind 127.0.0.1` in the worktree, then
+   `HttpService:GetAsync("http://localhost:34990/<repo path>")` (127.0.0.1 is blocked, localhost is not) and set Source
+   (tools/studio/localsync.luau). A Source over 200k chars is refused: emit compact rows (lab_dress Dress tuples).
+4. `require(Build.X:Clone())` for every module you just changed (a required module caches its old table); a module that
+   requires its siblings via script.Parent (Remodel, LabZ1, GrimePass) is cloned, RENAMED and parented beside the original,
+   then required (in place it may be the cached old copy).
+5. Kits: modules authored AT THE ORIGIN (wall face z 0, room side -Z, floor y 0) -> `bw_dress_export.py` KIT=<letter> ->
+   upload; `Remodel.assemble` gives one Model per module with pivot at the origin -> clone + PivotTo many times (instancing).
+   Stretch a bay to fit with per-part Size/position scaling in model space (0.8-1.2 only).
+6. Open Cloud upload from a LOCAL-file Studio fails (no asset scope): call open_cloud_invoke through a cloud-place Studio
+   id (read-only use of that window; it edits nothing there).
+7. Gates: `tools/review/lab_routes.luau` (real agent, every leg) after the shell AND after the dressing (colliders + rails
+   change it; it also fails any wall module with no shell wall behind it, WALL_LOOSE); sweep.luau's room-join clips, Map 1 wall-buys and y-0 routes are false positives on this map.
+8. Look: LookLibrary.apply(level, "Lab") + GrimePass (Lab entry; walls = Structure.LabShell, areas = LabDressLayout.GrimeAreas).
+   Judge BOTH power states (Main off = Backup only) and take each Edit capture twice after a big camera move.

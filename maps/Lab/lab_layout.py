@@ -21,10 +21,10 @@ PAL = {
     'decon_wall': ('SmoothPlastic', 176, 180, 178), 'decon_floor': ('CeramicTiles', 150, 154, 152), 'decon_ceil': ('SmoothPlastic', 120, 124, 124),
     'wing_wall': ('SmoothPlastic', 58, 66, 70), 'wing_floor': ('CeramicTiles', 44, 50, 52), 'wing_ceil': ('Concrete', 50, 54, 56),
     'cafe_wall': ('Plaster', 150, 140, 124), 'cafe_floor': ('Concrete', 112, 108, 100), 'cafe_ceil': ('SmoothPlastic', 140, 136, 128),
-    'server_wall': ('SmoothPlastic', 46, 52, 58), 'server_floor': ('SmoothPlastic', 34, 38, 42), 'server_ceil': ('Concrete', 30, 33, 36),
+    'server_wall': ('SmoothPlastic', 46, 52, 58), 'server_floor': ('DiamondPlate', 60, 64, 68), 'server_ceil': ('Concrete', 30, 33, 36),
     'core_wall': ('Concrete', 78, 82, 84), 'core_floor': ('Concrete', 66, 70, 72), 'core_ceil': ('Concrete', 44, 48, 50),
     'hall_wall': ('SmoothPlastic', 96, 104, 106), 'hall_floor': ('Concrete', 70, 74, 74), 'hall_ceil': ('Concrete', 52, 56, 58),
-    'obs_wall': ('SmoothPlastic', 40, 45, 50), 'obs_floor': ('SmoothPlastic', 30, 33, 36), 'obs_ceil': ('SmoothPlastic', 48, 52, 56),
+    'obs_wall': ('SmoothPlastic', 40, 45, 50), 'obs_floor': ('Concrete', 68, 70, 72), 'obs_ceil': ('SmoothPlastic', 48, 52, 56),
     'steel': ('SmoothPlastic', 88, 94, 100), 'grate': ('DiamondPlate', 70, 76, 82), 'rail': ('SmoothPlastic', 196, 160, 52),
     'glass': ('Glass', 150, 184, 196), 'fill': ('Concrete', 60, 62, 64), 'lab1': ('SmoothPlastic', 150, 150, 146),
 }
@@ -66,7 +66,7 @@ ROOMS = {}
 def room(name, zone, x0, x1, z0, z1, floor, roof, pal, skip='', holes=None, floor_slab=True, roof_slab=True, label=None, wall_floor=None):
     """holes: {'N'|'S'|'E'|'W': [(u0, u1, y0, y1)]} with u = x on N/S walls, z on E/W walls (absolute). N = +z, S = -z,
     W = +x (west, left walking in), E = -x"""
-    holes = holes or {}; ROOMS[name] = dict(zone=zone, r=(x0, x1, z0, z1), f=floor, top=roof)
+    holes = holes or {}; ROOMS[name] = dict(zone=zone, r=(x0, x1, z0, z1), f=floor, top=roof, skip=skip, holes=holes, wf=wall_floor)
     y0, y1 = (wall_floor if wall_floor is not None else floor) - 1.0, roof + 1.0
 
     def ext(side, at):            # does side's wall close the corner at u = at?
@@ -260,8 +260,8 @@ box('Server_VPortHead', 'Server', 'wall', (0, F + 22.5, (VNZ + SZ0 - T) / 2), (2
 # the cold-aisle catwalk (+16) along the N wall with two stairs
 CW = F + 16
 box('Server_Catwalk', 'Server', 'floor', (37, CW - .4, 491), (150, .8, 10), 'grate')
-stair('Server_CatStairA', 'Server', 104, 112, 452, 486, F, CW, 'z+', 'steel')
-stair('Server_CatStairB', 'Server', -30, -22, 452, 486, F, CW, 'z+', 'steel')
+stair('Server_CatStairA', 'Server', 104, 112, 452, 486, F, CW, 'z+', 'grate')
+stair('Server_CatStairB', 'Server', -30, -22, 452, 486, F, CW, 'z+', 'grate')
 hook('Terminal', 'T1', (40, F, 466), 90, Id='T1')
 hook('Terminal', 'T2', (20, CW, 488.5), 0, Id='T2')
 hook('Terminal', 'T3', (0, F, 440), 0, Id='T3')
@@ -317,7 +317,7 @@ def seg_holes(th0, th1):
     def inside(c, ha): return abs((mid - c + 180) % 360 - 180) < ha
     for th, (y0, y1) in VPORTS.items():
         if inside(th, VP): out.append((y0, y1))
-    if inside(ROD_TH, VP): out.append((F, RB_Y1))
+    if inside(ROD_TH, VP): out.append((F - .06, RB_Y1 + .06))   # (off the bay's floor top / roof underside: no coplanar faces)
     if inside(0, OBS_HA): out.append((OBS_Y - 1, OBS_Y + 15))
     return out
 
@@ -359,15 +359,15 @@ def flight(name, th, rc, ya, yb, length, width=6.0, land=(True, True)):
         box('%s_T%d' % (name, i), 'Core', 'stair', (c[0] + tang[0] * o, top - .4, c[2] + tang[1] * o), (width, .8, run + .05), 'grate', yaw=th + 90)
     for k, (end, y) in enumerate(((-1, ya), (1, yb))):
         if not land[k]: continue
-        o = end * (length / 2 + 2.5); p = (c[0] + tang[0] * o, y - .42, c[2] + tang[1] * o)
+        o = end * (length / 2 + 2.5); p = (c[0] + tang[0] * o + math.sin(t) * 2.5, y - .42, c[2] + tang[1] * o + math.cos(t) * 2.5)   # 2.5 outward: it laps the deck's inner edge
         box('%s_L%d' % (name, k), 'Core', 'floor', p, (width + 8, .8, 5.2), 'grate', yaw=th + 90)
     STAIRS.append(dict(name=name, th=th, rc=rc, ya=ya, yb=yb, L=length))
 
 
 flight('Core_FlightPitW', 90, 52.0, PIT, RING0, 44, land=(False, True))       # pit <-> ring 0 (west + east)
 flight('Core_FlightPitE', 270, 52.0, RING0, PIT, 44, land=(True, False))
-flight('Core_Flight18S', 160, 55.0, RING0, RING18, 34)                         # ring 0 -> +18
-flight('Core_Flight18N', 340, 55.0, RING18, RING0, 34)
+flight('Core_Flight18S', 160, 52.5, RING0, RING18, 34)                         # ring 0 -> +18 (rc 52.5: the agent clears ring 18's inner edge over the top half)
+flight('Core_Flight18N', 340, 52.5, RING18, RING0, 34)
 flight('Core_Flight36W', 110, 56.0, RING18, RING36, 34)                        # +18 -> +36
 flight('Core_Flight36E', 250, 56.0, RING36, RING18, 34)
 hook('CoreCentre', 'CoreCentre', (CORE[0], PIT, CORE[1]), 0, Radius=COL_R, PitY=PIT, Ring0=RING0, Ring18=RING18, Ring36=RING36, Roof=CROOF)
@@ -499,6 +499,17 @@ if __name__ == '__main__':
     md += ['', '## Lights (power states)', '',
            '`Level1.Lights.Z<n>` holds every fixture of zone n: a ghost Part with the light, attrs `Group` = `Backup` | `Main` |',
            '`Accent` and `Zone`. Build state = no power: `Backup` lit, `Main` lit but meant to be switched OFF by the objective',
-           'system at match start and ON at backup / full power as it decides; `Accent` = emissive set pieces (tanks, screens).', '']
+           'system at match start and ON at backup / full power as it decides; `Accent` = emissive set pieces (tanks, screens).',
+           'Until then the existing client `World/Power` drives them by workspace attr `Power`: Main parts are tagged `PowerLight`,',
+           'Backup `EmergencyLight`, the ceiling troffer lenses `PowerNeon`. Fixtures with attr `Flicker = true` stutter (World/LabFX).', '',
+           '## Dressing (`Structure.LabDress.Z<n>`, Build/BuildLab.dress() from maps/Lab/lab_dress.py)', '',
+           'Kit models carry attr `Zone`; the ones that stand on a hook carry attr `Hook` = the hook name: `Tank` / `TankBroken`',
+           '(Tank_*, TankBig; intact tanks also get `TankGlass_<hook>` parts), `Console` (Terminal hooks T1..T3), `LiftPlatform`',
+           '(the platform mesh: move it with the LiftPlatform hook), `Clamp` (Clamp1..6). Props players bump into have one',
+           'invisible `Collider` box child. The containment column = `ColRib_*` + `ColPane_*` parts (collide) + `ColBand` meshes.', '',
+           '## FX anchors (`Level1.FX`, client World/LabFX)', '',
+           'Ghost parts `FX_<Kind>_<n>`: attr `FX` (Steam, Coolant, Sparks, Beacon, Shower, Gas, Drip, TankLife, Screen, ColdAisle,',
+           'PoolGlow, Arcs, Dust, Cryo, Fog), `Zone`, optional `Floor`, `To` (Arcs), `Rate`, `Off` (true = stopped: e.g. a coolant',
+           'leak once its cell is in). Size = the volume; LookVector = the jet / pour direction (Steam leaks from the back face).', '']
     open(os.path.join(HERE, '..', '..', 'assets', 'design', 'Map3', 'HOOKS.md'), 'w', encoding='utf-8', newline='\n').write('\n'.join(md) + '\n')
     print('boxes', len(BOXES), 'hooks', len(HOOKS), 'spawns', len(SPAWNS), 'zones', len(ZONES), 'doors', len(DOORS))

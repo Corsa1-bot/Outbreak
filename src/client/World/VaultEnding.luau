@@ -241,12 +241,44 @@ local function vignette(radius: number, strength: number)
 	end
 end
 local flashF = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 4, Parent = gui })
+-- the CLICK / TAP ring (user 2026-12-18 "a more wow looking design to click that shows the progress ... a circle expanding
+-- in it"): a ring, a warm disc that grows inside it with each click, 6 pips round it, a shock ring per click
+local RING = 132
+local ringBox = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.7), Size = UDim2.fromOffset(RING, RING),
+	BackgroundTransparency = 1, ZIndex = 5, Parent = gui,
+})
+local ringScale = new("UIScale", { Parent = ringBox })
+local ringBack = new("Frame", {
+	Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, ZIndex = 5, Parent = ringBox,
+}, { new("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+local ringEdge = new("Frame", {
+	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 7, Parent = ringBox,
+}, { new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), new("UIStroke", { Color = Color3.fromRGB(255, 244, 228), Thickness = 4, Transparency = 1 }) })
+local ringFill = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0, 0),
+	BackgroundColor3 = Color3.fromRGB(255, 214, 150), BackgroundTransparency = 1, ZIndex = 6, Parent = ringBox,
+}, { new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), new("UIGradient", {
+	Color = ColorSequence.new(Color3.fromRGB(255, 250, 236), Color3.fromRGB(255, 176, 92)), Rotation = 90,
+}) })
+local ringShock = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1, ZIndex = 7, Parent = ringBox,
+}, { new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), new("UIStroke", { Color = Color3.fromRGB(255, 226, 170), Thickness = 3, Transparency = 1 }) })
+local pips = {}
+for i = 1, 6 do
+	local a = math.rad(-90 + (i - 1) * 60)
+	table.insert(pips, new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.cos(a) * (RING / 2 + 16), 0.5, math.sin(a) * (RING / 2 + 16)),
+		Size = UDim2.fromOffset(11, 11), BackgroundColor3 = Color3.fromRGB(255, 244, 228), BackgroundTransparency = 1, ZIndex = 7, Parent = ringBox,
+	}, { new("UICorner", { CornerRadius = UDim.new(0.5, 0) }) }))
+end
 local hint = new("TextLabel", {
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.8), Size = UDim2.fromOffset(300, 40),
-	BackgroundTransparency = 1, Text = "CLICK", TextSize = 30, FontFace = Theme.Font, TextColor3 = Color3.new(1, 1, 1),
-	TextTransparency = 1, ZIndex = 5, Parent = gui,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 26), Size = UDim2.fromOffset(300, 34),
+	BackgroundTransparency = 1, Text = "CLICK", TextSize = 28, FontFace = Theme.Font, TextColor3 = Color3.new(1, 1, 1),
+	TextTransparency = 1, ZIndex = 7, Parent = ringBox,
 }, { new("UIStroke", { Color = Theme.Ink, Thickness = 2, Transparency = 1 }) })
-local hintScale = new("UIScale", { Parent = hint })
+local hintScale = ringScale
 local black = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 2, Parent = gui })
 local bars = {}
 for _, y in { 0, 1 } do
@@ -619,6 +651,9 @@ local function play()
 		-- ================================================================ PHASE 2 (see P2 at the top)
 		local p2: any = nil -- set on its first frame
 		local clicks, pull = 0, 0
+		local shockAge, ringAlpha, doneAge = 9, 1, -1
+		local fovKick = 0
+		local pistolCf = CFrame.new(0, -500, 0)
 		local floorEnd: number? = nil
 		local push, pushV = 0, 0
 		local nextHeart = 0
@@ -690,7 +725,8 @@ local function play()
 				clicks += 1
 				pushV += 3.2
 				shake2 += 0.35
-				hintScale.Scale = 1.25
+				hintScale.Scale = 1.14
+				shockAge = 0
 				local g = Sfx.play("BodyHit")
 				if g then
 					g.Volume *= 0.5
@@ -773,10 +809,10 @@ local function play()
 			if not p2 then
 				local eye0 = lastCamCf.Position
 				local eye = Vector3.new(eye0.X - 0.15, F + 0.95, eye0.Z - 1.7)
-				local pinPos = eye + Vector3.new(0.15, 2.35, 1.75) -- (its root over our chest: the head ~2 over the lens)
+				local pinPos = eye + Vector3.new(0.15, 3.1, 2.3) -- (user: "too close": its head ~3 off the lens) -- (its root over our chest: the head ~2 over the lens)
 				p2 = {
 					cam0 = lastCamCf, grip0 = lastGrip, subj0 = subject.root.CFrame, eye = eye,
-					pin = CFrame.lookAt(pinPos, pinPos - Vector3.zAxis) * CFrame.Angles(rad(-74), 0, 0), -- (face down at us, head toward ours)
+					pin = CFrame.lookAt(pinPos, pinPos - Vector3.zAxis) * CFrame.Angles(rad(-66), 0, 0), -- (face down at us, propped on its arms)
 					rifleEnd = CFrame.lookAt(eye + Vector3.new(-3.7, 0.22 - 0.95, 3.4), eye + Vector3.new(-3.2, 0.22 - 0.95, 4.4)) * CFrame.Angles(0, 0, rad(88)),
 					floorAt = T.fall + P2.fall + P2.floorIn,
 				}
@@ -801,7 +837,7 @@ local function play()
 				pull += (want - pull) * math.min(1, sdt * 7)
 				if pull > 0.985 and t > floorAt then
 					floorEnd = t
-					shotAt = t + 0.28
+					shotAt = t + 0.5 -- (the draw, in slow-mo)
 				end
 			end
 			local shot = shotAt
@@ -891,12 +927,16 @@ local function play()
 			flashF.BackgroundTransparency = math.min(1, flashF.BackgroundTransparency + dt * 5)
 			camera.CameraType = Enum.CameraType.Scriptable
 			camera.CFrame = camCf
+			camera.FieldOfView += fovKick
+			fovKick *= math.exp(-dt * 4)
 			fillHost.CFrame = camCf * CFrame.new(-0.8, -1.2, 0.4)
 			faceFill.Brightness = if t < U0 then 0.9 * span(t, T.fall, land) else 0
 
 			if shot and not p2.atShot and t >= shot - 0.02 then
 				p2.pinAtShot = subject.root.CFrame
 				p2.jawAtShot = head.CFrame * Vector3.new(0, -0.95, -0.25)
+				p2.faceAtShot = head.CFrame * Vector3.new(0, -0.25, -0.75)
+				p2.headAtShot = head.Position
 				local at = {}
 				for name in LIMP do
 					local j = subject.joints[name]
@@ -912,41 +952,40 @@ local function play()
 			push += pushV * sdt
 			pushV += (-push * 60 - pushV * 9) * sdt
 			local tt = t - T.fall
-			local snapPh = (tt * 1.9 + 0.35 * math.noise(tt * 0.7, 4.4)) % 1
-			local snap = if snapPh < 0.2 then math.sin(snapPh / 0.2 * math.pi) else 0
+			local snapPh = (tt * 1.15) % 1
+			local snap = if snapPh < 0.34 then math.sin(snapPh / 0.34 * math.pi) ^ 2 else 0
 			if t < (shot or math.huge) then
 				-- rides us down: from where the lunge left it to on top (follows the falling eye)
 				local u = ease(span(t, T.fall, T.fall + P2.fall * 0.85))
 				local pin: CFrame = p2.pin
-				local struggle = CFrame.new(math.noise(tt * 2.3, 1.1) * 0.12, -0.25 * snap + 0.1 * math.noise(tt * 3, 2), 0.18 * snap) -- (it lunges down at the snaps)
+				local struggle = CFrame.new(0.06 * math.sin(tt * 1.3), -0.35 * snap + 0.05 * math.sin(tt * 2.4), 0.2 * snap) -- (it lunges down at the snaps)
 				pinNow = pin * struggle * CFrame.new(0, 0, math.max(push, 0) * 0.35) * CFrame.Angles(-rad(4) * snap + rad(6) * math.max(push, 0), 0, 0)
 				local from: CFrame = p2.subj0
 				local cf = from:Lerp(pinNow, u)
 				subject.root.CFrame = cf + Vector3.new(0, 0.7 * math.sin(math.pi * u) * (1 - u), 0)
 				-- the keys, then the struggle round them (arms clawing out of step, the head snapping)
+				-- the press (user 2026-12-18 "arms flailing too much", "head glitching"): arms braced down on us with a slow
+				-- heave, the head lunging in on the snaps (eased, no fast noise)
+				local heave = math.sin(tt * 2.4)
 				jointsFrom(SUBJ2, tt, function(name, x, y, z)
 					if tt < 0.45 then
 						return x, y, z
 					end
-					local q = tt - 0.45
+					local q = math.min((tt - 0.45) / 0.3, 1)
 					if name == "RightShoulder" then
-						x += 14 * math.sin(q * 6.3) - 8 * snap
-					elseif name == "RightElbow" then
-						x += 18 * math.sin(q * 6.3 + 1.2)
+						x += q * (3 * heave - 5 * snap)
 					elseif name == "LeftShoulder" then
-						x += 11 * math.sin(q * 5.1 + 2) - 6 * snap
-						z += 6 * math.sin(q * 3.7)
+						x += q * (-2.5 * heave - 4 * snap)
+					elseif name == "RightElbow" then
+						x += q * (4 * heave + 6 * snap)
 					elseif name == "LeftElbow" then
-						x += 14 * math.sin(q * 5.1 + 0.4)
+						x += q * (-3 * heave + 5 * snap)
 					elseif name == "Neck" then
-						x += -16 * snap + 3 * math.noise(q * 9, 1)
-						y += 12 * math.noise(q * 2.1, 6) + 4 * math.noise(q * 11, 3)
-						z += 8 * math.noise(q * 1.7, 8)
+						x += q * (-12 * snap)
+						y += q * 7 * math.sin(tt * 0.9 + 1)
+						z += q * 4 * math.sin(tt * 0.7)
 					elseif name == "Waist" then
-						x += -6 * snap + 4 * math.sin(q * 3)
-						y += 5 * math.noise(q * 1.3, 5)
-					elseif name == "RightWrist" or name == "LeftWrist" then
-						x += 10 * math.noise(q * 8, if name == "RightWrist" then 2 else 7)
+						x += q * (-5 * snap + 2 * heave)
 					end
 					return x, y, z
 				end)
@@ -1011,26 +1050,44 @@ local function play()
 
 			-- ---- our arms: the left forearm in its chest, the right bringing the pistol up under its jaw
 			if t >= knock and t < U0 then
-				local chestPt = subject.root.CFrame * Vector3.new(0, 1.0, -0.55)
+				-- both forearms hold it off (left in its chest, right at its shoulder), each click a shove; then the right
+				-- drops away and comes back up from the right with the pistol, in slow-mo, into its face
+				local push2 = math.max(push, 0) * 0.25
+				local chestPt = subject.root.CFrame * Vector3.new(0.15, 0.9, -0.6) + camCf.UpVector * 0 + (camCf.Position - subject.root.Position).Unit * -push2
 				if shot and t > shot then
-					chestPt = chestPt:Lerp(camCf * Vector3.new(-0.9, -0.6, -1.6), ease(span(t, shot, shot + 0.5)))
+					chestPt = chestPt:Lerp(camCf * Vector3.new(-0.9, -0.8, -1.4), ease(span(t, shot, shot + 0.5)))
 				end
 				local lSh = camCf * Vector3.new(-1.25, -1.7, 0.6)
 				placeArm("LeftArm", chestPt, (lSh - chestPt).Unit, camCf.UpVector)
-				local pp = if shot then 1 else pull
-				local holster = camCf * Vector3.new(1.5, -2.5, -0.3)
-				local jaw = head.CFrame * Vector3.new(0, -0.95, -0.25)
-				if shot and t > shot then
-					jaw = p2.jawAtShot
-				end
-				local ep = ease(pp)
-				local handAt = holster:Lerp(jaw - (jaw - camCf.Position).Unit * 0.9, ep) + camCf.RightVector * 0.7 * math.sin(math.pi * ep)
-				handAt += Vector3.new(math.noise(t * 14, 4) * 0.05, math.noise(t * 12, 8) * 0.05, 0) * (1 - ep * 0.5)
 				local rSh = camCf * Vector3.new(1.3, -1.7, 0.7)
+				local brace = subject.root.CFrame * Vector3.new(-0.7, 1.25, -0.55)
+				local holster = camCf * Vector3.new(2.6, -1.9, -0.9)
+				local fe = floorEnd
+				local face = (if shot and t > shot then p2.faceAtShot else head.CFrame * Vector3.new(0, -0.25, -0.75)) :: Vector3
+				local aimPt = (if shot and t > shot then p2.headAtShot else head.Position) :: Vector3
+				local handAt: Vector3
+				local showGun = false
+				if not fe then
+					handAt = brace
+				else
+					local d = span(t, fe, (shot or fe + 0.5))
+					if d < 0.3 then
+						handAt = brace:Lerp(holster, ease(d / 0.3))
+					else
+						local e = ease((d - 0.3) / 0.7)
+						local muzzleAt = face:Lerp(camCf.Position, 0.32)
+						handAt = holster:Lerp(muzzleAt, e) + camCf.UpVector * -0.5 * math.sin(math.pi * e)
+						showGun = true
+					end
+				end
 				placeArm("RightArm", handAt, (rSh - handAt).Unit, camCf.UpVector)
-				local aimAt = if shot and t > shot then jaw + Vector3.new(0, 1, 0) else head.Position
-				local recoil = if shot and t > shot then CFrame.Angles(rad(-24) * math.exp(-(t - shot) * 6), 0, 0) else CFrame.identity
-				pistol.place(CFrame.lookAt(handAt, aimAt, camCf.UpVector) * recoil)
+				if showGun or (shot and t >= shot) then
+					local recoil = if shot and t > shot then CFrame.new(0, 0, 0.35 * math.exp(-(t - shot) * 7)) * CFrame.Angles(rad(28) * math.exp(-(t - shot) * 6), 0, 0) else CFrame.identity
+					pistolCf = CFrame.lookAt(handAt, aimPt, camCf.UpVector) * recoil
+				else
+					pistolCf = CFrame.new(0, -500, 0)
+				end
+				pistol.place(pistolCf)
 			elseif t >= U0 then
 				pistol.place(CFrame.new(0, -500, 0))
 				if t >= grab0 then
@@ -1052,11 +1109,14 @@ local function play()
 			-- ---- the shot
 			if shot then
 				once("fire", shot, t, function()
-					local muzzle = if pistol.muzzle then (CFrame.lookAt(p2.jawAtShot or head.Position, head.Position) * pistol.muzzle).Position else head.Position
+					local muzzle = if pistol.muzzle then (pistolCf * pistol.muzzle).Position else pistolCf.Position
 					flashPart.CFrame = CFrame.new(muzzle)
-					flashLight.Brightness = 7
-					flashF.BackgroundTransparency = 0.55
-					shake2 += 1.3
+					flashPart.Size = Vector3.one * 1.3
+					flashLight.Brightness = 12
+					flashLight.Range = 22
+					flashF.BackgroundTransparency = 0.15
+					shake2 += 3
+					fovKick = 8
 					Sfx.play("PistolFire")
 					local r = Sfx.play("EarRing")
 					if r then
@@ -1092,7 +1152,7 @@ local function play()
 					end
 				end)
 				flashLight.Brightness = math.max(0, flashLight.Brightness - sdt * 50)
-				flashPart.Transparency = if t < shot + 0.05 then 0 else 1
+				flashPart.Transparency = if t >= shot and t < shot + 0.06 then 0 else 1
 			end
 			for _, c in chunks do
 				c.age += sdt
@@ -1110,8 +1170,31 @@ local function play()
 			-- ---- the click hint + the heart + the vignette while pinned
 			local pinned = t >= floorAt and not floorEnd
 			hint.Text = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "TAP" else "CLICK"
-			local ht = if pinned then 0.15 + 0.25 * (0.5 + 0.5 * math.sin(t * 9)) else 1
-			hint.TextTransparency += (ht - hint.TextTransparency) * math.min(1, dt * 10)
+			-- in while pinned, a bright pop when it fills, then gone
+			if floorEnd and doneAge < 0 then
+				doneAge = 0
+				hintScale.Scale = 1.35
+			end
+			if doneAge >= 0 then
+				doneAge += dt
+			end
+			local want = if pinned then 0 elseif doneAge >= 0 then math.clamp(doneAge / 0.35, 0, 1) else 1
+			ringAlpha += (want - ringAlpha) * math.min(1, dt * (if pinned then 8 else 14))
+			local beat = 0.5 + 0.5 * math.sin(t * 9)
+			local prog = math.clamp(if doneAge >= 0 then 1 else pull, 0, 1)
+			ringFill.Size = UDim2.fromScale(0.08 + 0.92 * prog, 0.08 + 0.92 * prog)
+			ringFill.BackgroundTransparency = ringAlpha + (1 - ringAlpha) * (0.12 + 0.12 * beat * (1 - prog))
+			ringBack.BackgroundTransparency = 0.55 + 0.45 * ringAlpha
+			ringEdge:FindFirstChildOfClass("UIStroke").Transparency = ringAlpha + (1 - ringAlpha) * 0.1 * beat
+			for i, pip in pips do
+				local lit = clicks >= i or prog >= i / 6 - 0.01
+				pip.BackgroundTransparency = ringAlpha + (1 - ringAlpha) * (if lit then 0 else 0.7)
+			end
+			shockAge += dt
+			local sh = math.clamp(shockAge / 0.35, 0, 1)
+			ringShock.Size = UDim2.fromScale(1 + 0.7 * sh, 1 + 0.7 * sh)
+			ringShock:FindFirstChildOfClass("UIStroke").Transparency = math.max(ringAlpha, sh)
+			hint.TextTransparency = ringAlpha + (1 - ringAlpha) * 0.2 * beat
 			hint:FindFirstChildOfClass("UIStroke").Transparency = hint.TextTransparency
 			hintScale.Scale += (1 - hintScale.Scale) * math.min(1, dt * 12)
 			if pinned and t >= nextHeart then
@@ -1210,7 +1293,7 @@ local function play()
 			local rate = 1 - (1 - SLOW.k) * math.min(span(tScene, SLOW.a - SLOW.ramp, SLOW.a + SLOW.ramp), 1 - span(tScene, SLOW.b - SLOW.ramp, SLOW.b + SLOW.ramp))
 			local sa = shotAt
 			if sa then -- (the shot: 0.3x for half a second)
-				rate *= 1 - 0.7 * math.min(span(tScene, sa - 0.04, sa), 1 - span(tScene, sa + 0.45, sa + 0.6))
+				rate *= 1 - 0.72 * math.min(span(tScene, sa - 0.5, sa - 0.42), 1 - span(tScene, sa + 0.45, sa + 0.65))
 			end
 			tScene += dt * rate
 			local t = tScene

@@ -942,8 +942,8 @@ local function play()
 						pos += Vector3.new(math.sin(l * 5.2) * 0.03, (math.cos(l * 10.4) - 1) * 0.03, 0) * wk
 						tgt = tgt:Lerp(Vector3.new(0, F + 4.2, 202), ease(span(l, 0, 0.9)))
 					else
-						local hd: Vector3 = if activeTube then activeTube.head else Vector3.new(0, -47, 227)
-						local lk = { { 2.5, 0, -55, 227 }, { 3.8, 0, -49, 227 }, { 4.6, hd.X, hd.Y, hd.Z } }
+						local hd: Vector3 = if activeTube then activeTube.head else Vector3.new(0, -36, 227)
+						local lk = { { 2.5, 0, -47, 227 }, { 3.8, 0, -41, 227 }, { 4.6, hd.X, hd.Y, hd.Z } }
 						pos = WINCAM + Vector3.new(0, 0, 0.12 * ease(span(l, 5.4, 7.3)))
 						tgt = Vector3.new(track(lk, l, 2), track(lk, l, 3), track(lk, l, 4))
 					end
@@ -955,6 +955,7 @@ local function play()
 				blur.Size = math.max(0, blur.Size - dt * 20)
 				-- two pushes: onto the glass (the eyes come through), then onto it (its outline)
 				camera.FieldOfView = 70 - (if t >= L0 + 2.5 then 18 * ease(span(t, L0 + 2.7, L0 + 4.6)) + 22 * ease(span(t, L0 + 5.4, L0 + 7.3)) else 0)
+					- (if activeTube then 7 * activeTube.punch else 0) -- (the wake: a hard punch-in)
 			end
 			-- shakes: the floor, each click, the shot
 			if t >= land then
@@ -1504,8 +1505,8 @@ local function play()
 				if activeTube then
 					activeTube.update(l - 2.3, dt, { zoom = span(l, 2.5, 7.3), eyes = o, outline = ease(span(l, 5.7, 7.2)) })
 				end
-				once("wake", L0 + 5.4, t, function()
-					shake2 += 0.7
+				once("wake", L0 + 5.45, t, function()
+					shake2 += 1.3
 				end)
 				for _, e in eyes do
 					e.Transparency = 1

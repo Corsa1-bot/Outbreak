@@ -458,6 +458,8 @@ return {
 	TubeSting = { Id = 9125404320, Volume = 0.9, Pitch = 0.5 }, -- (BossSting low)
 	TubeBreath = { Id = 9114628321, Volume = 0.55, Pitch = 0.6 }, -- (Goliath Vocal: a throaty breath as the eyes slit)
 	TubeWake = { Id = 9125474235, Volume = 1, Pitch = 0.42 }, -- (Pterodactyl Screech way down: a deep, muffled shriek)
+	TubeCrack = { Id = 9114858761, Volume = 1, Pitch = 0.7, Length = 1.5 }, -- (Ice Crack low: the tank glass giving)
+	TubeKlaxon = { Id = 9119662416, Volume = 0.55, Pitch = 0.9, Length = 2.4 }, -- (the containment klaxon, one blast)
 	TubeWakeLow = { Id = 9113627538, Volume = 0.9, Pitch = 0.48 }, -- (Bull Bellows slowed: the weight under it)
 	DistantGroan = { Id = 9114628818, Volume = 0.35, Pitch = 0.7, Vary = 0.1, Group = "Ambience" },
 	-- Blackwell ambience (World/Ambience, 2026-12-14 "our ambience we have in map 1 introduce into map 2"): an indoor

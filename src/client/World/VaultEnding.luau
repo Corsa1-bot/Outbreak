@@ -826,9 +826,17 @@ local function play()
 	running = false
 end
 
--- (the vault cutscene hands over here; for now the Dev hook only)
+-- World/VaultCutscene hands over here after the door (user 2026-12-18 "after opening vault it just ends the game
+-- instead of showing the cinematic"): plays it through and returns once everything is handed back
 VaultEnding.play = function()
 	task.spawn(play)
+end
+function VaultEnding.run()
+	if running then
+		return
+	end
+	stopReq, holdAt = false, nil
+	play()
 end
 
 function VaultEnding.start()

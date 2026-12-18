@@ -9,18 +9,20 @@
 --     prompt "PICK UP KEY BLADE". A checklist, not a craft (user 2026-12-13: the Key Jig + its 45 s defence were cut as a
 --     "boring step"): a part picked up counts for the whole team at once and for good (never carried, never re-dropped
 --     on a death or a leave), in any order; the HUD ticks it off (UI/KeyTracker).
---   The 4th part = the key is whole (user 2026-12-17, the vault ending, assets/design/VaultEnding/SHOTLIST.md): the
---     ESCAPE / ENDLESS vote queues for the round break (Services/EndChoice, like Last Stop's tower; attr ChoiceWait).
---     ESCAPE -> Stage "ready": the vault door says INSERT THE WARDEN'S KEY (HUD: take it to the vault). The first player
---     to use it starts Stage "cycling" (CycleAt, CutBy = that player = the cutscene's eyes): HoldTime s of the door
---     drawing its bolts while a horde pours in (Config.Hold). Then the cutscene for everyone (CutAt, CutFrom = how far
---     in it starts), then Match ends the run as a WIN. ENDLESS -> attr Endless, the door stays shut.
+--   The 4th part = the key is whole (user 2026-12-17, the vault ending, assets/design/VaultEnding/SHOTLIST.md; order
+--     changed 2026-12-18: "the key needs to be put in first BEFORE the screen comes up"): Stage "ready" at once, the
+--     vault door says INSERT THE WARDEN'S KEY (HUD: take it to the vault; the keyhole glows, client World/VaultCutscene).
+--     The first player to use it starts Stage "cycling" (CycleAt, CutBy = that player = the cutscene's eyes): HoldTime s
+--     of the door drawing its bolts while a horde pours in (Config.Hold). Then Stage "choice": the ESCAPE / ENDLESS
+--     vote (Services/EndChoice, the horde frozen). ESCAPE -> the door blasts open for everyone (CutAt, CutFrom = how far
+--     in it starts), the walk into Map 3 (client World/VaultEnding), the card, then Match ends the run as a WIN.
+--     ENDLESS -> Stage "endless", attr Endless, the door stays shut and the match goes on.
 --   The vault door (map prop VaultDoor, back of Sub-Level B) carries a prompt that says what opens it (user 2026-12-13):
 --     "NEEDS THE WARDEN'S KEY" / "KEY PARTS n/4", Kind "VaultDoor" (client World/Progress: a locked rattle + toast on E);
 --     off once the key is whole (the cutscene opens it).
 --   Dying on round FinalRound restarts it (Match asks WardenKey.retry); workspace attr Hardcore = true: game over.
 -- State for late joiners: ReplicatedStorage.WardenKey attrs: <Piece> = "" | "World" | "Have", <Piece>By (finder's name),
--- <Piece>Id (UserId), Stage = "parts" | "full" | "ready" | "cycling", ChoiceWait, Endless, CycleAt, CutBy (UserId),
+-- <Piece>Id (UserId), Stage = "parts" | "full" | "ready" | "cycling" | "choice" | "endless", Endless, CycleAt, CutBy (UserId),
 -- CutAt (server time), CutFrom (s into the cutscene). News: remote WardenKey { kind = "Loot" | "Found" |
 -- "Full" | "Retry", piece?, by?, n? }.
 -- Studio hook: workspace attr DevKey = "blade" | "seal" | "chip" | "core" (drop it 8 studs in front of player 1, the boss
@@ -151,27 +153,9 @@ local function completeKey(why: string)
 	news({ kind = "Full" })
 	print("[WardenKey] the key is whole: " .. why)
 	refreshDoor()
-	-- the vote waits for the round break (Match: EndChoice.atBreak); ESCAPE sends the key down to the vault
-	if EndChoice.queue({
-		map = "Blackwell",
-		title = "THE KEY IS WHOLE",
-		escapeLabel = "OPEN THE VAULT",
-		escapeDesc = "TAKE THE KEY DOWN TO THE VAULT AND END THE RUN",
-		endlessDesc = "KEEP FIGHTING FOR MORE XP",
-		onOpen = function()
-			state:SetAttribute("ChoiceWait", nil)
-		end,
-		onEscape = function()
-			ready("ESCAPE voted")
-		end,
-		onEndless = function()
-			state:SetAttribute("Endless", true)
-		end,
-	}) then
-		state:SetAttribute("ChoiceWait", true)
-	else
-		ready("no vote to wait for")
-	end
+	-- (user 2026-12-18: "the key needs to be put in first BEFORE the screen comes up"): the door takes the key at once;
+	-- the ESCAPE / ENDLESS vote comes after the hold-out (insert -> choose)
+	ready("the key is whole")
 end
 
 -- ESCAPE: the door takes the key
@@ -199,7 +183,38 @@ local function standingPov(first: Player?): Player?
 	return nil
 end
 
--- the key goes in: the door draws its bolts for HoldTime s while the horde comes (the final stand)
+-- the door has drawn its bolts: ESCAPE = the door blasts open (the cutscene, then the win), ENDLESS = it stays shut and
+-- the match goes on. The horde holds still while the screen is up (EndChoice).
+local function choose(player: Player)
+	stage = "choice"
+	state:SetAttribute("Stage", stage)
+	local function escape()
+		local pov = standingPov(player)
+		if not pov then
+			return -- everyone is down: Match ends the run as a loss
+		end
+		state:SetAttribute("CutBy", pov.UserId)
+		beginEnding(Config.CutFrom)
+	end
+	if not EndChoice.open({
+		map = "Blackwell",
+		title = "THE VAULT IS UNLOCKED",
+		escapeLabel = "OPEN THE VAULT",
+		escapeDesc = "BLAST THE VAULT OPEN AND END THE RUN",
+		endlessDesc = "KEEP FIGHTING FOR MORE XP",
+		onEscape = escape,
+		onEndless = function()
+			stage = "endless"
+			state:SetAttribute("Stage", stage)
+			state:SetAttribute("Endless", true)
+			print("[WardenKey] ENDLESS: the vault stays shut")
+		end,
+	}) then
+		escape() -- (no vote to hold: an ENDLESS earlier this match, or the choice is busy)
+	end
+end
+
+-- the key goes in: the door draws its bolts for HoldTime s while the horde comes (the final stand), then the vote
 function insert(player: Player)
 	if stage ~= "ready" or won or not Survivors.standing(player) or not playing() then
 		return
@@ -225,12 +240,10 @@ function insert(player: Player)
 		if my ~= gen or stage ~= "cycling" or not playing() then
 			return
 		end
-		local pov = standingPov(player)
-		if not pov then
+		if not standingPov(player) then
 			return -- everyone is down: Match ends the run as a loss
 		end
-		state:SetAttribute("CutBy", pov.UserId)
-		beginEnding(Config.CutFrom)
+		choose(player)
 	end)
 end
 
@@ -323,7 +336,8 @@ function beginEnding(from: number?)
 	won = true
 	EndChoice.win() -- (ends an ESCAPE's hold; Match sees WardenKey.won first and waits out the cutscene)
 	state:SetAttribute("CutFrom", from or 0)
-	endsAt = os.clock() + Config.CutsceneTime - (from or 0) + Config.EndCardTime
+	-- the door, then the walk into Map 3 (client World/VaultEnding, Config.WalkInTime), then the card
+	endsAt = os.clock() + Config.CutsceneTime - (from or 0) + Config.WalkInTime + Config.EndCardTime
 	for _, p in Players:GetPlayers() do
 		-- skippable once seen (saved flag; Studio never saves, so it is always fresh there)
 		p:SetAttribute("VaultCutSkip", PlayerData.flag(p, "SeenVaultCut"))

@@ -96,6 +96,7 @@ task.spawn(require(World.EvacHeli).start) -- Last Stop: the evac helicopter (fly
 task.spawn(require(World.EvacArrival).start) -- Last Stop: the heli's arrival cinematic (everyone, on the ESCAPE call)
 task.spawn(require(World.EvacCutscene).start) -- Last Stop: the first-person climb (the zombie on the ladder, the pistol)
 require(World.Fountain).start() -- Blackwell garden fountain: running water, splashes, ripples, water loop (always on)
+task.spawn(require(World.LabCore).start) -- Map 3: the core giant (Services/LabCore state + cues; Dev: workspace DevCore)
 require(Client.UI.VaultCards).start() -- its element / path card pop-up
 require(Client.UI.VaultBanner).start() -- a tier III made: banner for everyone + camera shake; a lost gun: toast
 require(World.CeilingGuard).start()

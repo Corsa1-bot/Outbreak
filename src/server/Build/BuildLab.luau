@@ -419,13 +419,19 @@ end
 
 -- ===================================================================================================== the depth pass
 -- Kit L (maps/Lab/lab_kit.py: 3-band wall bays, pilasters, ceiling bays, ducts, rails, ring braces, column bands, clamps)
--- and kit M (maps/Lab/lab_props.py: tanks, benches, racks, consoles, cafe, lift, decon arches ...) cloned from
--- ServerStorage.LabKitL / LabKitM at every placement of Build/LabDressLayout (maps/Lab/lab_dress.py). One mesh per module
+-- and kits M + N (maps/Lab/lab_props.py: tanks, benches, racks, consoles, cafe, lift, decon arches ... / N: the cafe's
+-- wreck layer + kitchen, the server room's trays + aisle tiles) cloned from ServerStorage.LabKitL / M / N at every placement of Build/LabDressLayout (maps/Lab/lab_dress.py). One mesh per module
 -- (instancing). Kit meshes are render-only; the props players bump into get ONE box collider each (clean pathing).
 local TINT = { [2] = { 1.12, 1.12, 1.1 }, [3] = { 0.86, 0.94, 0.98 }, [4] = { 1.08, 1, 0.9 }, [5] = { 0.7, 0.76, 0.82 }, [6] = { 0.9, 0.92, 0.92 },
 	[7] = { 0.78, 0.8, 0.86 }, [8] = { 0.96, 0.98, 0.98 }, [9] = { 0.8, 0.8, 0.8 } }
 local SOLID = { Tank = true, TankBroken = true, LabBench = true, Lockers = true, CafeTable = true, CafeTableTipped = true, Counter = true,
-	Vending = true, Rack = true, Console = true, Crates = true, Rail = true, Gurney = true }
+	Vending = true, Rack = true, Console = true, Crates = true, Rail = true, Gurney = true, RackOpen = true, Barricade = true, PrepTable = true,
+	KitchenRange = true, Shelving = true }
+-- the rack's colour roles (map3-polish: the kit export merged its shades into teal-grey groups): by the group's luminance,
+-- darkest = the plinth, mid = the cabinet body (matte charcoal), light = the door frame + slats (steel mid)
+local RACK = { Color3.fromRGB(20, 21, 23), Color3.fromRGB(30, 31, 35), Color3.fromRGB(98, 104, 112) }
+-- glow overrides per module (the kit's one LED colour): the aisle tiles' cold glow kept dim, the notice board's warm bulb
+local GLOW = { AisleTile = Color3.fromRGB(16, 62, 72), NoticeBoard = Color3.fromRGB(255, 206, 150) }
 local VARIANT = { Metal = "LK_PaintMetal", Concrete = "LK_Concrete", CeramicTiles = "LK_Tile", SmoothPlastic = "LK_PaintMetal", Plaster = "LK_Plaster" }
 
 local function glowy(c: Color3): boolean
@@ -440,13 +446,25 @@ local function finish(p: BasePart, zone: number, kit: string, k: string)
 	if glowy(p.Color) then
 		p.Material, p.MaterialVariant, p.CastShadow = Enum.Material.Neon, "", false
 		p.Name = "LabLens_Glow_" .. p.Name -- client Look keeps it Neon
+		if GLOW[k] then
+			p.Color = GLOW[k]
+		end
 		if k == "CeilBay" then -- the troffers glow only with power (World/Power)
 			CollectionService:AddTag(p, "PowerNeon")
 		end
 		return
 	end
-	if k == "Rack" and p.Material == Enum.Material.Fabric then -- the rack backs' drip streak read red-brown, rack after rack
-		p.Color = Color3.fromRGB(66, 66, 62)
+	if k == "Rack" or k == "RackOpen" then
+		local c = p.Color
+		local l = (c.R + c.G + c.B) / 3 * 255
+		p.Color = if l < 26 then RACK[1] elseif l < 70 then RACK[2] else RACK[3]
+		p.Material = if l < 70 then Enum.Material.SmoothPlastic else Enum.Material.Metal
+	elseif kit == "N" and p.Material == Enum.Material.Metal then -- the export rounds cool steel to lavender: neutral grey
+		local c = p.Color
+		if c.B - math.min(c.R, c.G) > 0.04 then
+			local l = (c.R + c.G + c.B) / 3
+			p.Color = Color3.new(l * 0.97, l, l * 1.03)
+		end
 	end
 	local t = kit == "L" and TINT[zone]
 	if t then
@@ -477,8 +495,8 @@ end
 function Build.dress(): string
 	local level = workspace.Map.Level1
 	assert(level:GetAttribute("Map") == "Lab", "not the Lab")
-	local kits = { L = ServerStorage:FindFirstChild("LabKitL"), M = ServerStorage:FindFirstChild("LabKitM") }
-	assert(kits.L and kits.M, "assemble LabKitL + LabKitM first (Build.kits)")
+	local kits = { L = ServerStorage:FindFirstChild("LabKitL"), M = ServerStorage:FindFirstChild("LabKitM"), N = ServerStorage:FindFirstChild("LabKitN") }
+	assert(kits.L and kits.M and kits.N, "assemble LabKitL + M + N first (Build.kits)")
 	local old = level.Structure:FindFirstChild("LabDress")
 	if old then
 		old:Destroy()
@@ -552,16 +570,17 @@ function Build.dress(): string
 	end
 	local nl = lights(level)
 	local grime = require((Here :: any).GrimePass).apply(level, DressLayout.GrimeAreas)
+	local polish = require((Here :: any).LabPolish:Clone()).apply(level, Layout, DressLayout) -- stairs, lift gate, cracks, services, fixtures
 	local miss = {}
 	for k in missing do
 		table.insert(miss, k)
 	end
-	return ("LabDress: %d placed, %d colliders, %d parts, %d FX, %d lights, grime %s%s"):format(n, cols, #DressLayout.Parts, #DressLayout.FX, nl, tostring(grime),
+	return ("LabDress: %d placed, %d colliders, %d parts, %d FX, %d lights, grime %s, polish %s%s"):format(n, cols, #DressLayout.Parts, #DressLayout.FX, nl, tostring(grime), polish,
 		#miss > 0 and (" MISSING " .. table.concat(miss, ",")) or "")
 end
 
--- load + assemble both kits (Edit): Build.kits(InsertService:LoadAsset(L), InsertService:LoadAsset(M))
-Build.KIT_IDS = { L = 122849151958468, M = 125065348382722 } -- assets/ids.md
+-- load + assemble the kits (Edit): Build.kits()
+Build.KIT_IDS = { L = 122849151958468, M = 76864965665476, N = 128321597935042 } -- assets/ids.md
 function Build.kits(): string
 	local InsertService = game:GetService("InsertService")
 	local Remodel = require((Here :: any).Remodel)

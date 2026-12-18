@@ -24,7 +24,7 @@ F = 0.0                                                                     # th
 
 # the two glow-able colour groups live on ramps the Lab never uses (their material columns are SmoothPlastic / Granite):
 #   lino -> pale cyan-grey (glass shards) .. cyan-green light (LEDs, screens);  terrazzo -> violet (the UV tube)
-if os.environ.get('KIT', 'M') == 'M':
+if os.environ.get('KIT', 'M') in ('M', 'N'):
     G.PAL.ramps['lino'] = ('#1c2a2c', '#86a8ac', '#2ff0c8'); G.PAL.ramps['terrazzo'] = ('#2a1458', '#7a3cf0', '#d0b0ff')
 SHD = lambda b=.5, s=0: S('lino', base=b, up=0, jit=0, seed=s)              # glass shards, glassware: pale cyan-grey
 LED = lambda b=.97, s=0: S('lino', base=b, up=0, jit=0, seed=s)             # LEDs, lamp rings: bright cyan-green
@@ -438,55 +438,60 @@ def vending():
 
 
 # ======================================================================== 10 the server rack
+# v2 (lead review 2026-12-18, perf): 2524 -> ~600 tris (116 placed: the biggest triangle cost of the map). Four colour groups
+# by role so the export never merges a pale group into the body (it rendered near-white lavender): near-black body, dark-grey
+# units + cables, steel-mid door frame + slats + top (lessons: repeated slats read as one board unless steel-mid with
+# visible gaps and a frame round them), the LED group. BuildLab.finish() sets the true colours by that order (RACK_ROLES).
+RK_BODY, RK_UNIT, RK_FRAME = (lambda: IR(.08)), (lambda: IR(.6)), (lambda: ST(.62))
+
+
+def rack_cabinet(a, P):
+    """the cabinet: plinth, one closed body (sides, top, back), louvre panels on the sides, top cap + grommet, the units
+    behind the door as five blocks with a switch port strip, an LED column down each mounting rail, the back's PDU strips"""
+    a.b((2.5, .3, 3.8), (0, .15, 0), RK_UNIT())                                                                  # plinth
+    a.b((2.42, 8.15, 3.35), (0, 4.37, .1), RK_BODY())                                                             # body z -1.575..1.775
+    for x in (-1.235, 1.235):
+        for y in (2.3, 6.4): a.b((.05, 3.2, 2.7), (x, y, .1), RK_UNIT())                                         # louvre panels (a step lighter)
+    a.b((2.56, .14, 3.9), (0, 8.52, 0), RK_FRAME())                                                              # top cap
+    a.b((1.3, .06, .9), (.1, 8.62, .2), RK_UNIT())                                                               # brush grommet
+    for y, h in ((1.35, 1.3), (2.75, 1.0), (4.2, 1.5), (5.85, 1.3), (7.35, 1.1)):                                # the units: five blocks, gaps between
+        a.b((2.1, h, .12), (0, y, -1.62), RK_UNIT())
+    a.b((1.6, .16, .05), (-.1, 3.35, -1.7), LED(.95))                                                             # the switch port row (lit)
+    for x, segs in ((-1.04, ((.9, 2.4), (2.9, 4.6), (5.3, 7.9))), (1.04, ((.8, 1.9), (2.6, 5.4), (6.0, 7.2), (7.6, 8.0)))):
+        for y0, y1 in segs: a.b((.07, y1 - y0, .05), (x, (y0 + y1) / 2, -1.71), LED(.97))                          # LED columns (a few dead stretches)
+    for x in (-.75, .75): a.b((.24, 6.2, .14), (x, 4.6, 1.84), RK_UNIT())                                         # PDU strips on the back
+    a.t([(-.75, 2.0, 1.92), (-.35, 1.4, 2.05), (.35, 1.6, 2.05), (.75, 2.4, 1.92)], .07, RK_UNIT(), 4)            # a patch loop
+    for k, (x, z) in enumerate(((-.35, .0), (.45, .35))):                                                         # two cable bundles out of the top, down the back
+        a.t([(x, 8.6, z), (x, 9.05, z + .4), (x + .1 * (k * 2 - 1), 8.9, 1.6), (x + .15 * (k * 2 - 1), 7.4 - k, 2.0)], .16, RK_UNIT(), 5)
+
+
+def rack_door(d):
+    """the perforated front door in its own frame (d = the door's frame: hinge stile at local x 0, door spans -x): stiles,
+    three rails, eight steel-mid slats with clear gaps, the handle, two hinge knuckles"""
+    for x in (-.08, -2.32): d.b((.16, 8.1, .1), (x, 4.4, 0), RK_FRAME())
+    for y in (.45, 4.4, 8.3): d.b((2.4, .16, .1), (-1.2, y, 0), RK_FRAME())
+    for y in [.95 + k * .78 for k in range(4)] + [4.9 + k * .78 for k in range(4)]: d.b((2.08, .07, .06), (-1.2, y, -.01), RK_FRAME())
+    d.b((.1, .5, .14), (-2.15, 4.4, -.09), RK_UNIT())                                                             # the handle
+    for y in (1.6, 7.2): d.b((.16, .5, .16), (.04, y, .02), RK_UNIT())                                            # hinge knuckles on the hinge stile
+
+
 def rack():
-    """a 19-inch rack, 2.5 wide: plinth + feet, four corner posts, louvred side panels, a perforated door FRAME (slats) with the
-    units visible behind it (servers, a switch with its port row, a UPS, blanks), an LED column down each mounting rail
-    (the cyan-green group), a top plate with cable bundles arcing out, a back door with a PDU strip + loops"""
-    P = Prop(N_ + 'LabKitRack'); a = At(P, 0, 0, 0); rng = random.Random(1001)
-    a.b((2.5, .3, 3.8), (0, .15, 0), IR(.18), .02)
-    for x in (-1.0, 1.0):
-        for z in (-1.5, 1.5): a.c(.14, .08, (x, 0, z), ST(.5), 5)
-    for x in (-1.18, 1.18):
-        for z in (-1.7, 1.7): a.b((.14, 8.2, .14), (x, 4.4, z), IR(.24))
-    for x in (-1.24, 1.24):
-        a.b((.06, 8.0, 3.5), (x, 4.4, 0), ST(.34))
-        for k in range(7): a.b((.04, .1, 2.0 + (k % 2) * .5), (x + (.04 if x > 0 else -.04), 1.2 + k * 1.0, 0), IR(.1))   # louvres
-        for y in (2.6, 6.2): a.b((.08, .14, 3.5), (x, y, 0), IR(.22))
-    a.b((2.5, .14, 3.8), (0, 8.55, 0), ST(.3)); a.b((2.5, .14, 1.2), (0, 8.68, -1.3), ST(.34)); a.b((2.5, .14, 1.2), (0, 8.68, 1.3), ST(.34))
-    for x in (-.55, 0, .55): a.b((.5, .06, .5), (x, 8.63, 0), IR(.14))                                                          # the grommet panel in the top
-    for x in (-1.05, 1.05): a.b((.1, 7.6, .06), (x, 4.3, -1.58), ST(.4))                                                       # mounting rails
-    ys = [.7 + .53 * k for k in range(14)]
-    kinds = ['srv', 'srv', 'sw', 'blank', 'srv', 'srv', 'ups', 'blank', 'srv', 'sw', 'srv', 'srv', 'blank', 'srv']
-    for k, (y, kd) in enumerate(zip(ys, kinds)):
-        z = -1.64
-        if kd == 'ups': a.b((2.1, .95, .14), (0, y + .2, z), IR(.2), .02); a.b((.9, .3, .05), (-.4, y + .2, z - .08), DK(.06)); a.c(.1, .06, (.6, y + .2, z - .08), ST(.5), 5, FWD)
-        elif kd == 'ups': pass
-        elif kd == 'blank': a.b((2.1, .46, .08), (0, y, z), IR(.24 + (k % 3) * .03))
-        elif kd == 'sw':
-            a.b((2.1, .46, .12), (0, y, z), ST(.32)); a.b((1.5, .2, .06), (-.1, y, z - .08), DK(.05))
-            for q in range(6): a.b((.14, .1, .04), (-.7 + q * .26, y, z - .12), LED(.9) if (q + k) % 3 else DK(.1))
-        else:
-            a.b((2.1, .46, .14), (0, y, z), ST(.3 + (k % 3) * .02), .02)
-            for q in range(3): a.b((.9, .04, .04), (-.35, y + .12 - q * .12, z - .09), IR(.08))
-            a.b((.07, .3, .12), (.85, y, z - .12), ST(.58)); a.b((.07, .3, .12), (-.95, y, z - .12), ST(.58))
-            if k % 4 == 0: a.b((.34, .1, .02), (.35, y - .02, z - .08), LT(.72))
-    for x in (-1.1, 1.1):                                                                                                      # LED columns: one per unit, a few dead
-        for k, y in enumerate(ys): a.b((.06, .16, .05), (x, y, -1.64 - .1 if False else -1.7), LED(.97) if (k * 5 + (x > 0) * 3) % 7 else DK(.12))
-    for x in (-1.2, 1.2): a.b((.16, 8.1, .1), (x, 4.4, -1.85), IR(.2))                                                           # the door frame: stiles, rails, slats
-    for y in (.45, 2.9, 5.6, 8.3): a.b((2.5, .16, .1), (0, y, -1.85), IR(.2))
-    for k in range(15): a.b((2.2, .04, .05), (0, .85 + k * .5, -1.86), ST(.3 + (k % 2) * .03))
-    for q in (-1, 1): a.b((.1, .5, .16), (q * 1.1, 4.0, -1.92), ST(.6)); a.b((.26, .4, .04), (q * .35, 1.7, -1.9), LT(.7)) if False else None
-    a.b((.5, .1, .1), (-.9, 4.2, -1.95), ST(.6)); a.b((.1, .4, .1), (-.9, 4.2, -1.95), ST(.6))
-    a.b((2.4, 7.9, .06), (0, 4.35, 1.8), ST(.3)); a.b((.22, 6.0, .16), (-.8, 4.6, 1.7), IR(.16)); a.b((.22, 6.0, .16), (.8, 4.6, 1.7), IR(.16))                # back door + two PDU strips
-    for k in range(10):
-        a.b((.14, .1, .04), (-.8, 1.9 + k * .55, 1.62), DK(.06)); a.b((.14, .1, .04), (.8, 1.9 + k * .55, 1.62), DK(.06))
-    for k, (x, y0) in enumerate(((-.8, 2.1), (-.8, 4.0), (.8, 3.0), (.8, 5.2))):
-        a.t([(x, y0, 1.55), (x + (.3 if x < 0 else -.3), y0 - .2, 1.2), (x + (.5 if x < 0 else -.5), y0 + .4, .6)], .05, WIRE[k](), 4)
-    for k, (x, y0, zz) in enumerate(((-.5, 8.3, -.2), (.4, 8.3, .1), (.0, 8.3, .4))):                                              # cable bundles out of the top
-        sx = (-1, 1)[k % 2]
-        a.t([(x, y0, zz), (x, 8.85, zz), (x + .15 * sx, 8.95, zz + .6), (x + .3 * sx, 8.7, zz + 1.2), (x + .3 * sx, 7.4 - k * .8, 1.9)], .17, WIRE[k](), 6)
-        for f in (.25, .6): a.b((.4, .1, .4), (x, 8.45 + f * .4, zz), IR(.14)) if False else None
-    a.b((.5, .08, .5), (-.5, 8.78, -.2), HZ(.4)); a.b((.5, .08, .5), (.4, 8.78, .1), IR(.12))
+    """a 19-inch rack, 2.5 wide, 9 tall: plinth, a near-black cabinet with louvred sides, the units behind a perforated
+    steel-mid door, an LED column down each mounting rail (the cyan-green group), cable bundles over the top, PDU strips +
+    a patch loop on the back"""
+    P = Prop(N_ + 'LabKitRack'); a = At(P, 0, 0, 0)
+    rack_cabinet(a, P); rack_door(At(P, 1.2, 0, -1.85))
+    return P
+
+
+def rack_open():
+    """the same rack with its door swung open ~110 deg on the +x hinge, a unit pulled half out on its rails, a cable loom
+    spilled from it to the floor (rows at two rotations + a few open ones: no copy-paste rows, R1.6)"""
+    P = Prop(N_ + 'LabKitRackOpen'); a = At(P, 0, 0, 0)
+    rack_cabinet(a, P); rack_door(At(P, 1.2, 0, -1.85, -112))
+    a.b((2.0, .5, 1.6), (0, 4.6, -2.25), RK_UNIT()); a.b((2.02, .06, .06), (0, 4.88, -3.0), LED(.95))           # the unit out on its rails
+    for x in (-.6, .3):
+        a.t([(x, 4.5, -3.0), (x + .2, 3.2, -3.3), (x + .5, .8, -3.4), (x + .9, .08, -2.9), (x + 1.6, .08, -2.2)], .09, RK_UNIT(), 4)
     return P
 
 
@@ -739,4 +744,204 @@ def decon_arch():
     module(fp, X, 5.0, .9, 4.6, SS, rng, d=0.0, st='ok'); a.b((.5, .3, .04), (X, 8.2, -.66), LT(.72))
     return P
 
-JOBS_PROPS = [(kit(tank), 6), (kit(tank_broken), 7), (kit(bench), 7), (kit(gurney), 5), (kit(lockers), 6), (kit(cafe_table), 5), (kit(cafe_table_tipped), 5), (kit(counter), 6), (kit(vending), 6), (kit(rack), 6), (kit(console), 7), (kit(crates), 5), (kit(debris_a), 5), (kit(debris_b), 5), (kit(lift_cage), 4), (kit(lift_platform), 5), (kit(decon_arch), 6)]
+JOBS_PROPS = [(kit(tank), 6), (kit(tank_broken), 7), (kit(bench), 7), (kit(gurney), 5), (kit(lockers), 6), (kit(cafe_table), 5), (kit(cafe_table_tipped), 5), (kit(counter), 6), (kit(vending), 6), (kit(rack), 4), (kit(rack_open), 4), (kit(console), 7), (kit(crates), 5), (kit(debris_a), 5), (kit(debris_b), 5), (kit(lift_cage), 4), (kit(lift_platform), 5), (kit(decon_arch), 6)]
+
+
+# ================================================================================================ KIT N (lead review 2026-12-18)
+# The wreck layer for the Cafeteria + kitchen and the Server Room's ceiling + floor: the same frame and rules as kit M (origin
+# bottom centre, front -Z; wall props back on z 0; hanging props origin = the ceiling point, drawn at y <= 0). Exported as its
+# own kit (KIT=N, LabKitN: kit M is at its 100-part cap). Think-sheet per prop in its docstring (what, held by, seen from).
+def chair_frame(a):
+    """a canteen stacking chair: four steel tube legs + side rails, a moulded green shell seat with a rolled front lip, two back
+    uprights holding the reclined back shell (all touch: legs -> rails -> seat; uprights -> rails + back)"""
+    SH, FR = PT(.4), ST(.55)
+    for x in (-.68, .68):
+        for z in (-.62, .62): a.t([(x * 1.07, 0, z * 1.08), (x, 1.56, z)], .055, FR, 4)
+        a.t([(x, 1.56, -.66), (x, 1.56, .66)], .055, FR, 4)
+        a.t([(x, 1.56, .62), (x * .96, 3.25, .86)], .055, FR, 4)
+        a.b((.16, .06, .16), (x * 1.07, .03, -.67), DK(.1)); a.b((.16, .06, .16), (x * 1.07, .03, .67), DK(.1))   # glides
+    a.b((1.5, .12, 1.42), (0, 1.67, 0), SH); a.b((1.5, .14, .12), (0, 1.69, -.73), SH)
+    a.b((1.44, .95, .1), (0, 2.75, .86), SH, 0, (-8, 0, 0)); a.b((1.44, .1, .14), (0, 3.22, .92), SH, 0, (-8, 0, 0))
+
+
+def chair():
+    P = Prop(N_ + 'LabKitChair'); chair_frame(At(P, 0, 0, 0))
+    return P
+
+
+def chair_tipped():
+    """the same chair knocked onto its back: back shell + the back legs' rail end on the floor, the legs up toward -Z"""
+    P = Prop(N_ + 'LabKitChairTipped'); chair_frame(Tl(P, (0, .27, 0), (82, 0, 0), (0, 3.25, .95)))
+    return P
+
+
+def barricade():
+    """the survivors' last stand, 13 long (front -Z = the side it held against): a canteen table on its long edge with its
+    top to the front, a crate at one end with a drum, four planks nailed across both, behind it: an ammo can, spent casings,
+    a dropped torch and a tipped chair (no blood: the moderation rule)"""
+    P = Prop(N_ + 'LabKitBarricade'); rng = random.Random(1501)
+    t = Tl(P, (-1.6, 1.5, 1.0), (-90, 0, 0)); canteen(t, benches=(), items=False); t.b((1.0, .05, .9), (-1.8, 2.82, .3), LT(.3))                                  # table: top faces -Z
+    crate(P, 4.4, -.2, 8, rng, 0.0, 3.4)
+    drum_(P, 4.9, 2.9, HZ(.42))
+    for k, (x0, y0, x1, y1) in enumerate(((-5.2, 1.0, 1.6, 2.6), (-4.6, 3.1, 2.2, 1.8), (.4, .7, 6.1, 2.9), (1.0, 3.0, 6.0, 1.3))):
+        z = -2.1 - (k % 2) * .09 if x1 < 3 else -2.05 - (k % 2) * .09                                             # planks across the front faces
+        P_at = At(P, 0, 0, 0); bar(P_at, (x0, y0, z), (x1, y1, z), .55, .12, OK(.34 + k * .03), (0, 0, 1))
+        for x, y in ((x0 + .3, y0 + (y1 - y0) * .05), (x1 - .3, y1 - (y1 - y0) * .05)): P_at.b((.08, .08, .08), (x, y, z - .08), ST(.6))
+    a = At(P, 0, 0, 0)
+    a.b((1.1, .7, .55), (-2.6, .35, 2.4), PT(.3), .03); a.b((.5, .08, .1), (-2.6, .74, 2.4), IR(.2))             # ammo can (lid latch)
+    for k in range(9): a.c(.04, .2, (-3.8 + rng.uniform(0, 2.6), .04, 1.6 + rng.uniform(0, 1.6)), HZ(.72), 4, (90, rng.uniform(0, 180), 0))   # casings
+    a.c(.13, .9, (-.6, .14, 2.6), IR(.25), 6, (0, 0, 90))                                                         # the torch, dropped
+    chair_frame(Tl(P, (1.6, .27, 1.6), (82, 0, 0), (0, 3.25, .95)))
+    return P
+
+
+def kitchen_range():
+    """a commercial range on the kitchen wall (back z 0): a stainless body on a dark kick, two oven doors (frame, dark
+    window, bar handle), a knob rail, six burner grates (one carrying a stockpot, one a pan), the backsplash + its plate
+    shelf, and the canopy hood on wall brackets with grease filters, its duct riser to the ceiling (y 22) on a band clamp"""
+    P = Prop(N_ + 'LabKitKitchenRange'); a = At(P, 0, 0, 0); rng = random.Random(1601)
+    a.b((6.0, .4, 2.7), (0, .2, -1.45), IR(.14)); a.b((6.0, 2.6, 2.8), (0, 1.7, -1.4), SS(.5), .03)            # kick + body
+    for x in (-1.5, 1.5):                                                                                        # oven doors
+        a.b((2.7, 1.7, .1), (x, 1.5, -2.84), SS(.6), .02); a.b((1.9, .8, .05), (x, 1.6, -2.9), DK(.06))
+        a.t([(x - 1.0, 2.5, -2.98), (x + 1.0, 2.5, -2.98)], .05, ST(.7), 5)
+        for e in (-1, 1): a.b((.1, .1, .14), (x + e * .95, 2.5, -2.92), ST(.6))
+    a.b((6.0, .45, .3), (0, 2.75, -2.75), SS(.42))                                                              # knob rail
+    for k in range(6): a.c(.12, .1, (-2.5 + k, 2.75, -2.9), IR(.18), 6, FWD)
+    a.b((6.0, .1, 2.8), (0, 3.05, -1.4), IR(.12))                                                               # cooktop
+    for k in range(6):                                                                                          # grates
+        x, z = -2.0 + (k % 3) * 2.0, -2.05 + (k // 3) * 1.3
+        for r in (0, 90): a.b((1.6, .08, .1), (x, 3.14, z), IR(.2), 0, (0, r + 45, 0))
+        a.c(.32, .04, (x, 3.1, z), DK(.06), 6)
+    a.add(at(lathe([(0, 0), (.7, 0), (.72, 1.0), (.78, 1.08), (.66, 1.08), (.64, .1), (0, .1)], 10), (-2.0, 3.18, -2.05)), SS(.55), True)   # stockpot
+    a.c(.55, .16, (2.0, 3.18, -.75), IR(.16), 8); a.b((.12, .08, 1.2), (2.3, 3.3, -1.6), IR(.16), 0, (0, 20, 0))   # pan
+    a.b((6.0, 2.6, .1), (0, 4.4, -.05), SS(.45)); a.b((6.0, .1, .7), (0, 5.4, -.4), SS(.55))                       # splash + shelf
+    a.b((1.3, .5, .6), (-1.8, 5.7, -.4), ST(.4)); a.b((.9, .3, .5), (1.6, 5.6, -.4), ST(.45))                      # plates, a tin on the shelf
+    hx(a, [(-3.2, 7.0, -3.6), (3.2, 7.0, -3.6), (-3.2, 7.0, 0), (3.2, 7.0, 0), (-2.6, 8.8, -1.4), (2.6, 8.8, -1.4), (-2.6, 8.8, 0), (2.6, 8.8, 0)], SS(.48))   # canopy
+    a.b((6.5, .25, .12), (0, 6.95, -3.62), SS(.6))                                                              # drip lip
+    for k in range(4): a.b((1.4, .05, 2.6), (-2.25 + k * 1.5, 7.08, -1.95), IR(.2), 0, (0, 0, 0))                 # filters (dark)
+    a.b((1.6, 13.2, 1.6), (0, 15.4, -.9), SS(.42)); a.b((1.8, .3, 1.8), (0, 9.2, -.9), ST(.55)); a.b((1.8, .3, 1.8), (0, 15.0, -.9), ST(.55))
+    return P
+
+
+def prep_table():
+    """a stainless prep table 6 x 2.6 (top at 3): top with a rolled edge, four tube legs on bullet feet, an undershelf, a
+    chopping board with a cleaver left on it, a stockpot, a mixing bowl with its whisk, a ladle; trays + a box under it"""
+    P = Prop(N_ + 'LabKitPrepTable'); a = At(P, 0, 0, 0); rng = random.Random(1701)
+    a.b((6.0, .1, 2.6), (0, 3.0, 0), SS(.55), .02); a.b((6.1, .2, .08), (0, 2.93, -1.31), SS(.6)); a.b((6.1, .2, .08), (0, 2.93, 1.31), SS(.6))
+    for x in (-2.8, 2.8):
+        for z in (-1.1, 1.1): a.c(.1, 2.9, (x, .1, z), ST(.55), 6); a.c(.14, .12, (x, 0, z), IR(.2), 6)
+    a.b((5.8, .06, 2.3), (0, 1.0, 0), SS(.45))
+    a.b((2.0, .1, 1.3), (-1.5, 3.1, -.2), OK(.42), .02); a.b((.9, .03, .4), (-1.3, 3.17, -.3), ST(.7), 0, (0, 25, 0)); a.b((.4, .06, .1), (-.8, 3.18, -.05), DK(.1), 0, (0, 25, 0))
+    a.add(at(lathe([(0, 0), (.55, 0), (.57, .8), (.62, .86), (.52, .86), (.5, .08), (0, .08)], 10), (1.6, 3.05, .3)), SS(.6), True)
+    a.add(at(lathe([(0, 0), (.25, 0), (.55, .35), (.5, .38), (.2, .06), (0, .06)], 10), (.3, 3.05, .5)), SS(.66), True)
+    a.t([(.3, 3.3, .5), (.5, 3.9, .7)], .03, ST(.7), 4)
+    a.t([(2.5, 3.06, -.9), (1.7, 3.06, -.6), (1.45, 3.12, -.5)], .03, ST(.65), 4); a.c(.16, .08, (1.4, 3.06, -.5), ST(.65), 6)
+    for k in range(3): a.b((1.6, .05, 1.1), (1.6 + k * .05, 1.06 + k * .06, .2), IR(.22), 0, (0, 4 * k, 0))
+    a.b((1.4, 1.0, 1.2), (-1.6, 1.53, .1), CV(.4), .04)
+    return P
+
+
+def shelving():
+    """kitchen wall shelving 6 wide, 7 tall (back z 0): four steel uprights, four shelves with front lips, tins, cartons and
+    flour sacks; the third shelf's front clip gone so it hangs at one end, its tins slid off onto the floor"""
+    P = Prop(N_ + 'LabKitShelving'); a = At(P, 0, 0, 0); rng = random.Random(1801); D = 1.8
+    for x in (-2.95, 2.95):
+        for z in (-.1, -D + .1): a.b((.14, 7.0, .14), (x, 3.5, z), ST(.48)); a.b((.3, .06, .3), (x, .03, z), IR(.2))
+    def shelf(y, tilt=0.0):
+        s = Tl(P, (2.95, y, -D / 2), (0, 0, tilt), (2.95, y, -D / 2))
+        s.b((5.9, .07, D), (0, y, -D / 2), ST(.42)); s.b((5.9, .16, .06), (0, y + .05, -D + .03), ST(.55)); s.b((5.9, .16, .06), (0, y + .05, -.03), ST(.5))
+        return s
+    for y in (.5, 2.3, 5.9): shelf(y)
+    s3 = shelf(4.1, -9)
+    def tins(s, x0, n, y, sh):
+        for k in range(n): s.c(.24, .5, (x0 + k * .52, y + .04, -.5 - (k % 2) * .6), sh, 6)
+    tins(a, -2.6, 6, .5, HZ(.5)); tins(a, .6, 4, .5, LT(.6))
+    for k in range(3): a.b((1.4, 1.1, 1.3), (-2.0 + k * 1.55, 2.33 + .55, -.9), CV(.38 + k * .05), .04, (0, k * 4 - 4, 0))   # cartons
+    tins(s3, -2.4, 4, 4.1, IR(.3))
+    for k in range(2): hx(a, [(x, y, z) for x in (-.6 + k * 1.4, .6 + k * 1.4) for y in (5.96, 6.8 - k * .2) for z in (-.2, -1.5)] + [(.0 + k * 1.4, 7.0 - k * .2, -.85)], CV(.62))   # flour sacks
+    for k in range(5): a.c(.24, .5, (-2.0 + rng.uniform(-.4, 3.5), .24, -2.4 - rng.uniform(0, 1.2)), IR(.3), 6, (90, rng.uniform(0, 180), 0))   # tins on the floor
+    return P
+
+
+def notice_board():
+    """a cork notice board on the wall (back z 0, board centre y 5.2): a timber frame, the cork, pinned sheets (one curled,
+    one torn, one half fallen), a clipboard on a nail, and a caged wall lamp over it on a bracket fed by a conduit up the
+    wall (the bulb is the only glow; no text anywhere: lead rule)"""
+    P = Prop(N_ + 'LabKitNoticeBoard'); a = At(P, 0, 0, 0); rng = random.Random(1901); Y = 5.2
+    a.b((5.0, 3.4, .1), (0, Y, -.05), OK(.55)); a.b((5.0, 3.4, .04), (0, Y, -.11), OK(.62))                       # backing + cork
+    for y in (Y - 1.75, Y + 1.75): a.b((5.3, .22, .2), (0, y, -.1), OK(.3), .02)
+    for x in (-2.6, 2.6): a.b((.22, 3.7, .2), (x, Y, -.1), OK(.3), .02)
+    for k, (x, y, w, h, r) in enumerate(((-1.6, Y + .7, .85, 1.1, 4), (-.5, Y + .6, .85, 1.1, -3), (.7, Y + .8, 1.1, .8, 2), (1.8, Y + .4, .8, 1.1, -6),
+                                         (-1.4, Y - .8, 1.1, .85, -2), (.2, Y - .6, .85, 1.1, 5))):
+        a.b((w, h, .02), (x, y, -.15 - k * .006), LT(.82 - (k % 3) * .06), 0, (0, 0, r))
+        a.b((.07, .07, .06), (x, y + h / 2 - .1, -.18), HZ(.7) if k % 2 else IR(.3))
+        if k in (1, 3): a.b((w * .45, h * .3, .01), (x - w * .12, y + h * .12, -.165 - k * .006), IR(.28), 0, (0, 0, r))   # a photo
+    hx(a, [(1.5, Y - .5, -.17), (2.3, Y - .5, -.17), (1.5, Y - 1.4, -.17), (2.3, Y - 1.3, -.4), (1.9, Y - 1.45, -.45)], LT(.76))   # a sheet half off its pin, curling
+    a.b((.8, 1.1, .05), (3.3, Y - .4, -.03), OK(.35)); a.b((.7, .9, .02), (3.3, Y - .45, -.065), LT(.8)); a.b((.3, .12, .08), (3.3, Y + .1, -.09), ST(.55))   # clipboard
+    a.b((.9, .5, .14), (0, 8.0, -.07), IR(.25), .02); a.b((.14, .14, .9), (0, 8.0, -.55), IR(.25))                   # lamp: wall plate + arm
+    a.add(at(lathe([(0, 0), (.32, 0), (.36, .12), (0, .14)], 8), (0, 7.95, -1.0), (180, 0, 0)), IR(.3), True)       # its cap
+    a.add(at(lathe([(0, 0), (.16, .0), (.22, .22), (.16, .45), (0, .5)], 8), (0, 7.3, -1.0)), LED(.97), True)   # the bulb (the LED group: BuildLab.finish makes it a warm Neon)
+    for k in range(4):
+        t = k * math.pi / 2 + .4; a.b((.04, .7, .04), (math.cos(t) * .32, 7.45, -1.0 + math.sin(t) * .32), IR(.25))   # the cage
+    a.add(at(lathe([(.3, 0), (.36, 0), (.36, .05), (.3, .05)], 8, True), (0, 7.12, -1.0)), IR(.25))
+    a.t([(0, 8.25, -.06), (0, 10.0, -.06)], .07, IR(.25), 4)                                                     # its conduit up the wall
+    return P
+
+
+def ceil_tile_hang():
+    """the dropped ceiling given way at the edge of the hole (origin = the ceiling point, all below y 0): a T-bar cell, one
+    cross bar snapped and bent down, a tile hanging from one corner on its wire, another sagging out of the grid, an
+    insulation batt drooping"""
+    P = Prop(N_ + 'LabKitCeilTileHang'); a = At(P, 0, 0, 0); rng = random.Random(2001)
+    for z in (-2.0, 2.0): a.b((6.0, .1, .14), (0, -.05, z), ST(.42))
+    a.b((.14, .1, 4.0), (-2.0, -.05, 0), ST(.42))
+    bar(a, (2.0, -.05, -2.0), (2.0, -1.6, -.4), .14, .1, ST(.42), (1, 0, 0))                                        # the snapped bar, hanging
+    t1 = Tl(P, (1.9, -.32, 1.9), (-78, 10, 0), (1.0, 0, 1.0)); t1.b((1.95, .08, 1.95), (0, 0, 0), LT(.45))           # tile on its wire
+    a.t([(1.9, -.05, 1.9), (1.92, -.5, 1.88)], .02, ST(.5), 4)
+    t2 = Tl(P, (-2.0, -.12, -1.0), (0, 0, -28), (-1.0, 0, 0)); t2.b((1.95, .08, 1.95), (0, 0, 0), LT(.5)); t2.b((1.95, .08, 1.95), (0, -.02, 2.0), LT(.42))
+    hx(a, [(-.5, -.1, .2), (.9, -.1, .4), (-.3, -.1, 1.6), (.8, -.1, 1.5), (-.1, -1.3, .9), (.4, -1.1, 1.0)], CV(.6))   # insulation
+    return P
+
+
+def food_trays():
+    """the meal left on the floor (inside 5 x 4, < .5 tall): three trays at angles (one upside down), a cup, a carton, a
+    spoon, the grey-green mush spilled from a bowl"""
+    P = Prop(N_ + 'LabKitFoodTrays'); a = At(P, 0, 0, 0); rng = random.Random(2101)
+    tray(a, -1.2, .0, .3, 25, rng); tray(a, 1.3, .0, -.7, -40, rng)
+    a.b((1.6, .06, 1.15), (.6, .26, 1.2), IR(.22), .02, (0, 70, 8)); a.b((1.6, .12, .06), (.6, .2, 1.75), IR(.26), 0, (0, 70, 8))   # one upside down
+    a.add(at(lathe([(0, 0), (.14, 0), (.19, .36), (0, .36)], 7), (-2.0, .19, -1.0), (0, 30, 90)), LT(.8), True)
+    a.b((.3, .5, .3), (2.2, .17, 1.0), LT(.7), 0, (90, 20, 0)); a.b((.55, .03, .09), (-.2, .02, -1.5), ST(.55), 0, (0, 70, 0))
+    hx(a, [(-.4 + math.cos(q) * r, y, -1.2 + math.sin(q) * r * .7) for q, r in ((0, .8), (1.3, .6), (2.6, .9), (3.9, .5), (5.2, .7)) for y in (0, .04)], PT(.15))
+    return P
+
+
+def cable_tray():
+    """an overhead ladder cable tray, 14 long along x, 3 wide (origin = its underside centre; the hanger rods run up 28 to
+    the server ceiling): two channel side rails, rungs, three colour-coded bundles (yellow, grey, beige) sagging between the
+    rungs, trapeze hangers at both ends, one bundle dropping down into a rack top (P44)"""
+    P = Prop(N_ + 'LabKitCableTray'); a = At(P, 0, 0, 0)
+    for z in (-1.5, 1.5): a.b((14.0, .5, .1), (0, .25, z), ST(.45)); a.b((14.0, .06, .3), (0, .03, z - .1 * (1 if z > 0 else -1)), ST(.45))
+    for k in range(8): a.b((.12, .08, 3.0), (-6.1 + k * 1.75, .04, 0), ST(.4))
+    for z, r, sh in ((-.85, .26, HZ(.56)), (0, .22, IR(.3)), (.8, .24, CV(.5))):
+        a.t([(-7, .3, z), (-3.5, .26, z + .05), (0, .3, z), (3.5, .26, z - .05), (7, .3, z)], r, sh, 5)
+    for x in (-6.3, 6.3):
+        a.b((.14, .14, 3.6), (x, -.08, 0), IR(.25))
+        for z in (-1.7, 1.7): a.c(.05, 28.1, (x, -.15, z), IR(.3), 4)
+    a.t([(4.4, .3, 0), (4.6, -.3, .0), (4.6, -4.8, .1)], .2, IR(.3), 5)
+    return P
+
+
+def aisle_tile():
+    """a cold-aisle raised-floor panel pair, 2 along the aisle (x) by 4 across (z): a dark frame, two perforated tiles (bars
+    over gaps) with the cold glow under them (the LED group, set dim teal by BuildLab.finish)"""
+    P = Prop(N_ + 'LabKitAisleTile'); a = At(P, 0, 0, 0)
+    a.b((1.9, .02, 3.9), (0, .025, 0), LED(.92))
+    for z in (-1.95, 0, 1.95): a.b((2.0, .1, .12), (0, .05, z), IR(.2))
+    for x in (-.95, .95): a.b((.12, .1, 3.9), (x, .05, 0), IR(.2))
+    for t in (-1, 1):
+        for k in range(5): a.b((1.78, .08, .17), (0, .06, t * (.27 + k * .35)), ST(.36))
+    return P
+
+
+JOBS_NEW = [(kit(chair), 3), (kit(chair_tipped), 3), (kit(barricade), 6), (kit(kitchen_range), 5), (kit(prep_table), 4), (kit(shelving), 5),
+            (kit(notice_board), 6), (kit(ceil_tile_hang), 3), (kit(food_trays), 4), (kit(cable_tray), 4), (kit(aisle_tile), 3)]

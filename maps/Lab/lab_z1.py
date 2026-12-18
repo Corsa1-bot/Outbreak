@@ -900,8 +900,11 @@ def debris():
     floor_card('splash', 0, (zA + zB) / 2, 8, 10, 10, .35, F + .1); floor_card('scuff', 1.0, (ZW1 + ZE) / 2, 16, 10, -6, .2, F + .08)
     for side, c_, u0 in (('W', -AW, zA), ('E', AW, -zB)):
         w = wall(P, side, c_); mw = (zB - zA) / 9
-        for k in (1, 4, 7): card(w, 'tide', u0 + mw * (k + .5), F + 1.6, .22, mw - .3, 1.5, .25)
-        for k in (2, 5, 8): card(w, 'rust', u0 + mw * k, F + 4.2, .2, .7, 1.8, .3)
+        # (user 2026-12-18: "same stain across these walls, vary it and not so many"): a few, each its own kind, size and
+        # height, never on a panel rhythm, and the two walls differ
+        for kind, m_, y, cw, chh, tr in ((('damp', 1.3, 2.2, 3.4, 3.0, .3), ('soot', 6.2, 9.5, 2.0, 2.6, .35)) if side == 'W' else
+                                          (('tide', 2.7, 1.3, 4.6, 1.4, .3), ('fade', 5.4, 6.8, 1.8, 3.2, .4), ('scuff', 7.8, 2.0, 1.4, 1.1, .35))):
+            card(w, kind, u0 + mw * m_, F + y, .22, cw, chh, tr)
     for side, c_, u0, u1 in (('W', XR, ZB1, ZA0), ('E', XL, -ZA0, -ZB1)):
         w = wall(P, side, c_); card(w, 'lime', (u0 + u1) / 2 + 3.5, F + 19.0, .25, 2.6, 4.0, .2)
     return P

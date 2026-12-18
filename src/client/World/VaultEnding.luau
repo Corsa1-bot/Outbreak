@@ -1007,36 +1007,84 @@ local function play()
 					end
 				end)
 			else
-				-- the shot: the body slumps right (onto its side beside us) and goes limp
-				local u = span(t, shot :: number + 0.04, (shot :: number) + 0.6)
-				-- (user 2026-12-18 "falls to the right shoulder without clipping"): rolls off us to our right (-X) onto its side,
-				-- facing us, head by ours, legs along ours; held on the floor by its lowest visible part
-				local slumpPos = Vector3.new(E.X - 3.0, F + 1.0 + (p2.lift or 0), E.Z + 2.2)
+				-- the shot (user 2026-12-18 "falls to the right shoulder without clipping", "should kind of ragdoll as it
+				-- drops"): a jolt away from the muzzle while the slow-mo holds, then a real ragdoll (joints -> ball sockets),
+				-- shoved off us to our right (-X); our own body is a collider so it rolls off, never through us
+				local sh = shot :: number
+				local slumpPos = Vector3.new(E.X - 3.0, F + 1.0, E.Z + 2.2)
 				local slump = CFrame.lookAt(slumpPos, slumpPos + Vector3.new(1, 0, 0.15), -Vector3.zAxis)
-				local w = u * u
-				local cf = p2.pinAtShot:Lerp(slump, w) + Vector3.new(-0.5 * math.sin(math.pi * u), 0, 0)
-				subject.root.CFrame = cf + Vector3.new(0, 0.18 * math.sin(math.pi * math.clamp((u - 0.85) / 0.15, 0, 1)) * (if u > 0.85 then 1 else 0), 0)
-				if u > 0.6 then
-					local lo = math.huge
-					for _, d in subject.model:GetDescendants() do
-						if d:IsA("BasePart") and d.Transparency < 0.9 then
-							local h = d.Size * 0.5
-							local cfp = d.CFrame
-							local ext = math.abs(cfp.RightVector.Y) * h.X + math.abs(cfp.UpVector.Y) * h.Y + math.abs(cfp.LookVector.Y) * h.Z
-							lo = math.min(lo, cfp.Position.Y - ext)
+				if not p2.rag and t >= sh + 0.3 then
+					p2.rag = true
+					local me = part("MeCollider", Vector3.new(2.4, 1.1, 5.5), folder)
+					me.CFrame = CFrame.new(E + Vector3.new(0, -0.4, 2.3))
+					me.CanCollide = true
+					local hum = subject.model:FindFirstChildOfClass("Humanoid")
+					if hum then -- (no getting up, no dying on the disabled neck)
+						hum.BreakJointsOnDeath = false
+						hum.RequiresNeck = false
+						hum.PlatformStand = true
+						hum:ChangeState(Enum.HumanoidStateType.Physics)
+					end
+					local body = {}
+					for _, j in subject.model:GetDescendants() do
+						if j:IsA("Motor6D") then
+							body[j.Part0 :: BasePart] = true
+							body[j.Part1 :: BasePart] = true
+							if j.Name ~= "Root" then
+								local a0 = Instance.new("Attachment")
+								a0.CFrame = j.C0
+								a0.Parent = j.Part0
+								local a1 = Instance.new("Attachment")
+								a1.CFrame = j.C1
+								a1.Parent = j.Part1
+								local bs = Instance.new("BallSocketConstraint")
+								bs.Attachment0, bs.Attachment1 = a0, a1
+								bs.LimitsEnabled = true
+								bs.UpperAngle = if j.Name == "Neck" then 35 elseif j.Name:find("Shoulder") then 95 elseif j.Name:find("Hip") then 75 else 55
+								bs.TwistLimitsEnabled = true
+								bs.TwistLowerAngle, bs.TwistUpperAngle = -35, 35
+								bs.Parent = j.Parent
+								j.Enabled = false
+							end
 						end
 					end
-					if lo < math.huge then
-						p2.lift = (p2.lift or 0) + 0.5 * ((F + 0.03) - lo) * (if u >= 1 then 1 else u)
+					for _, d in subject.model:GetDescendants() do
+						if d:IsA("BasePart") then
+							d.Anchored = false
+							local isBody = body[d] and d ~= subject.root
+							d.CanCollide = isBody == true
+							d.Massless = not isBody
+						end
 					end
+					for bp in body do
+						bp.AssemblyLinearVelocity = Vector3.new(-11, 4, 0.6)
+					end
+					head.AssemblyLinearVelocity = Vector3.new(-15, 6, 0)
+					subject.root.AssemblyAngularVelocity = Vector3.new(0, 0, 4)
+					p2.ragAt = t
 				end
-				local lw = ease(span(t, shot :: number, (shot :: number) + 0.45))
-				for name, v in LIMP do
-					local j = subject.joints[name]
-					if j then
-						local a = p2.atShot[name] or { 0, 0, 0 }
-						j.Transform = CFrame.Angles(rad(a[1] + ((v[1] or 0) - a[1]) * lw), rad(a[2] + ((v[2] or 0) - a[2]) * lw), rad(a[3] + ((v[3] or 0) - a[3]) * lw))
+				if not p2.rag then
+					-- the jolt: snapped away from the shot, rolling right, the neck thrown
+					local k = ease(span(t, sh, sh + 0.3))
+					subject.root.CFrame = (p2.pinAtShot :: CFrame) * CFrame.Angles(rad(10) * k, 0, rad(-16) * k) + Vector3.new(-0.45 * k, 0.25 * k, 0)
+					local lw = 0.6 * k
+					for name, v in LIMP do
+						local j = subject.joints[name]
+						if j then
+							local a0 = p2.atShot[name] or { 0, 0, 0 }
+							local nk = if name == "Neck" then math.min(1, k * 2) else lw
+							j.Transform = CFrame.Angles(rad(a0[1] + ((v[1] or 0) - a0[1]) * nk), rad(a0[2] + ((v[2] or 0) - a0[2]) * nk), rad(a0[3] + ((v[3] or 0) - a0[3]) * nk))
+						end
 					end
+				elseif not p2.ragDone and subject.root.Position.Y < F - 2.5 then
+					-- (fell through something: put it down where it should be, still)
+					p2.ragDone = true
+					for _, d in subject.model:GetDescendants() do
+						if d:IsA("BasePart") then
+							d.Anchored = true
+						end
+					end
+					subject.root.CFrame = slump
 				end
 			end
 

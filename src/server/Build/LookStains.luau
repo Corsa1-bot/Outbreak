@@ -27,8 +27,8 @@ M.IMAGES = {
 -- dirt in ragged islands (the round mould / soot images read as "circle stains" on a plain floor)
 M.FLOORS = { edge = 105948291632090, trodden = 99803114854825 }
 M.BLOOD = { splat = 123329288563384, pool = 113257650686403, drag = 94064921820824 } -- Last Stop's (shared ids)
-M.CAP = { Blackwell = 180, LastStop = 70 }
-M.ROOM_CAP = { Blackwell = 8, LastStop = 6 }
+M.CAP = { Blackwell = 180, LastStop = 70, Lab = 260 }
+M.ROOM_CAP = { Blackwell = 8, LastStop = 6, Lab = 12 }
 M.WALL_CAP = 3 -- cards per wall plane
 M.BLOOD_CAP = 22
 -- Blackwell interiors: dark maroon (the red texture at full tint read as bright paint under warm lamps)
@@ -37,7 +37,7 @@ M.BLOOD_TR = { 0.1, 0.25 }
 M.SAME_GAP = 12 -- studs between two cards of the same image
 M.BLOOD_GAP = 15 -- studs between two blood cards of the same type
 M.CLEAR = 6 -- studs from stations, buyables and spawns (blood)
-M.SEED = { Blackwell = 4242, LastStop = 1717 }
+M.SEED = { Blackwell = 4242, LastStop = 1717, Lab = 3131 }
 -- share of the map cap per type: tide marks stay rare (user: "the wall circle stains wayy to many")
 M.TYPE_SHARE = { tide = 0.05, fade = 0.12, splash = 0.12, scuff = 0.2, damp = 0.2, mould = 0.18, soot = 0.14, rust = 0.14 }
 

@@ -21,10 +21,10 @@ PAL = {
     'decon_wall': ('SmoothPlastic', 176, 180, 178), 'decon_floor': ('CeramicTiles', 150, 154, 152), 'decon_ceil': ('SmoothPlastic', 120, 124, 124),
     'wing_wall': ('SmoothPlastic', 58, 66, 70), 'wing_floor': ('CeramicTiles', 44, 50, 52), 'wing_ceil': ('Concrete', 50, 54, 56),
     'cafe_wall': ('Plaster', 150, 140, 124), 'cafe_floor': ('Concrete', 112, 108, 100), 'cafe_ceil': ('SmoothPlastic', 140, 136, 128),
-    'server_wall': ('SmoothPlastic', 46, 52, 58), 'server_floor': ('SmoothPlastic', 34, 38, 42), 'server_ceil': ('Concrete', 30, 33, 36),
+    'server_wall': ('SmoothPlastic', 46, 52, 58), 'server_floor': ('DiamondPlate', 60, 64, 68), 'server_ceil': ('Concrete', 30, 33, 36),
     'core_wall': ('Concrete', 78, 82, 84), 'core_floor': ('Concrete', 66, 70, 72), 'core_ceil': ('Concrete', 44, 48, 50),
     'hall_wall': ('SmoothPlastic', 96, 104, 106), 'hall_floor': ('Concrete', 70, 74, 74), 'hall_ceil': ('Concrete', 52, 56, 58),
-    'obs_wall': ('SmoothPlastic', 40, 45, 50), 'obs_floor': ('SmoothPlastic', 30, 33, 36), 'obs_ceil': ('SmoothPlastic', 48, 52, 56),
+    'obs_wall': ('SmoothPlastic', 40, 45, 50), 'obs_floor': ('Concrete', 68, 70, 72), 'obs_ceil': ('SmoothPlastic', 48, 52, 56),
     'steel': ('SmoothPlastic', 88, 94, 100), 'grate': ('DiamondPlate', 70, 76, 82), 'rail': ('SmoothPlastic', 196, 160, 52),
     'glass': ('Glass', 150, 184, 196), 'fill': ('Concrete', 60, 62, 64), 'lab1': ('SmoothPlastic', 150, 150, 146),
 }
@@ -260,8 +260,8 @@ box('Server_VPortHead', 'Server', 'wall', (0, F + 22.5, (VNZ + SZ0 - T) / 2), (2
 # the cold-aisle catwalk (+16) along the N wall with two stairs
 CW = F + 16
 box('Server_Catwalk', 'Server', 'floor', (37, CW - .4, 491), (150, .8, 10), 'grate')
-stair('Server_CatStairA', 'Server', 104, 112, 452, 486, F, CW, 'z+', 'steel')
-stair('Server_CatStairB', 'Server', -30, -22, 452, 486, F, CW, 'z+', 'steel')
+stair('Server_CatStairA', 'Server', 104, 112, 452, 486, F, CW, 'z+', 'grate')
+stair('Server_CatStairB', 'Server', -30, -22, 452, 486, F, CW, 'z+', 'grate')
 hook('Terminal', 'T1', (40, F, 466), 90, Id='T1')
 hook('Terminal', 'T2', (20, CW, 488.5), 0, Id='T2')
 hook('Terminal', 'T3', (0, F, 440), 0, Id='T3')
@@ -317,7 +317,7 @@ def seg_holes(th0, th1):
     def inside(c, ha): return abs((mid - c + 180) % 360 - 180) < ha
     for th, (y0, y1) in VPORTS.items():
         if inside(th, VP): out.append((y0, y1))
-    if inside(ROD_TH, VP): out.append((F, RB_Y1))
+    if inside(ROD_TH, VP): out.append((F - .06, RB_Y1 + .06))   # (off the bay's floor top / roof underside: no coplanar faces)
     if inside(0, OBS_HA): out.append((OBS_Y - 1, OBS_Y + 15))
     return out
 

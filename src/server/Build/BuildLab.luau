@@ -90,7 +90,7 @@ local function shell(structure: Instance): (Model, number)
 		end
 		p:SetAttribute("Kind", b.k)
 		if b.k == "glass" then
-			p.Material, p.Color, p.Transparency, p.Reflectance = Enum.Material.SmoothPlastic, GLASS, 0.62, 0.1
+			p.Material, p.Color, p.Transparency, p.Reflectance = Enum.Material.SmoothPlastic, GLASS, 0.74, 0.16
 			p.CastShadow = false
 		else
 			p.Material = (Enum.Material :: any)[b.m]
@@ -445,6 +445,9 @@ local function finish(p: BasePart, zone: number, kit: string, k: string)
 		end
 		return
 	end
+	if k == "Rack" and p.Material == Enum.Material.Fabric then -- the rack backs' drip streak read red-brown, rack after rack
+		p.Color = Color3.fromRGB(66, 66, 62)
+	end
 	local t = kit == "L" and TINT[zone]
 	if t then
 		local c = p.Color
@@ -548,11 +551,12 @@ function Build.dress(): string
 		end
 	end
 	local nl = lights(level)
+	local grime = require((Here :: any).GrimePass).apply(level, DressLayout.GrimeAreas)
 	local miss = {}
 	for k in missing do
 		table.insert(miss, k)
 	end
-	return ("LabDress: %d placed, %d colliders, %d parts, %d FX, %d lights%s"):format(n, cols, #DressLayout.Parts, #DressLayout.FX, nl,
+	return ("LabDress: %d placed, %d colliders, %d parts, %d FX, %d lights, grime %s%s"):format(n, cols, #DressLayout.Parts, #DressLayout.FX, nl, tostring(grime),
 		#miss > 0 and (" MISSING " .. table.concat(miss, ",")) or "")
 end
 

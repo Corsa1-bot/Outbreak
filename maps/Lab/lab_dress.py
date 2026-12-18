@@ -112,15 +112,15 @@ def dress_ceiling(name, zone, r, f, lit=True):
                 light(zone, 'Main', (lx, y - 3.6, lz), MAIN, 1.1 if h < 26 else 1.6, h + 10, ang=100, sh=(i + j) % 6 == 0,
                       flicker=rng.random() < .16)
             elif (i + 2 * j) % 4 == 1:
-                light(zone, 'Backup', (lx, y - 3.6, lz), BACKUP, .55, h + 6, ang=120)
+                light(zone, 'Backup', (lx, y - 3.6, lz), BACKUP, .75, max(h + 18, 42), ang=120)
         if nv >= 2 and i % 1 == 0:                                           # one duct run down the room, a third across
             x, z = (x0 + (i + .5) / nu * W, z0 + D / 3) if along_x else (x0 + W * 2 / 3, z0 + (i + .5) / nu * D)
             y = ceil_at(x, z, f)
-            if y is not None: put('Duct', (x, y, z), 90 if along_x else 0, zone, 1, 1, sz=su if along_x else sv)
+            if y is not None: put('Duct', (x, y - .06, z), 90 if along_x else 0, zone, 1, 1, sz=su if along_x else sv)
 
 
 for name, R in L.ROOMS.items():
-    if not R.get('r') or R['zone'] in (1, 6) or name in ('Lift',): continue
+    if not R.get('r') or R['zone'] in (1, 6) or name in ('Lift', 'DeconStair'): continue   # (the stair shaft runs under both corridors)
     r, f, top = R['r'], R['f'], R['top']; holes = R.get('holes') or {}; skip = R.get('skip', '')
     wf = R.get('wf'); f0 = f if wf is None or wf >= f else f   # walls start at the room's floor
     for sd in 'NSWE':
@@ -182,7 +182,7 @@ F, WF = L.F, L.WF
 # 2 Decon Halls: shower arches down c1 / c2 / U1, lockers + a gurney in the control hub, UV accent
 for x in (-44, -62, -80):
     put('DeconArch', (x, F, 191), 90, 2, kit='M'); fx('Shower', 2, (x, F + 6, 191), (3, 12, 12), 90)
-    light(2, 'Accent', (x, F + 11, 191), ACCENT[2], .9, 12, 'Point')
+    light(2, 'Accent', (x, F + 11, 191), ACCENT[2], .45, 10, 'Point')
 for x in (-62, -80): put('DeconArch', (x, F, 159), 90, 2, kit='M'); fx('Shower', 2, (x, F + 6, 159), (3, 12, 12), 90)
 put('DeconArch', (-98, F, 176), 0, 2, kit='M'); fx('Shower', 2, (-98, F + 6, 176), (12, 12, 3))
 for z in (174, 183): put('Lockers', (-126, F, z), 270, 2, kit='M')
@@ -235,6 +235,9 @@ for h in L.HOOKS:
         fx('Screen', 5, (x - math.sin(t) * 3.5, y + 4.2, z - math.cos(t) * 3.5), (5, 1.6, .2), h['yaw'] + 180)
 fx('Sparks', 5, (-59.4, F + 16, 480), (1, 1, 1), 270, Floor=F); fx('Steam', 5, (129.4, F + 26, 450), (1, 1, 1), 90); fx('Beacon', 5, (60, F + 20, 495.4), (1, 1.2, 1), 0)
 fx('Dust', 5, (35, F + 24, 466), (150, 30, 50), Rate=.5)
+for x in [-34.5 + k * 5.6 for k in range(24)]:                              # the catwalk's open edge (stair mouths left open)
+    if 98 < x < 114 or -33 < x < -19: continue
+    put('Rail', (x, L.CW, 486.3), 0, 5, 5.6 / 6.0)
 # 7 Observatory: consoles along the glass, its screens; 9 the lift cage + platform
 for x in (-14, 0, 14):
     put('Console', (x, L.OBS_Y, 402), 180, 7, kit='M'); fx('Screen', 7, (x, L.OBS_Y + 4.2, 401.5), (5, 1.6, .2), 180)
@@ -249,6 +252,9 @@ fx('Drip', 8, (-117, L.HR - .5, 250), Floor=F); fx('Drip', 8, (-89, L.HR - .5, 3
 fx('Fog', 8, (-89, F + 1.5, 380), (14, 3, 120)); fx('Sparks', 8, (-82.6, F + 11, 400), (1, 1, 1), 90, Floor=F)
 
 
+GRIME = [[R['r'][0], R['r'][1], R['r'][2], R['r'][3], R['f']] for n, R in L.ROOMS.items() if R.get('r') and R['zone'] != 1]
+
+
 def lua(v):
     return L.lua(v)
 
@@ -259,6 +265,7 @@ if __name__ == '__main__':
     out.append('-- Dress rows: {module, kit, x, y, z, yaw, sx, sy, sz, zone, attrs?}')
     out += ['D.Dress = {'] + ['\t{"%s", "%s", %s},' % (d['k'], d['kit'], ', '.join(lua(round(v, 2)) for v in (*d['c'], d['yaw'], d['sx'], d['sy'], d['sz'], d['zone']))
                                                        + (', ' + lua(d['attrs']) if d['attrs'] else '')) for d in DRESS] + ['}']
+    out.append('D.GrimeAreas = %s' % lua(GRIME))
     for key, arr in (('Parts', PARTS), ('Lights', LIGHTS), ('FX', FX)):
         out += ['D.%s = {' % key] + ['\t%s,' % lua(e) for e in arr] + ['}']
     out.append('return D')

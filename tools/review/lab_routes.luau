@@ -62,5 +62,23 @@ end
 for d in off do
 	d.CanCollide = true
 end
+-- every wall module stands on a shell wall (a bay laid across an opening reads as a wall you walk through; reviewer
+-- 2026-12-18): a ray from its face back through its pivot must hit the shell within 2.6
+local dress = level.Structure:FindFirstChild("LabDress")
+local rp = RaycastParams.new()
+rp.FilterType = Enum.RaycastFilterType.Include
+rp.FilterDescendantsInstances = { level.Structure:FindFirstChild("LabShell") }
+local loose = 0
+for _, m in dress and dress:GetDescendants() or {} do
+	if m:IsA("Model") and (m.Name:match("^Wall") or m.Name == "Pilaster") then
+		local cf = m:GetPivot()
+		local o = cf.Position + Vector3.new(0, 2.5 * math.max(1, m:GetExtentsSize().Y / 10), 0) + cf.LookVector * 0.4
+		if not workspace:Raycast(o, -cf.LookVector * 2.6, rp) then
+			loose += 1
+			table.insert(out, ("WALL_LOOSE %s @ (%.1f, %.1f, %.1f)"):format(m.Name, cf.X, cf.Y, cf.Z))
+		end
+	end
+end
+fails += loose
 table.insert(out, fails == 0 and "LAB_ROUTES CLEAN" or ("LAB_ROUTES FAIL " .. fails))
 return table.concat(out, "\n")

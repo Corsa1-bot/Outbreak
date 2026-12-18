@@ -43,6 +43,13 @@ local MAPS: { [string]: Map } = {
 		Deeper = { damp = 0.5, mould = 0.45, rust = 0.4, scuff = 0.45 }, -- no soot: on white tile it turns into a black smear
 		DryBlood = Color3.fromRGB(62, 36, 27), -- the bright drag marks under the lamps read as red streaks (user taste: none)
 	},
+	-- Map 3 The Lab: dust, coolant damp, soot from the dead lamps; grey with a little green. Areas from Build/LabDressLayout
+	Lab = {
+		Areas = {}, -- BuildLab.dress passes LabDressLayout.GrimeAreas
+		Wide = 260, Lift = 0.06, Deep = { 3.6, 5 }, Edge = Color3.fromRGB(24, 24, 20), Rise = Color3.fromRGB(17, 17, 14), Out = 0.19, Buys = "WallBuysLab", -- (none yet)
+		Floor = { Color3.fromRGB(52, 52, 44), Color3.fromRGB(46, 48, 42), Color3.fromRGB(44, 42, 38) }, FloorTr = 0.5,
+		Deeper = { damp = 0.5, mould = 0.45, rust = 0.4, scuff = 0.45 },
+	},
 	-- road dust, oil and soot: browner, nothing green
 	LastStop = {
 		Areas = {}, -- Config/LastStopRooms
@@ -53,6 +60,9 @@ local MAPS: { [string]: Map } = {
 }
 
 local function mapOf(level: Instance): string
+	if level:GetAttribute("Map") == "Lab" then
+		return "Lab"
+	end
 	return if level.Structure:FindFirstChild("LastStop") then "LastStop" else "Blackwell"
 end
 
@@ -86,6 +96,10 @@ local function solids(level: Instance): { Instance }
 	local static = base and base:FindFirstChild("Static")
 	if static then
 		table.insert(list, static)
+	end
+	local shell = level.Structure:FindFirstChild("LabShell") -- Map 3: the shell boxes are the walls and floors
+	if shell then
+		table.insert(list, shell)
 	end
 	return list
 end

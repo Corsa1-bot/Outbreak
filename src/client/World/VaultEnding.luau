@@ -709,8 +709,8 @@ local function play()
 			banks[k] = { bar = bar, light = sl }
 		end
 		local eyes = {}
-		for _, dx in { -0.3, 0.3 } do
-			local e = part("TankBornEye", Vector3.new(0.3, 0.13, 0.04), folder)
+		for _, dx in { -0.36, 0.36 } do
+			local e = part("TankBornEye", Vector3.new(0.42, 0.16, 0.04), folder)
 			e.Transparency = 1
 			e.Material = Enum.Material.Neon
 			e.Color = Color3.fromRGB(170, 255, 110)
@@ -721,7 +721,7 @@ local function play()
 		shape.Color, shape.Material = Color3.fromRGB(26, 30, 28), Enum.Material.SmoothPlastic
 		shape.CFrame = CFrame.lookAt(TANKBORN + Vector3.new(0, -0.9, 0.02), TANKBORN + Vector3.new(0, -0.9, -1))
 		local eyeLight = Instance.new("PointLight")
-		eyeLight.Color, eyeLight.Range, eyeLight.Brightness, eyeLight.Shadows = Color3.fromRGB(170, 255, 110), 5, 0, false
+		eyeLight.Color, eyeLight.Range, eyeLight.Brightness, eyeLight.Shadows = Color3.fromRGB(170, 255, 110), 7, 0, false
 		eyeLight.Parent = eyes[1]
 
 		-- CLICK / TAP while pinned
@@ -910,7 +910,7 @@ local function play()
 				camCf = CFrame.lookAt(pos, tgt, upHint) * CFrame.Angles(0, 0, rad(roll))
 				camCf *= CFrame.Angles(math.noise(t * 0.6, 3) * rad(0.6), math.noise(t * 0.5, 9) * rad(0.7), 0)
 				blur.Size = math.max(0, blur.Size - dt * 20)
-				camera.FieldOfView = 70 - (if t >= L0 + 2.5 then 10 * ease(span(t, L0 + 2.5, L0 + 6.2)) else 0)
+				camera.FieldOfView = 70 - (if t >= L0 + 2.5 then 38 * ease(span(t, L0 + 3.6, L0 + 6.3)) else 0) -- (a slow zoom onto its tank)
 			end
 			-- shakes: the floor, each click, the shot
 			if t >= land then
@@ -1433,10 +1433,10 @@ local function play()
 				local o = ease(span(l, 5.0, 5.35)) * (if l > 5.6 and l < 5.7 then 0.1 else 1)
 				for _, e in eyes do
 					e.Transparency = 1 - o
-					e.Size = Vector3.new(0.3, 0.02 + 0.11 * o, 0.04)
+					e.Size = Vector3.new(0.42, 0.02 + 0.14 * o, 0.04)
 				end
 				shape.Transparency = 1 - 0.5 * ease(span(l, 3.0, 4.6))
-				eyeLight.Brightness = 2 * o
+				eyeLight.Brightness = 4 * o
 				once("eyes", L0 + 5.0, t, function()
 					local g = Sfx.play("DistantGroan")
 					if g then

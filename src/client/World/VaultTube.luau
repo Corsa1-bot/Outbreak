@@ -470,8 +470,8 @@ function VaultTube.build(folder: Instance)
 		eyeLight.Brightness = 1.2 * on + 5 * lift
 
 		-- the outline: only the plate behind lights (a black cut-out against it); the giant never gets light of its own
-		back.Color = BLACK:Lerp(Color3.fromRGB(26, 92, 60), st.outline):Lerp(Color3.fromRGB(70, 40, 120), 0.35 * lift * st.outline)
-		liquid.Transparency = 0.12 + 0.2 * st.outline
+		back.Color = BLACK:Lerp(Color3.fromRGB(70, 210, 140), st.outline):Lerp(Color3.fromRGB(120, 70, 220), 0.3 * lift * st.outline)
+		liquid.Transparency = 0.12 + 0.4 * st.outline
 		glow.Brightness = 0.35 + 0.4 * st.outline + 0.1 * math.sin(l * 2.1)
 		surface.Transparency = 0.8 + 0.08 * math.sin(l * 1.7)
 		ring.Transparency = 0.78 + 0.1 * math.sin(l * 2.1)

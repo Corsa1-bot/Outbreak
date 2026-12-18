@@ -30,10 +30,10 @@
 <script src="three-d-stage.js"></script>
 <script type="module">
   // Preview for the asylum kits. Each kit file exports KIT = { <Name>: (THREE) => Group }.
-  // ?m=OrderlyBoss picks the model. "Lineup" stands it beside the Map 1 Behemoth (ref-zombies2-kit.js) for scale.
+  // ?m=SubjectZombie picks the model. "Lineup" stands it beside the Map 1 Behemoth (ref-zombies2-kit.js) for scale.
   // Toggles hide every mesh whose name starts with a removable group's prefix (Coat for the Warden's phase 3).
   const FILES = {
-    SubjectZombie: 'lab-subject-kit.js', VentCrawlerZombie: 'asylum-zombies-kit.js', NurseZombie: 'asylum-zombies-kit.js',
+    SubjectZombie: 'lab-subject-kit.js', DeconZombie: 'lab-subject-kit.js', ContainmentZombie: 'lab-subject-kit.js', VentCrawlerZombie: 'asylum-zombies-kit.js', NurseZombie: 'asylum-zombies-kit.js',
   };
   const stage = document.querySelector('three-d-stage');
   const { THREE } = await stage.ready;

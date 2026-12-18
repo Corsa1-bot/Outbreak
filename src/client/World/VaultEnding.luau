@@ -49,18 +49,79 @@ local SCAN = {
 	{ 0, -10, -5 }, { 1.5, 8, -4 }, { 3.3, 30, -6 }, { 4.4, 23, -4 }, { 6.0, -32, -5 }, { 7.1, -2, -3 }, { 8.4, 10, -4 }, { 9.5, 0, -2 },
 }
 local T = {
-	fadeIn = 0.9,
+	fadeIn = 1.6, -- (eased: was a linear 0.9 s)
 	torch = 6.8, -- the click (flickers to 7.2), as we near the airlock door
 	grit = 10.2, scrape = 10.45, lookUp = 10.35, -- the tell
 	-- the Subject (user 2026-12-18 "add the zombie dashing into screen"): it bursts the vent, drops in slow motion, lands in
 	-- a crouch, looks up, dashes at the lens; hard cut to black on the hit (the floor fight: next slice)
-	burst = 11.75, land = 12.45, rise = 12.68, dash = 12.86, hit = 13.24,
-	stop = 14.0,
+	-- (user 2026-12-18 "as player looks up the zombie is already jumping down the vent ... lands, then repositions body and
+	-- lunges"): it drops while the view is still rising; times = SUBJ keys below from burst (contact +0.62, head snap
+	-- +1.30, lunge +1.55, hit +1.95)
+	burst = 10.6, land = 11.22, rise = 11.9, dash = 12.15, hit = 12.55,
+	stop = 13.3,
 	sparkBulb = 0.6, sparkConduit = 5.55, -- (LabZ1FX sources fired on cue so they land in shot)
 }
 -- slow motion: scene time runs at SLOW.k between a and b (eased in + out over `ramp`), real time elsewhere
-local SLOW = { a = 11.8, b = 12.4, k = 0.3, ramp = 0.06 }
+local SLOW = { a = 10.75, b = 11.32, k = 0.35, ramp = 0.08 } -- (the drop + the impact)
 local SUBJECT_LAND = Vector3.new(1, 0, 165.2) -- (x, -, z) on the floor under the vent
+-- The Subject's drop as key poses (s from T.burst; joint x, y, z in degrees, R15: +X shoulder = arm forward/up, +Z =
+-- right arm out (left: -Z), +X elbow = bend, +X hip = thigh up, -X knee = bend, -X waist = lean in, +X neck = look up).
+-- Every channel is a non-uniform Catmull-Rom through its keys, evaluated every rendered frame (smooth at any rate).
+-- Reference (2026-12-18): anticipation before the effort, a lean back before contact, the landing squash deeper and
+-- longer the bigger the drop, overlap = limbs on their own timing (keys offset 0.04-0.1 s), never twinned (left and
+-- right never share a pose). Beats: 0 out of the vent (right hand still on the lip) | 0.12 lets go | 0.3 airborne,
+-- arms flared for balance | 0.5 legs reach for the floor, leaning back | 0.62 contact | 0.74 three-point squash (right
+-- hand planted, left arm back) | 0.95 rebound | 1.15-1.3 repositions: weight shifts, it turns square, the head snaps up
+-- at us | 1.45 coils | 1.55 lunges, the right arm leading | 1.95 at the lens.
+local SUBJ = {
+	RightShoulder = { { 0, 172, 0, 14 }, { 0.14, 176, 8, 20 }, { 0.32, 112, 0, 42 }, { 0.5, 44, 0, 26 }, { 0.62, 30, 0, 28 }, { 0.72, 62, 0, 14 }, { 0.95, 46, -4, 12 }, { 1.17, 20, -10, 22 }, { 1.32, 30, 14, 26 }, { 1.45, -24, 0, 34 }, { 1.58, 150, 0, 24 }, { 1.95, 166, 0, 18 } },
+	LeftShoulder = { { 0, 118, 0, -30 }, { 0.1, 62, 0, -46 }, { 0.28, 18, 6, -62 }, { 0.47, 72, 0, -34 }, { 0.6, 84, 0, -24 }, { 0.78, -42, 0, -56 }, { 1.0, -18, 0, -44 }, { 1.2, 16, 0, -30 }, { 1.34, 36, -10, -28 }, { 1.47, -36, 0, -30 }, { 1.56, 92, 0, -30 }, { 1.66, 150, 6, -16 }, { 1.95, 160, 10, -24 } },
+	RightElbow = { { 0, 38 }, { 0.14, 14 }, { 0.32, 36 }, { 0.5, 24 }, { 0.72, 8 }, { 0.95, 22 }, { 1.17, 36 }, { 1.45, 62 }, { 1.6, 14 }, { 1.95, 10 } },
+	LeftElbow = { { 0, 72 }, { 0.12, 50 }, { 0.3, 18 }, { 0.5, 14 }, { 0.78, 32 }, { 1.0, 46 }, { 1.2, 56 }, { 1.47, 72 }, { 1.62, 46 }, { 1.72, 18 }, { 1.95, 14 } },
+	RightWrist = { { 0, 30 }, { 0.3, -10 }, { 0.72, 40 }, { 1.0, 20 }, { 1.45, -15 }, { 1.95, 10 } },
+	LeftWrist = { { 0, 10 }, { 0.32, 15 }, { 0.78, -20 }, { 1.2, 5 }, { 1.5, -20 }, { 1.95, 12 } },
+	RightHip = { { 0, 58 }, { 0.14, 72 }, { 0.32, 56 }, { 0.5, 28 }, { 0.62, 56 }, { 0.74, 102 }, { 0.95, 90 }, { 1.17, 86 }, { 1.45, 102 }, { 1.56, 22 }, { 1.95, 66 } },
+	LeftHip = { { 0, 86 }, { 0.16, 96 }, { 0.34, 82 }, { 0.53, 44 }, { 0.64, 60 }, { 0.77, 40 }, { 0.98, 46 }, { 1.2, 72 }, { 1.47, 96 }, { 1.58, 112 }, { 1.95, 40 } },
+	RightKnee = { { 0, -82 }, { 0.14, -102 }, { 0.32, -70 }, { 0.5, -30 }, { 0.62, -80 }, { 0.74, -136 }, { 0.95, -120 }, { 1.17, -116 }, { 1.45, -136 }, { 1.56, -22 }, { 1.95, -62 } },
+	LeftKnee = { { 0, -100 }, { 0.16, -122 }, { 0.34, -106 }, { 0.53, -56 }, { 0.64, -72 }, { 0.77, -116 }, { 0.98, -110 }, { 1.2, -126 }, { 1.47, -130 }, { 1.58, -62 }, { 1.95, -90 } },
+	RightAnkle = { { 0, -20 }, { 0.5, -30 }, { 0.62, 0 }, { 0.74, 22 }, { 1.45, 26 }, { 1.56, -30 }, { 1.95, 0 } },
+	LeftAnkle = { { 0, -10 }, { 0.53, -34 }, { 0.66, 4 }, { 0.77, -12 }, { 1.2, 18 }, { 1.5, 24 }, { 1.6, -24 }, { 1.95, 0 } },
+	Waist = { { 0, -30, 0, 0 }, { 0.14, -36, 4, 8 }, { 0.32, -20, -8, -5 }, { 0.5, -12, 0, 0 }, { 0.62, -28, 0, 2 }, { 0.74, -46, 4, 6 }, { 0.95, -38, 0, 4 }, { 1.17, -30, 10, -4 }, { 1.32, -32, 4, -2 }, { 1.45, -42, 0, 0 }, { 1.56, -14, -6, 0 }, { 1.95, -26, 0, 0 } },
+	Neck = { { 0, -36, 0, 0 }, { 0.14, -26, 10, 0 }, { 0.32, 0, -6, 4 }, { 0.5, 10, 0, 0 }, { 0.64, -8, 0, 0 }, { 0.78, 12, -6, 0 }, { 0.97, 26, 10, 6 }, { 1.17, 30, -8, 12 }, { 1.3, 42, 0, -10 }, { 1.45, 46, 0, -4 }, { 1.58, 30, 0, 0 }, { 1.95, 20, 0, 0 } },
+}
+-- the root: drop + squash (studs under standing), its pitch (deg, - = pitched forward), its turn off square to us (deg),
+-- a shuffle sideways as it repositions (studs, + = its right)
+local SUBJ_ROOT = {
+	sink = { { 0.62, -0.2 }, { 0.74, -1.7 }, { 0.95, -1.22 }, { 1.17, -1.36 }, { 1.3, -1.26 }, { 1.45, -1.56 }, { 1.55, -1.1 } },
+	pitch = { { 0, -34 }, { 0.3, -8 }, { 0.5, 6 }, { 0.62, 0 }, { 0.74, -14 }, { 0.95, -8 }, { 1.17, -6 }, { 1.45, -15 }, { 1.55, -24 }, { 1.95, -30 } },
+	yaw = { { 0, 30 }, { 0.74, 26 }, { 0.95, 22 }, { 1.2, 6 }, { 1.32, 0 }, { 1.95, 0 } },
+	side = { { 0.62, 0 }, { 0.95, 0 }, { 1.2, -0.38 }, { 1.55, -0.32 } },
+}
+local SUBJ_LAND, SUBJ_LUNGE = 0.62, 1.55
+
+-- non-uniform Catmull-Rom through keys { t, v... } (channel c = 2, 3, 4), held flat past the ends
+local function track(keys: { { number } }, t: number, c: number): number
+	local n = #keys
+	if t <= keys[1][1] then
+		return keys[1][c] or 0
+	elseif t >= keys[n][1] then
+		return keys[n][c] or 0
+	end
+	local i = 1
+	while keys[i + 1][1] < t do
+		i += 1
+	end
+	local k0, k1 = keys[i], keys[i + 1]
+	local km, kp = keys[i - 1], keys[i + 2]
+	local t0, t1 = k0[1], k1[1]
+	local p0, p1 = k0[c] or 0, k1[c] or 0
+	local m0 = if km then ((p1 - (km[c] or 0)) / (t1 - km[1])) else 0
+	local m1 = if kp then (((kp[c] or 0) - p0) / (kp[1] - t0)) else 0
+	local h = t1 - t0
+	local u = (t - t0) / h
+	local u2, u3 = u * u, u * u * u
+	return (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * h * m0 + (-2 * u3 + 3 * u2) * p1 + (u3 - u2) * h * m1
+end
 local STRIDE = 2.3 -- studs a step (user 2026-12-18: longer, slower paces, less bop)
 -- the motion (studs, degrees, spring k/c per unit mass). Reference pass (2026-12-18: MW2019 'heft' + Active Idle, Ready or
 -- Not low ready, Valve/Opsive bob): a figure-8 (lateral = step rate, vertical 2x), the gun 1.5-2x the head's bob and
@@ -106,8 +167,12 @@ local gui = new("ScreenGui", {
 	Name = "VaultEnding", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 56,
 	ScreenInsets = Enum.ScreenInsets.None, Enabled = false, Parent = player:WaitForChild("PlayerGui"),
 })
+-- (user 2026-12-18 "fix vignette ... way smoothened out ... too choppy ... darker on outsides"): 12 rings of ~0.1 each
+-- read as hard steps; now 40 thin steps, each ring's opacity solved so the stacked darkness follows a smooth curve
+-- from nothing at `radius` to near black (EDGE) past the corners
+local RINGS, SPREAD, EDGE = 40, 1.0, 0.97
 local rings = {}
-for i = 1, 12 do
+for i = 1, RINGS do
 	local f = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 1, Parent = gui })
 	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = f })
 	local s = new("UIStroke", { Color = Color3.fromRGB(4, 3, 4), Thickness = 2500, Transparency = 1, Parent = f })
@@ -115,10 +180,17 @@ for i = 1, 12 do
 end
 local function vignette(radius: number, strength: number)
 	local half = (gui.AbsoluteSize / 2).Magnitude
+	local top = math.clamp(strength * 1.2, 0, EDGE)
+	local prev = 0
 	for i, r in rings do
-		local d = 2 * half * radius * (1 + (i - 1) * 0.045)
+		local x = (i - 1) / (RINGS - 1)
+		local d = 2 * half * radius * (1 + x * SPREAD)
 		r.f.Size = UDim2.fromOffset(d, d)
-		r.s.Transparency = 1 - strength * 0.13
+		-- the darkness outside this ring: eased in (no line at the inner edge), steepest toward the corners
+		local want = top * (x * x * (3 - 2 * x)) ^ 1.15
+		local a = if prev < 1 then math.clamp(1 - (1 - want) / (1 - prev), 0, 1) else 0
+		r.s.Transparency = 1 - a
+		prev = want
 	end
 end
 local black = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 2, Parent = gui })
@@ -374,30 +446,35 @@ local function play()
 		local function subjectAt(tt: number, camPos: Vector3): (CFrame?, string)
 			local land = Vector3.new(SUBJECT_LAND.X, F + lift, SUBJECT_LAND.Z)
 			local face = Vector3.new(camPos.X, land.Y, camPos.Z)
-			if tt < T.burst then
+			local k = tt - T.burst
+			if k < 0 then
 				return nil, "hidden"
-			elseif tt < T.land then
-				local u = span(tt, T.burst, T.land)
-				local top = Vector3.new(VENT.X, VENT.Y - lift - 0.4, VENT.Z)
-				local p = top:Lerp(land, 0) + Vector3.new((land.X - top.X) * u, (land.Y - top.Y) * u * u, (land.Z - top.Z) * u)
-				return CFrame.lookAt(p, Vector3.new(face.X, p.Y, face.Z)) * CFrame.Angles(rad(-25) * (1 - u), 0, 0), "fall"
-			elseif tt < T.dash then
-				local crouch = 1.25 * (1 - 0.35 * ease(span(tt, T.rise, T.dash)))
-				return CFrame.lookAt(land - Vector3.new(0, crouch, 0), face - Vector3.new(0, crouch, 0)), "crouch"
-			else
-				local u = span(tt, T.dash, T.hit)
-				local to = camPos + (land - camPos).Unit * 1.9 -- (the visor stops ~1.6 off the lens: it fills the frame, no clipping)
-				local p = land:Lerp(Vector3.new(to.X, land.Y, to.Z), easeIn(u) * 0.6 + u * 0.4)
-				p += Vector3.new(0, -0.8 * (1 - u) + 1.1 * math.sin(u * math.pi * 0.5) * u, 0) -- up out of the crouch, a leap at the face
-				return CFrame.lookAt(p, Vector3.new(face.X, p.Y, face.Z)) * CFrame.Angles(rad(-28) * u, 0, 0), "dash"
 			end
+			local pitch, yaw = rad(track(SUBJ_ROOT.pitch, k, 2)), rad(track(SUBJ_ROOT.yaw, k, 2))
+			local p
+			if k < SUBJ_LAND then
+				-- out of the vent and down: a push-off, then gravity (y eases in: 0.1 u + 0.9 u^2), to just above the floor
+				local u = k / SUBJ_LAND
+				local top = Vector3.new(VENT.X, VENT.Y - lift * 0.45, VENT.Z)
+				local to = land + Vector3.new(0, -0.2, 0)
+				p = Vector3.new(top.X + (to.X - top.X) * u, top.Y + (to.Y - top.Y) * (0.1 * u + 0.9 * u * u), top.Z + (to.Z - top.Z) * u)
+			else
+				local sq = CFrame.lookAt(land, face)
+				p = (sq * CFrame.new(track(SUBJ_ROOT.side, k, 2), track(SUBJ_ROOT.sink, k, 2), 0)).Position
+				if k > SUBJ_LUNGE then
+					-- the lunge: low and fast at the lens, a short leap up off the coil
+					local u = math.clamp((k - SUBJ_LUNGE) / (T.hit - T.dash), 0, 1)
+					local to = camPos + (land - camPos).Unit * 1.9 -- (the visor stops ~1.6 off the lens: it fills the frame, no clipping)
+					local flat = p:Lerp(Vector3.new(to.X, p.Y, to.Z), easeIn(u) * 0.55 + u * 0.45)
+					p = flat + Vector3.new(0, (land.Y - 0.3 - p.Y) * ease(math.min(u * 2.2, 1)) + 0.9 * math.sin(u * math.pi * 0.6) * u, 0)
+				end
+			end
+			local cf = CFrame.lookAt(p, Vector3.new(face.X, p.Y, face.Z)) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
+			return cf, if k < SUBJ_LAND then "fall" elseif k < SUBJ_LUNGE then "crouch" else "dash"
 		end
 		local function subjectHead(tt: number, camPos: Vector3): Vector3?
-			local cf, phase = subjectAt(tt, camPos)
-			if not cf then
-				return nil
-			end
-			return (cf * CFrame.new(0, if phase == "crouch" then 0.9 else 1.6, -0.25)).Position
+			local cf = subjectAt(tt, camPos)
+			return cf and (cf * CFrame.new(0, 1.3, -0.3)).Position
 		end
 		-- the torch: a host part off the rifle's front, a spot + its glow
 		local torchHost = part("Torch", Vector3.one * 0.1, folder)
@@ -511,7 +588,7 @@ local function play()
 				-- then onto the Subject as it falls, lands, comes at us
 				local hd = subjectHead(tt, p)
 				if hd then
-					l = l:Lerp((hd - p).Unit, ease(span(tt, T.burst, T.burst + 0.22))).Unit
+					l = l:Lerp((hd - p).Unit, ease(span(tt, T.burst + 0.05, T.burst + 0.75))).Unit -- (picked up as the view rises: no snap)
 				end
 				return l
 			end
@@ -553,30 +630,21 @@ local function play()
 			if subject then
 				local cf, phase = subjectAt(t, pos)
 				subject.root.CFrame = cf or CFrame.new(0, -500, 0)
-				local key = C.key
-				if phase == "fall" then
-					local u = span(t, T.burst, T.land)
-					key(subject, "RightShoulder", 150, 0, 35); key(subject, "LeftShoulder", 150, 0, -35)
-					key(subject, "RightElbow", 30); key(subject, "LeftElbow", 30)
-					key(subject, "RightHip", 30 + 40 * u); key(subject, "LeftHip", 50 + 30 * u)
-					key(subject, "RightKnee", -60 - 40 * u); key(subject, "LeftKnee", -90 - 20 * u)
-					key(subject, "Waist", -15); key(subject, "Neck", -30)
-				elseif phase == "crouch" then
-					local up = ease(span(t, T.rise, T.rise + 0.12)) -- the head snaps up at us
-					key(subject, "RightHip", 95); key(subject, "LeftHip", 80)
-					key(subject, "RightKnee", -125); key(subject, "LeftKnee", -110)
-					key(subject, "Waist", -38 + 10 * up)
-					key(subject, "RightShoulder", 30, 0, 10); key(subject, "LeftShoulder", -15 + 60 * up, 0, -20)
-					key(subject, "RightElbow", 15); key(subject, "LeftElbow", 30 + 20 * up)
-					key(subject, "Neck", -20 + 55 * up, 8 * math.sin(t * 30) * up, 0)
-				elseif phase == "dash" then
-					local u = span(t, T.dash, T.hit)
-					local sn = math.sin(t * 24)
-					key(subject, "RightHip", 45 * sn); key(subject, "LeftHip", -45 * sn)
-					key(subject, "RightKnee", -40 - 40 * math.max(-sn, 0)); key(subject, "LeftKnee", -40 - 40 * math.max(sn, 0))
-					key(subject, "RightShoulder", 120 + 40 * u + 10 * sn, 0, 20); key(subject, "LeftShoulder", 120 + 40 * u - 10 * sn, 0, -20)
-					key(subject, "RightElbow", 25 - 15 * u); key(subject, "LeftElbow", 25 - 15 * u)
-					key(subject, "Waist", -25); key(subject, "Neck", 35)
+				-- every joint off its own track (SUBJ), a hair of tremor on the head + hands once it's down (alive, not posed)
+				local k = t - T.burst
+				local tremor = if k > SUBJ_LAND then 1 else 0
+				for name, keys in SUBJ do
+					local j = subject.joints[name]
+					if j then
+						local x, y, z = track(keys, k, 2), track(keys, k, 3), track(keys, k, 4)
+						if name == "Neck" then
+							x += 2.5 * math.noise(t * 9, 1.3) * tremor
+							y += 4 * math.noise(t * 7, 4.1) * tremor
+						elseif name == "RightWrist" or name == "LeftWrist" then
+							x += 6 * math.noise(t * 11, if name == "RightWrist" then 2.2 else 6.6) * tremor
+						end
+						j.Transform = CFrame.Angles(rad(x), rad(y), rad(z))
+					end
 				end
 			end
 			for d, _ in hiddenChar do
@@ -707,8 +775,9 @@ local function play()
 				end
 			end
 			-- the vignette tightens on the tell
-			vignette(0.62 - 0.08 * up - 0.02 * (1 - chest), 0.75 + 0.15 * up + 0.05 * (1 - chest)) -- (breathes with the chest, tightens on the tell)
-			black.BackgroundTransparency = if t >= T.hit then 0 else span(t, 0, T.fadeIn) -- (hard cut to black on the hit)
+			local open = ease(span(t, 0, T.fadeIn + 1.2)) -- (the eyes open: tight + dark at the cut in, easing out to the walk's)
+			vignette(0.62 - 0.2 * (1 - open) - 0.08 * up - 0.02 * (1 - chest), 0.75 + 0.2 * (1 - open) + 0.15 * up + 0.05 * (1 - chest)) -- (breathes with the chest, tightens on the tell)
+			black.BackgroundTransparency = if t >= T.hit then 0 else ease(span(t, 0, T.fadeIn)) -- (hard cut to black on the hit)
 
 			-- ---- the tell
 			once("grit", T.grit, t, function()

@@ -768,10 +768,10 @@ local function play()
 			if not p2 then
 				local eye0 = lastCamCf.Position
 				local eye = Vector3.new(eye0.X - 0.15, F + 0.95, eye0.Z - 1.7)
-				local pinPos = eye + Vector3.new(0.15, 1.5, 2.15)
+				local pinPos = eye + Vector3.new(0.15, 1.65, 2.75) -- (Play: its head ~2.5 over our face, a touch toward our feet)
 				p2 = {
 					cam0 = lastCamCf, grip0 = lastGrip, subj0 = subject.root.CFrame, eye = eye,
-					pin = CFrame.lookAt(pinPos, pinPos - Vector3.zAxis) * CFrame.Angles(rad(-62), 0, 0),
+					pin = CFrame.lookAt(pinPos, pinPos - Vector3.zAxis) * CFrame.Angles(rad(-40), 0, 0),
 					rifleEnd = CFrame.lookAt(eye + Vector3.new(-3.7, 0.22 - 0.95, 3.4), eye + Vector3.new(-3.2, 0.22 - 0.95, 4.4)) * CFrame.Angles(0, 0, rad(88)),
 					floorAt = T.fall + P2.fall + P2.floorIn,
 				}

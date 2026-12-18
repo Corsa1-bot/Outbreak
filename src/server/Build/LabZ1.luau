@@ -78,12 +78,12 @@ local function cards(m: Model): number
 		end
 		ghost(p)
 		local floor = out.Y > 0.9
-		local tint = if floor then TINT[c[1]]:Lerp(Color3.new(), 0.45) else TINT[c[1]]
+		local tint = if floor then Color3.fromRGB(58, 56, 52) else TINT[c[1]] -- (Play: near-black floor dirt under the red beacon read as blood: dusty grey)
 		local image = if floor and c[11] > 10 then LookStains.FLOORS.trodden else LookStains.IMAGES[c[1]] or LookStains.IMAGES.damp
 		for k = 1, if c[1] == "lime" then 1 else 2 do
 			local d = Instance.new("Decal")
 			d.Texture, d.Face, d.Color3 = "rbxassetid://" .. image, Enum.NormalId.Front, tint
-			d.Transparency = if k == 2 then 0.25 elseif floor then 0 else c[13]
+			d.Transparency = if floor then (if k == 2 then 0.55 else 0.3) elseif k == 2 then 0.25 else c[13]
 			d.ZIndex = k
 			d.Parent = p
 		end

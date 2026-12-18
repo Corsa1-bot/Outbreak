@@ -81,19 +81,19 @@ local function build()
 	end
 	-- 1 floor fog: flat sheets lying on the bay floor (VelocityPerpendicular + a tiny up speed)
 	box("BayFog", Vector3.new(0, F + 0.25, 140), Vector3.new(44, 0.2, 22), with({ -- (v3 room: bay 48 x 24.5)
-		Size = seq(0, 7, 1, 11), Transparency = seq(0, 1, 0.25, 0.62, 0.75, 0.7, 1, 1), Lifetime = NumberRange.new(9, 13), Rate = 18, -- (Play: .8 was invisible from eye height)
+		Size = seq(0, 7, 1, 11), Transparency = seq(0, 1, 0.25, 0.74, 0.75, 0.8, 1, 1), Lifetime = NumberRange.new(9, 13), Rate = 7, -- (Play: v2 .8 invisible; v3 room rate 18 = a white wall)
 		Speed = NumberRange.new(0.05, 0.15), EmissionDirection = Enum.NormalId.Top, Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 		RotSpeed = NumberRange.new(-6, 6), Acceleration = Vector3.new(0.05, 0, -0.04),
 	}))
 	-- 2 the cold rolling out through the gap of the jammed outer door (x -4 .. 1.4), low, toward the vault
 	box("DoorSpill", Vector3.new(-1.3, F + 0.6, 152.8), Vector3.new(10, 1, 0.6), with({
-		Size = seq(0, 1.5, 1, 6), Transparency = seq(0, 1, 0.2, 0.6, 0.7, 0.75, 1, 1), Lifetime = NumberRange.new(4, 6), Rate = 18,
+		Size = seq(0, 1.5, 1, 6), Transparency = seq(0, 1, 0.2, 0.6, 0.7, 0.75, 1, 1), Lifetime = NumberRange.new(4, 6), Rate = 10,
 		Speed = NumberRange.new(1.2, 2.2), EmissionDirection = Enum.NormalId.Back, SpreadAngle = Vector2.new(25, 8), Drag = 0.6,
 		Acceleration = Vector3.new(0, -0.08, 0), RotSpeed = NumberRange.new(-12, 12),
 	}), CFrame.lookAt(Vector3.new(-1.3, F + 0.6, 152.8), Vector3.new(-1.3, F + 0.6, 140)))
 	-- 3 the decon mist hanging in the airlock: big, faint, nearly still
 	box("LockMist", Vector3.new(0, F + 6, 166), Vector3.new(20, 12, 22), with({
-		Size = seq(0, 5, 1, 8), Transparency = seq(0, 1, 0.3, 0.86, 0.7, 0.9, 1, 1), Lifetime = NumberRange.new(10, 14), Rate = 7,
+		Size = seq(0, 5, 1, 8), Transparency = seq(0, 1, 0.3, 0.88, 0.7, 0.92, 1, 1), Lifetime = NumberRange.new(10, 14), Rate = 4, -- (Play: 7 = milky pink chamber)
 		Speed = NumberRange.new(0, 0.15), SpreadAngle = Vector2.new(180, 180), RotSpeed = NumberRange.new(-5, 5),
 	}))
 	-- 4 vapour rising out of the sump through the grating
@@ -116,7 +116,7 @@ local function build()
 	box("Dust", Vector3.new(0, F + 7, 160), Vector3.new(44, 14, 50), {
 		Texture = TEX.ash, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random,
 		Color = ColorSequence.new(Color3.fromRGB(200, 196, 188)), LightInfluence = 1, LightEmission = 0,
-		Size = seq(0, 0.045, 1, 0.035), Transparency = seq(0, 1, 0.2, 0.45, 0.8, 0.55, 1, 1), Lifetime = NumberRange.new(9, 12), Rate = 30, -- (bigger read as snow)
+		Size = seq(0, 0.032, 1, 0.025), Transparency = seq(0, 1, 0.2, 0.6, 0.8, 0.7, 1, 1), Lifetime = NumberRange.new(9, 12), Rate = 9, -- (bigger / denser read as snow)
 		Speed = NumberRange.new(0, 0.12), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0.02, -0.015, 0.01),
 		RotSpeed = NumberRange.new(-40, 40), Rotation = NumberRange.new(0, 360),
 	})

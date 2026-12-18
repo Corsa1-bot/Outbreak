@@ -226,6 +226,8 @@ local function play()
 	local release: (() -> ())? = nil
 	local lit = {} -- [Light] = { Brightness, Color }
 	local hiddenChar = {}
+	local faded = {} -- [Decal] = its Transparency
+	local stopped = {} -- [ParticleEmitter] = true
 	local cc, blur
 	local loops = {}
 	local function body()
@@ -260,6 +262,21 @@ local function play()
 			for _, l in lab:GetDescendants() do
 				if l:IsA("Light") then
 					lit[l] = { l.Brightness, l.Color }
+				elseif l:IsA("Decal") and l.Parent and l.Parent:IsA("BasePart") and math.abs(l.Parent.CFrame.LookVector.Y) > 0.9 then
+					-- the floor stains read as blood under the pulsing red (lessons/vfx): fainter while we own the light
+					faded[l] = l.Transparency
+					l.Transparency = 1 - (1 - l.Transparency) * 0.4
+				end
+			end
+		end
+		-- the room's ambient dust reads as snow this close to the lens: off while we play (the torch has its own motes)
+		local fx = Fx.folder:FindFirstChild("LabZ1FX") or workspace:FindFirstChild("LabZ1FX", true)
+		local dust = fx and fx:FindFirstChild("Dust")
+		if dust then
+			for _, e in dust:GetDescendants() do
+				if e:IsA("ParticleEmitter") and e.Enabled then
+					stopped[e] = true
+					e.Enabled = false
 				end
 			end
 		end
@@ -382,16 +399,16 @@ local function play()
 			local rbY = -math.abs(math.sin(ph - 0.5)) * 0.07 * walkK
 			local rbX = math.sin(ph - 0.5) * 0.05 * walkK
 			local raise = ease(span(t, T.lookUp + 0.2, T.lookUp + 1.2)) -- the rifle comes up a little as we look up
-			local G = (_G :: any).VETune or {} -- (Studio tuning: _G.VETune = { grip = Vector3, ang = Vector3 (deg), rs = Vector3, ls = Vector3 })
-			local gp: Vector3 = G.grip or GRIP
-			local ga: Vector3 = G.ang or GRIP_ANG
+			-- (Studio tuning: workspace attrs VEGrip / VEAng (deg) / VERs / VELs, Vector3s, override the constants)
+			local gp: Vector3 = workspace:GetAttribute("VEGrip") or GRIP
+			local ga: Vector3 = workspace:GetAttribute("VEAng") or GRIP_ANG
 			local gripCf = camCf
 				* CFrame.new(gp.X + rbX + sway.X * 0.4, gp.Y + rbY + sway.Y * 0.4 + raise * 0.12, gp.Z)
 				* CFrame.Angles(rad(ga.X + raise * 14) + sway.Y * 0.6, rad(ga.Y - raise * 12) + sway.X * 0.8, rad(ga.Z) + math.sin(ph - 0.5) * rad(1.4) * walkK)
 			rifle.place(gripCf)
 			-- the arms: the right fist on the grip, the left on the handguard; shoulders below + behind the eye
-			local rShoulder = camCf * (G.rs or R_SHOULDER)
-			local lShoulder = camCf * (G.ls or L_SHOULDER)
+			local rShoulder = camCf * (workspace:GetAttribute("VERs") or R_SHOULDER)
+			local lShoulder = camCf * (workspace:GetAttribute("VELs") or L_SHOULDER)
 			local rAt = gripCf.Position
 			local lAt = if rifle.left then (gripCf * rifle.left).Position else (gripCf * Vector3.new(0, 0, -0.62))
 			placeArm("RightArm", rAt, (rShoulder - rAt).Unit, gripCf.UpVector)
@@ -447,7 +464,7 @@ local function play()
 					if n:find("Fill") then
 						l.Brightness = v[1] * 0.25
 					elseif n:find("Red") then
-						l.Brightness = v[1] * (0.35 + 0.95 * pulse)
+						l.Brightness = v[1] * (0.3 + 0.7 * pulse)
 					end
 				end
 			end
@@ -487,6 +504,16 @@ local function play()
 	for l, v in lit do
 		if l.Parent then
 			l.Brightness, l.Color = v[1], v[2]
+		end
+	end
+	for d, v in faded do
+		if d.Parent then
+			d.Transparency = v
+		end
+	end
+	for e in stopped do
+		if e.Parent then
+			e.Enabled = true
 		end
 	end
 	for d, v in hiddenChar do

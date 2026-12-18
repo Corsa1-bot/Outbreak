@@ -1076,7 +1076,8 @@ local function play()
 						handAt = brace:Lerp(holster, ease(d / 0.3))
 					else
 						local e = ease((d - 0.3) / 0.7)
-						local muzzleAt = face:Lerp(camCf.Position, 0.32)
+						-- the hand ends low right of centre (the gun reaches in at an angle, its muzzle at the visor)
+						local muzzleAt = camCf.Position + (face - camCf.Position) * 0.5 + camCf.RightVector * 0.55 - camCf.UpVector * 0.45
 						handAt = holster:Lerp(muzzleAt, e) + camCf.UpVector * -0.5 * math.sin(math.pi * e)
 						showGun = true
 					end
@@ -1084,7 +1085,7 @@ local function play()
 				placeArm("RightArm", handAt, (rSh - handAt).Unit, camCf.UpVector)
 				if showGun or (shot and t >= shot) then
 					local recoil = if shot and t > shot then CFrame.new(0, 0, 0.35 * math.exp(-(t - shot) * 7)) * CFrame.Angles(rad(28) * math.exp(-(t - shot) * 6), 0, 0) else CFrame.identity
-					pistolCf = CFrame.lookAt(handAt, aimPt, camCf.UpVector) * recoil
+					pistolCf = CFrame.lookAt(handAt, aimPt, camCf.UpVector) * CFrame.Angles(0, 0, rad(-14)) * recoil
 				else
 					pistolCf = CFrame.new(0, -500, 0)
 				end
@@ -1112,7 +1113,7 @@ local function play()
 				once("fire", shot, t, function()
 					local muzzle = if pistol.muzzle then (pistolCf * pistol.muzzle).Position else pistolCf.Position
 					flashPart.CFrame = CFrame.new(muzzle)
-					flashPart.Size = Vector3.one * 1.3
+					flashPart.Size = Vector3.one * 0.55
 					flashLight.Brightness = 12
 					flashLight.Range = 22
 					flashF.BackgroundTransparency = 0.15

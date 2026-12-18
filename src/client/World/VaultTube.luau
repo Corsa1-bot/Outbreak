@@ -2,7 +2,8 @@
 -- The Specimen Wing's centrepiece for the vault ending's last shot (user 2026-12-18: "should just be 1 clear tube in the
 -- center of the room, loads of wires connected, bubbles, vfx and then eyes light up with a large body inside, large tube").
 -- Client-only, built during the black before the window shot: the wing's own tank rows (LabZ1.BwDressLabWing chunks
--- C2..C6: bars + pipes, bases + caps + walkway, glass, murk) are hidden locally while it stands, restored on release.
+-- C0 steel (bars, bases, caps), C2 pipes, C3 walkway, C4 glass, C5/C6 murk; the walls are C1/C7) are hidden locally while
+-- it stands, restored on release.
 -- Map 3 proper should get the same room baked in (maps/Lab/lab_z1.py wing()) when Map 3 is built.
 --
 -- VaultTube.build(folder) -> { update(l, dt) (l = seconds since the window cut), open(k 0..1) (the eyes), head: Vector3,
@@ -24,7 +25,7 @@ local MIST = "rbxassetid://83635367076619" -- acid_mist
 local STEEL = Color3.fromRGB(52, 56, 62)
 local STEEL2 = Color3.fromRGB(78, 84, 92)
 local RUBBER = Color3.fromRGB(26, 27, 29)
-local SKIN = Color3.fromRGB(146, 158, 146)
+local SKIN = Color3.fromRGB(96, 108, 100) -- (grey-green: grown, not born; the liquid tints it further)
 local GLOW = Color3.fromRGB(120, 255, 160)
 
 local function part(folder: Instance, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material, shape: Enum.PartType?): Part
@@ -78,7 +79,7 @@ function VaultTube.build(folder: Instance)
 		and workspace.Map.Level1:FindFirstChild("Structure") and workspace.Map.Level1.Structure:FindFirstChild("LabZ1")
 		and workspace.Map.Level1.Structure.LabZ1:FindFirstChild("BwDressLabWing")
 	if wing then
-		for _, n in { "C2", "C3", "C4", "C5", "C6" } do
+		for _, n in { "C0", "C2", "C3", "C4", "C5", "C6" } do
 			local m = wing:FindFirstChild("BwDressLabWing_" .. n)
 			if m and m:IsA("BasePart") then
 				table.insert(hidden, m)
@@ -108,12 +109,18 @@ function VaultTube.build(folder: Instance)
 	local glass = cyl(root, R, Y1 - Y0, Y0, Color3.fromRGB(176, 224, 208), Enum.Material.Glass)
 	glass.Transparency, glass.Reflectance = 0.66, 0.12
 	local liquid = cyl(root, R - 0.15, Y1 - Y0 - 1.6, Y0, Color3.fromRGB(64, 168, 112), Enum.Material.Glass)
-	liquid.Transparency = 0.58
+	liquid.Transparency = 0.5
 	local surface = cyl(root, R - 0.16, 0.06, Y1 - 1.6, Color3.fromRGB(170, 255, 200), Enum.Material.Neon)
 	surface.Transparency = 0.55
 	-- steel bands + struts
-	for _, y in { Y0 + 5.5, Y0 + 12.5, Y0 + 18.5 } do
-		cyl(root, R + 0.22, 0.45, y, STEEL2, Enum.Material.Metal)
+	for _, y in { Y0 + 5.5, Y0 + 12.5, Y0 + 18.5 } do -- (rings of segments: a solid band read as a floor through the body)
+		local n = 28
+		local w = 2 * math.pi * (R + 0.22) / n + 0.06
+		for k = 0, n - 1 do
+			local a = k / n * math.pi * 2
+			local pnt = CEN + Vector3.new(math.cos(a) * (R + 0.22), y + 0.22 - F, math.sin(a) * (R + 0.22))
+			part(root, Vector3.new(w, 0.45, 0.28), CFrame.lookAt(pnt, Vector3.new(CEN.X, pnt.Y, CEN.Z)), STEEL2, Enum.Material.Metal)
+		end
 	end
 	for k = 0, 5 do
 		local a = k / 6 * math.pi * 2 + 0.26
@@ -150,6 +157,13 @@ function VaultTube.build(folder: Instance)
 	-- seams + a dark spine port (read through the green as stitched, grown, not born)
 	limb(Vector3.new(0.12, 3.0, 0.05), face * CFrame.new(0, 0, -0.87), Color3.fromRGB(70, 78, 70))
 	limb(Vector3.new(2.2, 0.1, 0.05), face * CFrame.new(0, 0.9, -0.87), Color3.fromRGB(70, 78, 70))
+	-- a breathing mask over its mouth, its hose up to the cap; dark vein lines down the arms
+	local mask = part(body, Vector3.new(0.95, 0.7, 0.45), head.CFrame, Color3.fromRGB(28, 30, 30), Enum.Material.SmoothPlastic)
+	local MASK_REL = CFrame.new(0, -0.55, -0.98)
+	for _, s in { -1, 1 } do
+		limb(Vector3.new(0.08, 2.6, 0.04), face * CFrame.new(s * 2.05, -0.2, -0.55) * CFrame.Angles(0, 0, math.rad(s * 10)), Color3.fromRGB(58, 66, 62))
+		limb(Vector3.new(0.07, 3.0, 0.04), face * CFrame.new(s * 0.8, -6.0, -0.7) * CFrame.Angles(math.rad(8), 0, math.rad(s * 3)), Color3.fromRGB(58, 66, 62))
+	end
 	local eyes = {}
 	for _, s in { -1, 1 } do
 		local e = part(body, Vector3.new(0.5, 0.06, 0.06), head.CFrame, Color3.fromRGB(40, 52, 40), Enum.Material.Neon)
@@ -197,10 +211,10 @@ function VaultTube.build(folder: Instance)
 	local glowHost = part(root, Vector3.one * 0.2, CFrame.new(CEN + Vector3.new(0, 12, 0)), GLOW, Enum.Material.SmoothPlastic)
 	glowHost.Transparency = 1
 	local glow = Instance.new("PointLight")
-	glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(110, 255, 160), 30, 2.2, false
+	glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(110, 255, 160), 36, 2.2, false
 	glow.Parent = glowHost
 	local key = Instance.new("SpotLight")
-	key.Face, key.Angle, key.Range, key.Brightness, key.Shadows = Enum.NormalId.Bottom, 50, 30, 1.6, false
+	key.Face, key.Angle, key.Range, key.Brightness, key.Shadows = Enum.NormalId.Bottom, 50, 30, 0.7, false
 	key.Color = Color3.fromRGB(200, 240, 255)
 	local keyHost = part(root, Vector3.one * 0.2, CFrame.new(CEN + Vector3.new(0, Y1 - F - 0.3, -1.5)), GLOW, Enum.Material.SmoothPlastic)
 	keyHost.Transparency = 1
@@ -272,6 +286,7 @@ function VaultTube.build(folder: Instance)
 		for _, e in eyes do
 			e.p.CFrame = head.CFrame * e.rel
 		end
+		mask.CFrame = head.CFrame * MASK_REL
 		self.head = head.Position
 		glow.Brightness = 2.0 + 0.35 * math.sin(l * 2.1) + 0.15 * math.noise(l * 3, 1)
 		surface.Transparency = 0.55 + 0.1 * math.sin(l * 1.7)

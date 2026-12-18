@@ -266,6 +266,103 @@ local function spawns(level: Instance)
 	end
 end
 
+-- barricade windows (Maps 1/2 contract, Services/Windows; lab_layout.py WIN_SPEC): a boarded service hatch in a wall bay
+-- into a closed void behind the wall. Per window: the hatch surround over the bay's lower band (the kit's WallLo is
+-- skipped there), the Windows model (Block, Outside, Inside, 6 planks with Home, Repair prompt) and 2 spawns in the void.
+-- Layout.Windows pos = the opening's centre on the wall's inner face (floor y), yaw: LookVector = outward.
+local W_SILL, W_TOP, W_HALF = 3, 9, 3
+local WSTEEL, WFRAME, WDARK = Color3.fromRGB(70, 76, 84), Color3.fromRGB(98, 104, 110), Color3.fromRGB(34, 36, 38)
+local function windows(level: Instance): number
+	local wf, sf = folder("Windows", level), folder("Spawns", level)
+	wf:ClearAllChildren()
+	local rng = Random.new(25)
+	for _, w in Layout.Windows or {} do
+		local base = frame(w.pos, w.yaw) -- local -Z = outward (into the void), +Z = the room side
+		local out = base.LookVector
+		local centre = base.Position
+		local face = CFrame.lookAt(centre, centre + out)
+		local m = Instance.new("Model")
+		m.Name = w.name
+		m:SetAttribute("Zone", w.zone)
+		-- the hatch surround (looks only: the shell wall + Block collide); bay = the dressing's bay round the opening
+		local look = Instance.new("Model")
+		look.Name = "Hatch"
+		local bw = math.abs(w.bay[2] - w.bay[1])
+		local VIS = { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false }
+		local function p(name, size, x, y, z, col, mat, extra)
+			local props = table.clone(VIS)
+			props.Color, props.Material = col, mat or Enum.Material.Metal
+			for k, v in extra or {} do
+				props[k] = v
+			end
+			return part(name, look, size, face * CFrame.new(x, y, z), props)
+		end
+		-- the bay frame (as deep as the kit's WallLo frame) + kick plate + top rail
+		for s = -1, 1, 2 do
+			p("Stile", Vector3.new(0.6, 10, 0.7), s * (bw / 2 - 0.3), 5, 0.35, WSTEEL:Lerp(WDARK, 0.35))
+		end
+		p("TopRail", Vector3.new(bw - 1.2, 0.6, 0.7), 0, 9.7, 0.35, WSTEEL:Lerp(WDARK, 0.35))
+		p("Kick", Vector3.new(bw - 1.2, 0.9, 0.5), 0, 0.45, 0.25, WDARK, Enum.Material.DiamondPlate)
+		-- recessed infill plates round the opening (darker than the frame: R7.6 tone gap)
+		local side = (bw - 1.2) / 2 - (W_HALF + 0.6)
+		for s = -1, 1, 2 do
+			p("Plate", Vector3.new(side, 8.5, 0.3), s * (W_HALF + 0.6 + side / 2), 0.9 + 4.25, 0.15, WSTEEL)
+		end
+		p("PlateSill", Vector3.new(2 * W_HALF + 1.2, W_SILL - 0.9, 0.3), 0, 0.9 + (W_SILL - 0.9) / 2, 0.15, WSTEEL)
+		p("PlateHead", Vector3.new(2 * W_HALF + 1.2, 9.4 - W_TOP, 0.3), 0, W_TOP + (9.4 - W_TOP) / 2, 0.15, WSTEEL)
+		-- the hatch's own frame: hazard-striped jambs, a steel sill + head, proud of the plates
+		for s = -1, 1, 2 do
+			for i = 0, 9 do
+				local h = (W_TOP - W_SILL) / 10
+				p("Jamb", Vector3.new(0.6, h, 0.9), s * (W_HALF + 0.3), W_SILL + (i + 0.5) * h, 0.45,
+					if i % 2 == 0 then Color3.fromRGB(176, 140, 46) else Color3.fromRGB(40, 40, 38), Enum.Material.SmoothPlastic)
+			end
+		end
+		p("Sill", Vector3.new(2 * W_HALF + 1.2, 0.6, 1.1), 0, W_SILL - 0.3, 0.45, WFRAME)
+		p("Head", Vector3.new(2 * W_HALF + 1.2, 0.6, 1.1), 0, W_TOP + 0.3, 0.45, WFRAME)
+		-- bolts on the sill + head ends
+		for _, b in { { -1, W_SILL - 0.3 }, { 1, W_SILL - 0.3 }, { -1, W_TOP + 0.3 }, { 1, W_TOP + 0.3 } } do
+			local bolt = p("Bolt", Vector3.new(0.12, 0.3, 0.3), b[1] * (W_HALF + 0.3), b[2], 1.05, WFRAME, Enum.Material.Metal,
+				{ Shape = Enum.PartType.Cylinder })
+			bolt.CFrame = bolt.CFrame * CFrame.Angles(0, math.rad(90), 0)
+		end
+		look.Parent = m
+		-- the gameplay contract (BuildBlackwell.window): blocker in the opening, outside / inside points, planks, repair
+		part("Block", m, Vector3.new(2 * W_HALF, W_TOP - W_SILL, 1), face * CFrame.new(0, (W_SILL + W_TOP) / 2, -1), { Transparency = 1, CanQuery = false })
+		part("Outside", m, Vector3.one, CFrame.lookAt(centre + out * 3.5 + Vector3.yAxis * 3, centre + Vector3.yAxis * 3), GHOST)
+		part("Inside", m, Vector3.one, CFrame.lookAt(centre - out * 3.5 + Vector3.yAxis * 3, centre - out * 10 + Vector3.yAxis * 3), GHOST)
+		local planks = Instance.new("Folder")
+		planks.Name = "Planks"
+		planks.Parent = m
+		for i = 1, 6 do
+			local y = W_SILL + 0.6 + (i - 1) * ((W_TOP - W_SILL - 1.2) / 5)
+			local home = face * CFrame.new(0, y, 0.35) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-4, 4)))
+			local pl = part("Plank" .. i, planks, Vector3.new(6.0, 0.85, 0.3), home, {
+				Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(132 + rng:NextInteger(-12, 12), 104, 74), CanCollide = false,
+			})
+			pl:SetAttribute("Home", home)
+		end
+		local repair = part("Repair", m, Vector3.new(7, 6, 6), CFrame.new(centre - out * 3 + Vector3.yAxis * 3), GHOST)
+		local pr = Instance.new("ProximityPrompt")
+		pr.ActionText = "Repair"
+		pr.ObjectText = "Window"
+		pr.HoldDuration = 0.35
+		pr.MaxActivationDistance = 7
+		pr.RequiresLineOfSight = false
+		pr.Style = Enum.ProximityPromptStyle.Custom
+		pr.Parent = repair
+		local right = out:Cross(Vector3.yAxis)
+		for s = -1, 1, 2 do
+			local pos = centre + out * 9 + right * 2.5 * s + Vector3.yAxis * 3
+			local sp = part(w.name .. "_Spawn" .. (s < 0 and "L" or "R"), sf, Vector3.one, CFrame.lookAt(pos, centre + Vector3.yAxis * 3), GHOST)
+			sp:SetAttribute("Window", w.name)
+			sp:SetAttribute("Zone", w.zone)
+		end
+		m.Parent = wf
+	end
+	return #(Layout.Windows or {})
+end
+
 -- light groups for the power states (PLAN): Level1.Lights.Z<n> fixtures, attr Group = Backup | Main | Accent, Zone = n.
 -- The objective systems switch groups by attribute; Main starts off (no power), Backup on.
 local function lights(level: Instance): number
@@ -375,6 +472,7 @@ function Build.build(opts: { keepDress: boolean? }?): string
 	storyDoors(structure)
 	local hooksByName = hooks(level, structure)
 	spawns(level)
+	local nWin = windows(level)
 	local nLights = lights(level)
 	for _, m in keep do
 		m.Parent = structure
@@ -389,8 +487,8 @@ function Build.build(opts: { keepDress: boolean? }?): string
 		end
 	end
 	CollectionService:AddTag(level, "LabLevel")
-	return ("Lab Level1: %d shell boxes, %d zones, %d buy doors, %d hooks, %d spawns, %d lights%s"):format(
-		boxes, #Layout.Zones, nDoors, #Layout.Hooks, #Layout.Spawns, nLights, keep.LabZ1 and " (LabZ1 kept)" or "")
+	return ("Lab Level1: %d shell boxes, %d zones, %d buy doors, %d hooks, %d spawns, %d windows, %d lights%s"):format(
+		boxes, #Layout.Zones, nDoors, #Layout.Hooks, #Layout.Spawns, nWin, nLights, keep.LabZ1 and " (LabZ1 kept)" or "")
 end
 
 -- the Vault Antechamber (LabZ1's kit H) into the Lab: LabZ1.apply, then its stand-in wing goes (the Specimen Wing is

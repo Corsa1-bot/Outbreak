@@ -49,11 +49,12 @@ local STRIDE = 1.45 -- studs a step
 -- the rifle at low ready in view space (grip point; angles: pitch, yaw, roll in degrees) + the shoulders the arms run from
 -- (placed from the frame: grip at ~(0.5, -0.3) of the screen, the muzzle toward ~(-0.35, -0.6): the gun reads diagonal,
 -- its stock out of frame bottom right, the barrel down-left)
-local GRIP = Vector3.new(0.89, -0.27, -1.2)
+local GRIP = Vector3.new(1.3, -0.42, -1.8)
 local AIM = Vector3.new(-0.875, -0.3, -0.43)
 local ROLL = -10
-local R_SHOULDER = Vector3.new(0.95, -1.55, 0.35)
-local L_SHOULDER = Vector3.new(-0.85, -1.5, 0.2)
+local RIFLE_SCALE = 1.6 -- (the viewmodel model next to world-size R6 fists: 1.05 made the gloves bigger than the gun)
+local R_SHOULDER = Vector3.new(1.45, -2.0, 0.2)
+local L_SHOULDER = Vector3.new(-0.7, -2.1, -0.7)
 local BREATH = 2.4 -- s an exhale
 
 local VaultEnding = {}
@@ -286,7 +287,7 @@ local function play()
 		end
 
 		-- the rifle (low ready) + the arms on it
-		local rifle = rigidGun("Patriot", folder, 1.05)
+		local rifle = rigidGun("Patriot", folder, RIFLE_SCALE)
 		local placeArm = blockArms(folder)
 		-- the torch: a host part off the rifle's front, a spot + its glow
 		local torchHost = part("Torch", Vector3.one * 0.1, folder)

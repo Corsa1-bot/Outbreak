@@ -296,7 +296,14 @@ function VaultTube.build(folder: Instance)
 	eyeLight.Parent = gC
 
 	-- the glow plate behind it: the only thing lit, so the giant reads as a black cut-out
-	local back = part(root, Vector3.new(2 * R - 2, Y1 - Y0 - 3, 0.1), CFrame.new(CEN.X, (Y0 + Y1) / 2 - 1, CEN.Z + R - 1.6), BLACK, Enum.Material.Neon)
+	-- (a flat plate showed hard box edges: slats on the back half of the glass, so the glow fills the tube edge to edge)
+	local backs = {}
+	for k = 0, 13 do
+		local a = math.rad(8 + k * (164 / 13))
+		local rr = R - 0.45
+		local pnt = Vector3.new(CEN.X + math.cos(a) * rr, (Y0 + Y1) / 2 - 0.8, CEN.Z + math.sin(a) * rr)
+		table.insert(backs, part(root, Vector3.new(2 * math.pi * rr / 26 + 0.1, Y1 - Y0 - 2.4, 0.1), CFrame.lookAt(pnt, Vector3.new(CEN.X, pnt.Y, CEN.Z)), BLACK, Enum.Material.Neon))
+	end
 
 	-- ---- wires: umbilicals from the top cap into its back, head and arms; cap to ceiling; feed pipes
 	for k = 1, 9 do
@@ -470,7 +477,10 @@ function VaultTube.build(folder: Instance)
 		eyeLight.Brightness = 1.2 * on + 5 * lift
 
 		-- the outline: only the plate behind lights (a black cut-out against it); the giant never gets light of its own
-		back.Color = BLACK:Lerp(Color3.fromRGB(70, 210, 140), st.outline):Lerp(Color3.fromRGB(120, 70, 220), 0.3 * lift * st.outline)
+		local bc = BLACK:Lerp(Color3.fromRGB(60, 190, 130), st.outline):Lerp(Color3.fromRGB(110, 60, 210), 0.3 * lift * st.outline)
+		for _, b in backs do
+			b.Color = bc
+		end
 		liquid.Transparency = 0.12 + 0.4 * st.outline
 		glow.Brightness = 0.35 + 0.4 * st.outline + 0.1 * math.sin(l * 2.1)
 		surface.Transparency = 0.8 + 0.08 * math.sin(l * 1.7)

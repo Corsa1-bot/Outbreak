@@ -6,7 +6,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Config = require(ReplicatedStorage.Shared.Config.Settings)
 
-local store = DataStoreService:GetDataStore("Settings_v1")
+-- (an unpublished place file, e.g. a Map 3 test build, has no DataStore: defaults, never saved, instead of an error
+-- that stops every service after this one in Main)
+local storeOk, store = pcall(DataStoreService.GetDataStore, DataStoreService, "Settings_v1")
+if not storeOk then
+	warn("[Settings] no DataStore here: defaults only, nothing saved")
+	store = nil
+end
 local rows = {}
 for _, row in Config.Rows do
 	if row.id then
@@ -60,6 +66,11 @@ local noSave = {} -- player -> true: the stored settings couldn't be read, so ne
 local saving = 0
 
 local function load(player)
+	if not store then
+		noSave[player] = true
+		cache[player] = cleanAll(nil)
+		return cache[player]
+	end
 	local ok, data
 	for i = 1, (if STUDIO then 1 else 3) do
 		ok, data = pcall(store.GetAsync, store, "u" .. player.UserId)

@@ -1,0 +1,43 @@
+---
+name: dawn-lab-test
+description: Test Map 3 THE LAB's objective chain in Studio (coolant cells, backup power, terminals + uploads, the rod + core defence, full power, the Observatory, the keycard, the r25 breakout, the lift vote, the ride + win, containment / heartbeat / breaches) with your OWN rojo-built place file, a stub hooks rig when the map isn't there, DevLab jumps and one numbers run. Use for any Services/Lab*, Config/Lab, World/Lab* or LabCore change.
+---
+
+First: `vault/lessons.md` (core) + your row of its routing table. General Play traps: skill `dawn-studio-test`, `vault/studio-mcp.md`.
+
+# Map 3 chain test (one Play, one numbers run, no review loops)
+
+## Place
+1. Never the user's Map 2 / DAWN windows, never `Outbreak-lab/Lab.rbxl` (the map builder's file). Build your own:
+   `~/.tools/bin/rojo.exe build default.project.json -o C:/Users/yaq/RobloxProjects/Outbreak-lab/Lab-<you>.rbxl` from a
+   checkout that has your branch (+ the map branch if its geometry is wanted), then open it:
+   `Start-Process "<RobloxStudioBeta.exe path from Get-Process>" -ArgumentList '"<file>"'`, wait ~40 s, `list_roblox_studios`.
+2. No real map in it? Edit: paste `tools/tests/lab_stub_rig.luau` (flat 3x3 zones, every LabHooks Kind, unique hook
+   names, sets DevMockSave). Real map: check `[LabHooks] <Kind> n, ...` in the console after Play starts.
+3. An unpublished file has no DataStore: workspace `DevMockSave = true` (PlayerData); Settings falls back to defaults.
+4. Edit: workspace `TestLock = "map3-systems"` (or your task); clear it after Stop.
+
+## Run (Server execute_luau unless said)
+- Join (Client): `Remotes.get("Party"):FireServer("Solo","LastStop")` (Studio plays the open place), wait 16 s.
+- Server: `DevGod` on player 1, `NoSpawns = true`, `DevLabFast = 0.1` (uploads 3.5 s, defence 4.5 s, lower 0.8 s).
+- Real presses: workspace `DevPrompt = "<hook or item name>"` (`Cell1..3`, `CoolantRig`, `PowerSwitch`, `Code`,
+  `Terminal_T1`, `Rod`, `RodCrane`, `Keycard`, `LiftDoor`). Uploads + the defence need player 1 within Radius: move
+  the root there (walking away must pause T<n>).
+- Bosses: `NoSpawns = nil`, `DevRound = 5 | 10 | 15 | 20 | 25`, find the model with attr `BossKind` in workspace.Zombies,
+  check its spot (8 studs out of RodBayDoor / TankBig / ObsStair), Health 0, wait 5 s. Director phase 3: set the
+  model's `Phase = 3` (LabPower "cut", RESTRAINTS -1).
+- NoSpawns holds a round open forever (toSpawn never drains): to reach a round break (the r25 lift vote) turn it off
+  and kill zombies in a 0.3 s loop. Vote: `DevChoice = "escape"`; board: put player 1 on LiftPlatform.
+- Shortcuts instead of the real path: workspace `DevLab` = `cells | power | code | hack:T1 | hack:all | upload:T1 | rod |
+  load | fullpower | obs | keycard | cut | breach[:zone] | giant | kill | lift | board | ride | r:<n> | state | reset`
+  (each runs the steps before it). `state` prints `[Lab] STATE ...` (every attr).
+- The ride alone (Client): `DevLabRide = "play"` (local, no win); sample camera Y + the LabEnding gui at 0.5 / 6 / 12 /
+  14.5 / 17.5 s; it hands back at ~22 s (CamOverride nil; the camera reads Scriptable after: the MCP's reset).
+- Offline first: `lune run tools/tests/lab_config.luau` (round table: containment / restraints / bpm / PA).
+
+## Numbers to log (2026-12-18 stub run, DevLabFast 0.1)
+cells 3/3 -> switch -> backup 0.3 s | NightGuard r5 -> Code | uploads 3/3 (pushes +8 at 0 / 50 %) -> zone 8 | Chief r10
+at the Rod Bay -> Rod -> zone 6 -> lower + defence 4.7 s -> full (containment 90, Power true, PerkSpot Powered) |
+Overgrown r15 from TankBig -> zone 7 | Director r20 (restraints 5, P3 -> 4, cut) -> Keycard | r25 SubjectZero stand-in
+(round holds while it lives) -> LiftPower -> keycard -> zone 9 -> vote at the break -> escape -> ride 1 s after boarding
+-> GameOver MatchWon 22.3 s later.

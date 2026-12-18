@@ -90,6 +90,9 @@ task.spawn(require(Client.UI.KeyTracker).start) -- the Warden's Key (Map 2) / TO
 task.spawn(require(World.RadioTower).start) -- Map 1: tower part pickups, toasts, the tower's activation lights
 task.spawn(require(World.TowerGuide).start) -- Map 1: the fuse box glows and shows which socket while the team carries a tower part
 task.spawn(require(World.VaultGuide).start) -- Map 2: the vault's keyhole guide + the floating hold-out timer
+task.spawn(require(World.Lab).start) -- Map 3: objective news, containment boards, heartbeat, breaches, power light groups
+task.spawn(require(World.LabGuide).start) -- Map 3: the objective line, chevrons, goal rings, upload / core / lift timers
+task.spawn(require(World.LabEnding).start) -- Map 3 END: the lift ride to the sunrise (Dev: workspace DevLabRide)
 task.spawn(require(Client.UI.EndChoice).start) -- every map: the ESCAPE / ENDLESS vote screen
 require(World.Landmarks).start() -- Vault Cell bulb + beacon colour (tools/map/landmarks.luau)
 require(World.GunsmithGuide).start() -- "GUNSMITH UNLOCKED" news when the Garage opens + a marker over the bench until used

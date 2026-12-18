@@ -16,7 +16,11 @@ local Play = {
 		-- render (assets/ui/maps/Blackwell.png, user pick 2026-12-14)
 		{ Id = "Blackwell", Name = "BLACKWELL ASYLUM", Difficulty = 2, Image = "rbxassetid://81033220736115", MapPlaceId = 101407940904614,
 			Unlock = { Map = "LastStop", Round = 20, Text = "REACH ROUND 20 ON LAST STOP", Had = { "File:", "SeenVaultCut" } } },
-		{ Locked = true },
+		-- Map 3 THE LAB (assets/design/Map3/PLAN.md): built in its own local place file (Outbreak-lab/Lab.rbxl). Locked
+		-- until the user publishes it as the Map 3 place: then set MapPlaceId, card Image, and drop Locked.
+		{ Id = "Lab", Name = "THE LAB", Difficulty = 3, Image = nil, MapPlaceId = nil, -- TODO user publishes the place
+			Locked = true,
+			Unlock = { Map = "Blackwell", Round = 20, Text = "REACH ROUND 20 ON BLACKWELL", Had = { "SeenVaultCut" } } },
 		{ Locked = true },
 		{ Locked = true },
 	},
@@ -55,11 +59,11 @@ function Play.unlocked(map, has: (string) -> boolean, admin: boolean?): boolean
 	return map ~= nil and not map.Locked and (map.Unlock == nil or admin == true or has(Play.unlockFlag(map.Id)))
 end
 
--- reaching `round` on map `onMap` unlocks these map ids
+-- reaching `round` on map `onMap` unlocks these map ids (a Locked slot never: Map 3 until it is published)
 function Play.unlockedBy(onMap: string, round: number): { string }
 	local out = {}
 	for _, m in Play.Maps do
-		if m.Unlock and m.Unlock.Map == onMap and round >= m.Unlock.Round then
+		if m.Unlock and not m.Locked and m.Unlock.Map == onMap and round >= m.Unlock.Round then
 			table.insert(out, m.Id)
 		end
 	end

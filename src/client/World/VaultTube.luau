@@ -25,7 +25,7 @@ local MIST = "rbxassetid://83635367076619" -- acid_mist
 local STEEL = Color3.fromRGB(52, 56, 62)
 local STEEL2 = Color3.fromRGB(78, 84, 92)
 local RUBBER = Color3.fromRGB(26, 27, 29)
-local SKIN = Color3.fromRGB(96, 108, 100) -- (grey-green: grown, not born; the liquid tints it further)
+local SKIN = Color3.fromRGB(80, 92, 84) -- (grey-green: grown, not born; the liquid tints it further)
 local GLOW = Color3.fromRGB(120, 255, 160)
 
 local function part(folder: Instance, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material, shape: Enum.PartType?): Part
@@ -107,9 +107,9 @@ function VaultTube.build(folder: Instance)
 
 	-- ---- the glass, the liquid, its surface
 	local glass = cyl(root, R, Y1 - Y0, Y0, Color3.fromRGB(176, 224, 208), Enum.Material.Glass)
-	glass.Transparency, glass.Reflectance = 0.66, 0.12
-	local liquid = cyl(root, R - 0.15, Y1 - Y0 - 1.6, Y0, Color3.fromRGB(64, 168, 112), Enum.Material.Glass)
-	liquid.Transparency = 0.5
+	glass.Transparency, glass.Reflectance = 0.6, 0.2
+	local liquid = cyl(root, R - 0.15, Y1 - Y0 - 1.6, Y0, Color3.fromRGB(40, 150, 96), Enum.Material.Glass)
+	liquid.Transparency = 0.45
 	local surface = cyl(root, R - 0.16, 0.06, Y1 - 1.6, Color3.fromRGB(170, 255, 200), Enum.Material.Neon)
 	surface.Transparency = 0.55
 	-- steel bands + struts
@@ -123,7 +123,7 @@ function VaultTube.build(folder: Instance)
 		end
 	end
 	for k = 0, 5 do
-		local a = k / 6 * math.pi * 2 + 0.26
+		local a = k / 6 * math.pi * 2 -- (240 + 300 deg: +-30 off the window line, never over the face)
 		local p = CEN + Vector3.new(math.cos(a) * (R + 0.25), Y0 + (Y1 - Y0) / 2 - F, math.sin(a) * (R + 0.25))
 		part(root, Vector3.new(0.4, Y1 - Y0, 0.4), CFrame.new(p), STEEL, Enum.Material.Metal)
 	end
@@ -132,18 +132,18 @@ function VaultTube.build(folder: Instance)
 	local body = Instance.new("Folder")
 	body.Name = "TankBorn"
 	body.Parent = root
-	local BC = CEN + Vector3.new(0, 17, 0.3) -- the chest (feet ~1 over the base cap, head ~3 under the surface)
+	local BC = CEN + Vector3.new(0, 19, 0.3) -- the chest (head near the window camera's height, ~2 under the surface)
 	local pieces = {}
 	local function limb(size: Vector3, off: CFrame, color: Color3?)
 		local p = part(body, size, CFrame.new(BC) * off, color or SKIN, Enum.Material.SmoothPlastic)
 		table.insert(pieces, { p = p, off = off })
 		return p
 	end
-	local face = CFrame.Angles(0, math.rad(180), 0) -- (its front toward -Z)
+	local face = CFrame.identity -- (its front is -Z: the window)
 	limb(Vector3.new(3.0, 3.2, 1.7), face) -- chest
 	limb(Vector3.new(2.5, 1.6, 1.5), face * CFrame.new(0, -2.35, 0.05)) -- belly
 	limb(Vector3.new(2.7, 1.2, 1.6), face * CFrame.new(0, -3.7, 0.05), Color3.fromRGB(120, 130, 120)) -- pelvis
-	local HEAD_OFF = face * CFrame.new(0, 2.85, -0.25) * CFrame.Angles(math.rad(-18), 0, 0) -- bowed
+	local HEAD_OFF = face * CFrame.new(0, 2.85, -0.25) * CFrame.Angles(math.rad(-8), 0, 0) -- bowed a little
 	local head = part(body, Vector3.new(1.75, 2.0, 1.85), CFrame.new(BC) * HEAD_OFF, SKIN, Enum.Material.SmoothPlastic)
 	limb(Vector3.new(0.8, 0.7, 0.8), face * CFrame.new(0, 1.85, -0.05)) -- neck
 	for _, s in { -1, 1 } do
@@ -175,7 +175,7 @@ function VaultTube.build(folder: Instance)
 
 	-- ---- wires: umbilicals from the top cap into its back, head and arms; cap to ceiling; base out to the consoles
 	for k = 1, 7 do
-		local a = (k / 7) * math.pi * 2
+		local a = math.pi * (k - 0.5) / 7 -- (the back half: none cross its face)
 		local from = CEN + Vector3.new(math.cos(a) * 2.6, Y1 - F - 0.1, math.sin(a) * 2.6)
 		local targets = { BC + Vector3.new(0, 3.6, 0.6), BC + Vector3.new(-0.6, 0.8, 0.95), BC + Vector3.new(0.6, 0.8, 0.95),
 			BC + Vector3.new(-2.0, 1.0, 0.4), BC + Vector3.new(2.0, 1.0, 0.4), BC + Vector3.new(0, -1.6, 0.9), BC + Vector3.new(0.3, 3.2, 0.2) }
@@ -213,6 +213,12 @@ function VaultTube.build(folder: Instance)
 	local glow = Instance.new("PointLight")
 	glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(110, 255, 160), 36, 2.2, false
 	glow.Parent = glowHost
+	local under = Instance.new("SpotLight") -- lit from below through the liquid (the classic tank read)
+	under.Face, under.Angle, under.Range, under.Brightness, under.Shadows = Enum.NormalId.Top, 60, 26, 3.5, false
+	under.Color = Color3.fromRGB(120, 255, 170)
+	local underHost = part(root, Vector3.one * 0.2, CFrame.new(CEN + Vector3.new(0, Y0 - F + 0.4, -2.2)), GLOW, Enum.Material.SmoothPlastic)
+	underHost.Transparency = 1
+	under.Parent = underHost
 	local key = Instance.new("SpotLight")
 	key.Face, key.Angle, key.Range, key.Brightness, key.Shadows = Enum.NormalId.Bottom, 50, 30, 0.7, false
 	key.Color = Color3.fromRGB(200, 240, 255)
@@ -277,7 +283,7 @@ function VaultTube.build(folder: Instance)
 		-- hung in the liquid: a slow drift + sway, breathing
 		local bob = math.sin(l * 1.3) * 0.18
 		local sway = CFrame.Angles(math.rad(1.6) * math.sin(l * 0.8), math.rad(2) * math.sin(l * 0.5), math.rad(1.2) * math.sin(l * 0.7 + 1))
-		local jolt = if opened > 0 then CFrame.Angles(math.rad(-10) * math.sin(math.min(opened, 1) * math.pi * 0.5), 0, 0) else CFrame.identity
+		local jolt = if opened > 0 then CFrame.Angles(math.rad(12) * math.sin(math.min(opened, 1) * math.pi * 0.5), 0, 0) else CFrame.identity
 		local base = CFrame.new(BC + Vector3.new(0, bob, 0)) * sway
 		for _, pc in pieces do
 			pc.p.CFrame = base * pc.off

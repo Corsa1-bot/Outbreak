@@ -34,9 +34,9 @@ local DOOR_KEY = { Door_VaultLink = "vault" }
 local X0, X1, Z0, Z1 = -185, 170, 150, 500
 -- where the plan's labels go (name, x, z)
 local PLAN_LABELS = {
-	{ "ANTE", 0, 161 }, { "DECON", -92, 190 }, { "SPECIMEN WING", -5, 236 }, { "CAFETERIA", 124, 330 }, { "SERVER", 40, 472 },
-	{ "STAFF", -114, 262 }, { "QUARTERS", -131, 352 }, { "VAULT CELL", -111, 430 }, { "POWER", -153, 244 }, { "CORE", 0, 354 },
-	{ "OBSERVATORY", -30, 470 },
+	{ "ANTE", 0, 161 }, { "DECON", -92, 190 }, { "SPECIMEN WING", -5, 236 }, { "CAFETERIA", 124, 330 }, { "SERVER", 62, 458 },
+	{ "STAFF", -117, 292 }, { "QUARTERS", -131, 352 }, { "VAULT CELL", -111, 430 }, { "POWER", -150, 246 }, { "CORE", 0, 354 },
+	{ "OBS", -40, 482 }, -- (labels kept apart + inside the plan: the review read "OWER" and OBSERVATORY over SERVER)
 }
 
 local zoneRoots: { [number]: Model } = {}
@@ -107,7 +107,7 @@ local function planBoard(name: string, z: number, at: Vector3, face: Enum.Normal
 	end
 	for _, l in PLAN_LABELS do
 		local u, v = (l[2] - X0) / W, (l[3] - Z0) / H
-		label(plan, UDim2.fromScale(u - 0.12, v - 0.025), UDim2.fromScale(0.24, 0.05), l[1], Color3.fromRGB(245, 245, 245))
+		label(plan, UDim2.fromScale(math.clamp(u - 0.12, 0, 0.76), v - 0.025), UDim2.fromScale(0.24, 0.05), l[1], Color3.fromRGB(245, 245, 245))
 	end
 	local mu, mv = (mark.X - X0) / W, (mark.Y - Z0) / H
 	local dot = frame(plan, UDim2.fromScale(mu, mv), UDim2.fromScale(0.06, 0.06 * 0.9), Color3.fromRGB(255, 255, 255), 0)
@@ -256,9 +256,9 @@ function LabExtras.apply(level: Instance, Layout): string
 	plans += planBoard("PlanDeconHub", 2, Vector3.new(-125.05, -34, 172), Enum.NormalId.Right, Vector2.new(-119, 172), Layout.Zones)
 	-- the cafeteria's east wall (Cafe_WW_0, x 164..166: the room face is 164, so the board stands at 163.8)
 	-- (boards .95 off the wall: in front of the kit modules, centred in a bay between pilasters; haiku review)
-	plans += planBoard("PlanCafe", 4, Vector3.new(163.05, F + 9, 297.15), Enum.NormalId.Left, Vector2.new(158, 297), Layout.Zones)
+	plans += planBoard("PlanCafe", 4, Vector3.new(161.85, F + 9, 297.15), Enum.NormalId.Left, Vector2.new(158, 297), Layout.Zones) -- (proud of the WallLo module: 161.98)
 	menuBoard(Vector3.new(163.05, F + 8, 311.45))
-	local cleared = clearDevices(level, { { Vector3.new(163.05, F + 9, 297.15), Vector3.new(4, 12, 12) }, { Vector3.new(163.05, F + 8, 311.45), Vector3.new(4, 9, 12) },
+	local cleared = clearDevices(level, { { Vector3.new(162.5, F + 9, 297.15), Vector3.new(4, 12, 12) }, { Vector3.new(163.05, F + 8, 311.45), Vector3.new(4, 9, 12) },
 		{ Vector3.new(-110.95, F + 8.5, 252.75), Vector3.new(4, 9, 11.5) }, { Vector3.new(-125.05, -34, 172), Vector3.new(4, 12, 12) } })
 	local lights = doorLights(Layout)
 	local sl = servingLine()

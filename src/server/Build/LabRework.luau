@@ -333,18 +333,17 @@ local function wayfinding()
 	hanging(8, Vector3.new(-117, F + 9, 306), Vector3.new(0, 0, -1), HR, { L("vault") })
 	hanging(8, Vector3.new(-111, F + 9, 388), Vector3.new(0, 0, 1), HR, { L("power", Vector3.new(-117, F, 300)) })
 	hanging(3, Vector3.new(-40, -66 + 9, 214), Vector3.new(0, 0, -1), -22, { L("cafe"), L("core") })
-	hanging(5, Vector3.new(118, F + 9, 398), Vector3.new(0, 0, -1), F + 14, { L("liftv"), L("obs") })
 	hanging(5, Vector3.new(-52, F + 9, 453), Vector3.new(1, 0, 0), -4, { L("liftv") })
 	-- the junction signs (wall boards + blades at head height, lit; one direction set per face). A wall board stands
 	-- .95 off the wall face: in front of the kit wall modules + pilasters, never behind them (haiku review)
-	hanging(2, Vector3.new(-125.05, F + 9.6, 184), Vector3.new(1, 0, 0), nil, { L("power"), L("quarters", Vector3.new(-117, F, 219)) }, 9) -- Decon Control's far wall, facing the hall
+	hanging(2, Vector3.new(-125.05, F + 9.6, 187.4), Vector3.new(1, 0, 0), nil, { L("power"), L("quarters", Vector3.new(-117, F, 219)) }, 7) -- (left of the window, in the hall's sight line) -- Decon Control's far wall, facing the hall
 	blade(8, Vector3.new(-124, F, 232), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), 8.6,
 		{ L("quarters", Vector3.new(-117, F, 300)), L("vault", Vector3.new(-117, F, 300)), L("power", Vector3.new(-125, F, 266)) }, { L("decon", Vector3.new(-117, F, 200)) }, 7)
 	blade(5, Vector3.new(112, F, 404), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), 8.6, { L("liftv", Vector3.new(118, F, 440)), L("obs", Vector3.new(118, F, 440)) }, { L("cafe", Vector3.new(118, F, 380)) }, 7)
 	local srv = Vector3.new(118, F, 392) -- the cafe side of the Server door: where it leads
-	hanging(4, Vector3.new(131.5, F + 8.5, 389.05), Vector3.new(0, 0, -1), nil, { L("server", srv), L("liftv", srv), L("obs", srv) }, 8)
+	hanging(4, Vector3.new(128.6, F + 8.5, 389.05), Vector3.new(0, 0, -1), nil, { L("server", srv), L("liftv", srv), L("obs", srv) }, 8)
 	-- names inside the Staff Quarters + the Wing stair's mouth
-	hanging(8, Vector3.new(-100, F + 9, 300.95), Vector3.new(0, 0, 1), nil, { { nil, "STAFF QUARTERS", "quarters" }, { nil, "CANTEEN", "quarters" } }, 10)
+	hanging(8, Vector3.new(-101.2, F + 9, 300.95), Vector3.new(0, 0, 1), nil, { { nil, "STAFF QUARTERS", "quarters" }, { nil, "CANTEEN", "quarters" } }, 7.4)
 	hanging(8, Vector3.new(-127.05, F + 8.5, 331), Vector3.new(1, 0, 0), nil, { { nil, "DORMITORY", "quarters" } }, 7)
 	hanging(8, Vector3.new(-157.05, F + 10.3, 376), Vector3.new(1, 0, 0), nil, { { nil, "SHOWERS", "quarters" } }, 6) -- (over the shower block's doorway)
 	doorDress("WingStair", CFrame.new(-46, F, 159) * CFrame.Angles(0, math.rad(270), 0), 9.6, 12, 0.6, "Opening", 2, false,
@@ -671,6 +670,23 @@ local function hazmat(level: Instance): string
 end
 
 
+local function junction(m: Instance, at: Vector3, n: Vector3, label: string?, col: Color3?)
+	local cf = CFrame.lookAt(at, at + n) -- LookVector out of the wall: its Front face (-Z) faces the room
+	part("Box", m, Vector3.new(1.6, 2.2, 0.7), cf * CFrame.new(0, 0, -0.35), Color3.fromRGB(70, 78, 72), METAL)
+	part("Lid", m, Vector3.new(1.4, 2.0, 0.08), cf * CFrame.new(0, 0, -0.72), Color3.fromRGB(84, 92, 86), METAL)
+	part("Stripe", m, Vector3.new(1.42, 0.22, 0.09), cf * CFrame.new(0, 0.7, -0.73), HAZ, SMOOTH)
+	local lamp = glow(part("Lamp", m, Vector3.new(0.5, 0.5, 0.5), cf * CFrame.new(0, 1.7, -0.45), Color3.fromRGB(255, 200, 140), NEON, Enum.PartType.Ball))
+	for _, e in { -1, 1 } do
+		part("Cage", m, Vector3.new(0.06, 0.7, 0.06), cf * CFrame.new(e * 0.28, 1.7, -0.62), STEEL)
+	end
+	local pl = Instance.new("PointLight")
+	pl.Color, pl.Range, pl.Brightness, pl.Shadows = Color3.fromRGB(255, 196, 140), 10, 0.5, false
+	pl.Parent = lamp
+	if label then
+		local plate = part("Plate", m, Vector3.new(5.5, 1.3, 0.08), cf * CFrame.new(0, 3.3, -0.05), DARK, SMOOTH)
+		text(plate, Enum.NormalId.Front, label, col or STEEL)
+	end
+end
 -- the Rod Bay's mouth (map3 haiku pass, the drop gate): the bay runs at 45 deg and its end cap crosses the server room's
 -- S wall hole (x 59..101) diagonally, so beside the shutter a triangle opened onto the void (stars through the hole, a
 -- fall to nothing at (84..100, -46, 428..434)). Two plain walls close it: one along the bay's end cap from the floor's
@@ -696,28 +712,15 @@ local function rodBayMouth(level: Instance)
 	local perp = Vector3.new(0.7071, 0, -0.7071)
 	wall(cap + perp * 1.2, cap + perp * 14, ref2)
 	wall(Vector3.new(82.4, 0, 435), Vector3.new(100.8, 0, 435), ref) -- (to the jamb, never into it: coplanar faces)
+	junction(m, Vector3.new(92, F + 3.4, 435 + 1.05), Vector3.new(0, 0, 1), "ROD BAY  NO ENTRY", COL.core) -- (the server side: not a blank slab)
+	for k = 0, 1 do
+		rod("Conduit", m, Vector3.new(83.5, F + 7 + k * 0.5, 436.25), Vector3.new(100.2, F + 7 + k * 0.5, 436.25), 0.22, Color3.fromRGB(70, 76, 80))
+	end
 end
 
 -------------------------------------------------------------------------------------- bare walls (map3 haiku pass)
 -- the walls the kit dressing skips (a stair runs along them / a jamb strip too narrow for a module): service runs, a
 -- junction box with a dim caged lamp, level plates. Render-only.
-local function junction(m: Instance, at: Vector3, n: Vector3, label: string?, col: Color3?)
-	local cf = CFrame.lookAt(at, at + n) -- LookVector out of the wall: its Front face (-Z) faces the room
-	part("Box", m, Vector3.new(1.6, 2.2, 0.7), cf * CFrame.new(0, 0, -0.35), Color3.fromRGB(70, 78, 72), METAL)
-	part("Lid", m, Vector3.new(1.4, 2.0, 0.08), cf * CFrame.new(0, 0, -0.72), Color3.fromRGB(84, 92, 86), METAL)
-	part("Stripe", m, Vector3.new(1.42, 0.22, 0.09), cf * CFrame.new(0, 0.7, -0.73), HAZ, SMOOTH)
-	local lamp = glow(part("Lamp", m, Vector3.new(0.5, 0.5, 0.5), cf * CFrame.new(0, 1.7, -0.45), Color3.fromRGB(255, 200, 140), NEON, Enum.PartType.Ball))
-	for _, e in { -1, 1 } do
-		part("Cage", m, Vector3.new(0.06, 0.7, 0.06), cf * CFrame.new(e * 0.28, 1.7, -0.62), STEEL)
-	end
-	local pl = Instance.new("PointLight")
-	pl.Color, pl.Range, pl.Brightness, pl.Shadows = Color3.fromRGB(255, 196, 140), 10, 0.5, false
-	pl.Parent = lamp
-	if label then
-		local plate = part("Plate", m, Vector3.new(5.5, 1.3, 0.08), cf * CFrame.new(0, 3.3, -0.05), DARK, SMOOTH)
-		text(plate, Enum.NormalId.Front, label, col or STEEL)
-	end
-end
 local function bareWalls()
 	-- the Observatory stair tower: conduits up two corners, a box + a level plate on every landing, a box on the
 	-- narrow strip beside the door
@@ -731,9 +734,17 @@ local function bareWalls()
 	local levels = { { 494.9, F + 11.5, -1, "OBS STAIR  LEVEL 1" }, { 467.1, F + 23, 1, "OBS STAIR  LEVEL 2" }, { 494.9, F + 34.5, -1, "OBS STAIR  LEVEL 3" },
 		{ 467.1, 0, 1, "OBSERVATORY  >" } }
 	for _, l in levels do
-		junction(m, Vector3.new(-48, l[2] + 3.2, l[1]), Vector3.new(0, 0, l[3]), l[4], COL.obs)
+		junction(m, Vector3.new(-50.6, l[2] + 3.2, l[1]), Vector3.new(0, 0, l[3]), l[4], COL.obs) -- (clear of the pilaster at x -47)
 	end
 	junction(m, Vector3.new(-47, F + 3.4, 467.1), Vector3.new(0, 0, 1), "OBS STAIR  GROUND", COL.obs)
+	-- the W wall beside the z- flights (F1, F3): a box mid-flight + a conduit pair up the slope
+	for _, f in { { F + 23, F + 11.5 }, { 0, F + 34.5 } } do -- (top, foot)
+		local mid = (f[1] + f[2]) / 2
+		junction(m, Vector3.new(-44.1, mid + 3.6, 483), Vector3.new(-1, 0, 0), nil)
+		for k = 0, 1 do
+			rod("Conduit", m, Vector3.new(-44.5, f[2] + 6.5 + k * 0.5, 491), Vector3.new(-44.5, f[1] + 6.5 + k * 0.5, 475), 0.2, Color3.fromRGB(70, 76, 80))
+		end
+	end
 	-- the Vault Cell pit's back stair: its wall (x -134) gets a wall rail on brackets up the slope, two conduits, boxes
 	local v = model("PitStairDress", zroot(8))
 	local a, b = Vector3.new(-133.75, PITF + 3.2, 404), Vector3.new(-133.75, F + 3.2, 440)
@@ -747,6 +758,11 @@ local function bareWalls()
 	end
 	junction(v, Vector3.new(-133.9, PITF + 5.5, 406), Vector3.new(1, 0, 0), "PIT LEVEL  -20", COL.vault)
 	junction(v, Vector3.new(-133.9, PITF + 17.5, 430), Vector3.new(1, 0, 0), nil)
+	junction(v, Vector3.new(-133.9, PITF + 11.5, 419), Vector3.new(1, 0, 0), "VAULT CELL  ACCESS", COL.vault)
+	for _, z in { 410, 424, 436 } do -- (hazard chevrons on the wall at shoulder height: the stair's edge reads in the dark)
+		local y = PITF + (z - 403.5) * 0.54 + 4.6
+		part("Chevron", v, Vector3.new(0.08, 0.5, 3), CFrame.new(-133.96, y, z), HAZ, SMOOTH)
+	end
 end
 
 -------------------------------------------------------------------------------- work lights (always on: emergency circuit)
@@ -884,11 +900,11 @@ local function flatGuards(level: Instance, gm: (Vector3) -> Model): number
 			end
 			for i = 0, steps do
 				local s = a + along * (i / steps)
-				local inner = s - out * 0.3
+				local inner = s - out * 1.2 -- (from well inside: a kit rail stands ~0.6 in from the edge; a ray born past it misses it)
 				-- (anything solid beyond from 4.2 up to 6 down: a flight climbing off this edge is a way on (a rail there
 				-- would cut through its treads: the ring 0 edge under the core flights' feet), a 6 step down is no fall:
 				-- under the drop gate's own limit of 6)
-				local open = not occupied(s + out * 0.9, s.Y - 5.5, s.Y + 4.2) and not guarded(inner, out, 1.4) and not noGuard(s + out * 0.9)
+				local open = not occupied(s + out * 0.9, s.Y - 5.5, s.Y + 4.2) and not guarded(inner, out, 2.3) and not noGuard(s + out * 0.9)
 				if open then
 					run0 = run0 or s
 					last = s

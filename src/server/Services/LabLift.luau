@@ -26,6 +26,21 @@ local prism: PrismaticConstraint?
 local atTop = true
 local busy = false
 
+-- the top landing's gate (Build/LabRework: tag LabLiftLandingGate): open only while the car stands at the top
+local function landing(open: boolean)
+	for _, g in CollectionService:GetTagged("LabLiftLandingGate") do
+		for _, p in g:GetChildren() do
+			if p:IsA("BasePart") then
+				if p.Name == "GateCol" then
+					p.CanCollide = not open
+				else
+					p.Transparency = if open then 1 else 0
+				end
+			end
+		end
+	end
+end
+
 local function send(top: boolean)
 	if busy or not prism or not car or top == atTop then
 		return
@@ -34,6 +49,7 @@ local function send(top: boolean)
 	atTop = top
 	prism.TargetPosition = if top then 0 else -((car:GetAttribute("Top") :: number) - (car:GetAttribute("Bottom") :: number))
 	car:SetAttribute("Moving", true)
+	landing(false) -- (the car leaves the top or is called away: the landing gate shuts first)
 	task.spawn(function() -- the hoist ropes follow the car (drum -> its crosshead)
 		local base = car and car.PrimaryPart
 		local cables = CollectionService:GetTagged("LabLiftCable")
@@ -56,6 +72,7 @@ local function send(top: boolean)
 		if car then
 			car:SetAttribute("Moving", false)
 			car:SetAttribute("AtTop", atTop)
+			landing(atTop)
 		end
 	end)
 end
@@ -116,11 +133,11 @@ local function rig()
 			send(top)
 		end
 	end
-	local t = structure:FindFirstChild("LiftCallTop")
+	local t = structure:FindFirstChild("LiftCallTop", true)
 	if t and t:IsA("BasePart") then
 		prompt(t, "CALL LIFT", call(true))
 	end
-	local b = structure:FindFirstChild("LiftCallBottom")
+	local b = structure:FindFirstChild("LiftCallBottom", true)
 	if b and b:IsA("BasePart") then
 		prompt(b, "CALL LIFT", call(false))
 	end

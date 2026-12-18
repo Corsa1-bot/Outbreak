@@ -23,7 +23,7 @@
 Read your row in full: build to the same review checklist the reviewer judges by, so quality matches everywhere (user 2026-12-11: "everything linked, even UI"). Any code change also follows dawn-ship.
 | Task | Lessons (lessons/) | Skill | Review (review/) | Handoff (sessions/) |
 |---|---|---|---|---|
-| Studio test / measuring / upload | studio | dawn-studio-test | the area's | smoke |
+| Studio test / measuring / upload | studio | dawn-studio-test (Map 3 chain: dawn-lab-test) | the area's | smoke |
 | Server, data, Robux, net, perf, Luau | code | dawn-ship | feel | - |
 | Zombies, bosses, rounds, spawns, ragdolls | zombies, code | dawn-studio-test (tools/review/crowd_test.luau); boss poses: dawn-boss-anim | feel, anim (boss poses) | - |
 | Map, props, lighting, colliders, bunker, stations | map, studio (+ map-building.md, preship.md) | dawn-build (rules.md first; models via roblox-map-builder) | map | bunker |

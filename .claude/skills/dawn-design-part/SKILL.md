@@ -27,6 +27,13 @@ slug b826507b-7610-4dfe-9039-6b2d80d4600b; files under `project/`: kits `*-kit.j
 5. Convert: `cd tools/design && npm ci` once per worktree, then `KIT_PREC=4 node tools/design/kit_to_parts.mjs
    <kit> > src/shared/Config/<Kit>.luau` + a 2-line header (worked example: Config/FuseKit -> Modules/FuseModel).
 If the chat can't be driven, hand-write the kit in the same format (import the base, B/C/S only) and say so.
+**Since 2026-12-18 (user: "Claude Design moved into the app"): YOU are the designer; no browser chat, no sign-in.**
+Write the kit yourself in the canvas format (import the base, B/C/S only, rig() groups), keep the repo copy in
+`assets/design/<Set>/` (base import -> `../Map2Bosses/asylum-base.js`), render it here (`node tools/design/kit_dump.mjs
+<kit> <Asset> > x.json` then `blender -b --factory-startup --python tools/design/kit_render.py -- x.json <prefix>`:
+front + back 3/4 PNGs, written to C:/ when the prefix is bare), fix, then put the canvas copy (import `./asylum-base.js`)
++ a viewer page into the project with claude-artifacts `publish_files` (slug b826507b..., mode patch, base_version from
+list_files). Worked example: Map 3 SubjectZombie (`assets/design/Map3Zombies/`, canvas `project/lab.html`).
 
 ## 1. Brief (one model per message)
 - Name the real reference (CoD model + real-world one) and list its 3-5 read-at-a-glance shapes. Save the brief as

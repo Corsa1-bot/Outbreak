@@ -186,3 +186,4 @@
 - 2026-12-18 Vault ending walk-in: 'more dynamic movement with the gun', 'breathing is way out of pace way too fast', 'chilled breathing ... gun ... moving ... towards where its aiming, hands properly on gun', 'walk smoother, less bop, larger pacing steps' -> lessons/camera + review/feel F28
 - 2026-12-18 Vault ending walk-in: 'skips a bit forward' on entering, 'gun doesnt even go down', 'smooth everything out', 'breathing vfx ... timed with the breathing sfx' -> lessons/camera (cutscene walks)
 - 2026-12-18 Vault ending: 'have some sparks and vfx off things that are loose in the map, afterwards add the zombie dashing into screen' -> lessons/camera (cutscene life + scares) + review/feel F29
+- 2026-12-18 'use the projects we have remember claude design moved into the app' (lead drove the old browser chat) -> skill dawn-design-part + models-vfx line

@@ -16,10 +16,9 @@ local Play = {
 		-- render (assets/ui/maps/Blackwell.png, user pick 2026-12-14)
 		{ Id = "Blackwell", Name = "BLACKWELL ASYLUM", Difficulty = 2, Image = "rbxassetid://81033220736115", MapPlaceId = 101407940904614,
 			Unlock = { Map = "LastStop", Round = 20, Text = "REACH ROUND 20 ON LAST STOP", Had = { "File:", "SeenVaultCut" } } },
-		-- Map 3 THE LAB (assets/design/Map3/PLAN.md): built in its own local place file (Outbreak-lab/Lab.rbxl). Locked
-		-- until the user publishes it as the Map 3 place: then set MapPlaceId, card Image, and drop Locked.
-		{ Id = "Lab", Name = "THE LAB", Difficulty = 3, Image = nil, MapPlaceId = nil, -- TODO user publishes the place
-			Locked = true,
+		-- Map 3 THE LAB (assets/design/Map3/PLAN.md): built in Outbreak-lab/Lab.rbxl, moved into its own place 2026-12-18 (the
+		-- user's "Map3Lab"); card art = the core column with the giant's silhouette (Play capture, assets/ids.md)
+		{ Id = "Lab", Name = "THE LAB", Difficulty = 3, Image = "rbxassetid://139019880620418", MapPlaceId = 70810823156477,
 			Unlock = { Map = "Blackwell", Round = 20, Text = "REACH ROUND 20 ON BLACKWELL", Had = { "SeenVaultCut" } } },
 		{ Locked = true },
 		{ Locked = true },

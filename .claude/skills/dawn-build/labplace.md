@@ -23,3 +23,13 @@
    desaturate). A kit at ~100 parts -> a new letter (KIT=N: JOBS_NEW in lab_props.py, 'N' in bw_dress_export, KIT_IDS.N).
    Parts-built polish (stairs over the hidden shell boxes, the lift gate in Story_LiftDoor.Leaf as a Roll model, glass
    cracks, services runs, light fixtures from DressLayout.Lights `fix`) lives in Build/LabPolish, called at dress()'s end.
+10. Local file -> the real cloud place (2026-12-18, Lab.rbxl -> place 70810823156477). A DAWN place has no HTTP allowlist, so:
+   in the LOCAL file (HTTP works) `SerializationService:SerializeInstancesAsync({workspace.Map})` (+ ServerStorage kits,
+   MaterialService) -> `EncodingService:Base64Encode` -> POST in <= 800 KB chunks to a local relay
+   (scratch `xfer.py`, GET+POST) -> join + base64-decode to `<approved folder>/X.rbxm` -> open_cloud POST
+   /assets/v1/assets (Model, group, contentType model/x-rbxm) -> in the cloud place `InsertService:LoadAsset(id)` and
+   parent in chunks (detach big children first, re-add one per task.wait()). Then: Lighting props copied by hand,
+   DevMockSave removed, `workspace.StreamingEnabled = false` (a new place streams; the Lab was built and culled unstreamed),
+   `BuildModels.bake()` (require the ORIGINAL module: a clone can't reach its siblings), and the box/crow meshes rebuilt
+   from their MeshIds with `AssetService:CreateMeshPartAsync` (dumped as JSON from a place that has them). Publish is
+   File > Publish to Roblox in that Studio (save_place only saves a version).

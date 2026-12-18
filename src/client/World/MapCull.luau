@@ -51,7 +51,7 @@ local function boxDistance(p: Vector3, b: { number }): number
 	return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
-local function add(root: Instance, room: any?, isBunker: boolean?)
+local function add(root: Instance, room: any?, isBunker: boolean?): Unit?
 	local c, s
 	if root:IsA("Model") then
 		local cf, size = root:GetBoundingBox()
@@ -59,14 +59,16 @@ local function add(root: Instance, room: any?, isBunker: boolean?)
 	elseif root:IsA("BasePart") then
 		c, s = root.ExtentsCFrame.Position, root.ExtentsSize
 	else
-		return
+		return nil
 	end
 	if s.Magnitude < 0.05 and not room then
-		return
+		return nil -- an empty model (or one not streamed in yet)
 	end
 	local r = s.Magnitude / 2
 	local card = root:IsA("BasePart") and root.Transparency == 1 and r < 12
-	table.insert(units, { root = root, at = c, r = r, far = if card then CARD else math.max(NEAREST, r * FAR), room = room, bunker = isBunker, on = true })
+	local u = { root = root, at = c, r = r, far = if card then CARD else math.max(NEAREST, r * FAR), room = room, bunker = isBunker, on = true }
+	table.insert(units, u)
+	return u
 end
 
 local function collect(level: Instance, structure: Instance, stop: Instance)
@@ -186,8 +188,10 @@ local function collectLab(level: Instance, structure: Instance)
 			if z:IsA("Model") and zone then
 				for _, m in z:GetChildren() do
 					if m:IsA("Model") or m:IsA("BasePart") then
-						add(m)
-						units[#units].zone = m:GetAttribute("Zone") or zone
+						local u = add(m)
+						if u then
+							u.zone = m:GetAttribute("Zone") or zone
+						end
 					end
 				end
 			end

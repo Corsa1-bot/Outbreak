@@ -1136,29 +1136,72 @@ local function play()
 					local hp = head.Position
 					mistHost.CFrame = CFrame.new(hp)
 					mist:Emit(34)
-					-- the head bursts: its parts go, chunks in its own colours fly off to our left (+X), no red
+					-- half the head rips off (user 2026-12-18 "just half rips off and half stays there"): split along the head's
+					-- own axis nearest the burst (+X, our left); that side's real pieces fly, the rest stays on, with a dark cut
+					-- face and a half-size stand-in for the hood block. No red.
+					local hc = head.CFrame
+					local dl = hc:VectorToObjectSpace(Vector3.xAxis)
+					local ax = if math.abs(dl.X) >= math.abs(dl.Y) and math.abs(dl.X) >= math.abs(dl.Z) then Vector3.xAxis
+						elseif math.abs(dl.Y) >= math.abs(dl.Z) then Vector3.yAxis else Vector3.zAxis
+					local sgn = if dl:Dot(ax) >= 0 then 1 else -1
+					local rng = Random.new(7)
 					local cols = {}
-					for _, p in headSet do
-						if p.Transparency < 0.5 then
-							table.insert(cols, { p.Color, p.Material })
-						end
-						p.LocalTransparencyModifier = 1
-						p.Transparency = 1
+					local function fly(q: BasePart, base: number)
+						table.insert(chunks, {
+							p = q, base = base, v = Vector3.new(rng:NextNumber(6, 13), rng:NextNumber(2, 8), rng:NextNumber(-4, 4)),
+							w = Vector3.new(rng:NextNumber(-10, 10), rng:NextNumber(-10, 10), rng:NextNumber(-10, 10)), age = 0,
+						})
 					end
+					for _, p in headSet do
+						local side = hc:PointToObjectSpace(p.Position):Dot(ax) * sgn
+						if p == head or side > 0 then
+							if p ~= head and p.Transparency < 0.95 and p.Size.Magnitude < 3 then
+								local q = p:Clone()
+								q:ClearAllChildren()
+								for _, d in p:GetChildren() do
+									if d:IsA("Decal") or d:IsA("Texture") or d:IsA("SpecialMesh") or d:IsA("SurfaceAppearance") then
+										d:Clone().Parent = q
+									end
+								end
+								q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch = true, false, false, false
+								q.Parent = folder
+								fly(q, p.Transparency)
+							end
+							if p.Transparency < 0.5 then
+								table.insert(cols, { p.Color, p.Material })
+							end
+							p.LocalTransparencyModifier = 1
+							p.Transparency = 1
+						end
+					end
+					-- the hood block: the half that stays, + the cut face
+					local hs = head.Size
+					local keep = Vector3.new(1, 1, 1) - ax * 0.5
+					local half = head:Clone()
+					half:ClearAllChildren()
+					for _, d in head:GetChildren() do
+						if d:IsA("Texture") or d:IsA("SurfaceAppearance") then
+							d:Clone().Parent = half
+						end
+					end
+					half.Size = hs * keep
+					half.Anchored, half.CanCollide, half.CanQuery, half.CanTouch = true, false, false, false
+					half.Transparency, half.LocalTransparencyModifier = 0, 0
+					half.Parent = folder
+					local cut = part("Cut", hs * keep * (Vector3.one - ax) + ax * 0.04, folder)
+					cut.Transparency = 0
+					cut.Color, cut.Material = Color3.fromRGB(30, 34, 28), Enum.Material.Slate
+					p2.half = { part = half, off = CFrame.new(-ax * sgn * hs * 0.25), cut = cut, cutOff = CFrame.new(ax * sgn * 0.02) }
 					table.insert(cols, { Color3.fromRGB(30, 32, 30), Enum.Material.SmoothPlastic })
 					table.insert(cols, { Color3.fromRGB(150, 255, 90), Enum.Material.Neon })
-					local rng = Random.new(7)
-					for i = 1, 16 do
+					for i = 1, 8 do
 						local c = cols[(i % #cols) + 1]
-						local sz = rng:NextNumber(0.18, 0.5)
+						local sz = rng:NextNumber(0.15, 0.4)
 						local q = part("Chunk", Vector3.new(sz, sz * rng:NextNumber(0.6, 1.2), sz), folder)
 						q.Transparency = 0
 						q.Color, q.Material = c[1], c[2]
-						q.CFrame = CFrame.new(hp + Vector3.new(rng:NextNumber(-0.3, 0.3), rng:NextNumber(-0.2, 0.3), rng:NextNumber(-0.3, 0.3)))
-						table.insert(chunks, {
-							p = q, v = Vector3.new(rng:NextNumber(5, 13), rng:NextNumber(2, 9), rng:NextNumber(-5, 5)),
-							w = Vector3.new(rng:NextNumber(-12, 12), rng:NextNumber(-12, 12), rng:NextNumber(-12, 12)), age = 0,
-						})
+						q.CFrame = CFrame.new(hp + Vector3.new(rng:NextNumber(0, 0.4), rng:NextNumber(-0.2, 0.3), rng:NextNumber(-0.3, 0.3)))
+						fly(q, 0)
 					end
 				end)
 				flashLight.Brightness = math.max(0, flashLight.Brightness - sdt * 50)
@@ -1174,7 +1217,12 @@ local function play()
 					c.w *= 0.5
 				end
 				c.p.CFrame = CFrame.new(np) * c.p.CFrame.Rotation * CFrame.Angles(c.w.X * sdt, c.w.Y * sdt, c.w.Z * sdt)
-				c.p.Transparency = math.clamp((c.age - 2.6) / 0.8, 0, 1)
+				c.p.Transparency = math.max(c.base or 0, math.clamp((c.age - 2.6) / 0.8, 0, 1))
+			end
+			local hh = p2.half
+			if hh then -- (the half that stays rides the head's joint as the body slumps)
+				hh.part.CFrame = head.CFrame * hh.off
+				hh.cut.CFrame = head.CFrame * hh.cutOff
 			end
 
 			-- ---- the click hint + the heart + the vignette while pinned

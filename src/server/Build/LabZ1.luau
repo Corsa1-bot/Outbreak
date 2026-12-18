@@ -105,10 +105,11 @@ end
 -- in front of each red lens (lab_z1.py: wall A, wall B, the decon door, the airlock's two corners); a faint cold fill so the
 -- bay reads past the torch; the specimen wing's tanks below the window
 local LAMPS = {
-	{ "LabRed", Vector3.new(-6.4, -38, 134.9) }, { "LabRed", Vector3.new(6.4, -34.8, 153.1) }, { "LabRed", Vector3.new(-14.2, -34.8, 158.5) },
-	{ "LabRedLow", Vector3.new(5.6, -36.4, 138.6) }, { "LabRedLow", Vector3.new(-5.6, -36.4, 149.4) }, -- (Play: 1 / 16 washed the steel chamber pink)
-	{ "LabFill", Vector3.new(0, -32, 131.5) }, { "LabFill", Vector3.new(0, -37, 158) },
-	{ "LabWing", Vector3.new(-9, -60, 172) }, { "LabWing", Vector3.new(9, -60, 187) }, { "LabWing", Vector3.new(-9, -60, 196) },
+	-- v3 scale (lab_z1.py: bay 48 x 28, airlock 22 x 18, doors 13 x 14)
+	{ "LabRed", Vector3.new(-8.9, -32.6, 150.8) }, { "LabRed", Vector3.new(9.5, -33, 181.2) }, { "LabRed", Vector3.new(-23, -32.4, 191) },
+	{ "LabRedLow", Vector3.new(10.4, -28.9, 154.9) }, { "LabRedLow", Vector3.new(-10.4, -28.9, 177.1) }, -- (Play: full red washed the steel chamber pink)
+	{ "LabFill", Vector3.new(0, -30, 140) }, { "LabFill", Vector3.new(0, -34, 191) },
+	{ "LabWing", Vector3.new(-11, -56, 214) }, { "LabWing", Vector3.new(11, -56, 232) }, { "LabWing", Vector3.new(-11, -56, 246) },
 }
 
 function LabZ1.apply(level: Instance): string
@@ -142,7 +143,7 @@ function LabZ1.apply(level: Instance): string
 	for _, l in LAMPS do
 		local name, at = l[1], l[2]
 		local red = name:find("^LabRed") ~= nil
-		light(lights, name, at, if red then RED elseif name == "LabFill" then COLD else WING, if name == "LabRedLow" then 0.45 elseif name == "LabFill" then 0.35 else 1, if name == "LabRedLow" then 10 elseif red then 16 else 24)
+		light(lights, name, at, if red then RED elseif name == "LabFill" then COLD else WING, if name == "LabRedLow" then 0.45 elseif name == "LabFill" then 0.35 else 1, if name == "LabRedLow" then 14 elseif red then 24 elseif name == "LabFill" then 36 else 30)
 	end
 	m.Parent = structure
 	return ("%d meshes, %d stains, %d lights"):format(n, dirt, #lights:GetChildren())

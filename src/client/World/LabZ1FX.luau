@@ -20,9 +20,9 @@ local TEX = {
 }
 local COLD = Color3.fromRGB(150, 160, 170)
 local RED = Color3.fromRGB(255, 42, 30)
-local ZONE = { x = 45, y = -18, z0 = 95, z1 = 210 } -- the camera is at the vault end of Sub-Level B or inside
-local BEACON = Vector3.new(0, -32.8, 135.4) -- the dome over the outer door, its wall faces -Z
-local SPARK_AT = Vector3.new(-7.05, -43.7, 134.85) -- the split conduit under the outer door's interlock
+local ZONE = { x = 50, y = -14, z0 = 95, z1 = 260 } -- the camera is at the vault end of Sub-Level B or inside
+local BEACON = Vector3.new(0, -27.4, 151.45) -- the dome over the outer door, its wall faces -Z
+local SPARK_AT = Vector3.new(-9.55, -43.7, 150.85) -- the split conduit under the outer door's interlock
 local SPIN = 1.1 -- beacon turns a second
 
 local folder: Folder?
@@ -80,30 +80,30 @@ local function build()
 		return t
 	end
 	-- 1 floor fog: flat sheets lying on the bay floor (VelocityPerpendicular + a tiny up speed)
-	box("BayFog", Vector3.new(0, F + 0.25, 131.6), Vector3.new(27, 0.2, 7.6), with({
-		Size = seq(0, 7, 1, 11), Transparency = seq(0, 1, 0.25, 0.62, 0.75, 0.7, 1, 1), Lifetime = NumberRange.new(9, 13), Rate = 8, -- (Play: .8 was invisible from eye height)
+	box("BayFog", Vector3.new(0, F + 0.25, 140), Vector3.new(44, 0.2, 22), with({ -- (v3 room: bay 48 x 24.5)
+		Size = seq(0, 7, 1, 11), Transparency = seq(0, 1, 0.25, 0.62, 0.75, 0.7, 1, 1), Lifetime = NumberRange.new(9, 13), Rate = 18, -- (Play: .8 was invisible from eye height)
 		Speed = NumberRange.new(0.05, 0.15), EmissionDirection = Enum.NormalId.Top, Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 		RotSpeed = NumberRange.new(-6, 6), Acceleration = Vector3.new(0.05, 0, -0.04),
 	}))
 	-- 2 the cold rolling out through the gap of the jammed outer door (x -4 .. 1.4), low, toward the vault
-	box("DoorSpill", Vector3.new(-1.3, F + 0.6, 136.6), Vector3.new(5, 1, 0.6), with({
-		Size = seq(0, 1.5, 1, 6), Transparency = seq(0, 1, 0.2, 0.6, 0.7, 0.75, 1, 1), Lifetime = NumberRange.new(4, 6), Rate = 12,
+	box("DoorSpill", Vector3.new(-1.3, F + 0.6, 152.8), Vector3.new(10, 1, 0.6), with({
+		Size = seq(0, 1.5, 1, 6), Transparency = seq(0, 1, 0.2, 0.6, 0.7, 0.75, 1, 1), Lifetime = NumberRange.new(4, 6), Rate = 18,
 		Speed = NumberRange.new(1.2, 2.2), EmissionDirection = Enum.NormalId.Back, SpreadAngle = Vector2.new(25, 8), Drag = 0.6,
 		Acceleration = Vector3.new(0, -0.08, 0), RotSpeed = NumberRange.new(-12, 12),
-	}), CFrame.lookAt(Vector3.new(-1.3, F + 0.6, 136.6), Vector3.new(-1.3, F + 0.6, 130)))
+	}), CFrame.lookAt(Vector3.new(-1.3, F + 0.6, 152.8), Vector3.new(-1.3, F + 0.6, 140)))
 	-- 3 the decon mist hanging in the airlock: big, faint, nearly still
-	box("LockMist", Vector3.new(0, F + 4.5, 144), Vector3.new(11.5, 8, 11.6), with({
-		Size = seq(0, 5, 1, 8), Transparency = seq(0, 1, 0.3, 0.86, 0.7, 0.9, 1, 1), Lifetime = NumberRange.new(10, 14), Rate = 3,
+	box("LockMist", Vector3.new(0, F + 6, 166), Vector3.new(20, 12, 22), with({
+		Size = seq(0, 5, 1, 8), Transparency = seq(0, 1, 0.3, 0.86, 0.7, 0.9, 1, 1), Lifetime = NumberRange.new(10, 14), Rate = 7,
 		Speed = NumberRange.new(0, 0.15), SpreadAngle = Vector2.new(180, 180), RotSpeed = NumberRange.new(-5, 5),
 	}))
 	-- 4 vapour rising out of the sump through the grating
-	box("SumpVapour", Vector3.new(0, F - 0.9, 144), Vector3.new(12, 0.4, 12), with({
-		Size = seq(0, 1.2, 1, 4), Transparency = seq(0, 1, 0.3, 0.8, 0.8, 0.9, 1, 1), Lifetime = NumberRange.new(4, 6), Rate = 6,
+	box("SumpVapour", Vector3.new(0, F - 0.9, 166), Vector3.new(21, 0.4, 23), with({
+		Size = seq(0, 1.2, 1, 4), Transparency = seq(0, 1, 0.3, 0.8, 0.8, 0.9, 1, 1), Lifetime = NumberRange.new(4, 6), Rate = 14,
 		Speed = NumberRange.new(0.3, 0.6), EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, 0.12, 0), Drag = 0.3,
 		RotSpeed = NumberRange.new(-10, 10),
 	}))
 	-- 5 three nozzles still hissing into the chamber (short jets that bloom and die)
-	for _, n in { { Vector3.new(-6, -40.9, 142.7), 1 }, { Vector3.new(6, -38.2, 145.3), -1 }, { Vector3.new(-6, -43.4, 147.8), 1 } } do
+	for _, n in { { Vector3.new(-10.54, -40.88, 162), 1 }, { Vector3.new(10.54, -36.68, 167.33), -1 }, { Vector3.new(-10.54, -43.4, 170), 1 } } do
 		local at, s = n[1], n[2]
 		local p = holder("Nozzle", CFrame.lookAt(at, at + Vector3.new(s, -0.35, 0)), Vector3.one * 0.2)
 		emitter(p, with({
@@ -113,20 +113,22 @@ local function build()
 		}))
 	end
 	-- 6 dust: only lit things show it (LightInfluence 1), so it lives in the torch beam and round the red lamps
-	box("Dust", Vector3.new(0, F + 5, 140), Vector3.new(28, 10, 24), {
+	box("Dust", Vector3.new(0, F + 7, 160), Vector3.new(44, 14, 50), {
 		Texture = TEX.ash, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Random,
 		Color = ColorSequence.new(Color3.fromRGB(200, 196, 188)), LightInfluence = 1, LightEmission = 0,
-		Size = seq(0, 0.045, 1, 0.035), Transparency = seq(0, 1, 0.2, 0.45, 0.8, 0.55, 1, 1), Lifetime = NumberRange.new(9, 12), Rate = 14, -- (bigger read as snow)
+		Size = seq(0, 0.045, 1, 0.035), Transparency = seq(0, 1, 0.2, 0.45, 0.8, 0.55, 1, 1), Lifetime = NumberRange.new(9, 12), Rate = 30, -- (bigger read as snow)
 		Speed = NumberRange.new(0, 0.12), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0.02, -0.015, 0.01),
 		RotSpeed = NumberRange.new(-40, 40), Rotation = NumberRange.new(0, 360),
 	})
 	-- 7 drips from the ceiling (a thin needle falling, one every few seconds per spot)
-	for _, at in { Vector3.new(3, -35.6, 140.5), Vector3.new(-2.5, -35.6, 147), Vector3.new(8, -32.2, 157), Vector3.new(-6, -25.2, 130.5) } do
+	for _, at in { Vector3.new(4, -28.6, 159), Vector3.new(-3, -28.6, 172), Vector3.new(12, -28.4, 192), Vector3.new(-8, -18.9, 133) } do
+		local h = at.Y - (F + 0.05)
+		local life = (-0.5 + math.sqrt(0.25 + 18 * h)) / 9 -- falls 0.5 t + 4.5 t^2: dies on the floor
 		local p = holder("Drip", CFrame.new(at), Vector3.one * 0.2)
 		emitter(p, {
 			Texture = TEX.streak, Orientation = Enum.ParticleOrientation.VelocityParallel, Color = ColorSequence.new(Color3.fromRGB(170, 185, 190)),
 			LightInfluence = 0.6, LightEmission = 0.2, Size = seq(0, 0.06, 1, 0.06), Transparency = seq(0, 0.3, 1, 0.3),
-			Lifetime = NumberRange.new(1.6, 1.6), Rate = 0.35, Speed = NumberRange.new(0.5, 0.5), EmissionDirection = Enum.NormalId.Bottom,
+			Lifetime = NumberRange.new(life, life), Rate = 0.35, Speed = NumberRange.new(0.5, 0.5), EmissionDirection = Enum.NormalId.Bottom,
 			Acceleration = Vector3.new(0, -9, 0),
 		})
 	end
@@ -139,7 +141,7 @@ local function build()
 		l.Enabled = false
 		l.Parent = p
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-		a0.Position, a1.Position = Vector3.zero, Vector3.new(0, 0, -11)
+		a0.Position, a1.Position = Vector3.zero, Vector3.new(0, 0, -16)
 		a0.Parent, a1.Parent = p, p
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1, b.Texture, b.TextureMode, b.TextureSpeed = a0, a1, TEX.shaft, Enum.TextureMode.Stretch, 0

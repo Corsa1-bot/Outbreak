@@ -5,7 +5,7 @@ import bpy, json, math, sys, re
 from mathutils import Matrix, Vector
 D = 'assets/design/BossMesh/'
 a = sys.argv[sys.argv.index('--') + 1:]
-MODELS = ['Boss', 'BossBoulder', 'BossBloat', 'BossAbom', 'OrderlyBoss', 'HeadDoctorBoss', 'PatientBoss', 'WardenBoss']
+MODELS = ['Boss', 'BossBoulder', 'BossBloat', 'BossAbom', 'OrderlyBoss', 'HeadDoctorBoss', 'PatientBoss', 'WardenBoss', 'NightGuardBoss', 'ContainmentChiefBoss', 'OvergrownBoss', 'DirectorBoss']
 which = ['old', 'new'] if a[1] == 'both' else [a[1]]
 only = MODELS if a[2] == 'all' else a[2].split(','); poses = a[3].split(','); yaw = float(a[4]) if len(a) > 4 else 205
 limbs = a[5] if len(a) > 5 else ''

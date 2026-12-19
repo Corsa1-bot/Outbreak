@@ -232,10 +232,22 @@ Zombies.nearestPlayerDist = nearestPlayerDist
 -- Via: a zone the way out passes (Blackwell Sub-Level B -> the morgue): the seal opens on a boss kill even with the
 -- morgue still shut, and zombies spawned below could never reach anyone. A drawer / the lift still letting the last body
 -- through is skipped (Zombie/Entry).
+-- PlayerBelow (Map 3's lift-only Vault Cell pit): only while a standing player is below that height (down there).
+local function someoneBelow(y: number): boolean
+	for _, p in Survivors.list() do
+		local _, r = Survivors.standing(p)
+		if r and r.Position.Y < y then
+			return true
+		end
+	end
+	return false
+end
 local function usable(s: BasePart): boolean
 	local w = s:GetAttribute("Window") and Windows.get(s:GetAttribute("Window"))
 	local via = s:GetAttribute("Via")
+	local below = s:GetAttribute("PlayerBelow")
 	return Unlocks.isOpen(s:GetAttribute("Zone")) and (not via or Unlocks.isOpen(via)) and not (w and w.sealed) and not Entry.busy(s)
+		and (below == nil or someoneBelow(below))
 end
 
 -- Spawns attr Walk (Blackwell): weigh a spawn by how far its zombies really WALK to the nearest player (Zombie/Travel),

@@ -30,9 +30,9 @@ local LEGS = {
 	{ "c1", "hub" }, { "wing", "rig" }, { "wing", "wingW" }, { "wingW", "cafeStair" }, { "cafeStair", "cafe" }, { "cafe", "kitchen" },
 	{ "cafe", "srvHall" }, { "srvHall", "server" }, { "server", "t3" }, { "server", "catwalk" }, { "server", "rodBay" }, { "rodBay", "ring0" },
 	{ "ring0", "collar" }, { "ring0", "ring0S" }, { "ring0S", "bridge3" }, { "ring0", "corePit" }, { "ring0S", "foot18" }, { "foot18", "ring18" }, { "ring18", "ring36" },
-	{ "ring36", "lever18" }, { "server", "vlink" }, { "vlink", "vliftW" }, { "vliftW", "vliftN" }, { "vliftN", "carTop" }, { "vliftN", "pit" },
+	{ "ring36", "lever18" }, { "server", "vlink" }, { "vlink", "vliftW" }, { "vliftW", "vliftN" }, { "vliftN", "carTop" },
 	{ "pit", "carFoot" }, { "pit", "vcell" }, { "vliftW", "vliftS" }, { "vliftS", "quarters" }, { "quarters", "canteen" }, { "quarters", "bunks" },
-	{ "bunks", "shower" }, { "quarters", "hallA" }, { "hallA", "hub" }, { "hub", "power" }, { "power", "lever" }, { "power", "powerN" }, { "powerN", "hallA" },
+	{ "bunks", "shower" }, { "quarters", "hallA" }, { "hallA", "hub" }, { "hallA", "power" }, { "power", "lever" }, { "power", "powerN" }, { "powerN", "hallA" },
 	{ "server", "tower" }, { "tower", "towerLo" }, { "towerLo", "towerMid" }, { "towerMid", "towerHi" }, { "towerHi", "towerTop" }, { "towerTop", "p1" }, { "p1", "obs" }, { "obs", "lift" },
 }
 local level = workspace.Map.Level1
@@ -82,6 +82,35 @@ for _, leg in LEGS do
 	end
 	table.insert(out, ("ROUTE %s %s -> %s (%d wp, %.0f)"):format(good and "ok" or "FAIL", leg[1], leg[2], #wps, len))
 	task.wait()
+end
+-- (map3 published review) no way into the pit but the lift (the back stair is gone), and the power station only through
+-- the staff side: from the hub it is two doors and a long walk (a direct door would make it ~40)
+do
+	local path = PathfindingService:CreatePath({ AgentRadius = 1.8, AgentHeight = 5.5, AgentCanJump = false, WaypointSpacing = 4 })
+	pcall(function()
+		path:ComputeAsync(P.vliftN + Vector3.new(0, 3, 0), P.pit + Vector3.new(0, 3, 0))
+	end)
+	local wps = path.Status == Enum.PathStatus.Success and path:GetWaypoints() or {}
+	if #wps > 0 and (wps[#wps].Position - P.pit).Magnitude < 6 then
+		fails += 1
+		table.insert(out, "ROUTE FAIL the pit is walkable from the deck (the lift must be the only way)")
+	else
+		table.insert(out, "ROUTE ok no walk into the pit (lift only)")
+	end
+	local p2 = PathfindingService:CreatePath({ AgentRadius = 1.8, AgentHeight = 5.5, AgentCanJump = false, WaypointSpacing = 4 })
+	pcall(function()
+		p2:ComputeAsync(P.hub + Vector3.new(0, 3, 0), P.power + Vector3.new(0, 3, 0))
+	end)
+	local w2 = p2.Status == Enum.PathStatus.Success and p2:GetWaypoints() or {}
+	local len = 0
+	for i = 2, #w2 do
+		len += (w2[i].Position - w2[i - 1].Position).Magnitude
+	end
+	local okLen = len > 90
+	if not okLen then
+		fails += 1
+	end
+	table.insert(out, ("ROUTE %s hub -> power is the long way (%.0f, needs > 90)"):format(if okLen then "ok" else "FAIL", len))
 end
 for d in off do
 	d.CanCollide = true

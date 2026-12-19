@@ -152,12 +152,58 @@ local function shutter(target: Model, cf: CFrame, w: number, h: number)
 	leaf.Parent = target
 end
 
+-- the staff side's doors (map3 published review: "staff quarters needs new doors as it blends with power station"): a
+-- painted swing pair (Unlocks "Swing": each leaf turns on its hinge = its pivot, SwingDir +1 / -1, into the zone it opens).
+-- Per leaf: a sage-painted slab with a steel edge, a wired-glass vision panel in a bead, a push plate, a kick plate.
+local PAINT, BEAD, WIRE = Color3.fromRGB(118, 134, 122), Color3.fromRGB(84, 92, 88), Color3.fromRGB(40, 42, 44)
+local function swingPair(target: Model, cf: CFrame, w: number, h: number)
+	local lw, lh, t = w / 2 - 0.06, h - 0.12, 0.35
+	for _, side in { -1, 1 } do -- -1: the hinge on the left (local -X), the leaf runs +X
+		local leaf = Instance.new("Model")
+		leaf.Name = "Leaf" .. (if side < 0 then "L" else "R")
+		leaf:SetAttribute("Open", "Swing")
+		leaf:SetAttribute("SwingDir", -side)
+		leaf:SetAttribute("SwingAngle", 96)
+		local hinge = cf * CFrame.new(side * w / 2, 0, 0)
+		local function at(u: number, y: number, z: number): CFrame -- u from the hinge along the leaf
+			return hinge * CFrame.new(-side * u, y, z)
+		end
+		local props = { Material = Enum.Material.SmoothPlastic, Color = PAINT, CanCollide = false }
+		part("Slab", leaf, Vector3.new(lw, lh, t), at(lw / 2 + 0.03, 0.06 + lh / 2, 0), props)
+		part("Edge", leaf, Vector3.new(0.12, lh, t + 0.04), at(lw - 0.03, 0.06 + lh / 2, 0), { Material = Enum.Material.Metal, Color = BEAD, CanCollide = false })
+		local gx, gy = lw * 0.5, 0.06 + lh * 0.66
+		for _, f in { -1, 1 } do
+			local face = f * (t / 2 + 0.02)
+			part("Kick", leaf, Vector3.new(lw - 0.3, 0.9, 0.04), at(lw / 2 + 0.03, 0.55, face), { Material = Enum.Material.Metal, Color = Color3.fromRGB(150, 154, 156), CanCollide = false })
+			for _, e in { { 0, 1.75, 1.55, 0.14 }, { 0, -1.75, 1.55, 0.14 }, { 0.71, 0, 0.14, 3.64 }, { -0.71, 0, 0.14, 3.64 } } do
+				part("Bead", leaf, Vector3.new(e[3], e[4], 0.06), at(gx + e[1], gy + e[2], face), { Material = Enum.Material.SmoothPlastic, Color = BEAD, CanCollide = false })
+			end
+			if f < 0 then -- the push plate on the side it swings away from (the buyer's side reads PUSH)
+				part("PushPlate", leaf, Vector3.new(0.5, 1.6, 0.04), at(lw - 0.55, 4.4, -face), { Material = Enum.Material.Metal, Color = Color3.fromRGB(170, 174, 176), CanCollide = false })
+			end
+		end
+		part("Glass", leaf, Vector3.new(1.3, 3.4, 0.08), at(gx, gy, 0), { Material = Enum.Material.SmoothPlastic, Color = GLASS, Transparency = 0.45, CanCollide = false, CastShadow = false })
+		for k = -2, 2 do -- the wire mesh in it
+			part("Wire", leaf, Vector3.new(1.28, 0.03, 0.1), at(gx, gy + k * 0.62, 0), { Color = WIRE, CanCollide = false, CastShadow = false })
+		end
+		for k = -1, 1 do
+			part("Wire", leaf, Vector3.new(0.03, 3.38, 0.1), at(gx + k * 0.4, gy, 0), { Color = WIRE, CanCollide = false, CastShadow = false })
+		end
+		leaf.WorldPivot = hinge
+		leaf.Parent = target
+	end
+end
+
 local function doors(structure: Instance, buyables: Instance): number
 	for _, d in Layout.Doors do
 		local cf = frame(d.pos, d.yaw)
 		local target = Instance.new("Model")
 		target.Name = d.name
-		shutter(target, cf, d.w, d.h)
+		if d.style == "swing" then
+			swingPair(target, cf, d.w, d.h)
+		else
+			shutter(target, cf, d.w, d.h)
+		end
 		part("Seal", target, Vector3.new(d.w, d.h, 1), cf + Vector3.new(0, d.h / 2, 0), { Transparency = 1, CanQuery = false })
 		target:SetAttribute("Kind", d.kind)
 		target:SetAttribute("Cost", d.cost)
@@ -503,7 +549,7 @@ function Build.build(opts: { keepDress: boolean? }?): string
 end
 
 -- the Vault Antechamber (LabZ1's kit H) into the Lab: LabZ1.apply, then its stand-in wing goes (the Specimen Wing is
--- the real one here). imported = InsertService:LoadAsset(116746085835762) in Edit.
+-- the real one here). imported = InsertService:LoadAsset(117777670762418) in Edit.
 function Build.antechamber(imported: Instance?): string
 	local level = workspace.Map.Level1
 	if imported then

@@ -165,9 +165,10 @@ def spawn(name, zone, pos, burst=False, **attrs):
     SPAWNS.append(dict(name=name, pos=[round(v, 3) for v in pos], attrs=dict(Zone=zone, Ground=True, **({'Burst': True} if burst else {}), **attrs)))
 
 
-def door(name, opens, cost, pos, yaw, w, h, kind='Door', zone_from=None):
-    """a buy door: shutter in the opening (pos = floor centre of the opening, yaw: LookVector = toward the zone it opens)"""
-    DOORS.append(dict(name=name, opens=opens, cost=cost, pos=[round(v, 3) for v in pos], yaw=yaw, w=w, h=h, kind=kind))
+def door(name, opens, cost, pos, yaw, w, h, kind='Door', zone_from=None, style=None):
+    """a buy door: shutter in the opening (pos = floor centre of the opening, yaw: LookVector = toward the zone it opens);
+    style 'swing' = a painted swing-door pair (the staff side) instead of the security shutter"""
+    DOORS.append(dict(name=name, opens=opens, cost=cost, pos=[round(v, 3) for v in pos], yaw=yaw, w=w, h=h, kind=kind, style=style))
 
 
 def light(zone, group, pos, color, bright, rng, kind='Point', shadows=False, name='LabLamp', face=None, angle=None):
@@ -209,14 +210,16 @@ ZONES.append(dict(name='Ante', zone=1, c=[0, F, 161.5], s=[48, 28, 81], label='V
 
 # =====================================================================================================  zone 2 Decon Halls
 # c1 east from the decon door, U1 south, c2 west, the stair down north UNDER c1 into the Specimen Wing; the hub (decon
-# control) off c1's east end holds the East Long Hall's blast door. Floors -46, roofs 20 (tight).
+# control) off c1's east end: the STAFF door north into the Staff Hall (bought; the Power Station is two doors on, map3
+# published review "power is found way too early"), the window into the Power Station kept (it is seen early). Floors -46, roofs 20.
 DR = F + 20
 room('DeconC1', 2, -92, -26, 185, 197, F, DR, 'decon', skip='WE', label='Decon Halls')
 room('DeconU1', 2, -104, -92, 153, 197, F, DR, 'decon', skip='E', holes={'W': [(185, 197, F, DR), (153, 165, F, DR)]})
 room('DeconC2', 2, -92, -46, 153, 165, F, DR, 'decon', skip='WE')
-PW_DOOR, PW_WIN = (207.0, 215.0), (191.0, 204.0)                       # the hub's E wall: the Power door + the window into it
-room('DeconHub', 2, -126, -106, 165, 217, F, DR, 'decon', skip='W', holes={'N': [(-124, -110, F, F + 14)],
-     'E': [(PW_DOOR[0], PW_DOOR[1], F, F + 12), (PW_WIN[0], PW_WIN[1], F + 3.5, F + 13)]}, label='Decon Control')
+PW_WIN = (191.0, 204.0)                                                # the hub's E wall: the window into the Power Station
+STAFF_DOOR = (-122.0, -112.0, 11.0)                                    # the hub's N wall: the staff swing doors (x0, x1, height)
+room('DeconHub', 2, -126, -106, 165, 217, F, DR, 'decon', skip='W', holes={'N': [(STAFF_DOOR[0], STAFF_DOOR[1], F, F + STAFF_DOOR[2])],
+     'E': [(PW_WIN[0], PW_WIN[1], F + 3.5, F + 13)]}, label='Decon Control')
 box('DeconHub_PowerGlass', 'DeconHub', 'glass', (-127, F + 8.25, sum(PW_WIN) / 2), (.3, 9.5, PW_WIN[1] - PW_WIN[0]), 'glass')
 wall_x('Decon_HubLine', 'DeconHub', 151, 219, -106, F - 1, DR + 1, [(185, 197, F, F + 12)], 'decon_wall', 1)
 # the stair: landing -46 (z 153..163), flight down to -66 (z 163..200), foot z 200..202; under c1's slab from z 183
@@ -270,6 +273,8 @@ CR = F + 22
 room('CafeStair', 4, 70, 82, 272, 310, WF, CR, 'cafe', skip='SW', floor_slab=False, label='Cafeteria Stair')
 stair('CafeStair_Flight', 'CafeStair', 70, 82, 272, 306, WF, F, 'z+', 'cafe_floor')
 box('CafeStair_Top', 'CafeStair', 'floor', (76, F - .5, 308), (12, 1, 4), 'cafe_floor')
+box('CafeStair_Under', 'CafeStair', 'floor', (76, WF - .5, 289), (12, 1, 34), 'cafe_floor')   # (the floor under the flight: its open risers showed the void, map3 published review 'sky beside the cafe stair'; lab_sky)
+wall_x('CafeStair_WW', 'CafeStair', 272, 290, 82, WF - 1, CR, [], 'cafe_wall', 1)    # (its +x side south of the cafe: was open to the void, map3 published review)
 room('Cafe', 4, CX0, CX1, CZ0, CZ1, F, CR, 'cafe', roof_slab=False,
      holes={'E': [(298, 310, F, F + 12), (CORE[1] - VPW, CORE[1] + VPW, F + 2, F + 18)], 'N': [(112, 124, F, F + 12)]}, label='Cafeteria')
 # the roof: the dropped ceiling broken open to +34 over the middle (x 104..144, z 320..360)
@@ -305,7 +310,7 @@ rod_x = CORE[0] + ux * t_wall
 rod_hw = (ROD_HW + T) / uz + 1.0                                         # half its footprint along the server wall
 room('ServerHall', 5, 112, 124, 392, 434, F, F + 14, 'server', skip='SN', label='Server Corridor')
 room('Server', 5, SX0, SX1, SZ0, SZ1, F, SR, 'server', roof_slab=False,
-     holes={'S': [(112, 124, F, F + 12), (rod_x - rod_hw, rod_x + rod_hw, F, F + 24), (-VPW, VPW, F + 4, F + 22)], 'E': [(446, 460, F, F + 14)]},
+     holes={'S': [(112, 124, F, F + 12), (rod_x - ROD_HW, rod_x + ROD_HW, F, F + 16), (-VPW, VPW, F + 4, F + 22)], 'E': [(446, 460, F, F + 14)]},
      label='Server Room')
 TX0, TX1, TZ0, TZ1 = -60.0, -44.0, 466.0, 496.0                       # the stair tower in the server's NE corner (zone 7)
 box('Server_RoofA', 'Server', 'ceil', ((SX0 - T + TX1 + T) / 2, SR + 2, (SZ0 - T + TZ0 - T) / 2), (TX1 - SX0 + 2 * T, 4, TZ0 - SZ0), 'server_ceil')
@@ -331,20 +336,29 @@ hook('PerkSpot', 'PerkServer', (128.0, F, 466), 90)
 hook('BoxSpot', 'BoxServer', (-36, F, 444), 270)
 light(5, 'Main', (25, F + 0.3, 466), (205, 225, 255), 1.0, 10, 'Surface', face='Top', angle=120)
 
-# the Rod Bay spoke (zone 6): 24 clear at 45 deg (NW), from the core wall (r 76) to the server room; the pressure door at
-# the server end (RodBayDoor, Opens 6), the Vault Cell inside it
+# the Rod Bay spoke (zone 6): 24 clear at 45 deg (NW), from the core wall (r 76) to the server room's S wall, where the
+# story door (RodBayDoor, Opens 6) stands square IN that wall (map3 published review: "the rod bay is completely out of
+# place breaking the map": the turned box ran 9 studs into the server room on one side and stopped 8 short of the wall on
+# the other). Each side wall ends inside the server wall (z 434..436); the floor runs on under the server floor (.04 lower:
+# hidden there); the roof is the turned slab to t 99 + a square slab over the mouth's wedge (.04 higher: no shared plane)
 def spoke_pt(t, o, y=0.0): return (CORE[0] + ux * t + uz * o, y, CORE[1] + uz * t - ux * o)
 RB_Y0, RB_Y1 = F, F + 24
 ROOMS['RodBay'] = dict(zone=6, r=None, f=F, top=RB_Y1)
-RB_T0, RB_T1 = R_OUT - 3, t_wall + 2
+RB_T0 = R_OUT - 3
+SW_Z = SZ0 - T                                                         # the server wall's south face (434)
 for s in (-1, 1):
-    a = spoke_pt((RB_T0 + RB_T1) / 2, s * (ROD_HW + 1))
-    box('RodBay_Wall%d' % s, 'RodBay', 'wall', (a[0], (RB_Y0 + RB_Y1) / 2, a[2]), (2, RB_Y1 - RB_Y0 + 2, RB_T1 - RB_T0), 'core_wall', yaw=ROD_TH)
+    o = s * (ROD_HW + 1)
+    t_end = (SW_Z + .5 - CORE[1] + ux * (o - s)) / uz                    # (its inner corner .5 into the server wall)
+    a = spoke_pt((RB_T0 + t_end) / 2, o)
+    box('RodBay_Wall%d' % s, 'RodBay', 'wall', (a[0], (RB_Y0 + RB_Y1) / 2, a[2]), (2, RB_Y1 - RB_Y0 + 2, t_end - RB_T0), 'core_wall', yaw=ROD_TH)
+RB_T1 = (SW_Z + 2 - CORE[1] + ux * ROD_HW) / uz                         # the floor's far end: past the bay's last corner
 m = spoke_pt((RB_T0 + RB_T1) / 2, 0)
-box('RodBay_Floor', 'RodBay', 'floor', (m[0], F - .5, m[2]), (2 * ROD_HW, 1, RB_T1 - RB_T0), 'core_floor', yaw=ROD_TH)
-box('RodBay_Roof', 'RodBay', 'ceil', (m[0], RB_Y1 + .5, m[2]), (2 * ROD_HW + 4, 1, RB_T1 - RB_T0), 'core_ceil', yaw=ROD_TH)
-p = spoke_pt(t_wall - 4, 0, F)
-hook('RodBayDoor', 'RodBayDoor', p, ROD_TH, Opens=6, Width=2 * ROD_HW, Height=16)
+box('RodBay_Floor', 'RodBay', 'floor', (m[0], F - .54, m[2]), (2 * ROD_HW, 1, RB_T1 - RB_T0), 'core_floor', yaw=ROD_TH)
+RB_TR = (SW_Z - CORE[1] - ux * (ROD_HW + 2)) / uz                        # the turned roof stops before it reaches the server wall
+m = spoke_pt((RB_T0 + RB_TR) / 2, 0)
+box('RodBay_Roof', 'RodBay', 'ceil', (m[0], RB_Y1 + .5, m[2]), (2 * ROD_HW + 4, 1, RB_TR - RB_T0), 'core_ceil', yaw=ROD_TH)
+box('RodBay_RoofMouth', 'RodBay', 'ceil', ((59 + 102) / 2, RB_Y1 + .54, (412 + SW_Z + 1) / 2), (102 - 59, 1, SW_Z + 1 - 412), 'core_ceil')   # (clear of the core: r > 80)
+hook('RodBayDoor', 'RodBayDoor', (rod_x, F, SZ0 - T / 2), 0, Opens=6, Width=2 * ROD_HW, Height=16)
 ZONES.append(dict(name='RodBay', zone=6, c=list(spoke_pt((R_OUT + t_wall) / 2, 0, F)), s=[2 * ROD_HW, 24, t_wall - R_OUT], yaw=ROD_TH, label='Rod Bay'))
 hook('PA', 'PA_RodBay', spoke_pt(R_OUT + 14, 0, F + 20), 0, Zone=6)
 
@@ -352,7 +366,7 @@ hook('PA', 'PA_RodBay', spoke_pt(R_OUT + 14, 0, F + 20), 0, Zone=6)
 # (map3 rework, user 2026-12-18 "too many long corridors ... players have no clue where they are"): the short hall off the
 # hub (HallA, kept) opens into the STAFF QUARTERS (canteen, bunks, showers, the big window into the core), its north door
 # into the VAULT CELL LIFT room (an open cage lift down to the Vault Cell pit, a back stair), a short link to the server
-# room. Zone 10 = the POWER STATION beside them (turbines, the breaker wall with the backup lever), bought from the hub.
+# room. Zone 10 = the POWER STATION beside them (turbines, the shared Build/PowerBox = the backup power), bought from the Staff Hall.
 HR = F + 24
 QX0, QX1, QZ0, QZ1 = -180.0, -82.0, 300.0, 392.0
 VX0, VX1, VZ0, VZ1 = -140.0, -82.0, 394.0, 460.0
@@ -367,14 +381,15 @@ for s_ in (-1, 1): box('Hall_VPortSide%d' % s_, 'Quarters', 'wall', ((VEX - 80) 
 box('Hall_VPortGlass', 'Quarters', 'glass', (CORE[0] - R_OUT - .3, F + 10, CORE[1]), (.3, 16, 2 * VPW), 'glass')
 box('Hall_VPortSill', 'Quarters', 'floor', ((VEX - 80) / 2, F + 1.5, CORE[1]), (VEX + 80, 1, 2 * VPW + 2), 'vport_sill')
 box('Hall_VPortHead', 'Quarters', 'wall', ((VEX - 80) / 2, F + 18.5, CORE[1]), (VEX + 80, 1, 2 * VPW + 2), 'vport')
-# the shower block: a walled cell in the quarters' NE corner (x -180..-160, z 364..392), its door on the W side (12 tall partitions)
-wall_z('Quarters_ShowerS', 'Quarters', -180, -158, 364, F - 1, F + 12, [], 'quarters_wall', -1)
-wall_x('Quarters_ShowerW', 'Quarters', 364, 392, -160, F - 1, F + 12, [(372, 380, F, F + 9)], 'quarters_wall', 1)
+# the shower block: a walled cell in the quarters' NE corner (x -180..-160, z 364..392), its door on the W side; partitions
+# floor to ceiling (map3 published review: "the walls in dormitory are all half walls, make them full walls up")
+wall_z('Quarters_ShowerS', 'Quarters', -180, -158, 364, F - 1, HR, [], 'quarters_wall', -1)
+wall_x('Quarters_ShowerW', 'Quarters', 364, 392, -160, F - 1, HR, [(372, 380, F, F + 9)], 'quarters_wall', 1)
 # the dormitory (x -180..-130, z 300..362): partition walls with two doorways to the canteen side + one north
 DORM_E, DORM_N = [(310, 318, F, F + 10), (340, 348, F, F + 10)], [(-150, -142, F, F + 10)]
-wall_x('Quarters_DormE', 'Quarters', 300, 362, -130, F - 1, F + 12, DORM_E, 'quarters_wall', 1)
-wall_z('Quarters_DormN', 'Quarters', -158, -128, 362, F - 1, F + 12, DORM_N, 'quarters_wall', 1)
-# the Vault Cell lift room: a deck at -46 round the pit (-66); the pit's walls under the deck; the back stair up its E side
+wall_x('Quarters_DormE', 'Quarters', 300, 362, -130, F - 1, HR, DORM_E, 'quarters_wall', 1)
+wall_z('Quarters_DormN', 'Quarters', -158, -128, 362, F - 1, HR, DORM_N, 'quarters_wall', 1)
+# the Vault Cell lift room: a deck at -46 round the pit (-66); the pit's walls under the deck (the pit is lift-only)
 room('VaultLift', 8, VX0, VX1, VZ0, VZ1, F, F + 28, 'vault', skip='S', floor_slab=False, wall_floor=PITF,
      holes={'W': [(446, 460, F, F + 14)]}, label='Vault Cell Lift')
 for nm, (x0, x1, z0, z1) in (('S', (VX0, VX1, VZ0, PZ0)), ('N', (VX0, VX1, PZ1, VZ1)), ('E', (VX0, PX0, PZ0, PZ1)), ('W', (PX1, VX1, PZ0, PZ1))):
@@ -383,15 +398,15 @@ box('VaultPit_Floor', 'VaultLift', 'floor', ((PX0 + PX1) / 2, PITF - .5, (PZ0 + 
 for nm, c, sz in (('S', ((PX0 + PX1) / 2, PZ0 - T / 2), (PX1 - PX0 + 2 * T, PZ0 - (PZ0 - T))), ('N', ((PX0 + PX1) / 2, PZ1 + T / 2), (PX1 - PX0 + 2 * T, T)),
                   ('E', (PX0 - T / 2, (PZ0 + PZ1) / 2), (T, PZ1 - PZ0)), ('W', (PX1 + T / 2, (PZ0 + PZ1) / 2), (T, PZ1 - PZ0))):
     box('VaultPit_W' + nm, 'VaultLift', 'wall', (c[0], (PITF - 1 + F - 1) / 2, c[1]), (sz[0], F - PITF, sz[1]), 'vault_wall')
-stair('VaultPit_Flight', 'VaultLift', PX0, PX0 + 8, PZ0 + 3, PZ1, PITF, F, 'z+', 'vault_floor')   # up to the N deck
+# (no stair: the lift is the only way down, map3 published review; zombies come out of the vent in the pit's S wall)
 ZONES.append(dict(name='VaultPit', zone=8, c=[(PX0 + PX1) / 2, PITF, (PZ0 + PZ1) / 2], s=[PX1 - PX0, F - PITF, PZ1 - PZ0], label='Vault Cell Pit'))
 hook('VaultLift', 'VaultLift', (LIFT_C[0], PITF, LIFT_C[1]), 0, Top=F, Bottom=PITF, Width=10)
 hook('VaultCellSpot', 'VaultCellSpot', (-114.0, PITF, 410.0), 0)
 # the short link to the server room (where HallC met it)
 room('VaultLink', 8, -80, -62, 446, 460, F, HR, 'vault', skip='EW', label='Vault Cell Lift')
 door('Door_VaultLink', 8, 1000, (-61.0, F, 453), 90, 12, 12)                # from the server room (zone 5) into the lift room
-door('Door_PowerHall', 8, 1000, (-125.0, F, 266), 270, 8, 12)              # from the power station into the staff hall
-hook('BlastDoorEast', 'BlastDoorEast', (-117, F, 218), 180, Opens=8, Width=14, Height=14)
+door('Door_Staff', 8, 750, ((STAFF_DOOR[0] + STAFF_DOOR[1]) / 2, F, 218), 180, STAFF_DOOR[1] - STAFF_DOOR[0], STAFF_DOOR[2], style='swing')   # decon control -> the staff hall
+door('Door_PowerHall', 10, 750, (-125.0, F, 266), 90, 8, 12)               # the staff hall -> the power station (its only way in)
 hook('Viewport', 'ViewportE', (CORE[0] - R_OUT - .3, F + 10, CORE[1]), 90, Dir='E')
 light(8, 'Main', (-131, HR - 1, 346), (225, 232, 240), 1.2, 22, 'Surface', face='Bottom', angle=110)
 light(8, 'Main', (-117, PITF + 26, 420), (190, 150, 255), 1.0, 26, 'Spot', shadows=True, face='Bottom', angle=80)
@@ -403,8 +418,7 @@ wall_z('Power_WS', 'Power', PWX0 - T, -128, PWZ0, F - 1, PWR, [], 'power_wall', 
 box('Power_WHi0', 'Power', 'wall', (-127, (DR + 1 + PWR) / 2, (PWZ0 - T + 219) / 2), (T, PWR - DR - 1, 219 - PWZ0 + T), 'power_wall')
 box('Power_WHi1', 'Power', 'wall', (-125, (HR + 1 + PWR) / 2, (219 + QZ0) / 2), (T, PWR - HR - 1, QZ0 - 219), 'power_wall')
 box('Power_NHi', 'Power', 'wall', ((PWX0 - T + PWX1 + T) / 2, (HR + 1 + PWR) / 2, PWZ1 + T / 2), (PWX1 - PWX0 + 2 * T, PWR - HR - 1, T), 'power_wall')
-door('Door_Power', 10, 750, (-127.0, F, sum(PW_DOOR) / 2), 90, 8, 12)      # from decon control (zone 2)
-hook('PowerSwitch', 'PowerSwitch', (-176.6, F, 250.75), 270)                # the big lever on the breaker wall (E wall)
+hook('PowerSwitch', 'PowerSwitch', (-176.6, F, 250.75), 270)                # the shared PowerBox's prompt spot (Build/LabRework moves it onto PowerBox.spot)
 light(10, 'Main', (-153, PWR - 1, 250), (255, 186, 110), 1.4, 30, 'Spot', shadows=True, face='Bottom', angle=100)
 
 # =====================================================================================================  zone 6 Reactor Core
@@ -529,12 +543,15 @@ for i, (z, pos, burst) in enumerate((
         (3, (-95, WF, 208), False), (3, (85, WF, 265), False), (3, (-82, WF, 236), True), (3, (64, WF, 218), True), (3, (-28, WF, 254), True), (3, (46, WF, 254), True),
         (4, (160, F, 294), False), (4, (160, F, 386), False), (4, (88, F, 386), False),
         (5, (-56, F, 440), False), (5, (126, F, 492), False), (5, (-10, F, 480), False), (5, (60, F, 442), False),
-        (8, (-120, F, 226), False), (8, (-88, F, 452), False), (8, (-172, F, 312), False), (8, (-100, F, 386), False), (8, (-104, PITF, 404), False),
+        (8, (-120, F, 226), False), (8, (-88, F, 452), False), (8, (-172, F, 312), False), (8, (-100, F, 386), False),
         (10, (-176, F, 196), False), (10, (-140, F, 294), False),
         (6, polar(62, 200, RING0), False), (6, polar(62, 300, RING0), False), (6, polar(40, 120, PIT), False), (6, polar(40, 250, PIT), False),
         (6, spoke_pt(R_OUT + 20, 4, F), False),
         (7, (-24, OBS_Y, 428), False), (7, (24, OBS_Y, 428), False))):
     spawn('Spawn_Z%d_%d' % (z, i), z, pos, burst)
+# the Vault Cell pit is lift-only: its zombies crawl out of the vent in the pit's S wall (LabRework.pitVent), and only
+# while someone is down there (attr PlayerBelow: Services/Zombies), so the pit is never a safe camp nor a dead end
+spawn('Spawn_Z8_Pit', 8, (-112.0, PITF, 402.5), False, PlayerBelow=PITF + 8)
 
 # =====================================================================================================  export
 def lua(v):
@@ -609,7 +626,7 @@ if __name__ == '__main__':
           '| Rod Bay (6) | spoke at %g deg (from +Z toward +X), 24 clear, from the core wall to the server room S wall |' % ROD_TH,
           '| Observatory (7) | floor y %g, roof %g, x %g..%g, z %g..%g (glass front at z %g over the core); stair tower x -60..-44, z 466..496 |' % (OBS_Y, OR, OX0, OX1, OZ0, OZ1, OZ0 - 1),
           '| Staff block (8) | floor %g, roof %g; Staff Hall x -124..-110 z 219..300, Quarters x %g..%g z %g..%g, Vault Cell Lift x %g..%g z %g..%g (pit %g), link x -80..-62 z 446..460 |' % (F, HR, QX0, QX1, QZ0, QZ1, VX0, VX1, VZ0, VZ1, PITF),
-          '| Power Station (10) | floor %g, roof %g; x %g..%g z %g..%g; bought from Decon Control, a door to the Staff Hall |' % (F, PWR, PWX0, PWX1, PWZ0, PWZ1),
+          '| Power Station (10) | floor %g, roof %g; x %g..%g z %g..%g; bought from the Staff Hall only (Door_PowerHall); Decon Control sees it through a window |' % (F, PWR, PWX0, PWX1, PWZ0, PWZ1),
           '| Freight Lift (9) | shaft x -13..13, z 434..460, from y %g up |' % OBS_Y,
           '',
           '## Level1.LabHooks (invisible anchored parts, CanCollide/CanQuery off; attr `Kind` + the attrs below)', '',
@@ -619,12 +636,13 @@ if __name__ == '__main__':
         if h['kind'] == 'marker': continue
         md.append('| %s | %s | (%s) | %g | %s |' % (h['name'], h['kind'], ', '.join('%g' % v for v in h['pos']), h['yaw'], ', '.join('%s=%s' % kv for kv in h['attrs'].items())))
     md += ['', 'CoolantRig has child Attachments `Socket1..3` (local x -2.6, 0, +2.6, y +0.5). PlayerSpawn: (0, -46, 140) facing +Z.', '',
-           '## Buy doors (Blackwell contract: `Structure.<Name>` Model with a `Shutter` leaf (Open = "Roll") + `Seal`, attrs Kind/Cost;',
+           '## Buy doors (Blackwell contract: `Structure.<Name>` Model with a `Shutter` leaf (Open = "Roll") or swing leaves + `Seal`, attrs Kind/Cost;',
            '`Buyables.Buy_<Name>` with the ProximityPrompt (Kind, Cost, Label), attrs Target, Opens)', '',
            '| Name | Opens | Cost | Floor point | Yaw (faces the zone it opens) | Size |', '|---|---|---|---|---|---|']
     for d in DOORS:
         md.append('| %s | %d | %d | (%s) | %g | %g x %g |' % (d['name'], d['opens'], d['cost'], ', '.join('%g' % v for v in d['pos']), d['yaw'], d['w'], d['h']))
-    md += ['', 'Story doors are NOT bought: BlastDoorEast (8), RodBayDoor (6), ObsStair (7), LiftDoor (9) are hooks; the map builds their',
+    md += ['', 'Door_Staff is a swing pair (`style = "swing"`: two `Leaf` models, Open = "Swing", SwingDir +-1; hinge = the pivot).', '',
+           'Story doors are NOT bought: RodBayDoor (6), ObsStair (7), LiftDoor (9) are hooks; the map builds their',
            'door models closed + a collider (`Structure.Story_<Hook>`, attr `Opens`); the objective system opens them with',
            '`Unlocks.openZone(n)` and hides/animates `Story_<Hook>` (its `Leaf` model slides; `Seal` = the collider).', '',
            '## Zones (`Structure.Zone_<Room>` Models: attrs Zone, Open (zone 1 open), Label; child `Bounds` ghost box)', '',

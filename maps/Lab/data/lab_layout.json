@@ -91,19 +91,13 @@
 "holes": {
 "N": [
 [
--124,
--110,
+-122.0,
+-112.0,
 -46.0,
--32.0
+-35.0
 ]
 ],
 "E": [
-[
-207.0,
-215.0,
--46.0,
--34.0
-],
 [
 191.0,
 204.0,
@@ -279,10 +273,10 @@
 -34.0
 ],
 [
-59.201010126776666,
-100.79898987322333,
+68.0,
+92.0,
 -46.0,
--22.0
+-30.0
 ],
 [
 -13.197261502686706,
@@ -627,18 +621,6 @@
 ],
 "ya": -46.0,
 "yb": -30.0,
-"axis": "z+"
-},
-{
-"name": "VaultPit_Flight",
-"r": [
--134.0,
--126.0,
-403.0,
-440.0
-],
-"ya": -66.0,
-"yb": -46.0,
 "axis": "z+"
 },
 {
@@ -1225,11 +1207,11 @@
 "kind": "RodBayDoor",
 "name": "RodBayDoor",
 "pos": [
-77.172,
+80.0,
 -46.0,
-431.172
+435.0
 ],
-"yaw": 45.0,
+"yaw": 0,
 "attrs": {
 "Opens": 6,
 "Width": 24.0,
@@ -1274,21 +1256,6 @@
 ],
 "yaw": 0,
 "attrs": {}
-},
-{
-"kind": "BlastDoorEast",
-"name": "BlastDoorEast",
-"pos": [
--117,
--46.0,
-218
-],
-"yaw": 180,
-"attrs": {
-"Opens": 8,
-"Width": 14,
-"Height": 14
-}
 },
 {
 "kind": "Viewport",
@@ -2135,19 +2102,7 @@
 }
 },
 {
-"name": "Spawn_Z8_23",
-"pos": [
--104,
--66.0,
-404
-],
-"attrs": {
-"Zone": 8,
-"Ground": true
-}
-},
-{
-"name": "Spawn_Z10_24",
+"name": "Spawn_Z10_23",
 "pos": [
 -176,
 -46.0,
@@ -2159,7 +2114,7 @@
 }
 },
 {
-"name": "Spawn_Z10_25",
+"name": "Spawn_Z10_24",
 "pos": [
 -140,
 -46.0,
@@ -2171,7 +2126,7 @@
 }
 },
 {
-"name": "Spawn_Z6_26",
+"name": "Spawn_Z6_25",
 "pos": [
 -21.205,
 -46.0,
@@ -2183,7 +2138,7 @@
 }
 },
 {
-"name": "Spawn_Z6_27",
+"name": "Spawn_Z6_26",
 "pos": [
 -53.694,
 -46.0,
@@ -2195,7 +2150,7 @@
 }
 },
 {
-"name": "Spawn_Z6_28",
+"name": "Spawn_Z6_27",
 "pos": [
 34.641,
 -70.0,
@@ -2207,7 +2162,7 @@
 }
 },
 {
-"name": "Spawn_Z6_29",
+"name": "Spawn_Z6_28",
 "pos": [
 -37.588,
 -70.0,
@@ -2219,7 +2174,7 @@
 }
 },
 {
-"name": "Spawn_Z6_30",
+"name": "Spawn_Z6_29",
 "pos": [
 70.711,
 -46.0,
@@ -2231,7 +2186,7 @@
 }
 },
 {
-"name": "Spawn_Z7_31",
+"name": "Spawn_Z7_30",
 "pos": [
 -24,
 0.0,
@@ -2243,7 +2198,7 @@
 }
 },
 {
-"name": "Spawn_Z7_32",
+"name": "Spawn_Z7_31",
 "pos": [
 24,
 0.0,
@@ -2252,6 +2207,19 @@
 "attrs": {
 "Zone": 7,
 "Ground": true
+}
+},
+{
+"name": "Spawn_Z8_Pit",
+"pos": [
+-112.0,
+-66.0,
+402.5
+],
+"attrs": {
+"Zone": 8,
+"Ground": true,
+"PlayerBelow": -58.0
 }
 }
 ],
@@ -2268,7 +2236,8 @@
 "yaw": 90,
 "w": 8,
 "h": 12,
-"kind": "Door"
+"kind": "Door",
+"style": null
 },
 {
 "name": "Door_Wing",
@@ -2282,7 +2251,8 @@
 "yaw": 180,
 "w": 12,
 "h": 12,
-"kind": "Door"
+"kind": "Door",
+"style": null
 },
 {
 "name": "Door_Cafe",
@@ -2296,7 +2266,8 @@
 "yaw": 270,
 "w": 12,
 "h": 12,
-"kind": "Door"
+"kind": "Door",
+"style": null
 },
 {
 "name": "Door_Server",
@@ -2310,7 +2281,8 @@
 "yaw": 180,
 "w": 12,
 "h": 12,
-"kind": "Door"
+"kind": "Door",
+"style": null
 },
 {
 "name": "Door_VaultLink",
@@ -2324,35 +2296,38 @@
 "yaw": 90,
 "w": 12,
 "h": 12,
-"kind": "Door"
+"kind": "Door",
+"style": null
+},
+{
+"name": "Door_Staff",
+"opens": 8,
+"cost": 750,
+"pos": [
+-117.0,
+-46.0,
+218
+],
+"yaw": 180,
+"w": 10.0,
+"h": 11.0,
+"kind": "Door",
+"style": "swing"
 },
 {
 "name": "Door_PowerHall",
-"opens": 8,
-"cost": 1000,
+"opens": 10,
+"cost": 750,
 "pos": [
 -125.0,
 -46.0,
 266
 ],
-"yaw": 270,
-"w": 8,
-"h": 12,
-"kind": "Door"
-},
-{
-"name": "Door_Power",
-"opens": 10,
-"cost": 750,
-"pos": [
--127.0,
--46.0,
-211.0
-],
 "yaw": 90,
 "w": 8,
 "h": 12,
-"kind": "Door"
+"kind": "Door",
+"style": null
 }
 ]
 }

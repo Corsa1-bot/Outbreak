@@ -797,11 +797,8 @@ def obs():
     dw = wall(P, 'W', XR)                                                                                                    # the decon door (zone 2)
     for u_ in (d0 - .4, d1 + .4): dw.b((.8, D2H + .6, .6), (u_, F + (D2H + .6) / 2, -.3), IR(.22), .05); stripes(dw, u_ - .38, u_ + .38, F + .3, F + D2H + .2, .6, .64)
     dw.b((d1 - d0 + 1.6, 1.0, .6), ((d0 + d1) / 2, F + D2H + .5, -.3), IR(.22)); stripes(dw, d0 - .7, d1 + .7, F + D2H + .1, F + D2H + .9, .6, .64)
-    for s in (-1, 1):
-        uc = (d0 + d1) / 2 + s * (d1 - d0) / 4; dw.b(((d1 - d0) / 2 - .04, D2H - .1, .4), (uc, F + (D2H - .1) / 2, 0), LT(.6, s + 3), .04)
-        dw.b((.6, 3.4, .1), (uc - s * .7, F + 7.6, -.22), GL(.45)); dw.b((.9, 3.7, .08), (uc - s * .7, F + 7.6, -.2), ST(.4))
-        dw.b((.12, 1.0, .14), (uc - s * 1.4, F + 4.4, -.25), ST(.58))
-        for k in range(3): dw.b(((d1 - d0) / 2 - .5, .08, .06), (uc, F + 1.0 + k * .35, -.22), ST(.4))
+    # (no door leaves baked here: the buy door's own shutter is the door. Map3 published review: "the first door stays there
+    # when opened" - a modelled double door stood in the opening and never moved)
     panel(dw, d1 + 1.9, F + 4.8, rng, 'keypad')
     lamp(dw, (d0 + d1) / 2, F + D2H + 1.6, RD(.85))
     NXc, NZc = int((XL - XR) / 3.0), int((z1 - z0) / 3.0); zc0 = z0 + ((z1 - z0) - NZc * 3.0) / 2

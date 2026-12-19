@@ -164,7 +164,9 @@ def dress_ceiling(name, zone, r, f, lit=True):
             x, z = (x0 + u * W, z0 + v * D) if along_x else (x0 + v * W, z0 + u * D)
             y = ceil_at(x, z, f)
             if y is None: continue
-            put('CeilBay', (x, y - .02, z), yaw, zone, su if along_x else sv, 1)
+            # (local X runs along the room, local Z across it: sx = su, sz = sv. The across scale was never applied, so in a
+            # 12-wide hall the 14-wide bay ran 1 stud into each wall: map3 published review "a ceiling light clips the left wall")
+            put('CeilBay', (x, y - .02, z), yaw, zone, su, 1, sz=sv)
             if not lit: continue
             h = y - f; lx, lz = (x - 3.0 * su, z - 3.5 * sv) if along_x else (x + 3.5 * sv, z - 3.0 * su)   # the troffer's lens
             mc, mk, bk = ZLIGHT.get(zone, (MAIN, 1, 1))
@@ -301,7 +303,8 @@ for x, z, yaw in ((-37, 227, 0), (37, 227, 0), (-55, 245, 180), (55, 245, 180), 
 put('Gurney', (-12, WF, 226), 15, 3, kit='M'); put('Gurney', (70, WF, 262), 100, 3, kit='M')
 for x in (-72, -62): put('Lockers', (x, WF, L.WZ0), 180, 3, kit='M')
 put('Crates', (-92, WF, 212), 30, 3, kit='M'); put('Crates', (58, WF, 208), -20, 3, kit='M')  # (off the wing W window's landing)
-for x, z in ((-50, 230), (30, 248), (-18, 262), (62, 236)): put('DebrisA' if x % 2 else 'DebrisB', (x, WF, z), rng.uniform(0, 360), 3, kit='M')
+for x, z in ((-56, 226), (38, 242), (-18, 262), (70, 226)): put('DebrisA' if x % 2 else 'DebrisB',  # (off the tanks' plinths: lab_props)
+    (x, WF, z), rng.uniform(0, 360), 3, kit='M')
 fx('Fog', 3, (-5, WF + 1.5, 236), (180, 3, 60)); fx('Steam', 3, (-99.4, WF + 30, 240), (1, 1, 1), 270); fx('Steam', 3, (89.4, WF + 30, 228), (1, 1, 1), 90)
 fx('Sparks', 3, (60, WF + 20, 269.4), (1, 1, 1), 0, Floor=WF); fx('Beacon', 3, (-99.4, WF + 14, 215), (1, 1.2, 1), 270)
 fx('Coolant', 3, (-88, WF + 12, 268.6), (1, 1, 1), 0, Floor=WF)
@@ -390,7 +393,7 @@ fx('Sparks', 9, (12.4, L.OBS_Y + 30, 450), (1, 1, 1), 90, Floor=L.OBS_Y); fx('Du
 # window: counter, long tables, vending; the lockers bank + bunks east; the shower cell NE: Build/LabRework draws the bunks,
 # showers, the Map 1 hazmat suits and the door / sign / stripe wayfinding), the VAULT CELL LIFT room
 put('DebrisA', (-117, F, 248), 0, 8, kit='M'); fx('Drip', 8, (-117, L.HR - .5, 236), Floor=F); fx('Beacon', 8, (-110.6, F + 16, 222), (1, 1.2, 1), 90)
-put('Counter', (-88.5, F, 386), 0, 8, kit='M'); put('FoodTrays', (-94, F, 384.5), 10, 8, kit='N')
+put('Counter', (-88.5, F, 386), 0, 8, kit='M'); put('FoodTrays', (-97.5, F, 383.5), 10, 8, kit='N')   # (clear of the counter: lab_props)
 for x in (-98, -103.5): put('Vending', (x, F, L.QZ1), 0, 8, kit='M'); light(8, 'Accent', (x, F + 5, L.QZ1 - 2.5), (190, 230, 255), .5, 8, 'Point')
 for z in (318, 330, 374):                                                      # long tables: two end to end, benches of chairs
     for x in (-98, -90):
@@ -416,24 +419,27 @@ light(8, 'Backup', (-114, F + 12, 412), (255, 214, 170), 1.3, 40, ang=60, fix='c
 for x, z in ((-133, 410), (-133, 430), (-101, 410), (-117, 401)):
     light(8, 'Backup', (x, L.PITF + 9, z), BACKUP, .9, 22, 'Point')
 fx('Gas', 8, (-117, L.PITF + 1, 420), (30, 2, 36), Rate=.3); fx('Sparks', 8, (-139.4, F + 11, 430), (1, 1, 1), 270, Floor=F)
-# 10 POWER STATION: the turbine hall (Build/LabRework draws the 2 turbines, the breaker wall + lever, the pipes), amber work lights
+# 10 POWER STATION: the turbine hall (Build/LabRework draws the 2 turbines (plain machinery), the shared PowerBox, the pipes), amber work lights
 for z in (204, 232, 262, 290):
     light(10, 'Main', (-153, L.PWR - 2, z), (255, 176, 96), 1.1, 26, ang=110, fix='cage'); light(10, 'Backup', (-178.6, F + 14, z), BACKUP, .7, 18, ang=120, fix='flood', yaw=270)
-# (review: dark + empty before power) amber pools on both turbines + the breaker wall: the station reads amber from the hub window
+# (review: dark + empty before power) amber pools on both turbines + the power box: the station reads amber from the hub window
 for x, z, b, r in ((-153, 224, 1.2, 40), (-153, 278, 1.2, 40), (-168, 250, 1.1, 30), (-138, 206, .9, 30)):
     light(10, 'Backup', (x, F + 22, z), (255, 150, 70), b, r, ang=80, fix='cage')
 put('Shelving', (-160, F, 190), 180, 10, kit='N'); put('Crates', (-132, F, 286), 30, 10, kit='M'); put('Console', (-140, F, 250), 90, 10, kit='M')
 fx('Dust', 10, (-153, F + 16, 244), (50, 30, 100), Rate=.5); fx('Steam', 10, (-153, F + 22, 230), (6, 6, 6)); fx('Steam', 10, (-153, F + 22, 272), (6, 6, 6))
 # walls the room loop leaves (shared shells): the power station's W (two shells: the hub's, the staff hall's) + S, the pit,
 # the decon stair's shaft (review A12: stair wells dressed like the halls)
-dress_wall('Power', 10, 'W', (L.PWX0, -128.0, L.PWZ0, 217.0), F, L.PWR, [(L.PW_DOOR[0], L.PW_DOOR[1], F, F + 12), (L.PW_WIN[0], L.PW_WIN[1], F + 3.5, F + 13)])
+dress_wall('Power', 10, 'W', (L.PWX0, -128.0, L.PWZ0, 217.0), F, L.PWR, [(L.PW_WIN[0], L.PW_WIN[1], F + 3.5, F + 13)])   # (no door from the hub: map3 published review)
 dress_wall('Power', 10, 'W', (L.PWX0, -126.0, 219.0, L.PWZ1), F, L.PWR, [(262, 270, F, F + 12)])
 dress_wall('Power', 10, 'S', (L.PWX0, -128.0, L.PWZ0, L.PWZ1), F, L.PWR, [])
 dress_wall('Power', 10, 'N', (L.PWX0, -124.0, L.PWZ0, L.PWZ1), F, L.PWR, [])
 # (dress_wall2: the even 14-bay split put a door hole in every bay of these short partitions -> they stayed bare grey; review)
-dress_wall2('Dorm', 8, 'W', (-180.0, -130.0, 300.0, 362.0), F, F + 12, L.DORM_E); dress_wall2('Dorm', 8, 'E', (-128.0, -82.0, 300.0, 362.0), F, F + 12, L.DORM_E)
-dress_wall2('Dorm', 8, 'N', (-158.0, -130.0, 300.0, 362.0), F, F + 12, L.DORM_N); dress_wall2('Dorm', 8, 'S', (-158.0, -128.0, 364.0, 392.0), F, F + 12, L.DORM_N)
-for sd in 'NWS': dress_wall('VaultPit', 8, sd, (L.PX0, L.PX1, L.PZ0, L.PZ1), L.PITF, F - .2, [])
+# (floor to ceiling since the map3 published review: "the walls in dormitory are all half walls")
+dress_wall2('Dorm', 8, 'W', (-180.0, -130.0, 300.0, 362.0), F, L.HR, L.DORM_E); dress_wall2('Dorm', 8, 'E', (-128.0, -82.0, 300.0, 362.0), F, L.HR, L.DORM_E)
+dress_wall2('Dorm', 8, 'N', (-158.0, -130.0, 300.0, 362.0), F, L.HR, L.DORM_N); dress_wall2('Dorm', 8, 'S', (-158.0, -128.0, 364.0, 392.0), F, L.HR, L.DORM_N)
+# the shower cell's own walls (full height since the map3 published review), inside: its S wall + its E partition (x -160)
+dress_wall2('Showers', 8, 'S', (-180.0, -160.0, 364.0, 392.0), F, L.HR, []); dress_wall2('Showers', 8, 'W', (-180.0, -160.0, 364.0, 392.0), F, L.HR, [(372.0, 380.0, F, F + 9)])
+for sd in 'NWSE': dress_wall('VaultPit', 8, sd, (L.PX0, L.PX1, L.PZ0, L.PZ1), L.PITF, F - .2, [(428.0, 441.0, L.PITF, F)] if sd == 'W' else [])   # (E: the back stair is gone; W: the lift's rails + counterweight)
 for sd in 'EW': dress_wall('DeconStair', 2, sd, (L.ST_X0, L.ST_X1, 183.0, 202.0), L.WF, F - 1.2, [])
 # (review: the upper flight's walls were bare) the high shaft over the flight, from the wing floor up to its roof
 dress_wall('DeconStair', 2, 'E', (L.ST_X0, L.ST_X1, 165.0, 183.0), L.WF, L.DR, [])

@@ -1,16 +1,18 @@
 -- Map 3 The Lab, the rework step (user 2026-12-18: "too many long corridors", "players have no clue where they are",
 -- "power cant be seen", "hazmat suits ... copy map1s", "make a lift area to the vault cell"), run at the end of
 -- BuildLab.dress() after LabPolish. Numbers from maps/Lab/lab_layout.py (QX0.., VX0.., PX0.., PWX0..).
---   * WAYFINDING: one colour per area (ZONE_COL); every buy / story door gets a lit hazard frame, the name of the area
---     beyond it in a lit sign over it (SurfaceGui, readable from 30+ studs, both faces: each face names the side you go
---     to) and a status lamp per face (tag LabDoorLamp, attr Target / Hook: Services/LabLift turns it green when open);
---     thin floor stripes in the area colour down the halls + across each doorway; hanging arrow signs at the junctions.
---   * POWER STATION (zone 10): two turbine generators (colliders), floor conduits, the breaker wall with ONE big lever at
---     the PowerSwitch hook (model PowerLever: Services/LabLift throws its Arm when LabPower leaves "off").
---   * STAFF QUARTERS (zone 8): double bunks, the shower cell (tiles, heads, stalls, drains).
---   * VAULT CELL LIFT (zone 8): the open cage lift (Structure.VaultLiftCar: the car, anchored here, Services/LabLift
---     rides it), its shaft frame (posts, chevrons, violet lit strips, a motor head), call panels top + bottom, hazard edges
---     and rails round the pit, a floor ring round the Vault Cell spot.
+--   * WAYFINDING (map3 published review: "the signs look too ai ... look at other signs in our other maps"): one colour
+--     per area (COL); every door / opening names the area beyond it on a small house plate per face (plate(): Maps 1-2's
+--     Oswald cream on dark enamel, lit by the room), a status lamp per face (tag LabDoorLamp, attr Target / Hook:
+--     Services/LabLift turns it green when open), a caged lamp; thin floor stripes in the area colour; two way signs flat
+--     on walls (no hanging boards / blades). The staff side's swing doors get a painted architrave + a STAFF ONLY plate.
+--   * POWER STATION (zone 10): two turbine generators (colliders), floor conduits, the shared Build/PowerBox on the E
+--     wall at the PowerSwitch hook (its lever: Services/LabLift throws it when LabPower leaves "off").
+--   * STAFF QUARTERS (zone 8): double bunks, the shower cell (tiles, heads, full stalls, a carried curtain rail).
+--   * VAULT CELL LIFT (zone 8): a freight cage car (Structure.VaultLiftCar: Services/LabLift rides it; mesh sides,
+--     gussets, gates that shut while it rides, a hazard floor plate, control panel, cage lamp), the shaft (posts, head
+--     frame, motor, guide rails + a counterweight), call stations top + bottom, the three HOIST BRAKES (LabLift's
+--     unlock), a torn vent in the pit wall (the zombies' way in), rails round the pit (no stair: the lift is the way).
 --   * HAZMAT: the Lockers kit's quick stand-in suit (part _C2) is hidden everywhere; Map 1's bunker suits
 --     (ServerStorage.LabExtra.HazmatSuits, LastStopBunkerDress BunkerDressSuits) hang beside the lockers banks.
 -- Render-only parts unless named in COLLIDE (no collide / query / touch); rebuilt from scratch on every call.
@@ -103,6 +105,61 @@ local function text(p: BasePart, face: Enum.NormalId, s: string, color: Color3, 
 	g.Parent = p
 end
 
+-- the house sign (Maps 1-2: Build/BunkerDress SIGNS, RoomDress text; map3 published review "the signs look too ai ...
+-- look at other signs in our other maps"): an Oswald stencil in cream on a dark enamel plate, lit by the room
+-- (LightInfluence .85, never self-lit), four screws, a thin band of the area's colour painted down its left edge.
+-- cf: a point ON the wall face, LookVector = out to the reader. Small: door names ~1 tall, way signs <= 2 lines.
+local INK, CREAM = Color3.fromRGB(30, 30, 28), Color3.fromRGB(226, 216, 186)
+local function plate(name: string, parent: Instance, cf: CFrame, w: number, h: number, lines: { string }, key: string?, centre: boolean?): Part
+	local p = part(name, parent, Vector3.new(w, h, 0.08), cf * CFrame.new(0, 0, -0.04), INK, SMOOTH)
+	p.CastShadow = false
+	local g = Instance.new("SurfaceGui")
+	g.Face, g.LightInfluence, g.MaxDistance = Enum.NormalId.Front, 0.85, 80
+	g.SizingMode, g.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, 80
+	local band = if key then 0.32 / w else 0 -- (the band is on the reader's left: the plate's +X)
+	local lh = 0.8 / #lines
+	for k, s in lines do
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency, t.TextScaled, t.Font = 1, true, Enum.Font.Oswald
+		t.Size, t.Position = UDim2.fromScale(0.9 - band, lh), UDim2.fromScale(0.05 + band, 0.1 + (k - 1) * lh)
+		t.Text, t.TextColor3, t.TextTransparency = s, CREAM, 0.12
+		t.TextXAlignment = if centre then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		t.Parent = g
+	end
+	g.Parent = p
+	if key then
+		part("Band", parent, Vector3.new(0.18, h - 0.2, 0.02), cf * CFrame.new(w / 2 - 0.2, 0, -0.09), COL[key]:Lerp(Color3.fromRGB(70, 70, 66), 0.3), SMOOTH).CastShadow = false
+	end
+	for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+		part("Screw", parent, Vector3.new(0.08, 0.08, 0.03), cf * CFrame.new(c[1] * (w / 2 - 0.12), c[2] * (h / 2 - 0.12), -0.095), STEEL).CastShadow = false
+	end
+	return p
+end
+-- the visible face behind a point (kit walls are render-only: LabRework.apply turns CanQuery on for the build)
+local faceParams = RaycastParams.new()
+faceParams.FilterType = Enum.RaycastFilterType.Include
+local function onWall(at: Vector3, n: Vector3, out: number?): (CFrame, boolean) -- at: roughly on the wall, n: out of it
+	local hit = workspace:Raycast(at + n * 3, -n * 6, faceParams)
+	local guard = 0
+	while hit and hit.Instance.Transparency > 0.9 and guard < 6 do
+		hit = workspace:Raycast(hit.Position - n * 0.02, -n * 6, faceParams)
+		guard += 1
+	end
+	local p = if hit then hit.Position else at
+	p += n * (out or 0.01)
+	return CFrame.lookAt(p, p + n), hit ~= nil
+end
+-- a door / opening name over it, one per face (counted apart from the way signs: tools/review/lab_signs.luau)
+local function doorName(m: Instance, at: Vector3, n: Vector3, label: string, key: string?, w: number?, fallback: CFrame?): Part
+	local s = label
+	local width = w or math.clamp(#s * 0.34 + 1.0, 3, 5.6)
+	local cf, ok = onWall(at, n)
+	if not ok and fallback then -- (no wall over the opening: on the door frame's header instead, never in the air)
+		cf = fallback
+	end
+	return plate("DoorName", m, cf, width, 0.85, { s }, key, true)
+end
+
 -- the area (Layout.Zones box, turned by its yaw; the smallest box wins) at a point -> colour, name, zone
 local zones = {}
 local function areaAt(p: Vector3): (Color3, string, number)
@@ -137,13 +194,17 @@ local function stripe(z: number, a: Vector3, b: Vector3, color: Color3, w: numbe
 end
 
 ------------------------------------------------------------------------------------------------------------------ doors
--- cf: the opening's floor centre, LookVector into the zone it opens; w, h the opening; t the wall's thickness
-local function doorDress(name: string, cf: CFrame, w: number, h: number, t: number, attr: string, z: number, story: boolean, labels: { { string } }?)
+-- cf: the opening's floor centre, LookVector into the zone it opens; w, h the opening; t the wall's thickness. A security
+-- shutter gets a hazard frame; the staff side's swing doors (style "swing") a painted architrave + a STAFF ONLY plate.
+-- Each face: the name of the area it leads into (a house plate, doorName), a status lamp (red shut / green open:
+-- Services/LabLift) and a caged work lamp over it; a threshold band in the colour of the floor it lies on.
+local function doorDress(name: string, cf: CFrame, w: number, h: number, t: number, attr: string, z: number, story: boolean, labels: { { string } }?, style: string?)
 	local m = model("DoorFrame_" .. name, zroot(z))
 	m:SetAttribute("Zone", z)
 	for _, side in { -1, 1 } do -- -1 = the face toward the zone it opens (LookVector side), 1 = the buyer's face
 		local face = cf * CFrame.new(0, 0, side * (t / 2 + 0.25))
-		local col, label
+		local n = cf.LookVector * -side -- out of this face, to its readers
+		local col, label, key
 		local fixed = labels and labels[if side < 0 then 1 else 2]
 		for _, d in if fixed then {} else { 6, 10, 14 } do -- the area you walk INTO through this face (a door in a turned wall reaches further)
 			col, label = areaAt(cf.Position + cf.LookVector * side * d + Vector3.new(0, 3, 0))
@@ -154,47 +215,73 @@ local function doorDress(name: string, cf: CFrame, w: number, h: number, t: numb
 		if label == "" and side > 0 then -- the zone it opens has no box: the door's own name
 			local a = AREA[(string.gsub(name, "Door$", ""))]
 			if a then
-				col, label = COL[a[1]], a[2]
+				label = a[2]
 			end
 		end
 		if fixed then -- (an opening that is no zone door: the Wing stair's mouth)
-			col, label = COL[fixed[2]], fixed[1]
+			label, key = fixed[1], fixed[2]
 		end
 		assert(label ~= "", "[LabRework] door " .. name .. " has a face with no area name")
-		-- the hazard frame: two jambs + a header, yellow / black bands, a lit amber edge
-		for _, e in { -1, 1 } do
-			local x = e * (w / 2 + 0.35)
-			local n = math.max(3, math.floor(h / 1.2))
-			for i = 0, n - 1 do
-				local seg = (h + 0.7) / n
-				part("Jamb", m, Vector3.new(0.7, seg, 0.5), face * CFrame.new(x, i * seg + seg / 2, 0), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
+		if not key then
+			for k, c in COL do
+				if c == col then
+					key = k
+				end
 			end
-			glow(part("Edge", m, Vector3.new(0.08, h, 0.08), face * CFrame.new(e * (w / 2 + 0.1), h / 2, side * 0.3), Color3.fromRGB(255, 176, 70))) -- (proud of the jamb: no shared face)
 		end
-		local nh = math.max(3, math.floor((w + 1.4) / 1.2))
-		for i = 0, nh - 1 do
-			local seg = (w + 1.4) / nh
-			part("Header", m, Vector3.new(seg, 0.7, 0.5), face * CFrame.new(-(w + 1.4) / 2 + i * seg + seg / 2, h + 0.35, 0), if i % 2 == 0 then BLACK else HAZ, SMOOTH)
+		if style == "swing" then -- a painted timber architrave (the staff side reads domestic, not industrial)
+			local ARCH = Color3.fromRGB(196, 188, 168)
+			for _, e in { -1, 1 } do
+				part("Architrave", m, Vector3.new(0.55, h + 0.55, 0.3), face * CFrame.new(e * (w / 2 + 0.27), (h + 0.55) / 2, 0), ARCH, SMOOTH)
+				part("Plinth", m, Vector3.new(0.62, 0.9, 0.36), face * CFrame.new(e * (w / 2 + 0.27), 0.45, 0), Color3.fromRGB(150, 144, 128), SMOOTH)
+			end
+			part("Head", m, Vector3.new(w + 1.1, 0.55, 0.3), face * CFrame.new(0, h + 0.27, 0), ARCH, SMOOTH)
+			part("Stop", m, Vector3.new(w, 0.12, 0.2), face * CFrame.new(0, h - 0.06, -side * 0.2), Color3.fromRGB(150, 144, 128), SMOOTH)
+			if side > 0 then
+				plate("StaffOnly", m, onWall((face * CFrame.new(w / 2 + 1.9, 6.2, 0)).Position, n), 2.4, 0.7, { "STAFF ONLY" }, nil, true)
+			end
+		else -- the hazard frame: two jambs + a header, yellow / black bands
+			for _, e in { -1, 1 } do
+				local x = e * (w / 2 + 0.35)
+				local nseg = math.max(3, math.floor(h / 1.2))
+				for i = 0, nseg - 1 do
+					local seg = (h + 0.7) / nseg
+					part("Jamb", m, Vector3.new(0.7, seg, 0.5), face * CFrame.new(x, i * seg + seg / 2, 0), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
+				end
+			end
+			local nh = math.max(3, math.floor((w + 1.4) / 1.2))
+			for i = 0, nh - 1 do
+				local seg = (w + 1.4) / nh
+				part("Header", m, Vector3.new(seg, 0.7, 0.5), face * CFrame.new(-(w + 1.4) / 2 + i * seg + seg / 2, h + 0.35, 0), if i % 2 == 0 then BLACK else HAZ, SMOOTH)
+			end
 		end
-		-- the sign: the area this face leads into
-		local sw = math.clamp(w + 1, 7, 12)
-		local sign = part("Sign", m, Vector3.new(sw, 1.7, 0.2), face * CFrame.new(0, h + 1.75, 0), DARK, SMOOTH)
-		text(sign, if side < 0 then Enum.NormalId.Front else Enum.NormalId.Back, label, col)
-		part("SignBar", m, Vector3.new(sw, 0.16, 0.22), face * CFrame.new(0, h + 0.82, 0), col, SMOOTH).CastShadow = false
+		-- the name: a small house plate over the opening, on the wall's face
+		local nameAt = (face * CFrame.new(0, h + 1.45, 0)).Position
+		local headY = if style == "swing" then h + 0.27 else h + 0.35
+		local onHead = CFrame.lookAt((face * CFrame.new(0, headY, 0)).Position + n * (if style == "swing" then 0.16 else 0.26), (face * CFrame.new(0, headY, 0)).Position + n * 2)
+		local _, wallOver = onWall(nameAt, n)
+		local sign = doorName(m, nameAt, n, label, key, nil, onHead)
 		if not labels then -- the status lamp (red shut / green open: Services/LabLift); an opening has none
-			local lamp = part("StatusLamp", m, Vector3.new(0.85, 0.85, 0.85), face * CFrame.new(sw / 2 + 0.75, h + 1.75, side * 0.2), RED, NEON, Enum.PartType.Ball)
+			local lw = if wallOver then onWall((sign.CFrame * CFrame.new(sign.Size.X / 2 + 0.6, 0, 0)).Position, n) else sign.CFrame * CFrame.new(sign.Size.X / 2 + 0.6, 0, 0.04)
+			part("LampBase", m, Vector3.new(0.6, 0.6, 0.2), lw * CFrame.new(0, 0, -0.1), DARK, METAL)
+			local lamp = part("StatusLamp", m, Vector3.new(0.42, 0.42, 0.42), lw * CFrame.new(0, 0, -0.34), RED, NEON, Enum.PartType.Ball)
 			lamp.CastShadow = false
 			lamp.Name = "LabLens_Glow_StatusLamp"
 			lamp:SetAttribute(attr, name)
 			local pl = Instance.new("PointLight")
-			pl.Color, pl.Range, pl.Brightness = RED, 10, 1.6
+			pl.Color, pl.Range, pl.Brightness = RED, 7, 1.0
 			pl.Parent = lamp
 			CollectionService:AddTag(lamp, "LabDoorLamp")
 		end
-		-- a work light over the opening (always on: emergency circuit)
+		-- a caged work lamp over the opening, left of the name (always on: emergency circuit)
+		local lc = if wallOver then onWall((sign.CFrame * CFrame.new(-(sign.Size.X / 2 + 0.65), 0, 0)).Position, n) else sign.CFrame * CFrame.new(-(sign.Size.X / 2 + 0.65), 0, 0.04)
+		part("LampBase", m, Vector3.new(0.7, 0.5, 0.25), lc * CFrame.new(0, 0, -0.125), DARK, METAL)
+		local bulb = part("DoorLamp", m, Vector3.new(0.5, 0.36, 0.3), lc * CFrame.new(0, 0, -0.4), Color3.fromRGB(236, 214, 170), SMOOTH)
+		bulb.CastShadow = false
+		part("Cage", m, Vector3.new(0.06, 0.44, 0.06), lc * CFrame.new(0, 0, -0.58), STEEL)
 		local sl = Instance.new("SpotLight")
 		sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color = Enum.NormalId.Bottom, 100, 14, 0.9, Color3.fromRGB(255, 190, 120)
-		sl.Parent = part("DoorLamp", m, Vector3.new(1.2, 0.3, 0.6), face * CFrame.new(0, h + 2.9, side * 0.35), Color3.fromRGB(255, 214, 160), NEON)
+		sl.Parent = bulb
 		-- a threshold band in the colour of the floor it lies on (the area this face stands in), a stride out from the face
 		local th = face * CFrame.new(0, 0, side * 1.4)
 		local here = areaAt(th.Position + Vector3.new(0, 3, 0))
@@ -207,7 +294,7 @@ local function doors(Layout): number
 	local n = 0
 	for _, d in Layout.Doors do
 		local cf = CFrame.new(d.pos[1], d.pos[2], d.pos[3]) * CFrame.Angles(0, math.rad(d.yaw), 0)
-		doorDress(d.name, cf, d.w, d.h, 2, "Target", d.opens, false)
+		doorDress(d.name, cf, d.w, d.h, 2, "Target", d.opens, false, nil, d.style)
 		n += 1
 	end
 	for _, h in Layout.Hooks do
@@ -234,40 +321,20 @@ local function arrowText(pos: Vector3, n: Vector3, target: Vector3?, label: stri
 	local arrow = if math.abs(rr) > 0.7 or fr < -0.3 then (if rr >= 0 then "  >" else "<  ") else "^ " -- (behind: turn)
 	return if arrow == "<  " then arrow .. label else label .. " " .. arrow
 end
-local function hanging(z: number, pos: Vector3, n: Vector3, ceil: number?, lines: { { any } }, w: number?)
-	local m = model("ArrowSign", zroot(z))
-	local cf = CFrame.lookAt(pos, pos - n) -- LookVector = away from the reader: its Back face (+Z) faces the reader
-	local W = w or 8.4
-	local hgt = 1.3 * #lines + 0.3
-	part("Board", m, Vector3.new(W, hgt, 0.2), cf, DARK, SMOOTH)
-	for i, ln in lines do
-		local row = part("Line", m, Vector3.new(W - 0.2, 1.2, 0.05), cf * CFrame.new(0, hgt / 2 - 0.15 - (i - 0.5) * 1.3, 0.13), DARK, SMOOTH)
-		text(row, Enum.NormalId.Back, arrowText(pos, n, ln[1], ln[2]), COL[ln[3]])
+-- a way sign: a house plate flat on a wall at a junction (map3 published review: "too many signs ... so in the way":
+-- no hanging boards or blades; <= 3 per zone, door names apart). lines = { { target (nil: no arrow), name } }.
+local function waySign(z: number, at: Vector3, n: Vector3, lines: { { any } }, w: number?)
+	local m = model("WaySign", zroot(z))
+	local txt = {}
+	for _, ln in lines do
+		table.insert(txt, arrowText(at, n, ln[1], ln[2]))
 	end
-	part("Edge", m, Vector3.new(W + 0.1, 0.12, 0.24), cf * CFrame.new(0, -hgt / 2 - 0.02, 0), COL[lines[1][3]], SMOOTH).CastShadow = false
-	local pl = Instance.new("PointLight") -- (a lit sign: a little spill on the wall / floor round it)
-	pl.Color, pl.Range, pl.Brightness, pl.Shadows = Color3.fromRGB(255, 226, 190), 9, 0.7, false
-	pl.Parent = part("SignGlow", m, Vector3.new(0.2, 0.2, 0.2), cf * CFrame.new(0, 0, 0.8), DARK)
-	m.SignGlow.Transparency = 1
-	if ceil then
-		for _, e in { -1, 1 } do
-			local top = (cf * CFrame.new(e * (W / 2 - 0.6), hgt / 2, 0)).Position
-			rod("Hanger", m, top, Vector3.new(top.X, ceil, top.Z), 0.1, STEEL)
-		end
-	end
+	plate("WaySign", m, onWall(at, n), w or 5.2, 0.85 * #lines + 0.3, txt, lines[1][3])
 	return m
-end
--- a blade sign out of a wall: two boards back to back across the hall (each face its own readers)
-local function blade(z: number, wallAt: Vector3, out: Vector3, travel: Vector3, y: number, ahead: { { any } }, back: { { any } }, w: number?)
-	local W = w or 6
-	local c = wallAt + out * (W / 2 + 0.3) + Vector3.new(0, y, 0)
-	hanging(z, c - travel * 0.12, -travel, nil, ahead, W) -- read by those walking along +travel
-	hanging(z, c + travel * 0.12, travel, nil, back, W)
-	part("Bracket", zroot(z), Vector3.new(0.3, 0.3, W + 0.6), CFrame.lookAt(wallAt + out * (W / 2 + 0.3) + Vector3.new(0, y + (1.3 * math.max(#ahead, #back) + 0.3) / 2 + 0.2, 0), wallAt + Vector3.new(0, y + (1.3 * math.max(#ahead, #back) + 0.3) / 2 + 0.2, 0)), STEEL)
 end
 
 -- the Decon hall's checkpoint bulkhead at x -66 (map3 haiku pass: 104 straight studs with nothing to remember): a
--- hazard portal across the hall, a lit cyan band, signs on its header both ways
+-- hazard portal across the hall and a lamp; no words on it (map3 published review: fewer signs)
 local function bulkhead()
 	local m = model("Checkpoint", zroot(2))
 	local x, z0, z1, H = -66, 185, 197, 13
@@ -275,18 +342,14 @@ local function bulkhead()
 		for i = 0, 9 do
 			part("Jamb", m, Vector3.new(1.4, H / 10, 1.2), CFrame.new(x, F + (i + 0.5) * H / 10, z), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
 		end
-		glow(part("Band", m, Vector3.new(0.2, H - 1, 0.2), CFrame.new(x + 0.8, F + H / 2, z + (if z < 191 then 0.62 else -0.62)), COL.decon))
-		glow(part("Band", m, Vector3.new(0.2, H - 1, 0.2), CFrame.new(x - 0.8, F + H / 2, z + (if z < 191 then 0.62 else -0.62)), COL.decon))
 	end
-	local hd = part("Header", m, Vector3.new(1.4, 1.6, z1 - z0), CFrame.new(x, F + H + 0.8, (z0 + z1) / 2), DARK, METAL)
-	text(hd, Enum.NormalId.Left, "CHECKPOINT B", COL.decon) -- (both faces: the hall's halfway mark)
-	text(hd, Enum.NormalId.Right, "CHECKPOINT B", COL.decon)
+	part("Header", m, Vector3.new(1.4, 1.6, z1 - z0), CFrame.new(x, F + H + 0.8, (z0 + z1) / 2), DARK, METAL)
 	for i = 0, 7 do
 		part("HeaderBand", m, Vector3.new(1.42, 0.5, (z1 - z0) / 8), CFrame.new(x, F + H - 0.25, z0 + (i + 0.5) * (z1 - z0) / 8), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
 	end
 	local sl = Instance.new("SpotLight")
 	sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color = Enum.NormalId.Bottom, 110, 18, 1.2, Color3.fromRGB(200, 240, 255)
-	sl.Parent = glow(part("Lamp", m, Vector3.new(1.0, 0.3, 4), CFrame.new(x, F + H - 0.65, 191), Color3.fromRGB(220, 246, 255)))
+	sl.Parent = part("Lamp", m, Vector3.new(1.0, 0.3, 4), CFrame.new(x, F + H - 0.65, 191), Color3.fromRGB(220, 232, 236), SMOOTH)
 	stripe(2, Vector3.new(x - 0.9, F, z0 + 1.2), Vector3.new(x - 0.9, F, z1 - 1.2), HAZ, 0.4)
 	stripe(2, Vector3.new(x + 0.9, F, z0 + 1.2), Vector3.new(x + 0.9, F, z1 - 1.2), HAZ, 0.4)
 end
@@ -294,60 +357,38 @@ end
 local function wayfinding()
 	local y = F
 	-- route lines in the DESTINATION's colour (follow green to the Wing, orange to Power, white to the quarters), plus
-	-- the area-colour runs inside the rooms
+	-- the area-colour runs inside the rooms. Power is two bought doors on: Decon -> the staff doors -> the Staff Hall's
+	-- power door (map3 published review: "power is found way too early")
 	local runs = {
 		-- green: spawn -> along the north hall -> round the U-turn -> the south hall -> the Wing stair's mouth
 		{ 2, Vector3.new(-28, y, 191.9), Vector3.new(-97.4, y, 191.9), "wing" }, { 2, Vector3.new(-97.4, y, 191.9), Vector3.new(-97.4, y, 159.6), "wing" },
 		{ 2, Vector3.new(-97.4, y, 159.6), Vector3.new(-40, y, 159.6), "wing" }, { 2, Vector3.new(-40, y, 159.6), Vector3.new(-40, y, 162.4), "wing" },
-		-- orange: spawn -> straight on through Decon Control -> the Power door
-		{ 2, Vector3.new(-28, y, 190.1), Vector3.new(-118.9, y, 190.1), "power" }, { 2, Vector3.new(-118.9, y, 190.1), Vector3.new(-118.9, y, 211.8), "power" },
-		{ 2, Vector3.new(-118.9, y, 211.8), Vector3.new(-126, y, 211.8), "power" },
-		-- white: Decon Control -> the Staff Hall
-		{ 2, Vector3.new(-115.6, y, 192.2), Vector3.new(-115.6, y, 216.5), "quarters" },
-		{ 8, Vector3.new(-117, y, 220), Vector3.new(-117, y, 300) }, { 8, Vector3.new(-117, y, 302), Vector3.new(-116, y, 391) },
+		-- white + orange side by side: spawn -> Decon Control -> the staff doors -> up the Staff Hall
+		{ 2, Vector3.new(-28, y, 190.1), Vector3.new(-119.2, y, 190.1), "power" }, { 2, Vector3.new(-119.2, y, 190.1), Vector3.new(-119.2, y, 216.4), "power" },
+		{ 2, Vector3.new(-115.6, y, 192.2), Vector3.new(-115.6, y, 216.4), "quarters" },
+		{ 8, Vector3.new(-119.2, y, 220), Vector3.new(-119.2, y, 266), "power" }, { 8, Vector3.new(-119.2, y, 266), Vector3.new(-123.6, y, 266), "power" },
+		{ 8, Vector3.new(-115.6, y, 220), Vector3.new(-115.6, y, 300), "quarters" }, { 8, Vector3.new(-116, y, 302), Vector3.new(-116, y, 391) },
 		{ 8, Vector3.new(-80, y, 453), Vector3.new(-62, y, 453) }, { 5, Vector3.new(118, y, 393), Vector3.new(118, y, 434) },
-		{ 10, Vector3.new(-130, y, 211), Vector3.new(-173.5, y, 211) }, { 10, Vector3.new(-173.5, y, 211), Vector3.new(-173.5, y, 250.75) },
-		{ 10, Vector3.new(-173.5, y, 250.75), Vector3.new(-176.5, y, 250.75) },
+		{ 10, Vector3.new(-127, y, 266), Vector3.new(-168, y, 266), "power" }, { 10, Vector3.new(-168, y, 266), Vector3.new(-168, y, 250.75), "power" },
+		{ 10, Vector3.new(-168, y, 250.75), Vector3.new(-176.5, y, 250.75), "power" },
 	}
 	for _, r in runs do
 		local col = if r[4] then COL[r[4]] else areaAt(r[2] + Vector3.new(0, 3, 0))
 		stripe(r[1], r[2], r[3], col)
 	end
-	-- targets for the arrows (the next turn on the way, not the room's far centre: an arrow never points into a wall)
-	local P = {
-		power = { Vector3.new(-127, F, 211), "POWER STATION", "power" }, quarters = { Vector3.new(-117, F, 260), "STAFF QUARTERS", "quarters" },
-		vault = { Vector3.new(-116, F, 393), "VAULT CELL LIFT", "vault" }, wing = { Vector3.new(-40, F, 170), "SPECIMEN WING", "wing" },
-		cafe = { Vector3.new(76, F, 290), "CAFETERIA", "cafe" }, core = { Vector3.new(0, F, 272), "CORE", "core" },
-		server = { Vector3.new(118, F, 391), "SERVER ROOM", "server" }, obs = { Vector3.new(-54, F, 465), "OBSERVATORY", "obs" },
-		liftv = { Vector3.new(-61, F, 453), "VAULT CELL LIFT", "vault" }, decon = { Vector3.new(-110, F, 191), "DECON CONTROL", "decon" },
-	}
-	local function L(k: string, at: Vector3?)
-		local p = P[k]
-		return { at or p[1], p[2], p[3] }
-	end
-	local westC1 = Vector3.new(-100, F, 191) -- (from the spawn hall everything is straight on, west)
-	-- head height (board bottom ~ F + 7.5: over heads, under the eye line from 20+ studs)
-	hanging(2, Vector3.new(-34, F + 9, 191), Vector3.new(1, 0, 0), -26, { L("wing", westC1), L("power", westC1), L("quarters", westC1) })
-	hanging(2, Vector3.new(-84, F + 9, 159), Vector3.new(-1, 0, 0), -26, { L("wing", Vector3.new(-30, F, 159)) }) -- (round the U-turn; the lit frame at the far end)
-	hanging(8, Vector3.new(-117, F + 9, 254), Vector3.new(0, 0, -1), HR, { L("power"), L("vault") })
-	hanging(8, Vector3.new(-117, F + 9, 306), Vector3.new(0, 0, -1), HR, { L("vault") })
-	hanging(8, Vector3.new(-111, F + 9, 388), Vector3.new(0, 0, 1), HR, { L("power", Vector3.new(-117, F, 300)) })
-	hanging(3, Vector3.new(-40, -66 + 9, 214), Vector3.new(0, 0, -1), -22, { L("cafe"), L("core") })
-	hanging(5, Vector3.new(-52, F + 9, 453), Vector3.new(1, 0, 0), -4, { L("liftv") })
-	-- the junction signs (wall boards + blades at head height, lit; one direction set per face). A wall board stands
-	-- .95 off the wall face: in front of the kit wall modules + pilasters, never behind them (haiku review)
-	hanging(2, Vector3.new(-125.05, F + 9.6, 187.4), Vector3.new(1, 0, 0), nil, { L("power"), L("quarters", Vector3.new(-117, F, 219)) }, 7) -- (left of the window, in the hall's sight line) -- Decon Control's far wall, facing the hall
-	blade(8, Vector3.new(-124, F, 232), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), 8.6,
-		{ L("quarters", Vector3.new(-117, F, 300)), L("vault", Vector3.new(-117, F, 300)), L("power", Vector3.new(-125, F, 266)) }, { L("decon", Vector3.new(-117, F, 200)) }, 7)
-	blade(5, Vector3.new(112, F, 404), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), 8.6, { L("liftv", Vector3.new(118, F, 440)), L("obs", Vector3.new(118, F, 440)) }, { L("cafe", Vector3.new(118, F, 380)) }, 7)
-	local srv = Vector3.new(118, F, 392) -- the cafe side of the Server door: where it leads
-	hanging(4, Vector3.new(128.6, F + 8.5, 389.05), Vector3.new(0, 0, -1), nil, { L("server", srv), L("liftv", srv), L("obs", srv) }, 8)
-	-- names inside the Staff Quarters + the Wing stair's mouth
-	hanging(8, Vector3.new(-101.2, F + 9, 300.95), Vector3.new(0, 0, 1), nil, { { nil, "STAFF QUARTERS", "quarters" }, { nil, "CANTEEN", "quarters" } }, 7.4)
-	hanging(8, Vector3.new(-127.05, F + 8.5, 331), Vector3.new(1, 0, 0), nil, { { nil, "DORMITORY", "quarters" } }, 7)
-	hanging(8, Vector3.new(-157.05, F + 10.3, 376), Vector3.new(1, 0, 0), nil, { { nil, "SHOWERS", "quarters" } }, 6) -- (over the shower block's doorway)
+	-- way signs: two in the whole lab (the junctions where you choose); every door + opening names where it leads
+	waySign(2, Vector3.new(-84, F + 7.4, 197), Vector3.new(0, 0, -1), { { Vector3.new(-98, F, 170), "SPECIMEN WING", "wing" }, { Vector3.new(-117, F, 205), "STAFF QUARTERS", "quarters" } }, 5.4)
+	waySign(3, Vector3.new(-52, -66 + 7.4, 203), Vector3.new(0, 0, 1), { { Vector3.new(76, -66, 268), "CAFETERIA", "cafe" } }, 4.2)
+	-- names over openings (no door in them): the Wing stair's mouth, the cafe stair's foot, the quarters' rooms, the lift room
 	doorDress("WingStair", CFrame.new(-46, F, 159) * CFrame.Angles(0, math.rad(270), 0), 9.6, 12, 0.6, "Opening", 2, false,
 		{ { "DECON HALLS", "decon" }, { "SPECIMEN WING  (DOWN)", "wing" } })
+	local nm = model("OpeningNames", zroot(8))
+	doorName(nm, Vector3.new(-116, F + 13.2, 392), Vector3.new(0, 0, -1), "VAULT CELL LIFT", "vault")
+	doorName(nm, Vector3.new(-116, F + 13.2, 394), Vector3.new(0, 0, 1), "STAFF QUARTERS", "quarters")
+	doorName(nm, Vector3.new(-128, F + 11.2, 314), Vector3.new(1, 0, 0), "DORMITORY", "quarters")
+	doorName(nm, Vector3.new(-158, F + 10.2, 376), Vector3.new(1, 0, 0), "SHOWERS", "quarters")
+	doorName(nm, Vector3.new(-101, F + 9, 300), Vector3.new(0, 0, 1), "CANTEEN", "quarters")
+	doorName(model("OpeningNames", zroot(3)), Vector3.new(76, -48.4, 270), Vector3.new(0, 0, -1), "CAFETERIA  (UP)", "cafe")
 	bulkhead()
 end
 
@@ -378,42 +419,38 @@ local function turbine(z: number, at: Vector3)
 	rod("ConduitUp", m, Vector3.new(-177.8, F + 0.7, at.Z + 3), Vector3.new(-177.8, F + 9.5, at.Z + 3), 1.1, Color3.fromRGB(60, 60, 58))
 end
 
-local function breakerWall(hook: BasePart?)
+-- the backup power: the ONE power box every map uses (Build/PowerBox, as BuildBlackwell places it; map3 published
+-- review: "power needs to be our power model we already have across other maps") on the station's E wall, the
+-- PowerSwitch hook moved onto its prompt spot (Services/Lab's "BACKUP POWER" prompt; Services/LabLift throws its lever
+-- when LabPower leaves "off"), a conduit up the wall from it and one plate over it
+local function powerBox(level: Instance, hook: BasePart?): string
 	local z0 = hook and hook.Position.Z or 250.75
-	local wx = -178.9 -- the panel's face plane (the kit wall's front ~ -179.3)
-	local m = model("BreakerWall", zroot(10))
-	solid(part("Backing", m, Vector3.new(0.6, 13, 17), CFrame.new(wx - 0.3, F + 6.5, z0), Color3.fromRGB(58, 62, 66), METAL))
-	part("Cap", m, Vector3.new(0.9, 0.5, 17.4), CFrame.new(wx - 0.15, F + 13.2, z0), HAZ, SMOOTH)
-	for row = 0, 1 do
-		for k = -2, 2 do
-			if k ~= 0 then
-				local c = CFrame.new(wx + 0.3, F + 4 + row * 5, z0 + k * 3.4)
-				part("Cabinet", m, Vector3.new(0.6, 3.8, 2.8), c, Color3.fromRGB(76, 82, 78), METAL)
-				part("Door", m, Vector3.new(0.06, 3.4, 2.5), c * CFrame.new(0.32, 0, 0), Color3.fromRGB(88, 96, 90), METAL)
-				glow(part("Pilot", m, Vector3.new(0.1, 0.3, 0.3), c * CFrame.new(0.36, 1.3, 0.8), Color3.fromRGB(120, 255, 140)), true)
-				glow(part("Fault", m, Vector3.new(0.1, 0.3, 0.3), c * CFrame.new(0.36, 1.3, 0.3), Color3.fromRGB(255, 70, 50)))
+	-- the bay behind it is cleared of LabPolish's wall devices (a cabinet + a hose box stood behind the box)
+	local polish = level.Structure:FindFirstChild("LabPolish")
+	for _, d in polish and polish:GetDescendants() or {} do
+		if d:IsA("Model") and d.Name == "WallDevice" and d.Parent then
+			local p = d:GetPivot().Position
+			if p.X < -175 and math.abs(p.Z - z0) < 7.5 then
+				d:Destroy()
 			end
 		end
 	end
-	-- the ONE big lever: a housing, the arm on a pivot (model PowerLever, attr Pivot), the red grip
-	local hz = CFrame.new(wx + 0.7, F + 5.2, z0)
-	part("Housing", m, Vector3.new(1.4, 4.4, 2.6), hz, Color3.fromRGB(64, 68, 72), METAL)
-	part("HousingStripe", m, Vector3.new(1.42, 0.5, 2.62), hz * CFrame.new(0, -1.9, 0), HAZ, SMOOTH)
-	local lever = model("PowerLever", m)
-	local pivot = hz * CFrame.new(0.9, 0.9, 0)
-	lever:SetAttribute("Pivot", pivot)
-	local arm = model("Arm", lever)
-	part("Shaft", arm, Vector3.new(0.45, 3.4, 0.45), pivot * CFrame.new(0.2, 1.7, 0), STEEL, METAL)
-	part("Grip", arm, Vector3.new(1.6, 0.6, 0.6), pivot * CFrame.new(0.2, 3.5, 0) * CFrame.Angles(0, math.rad(90), 0), RED, SMOOTH, CYL)
-	part("Boss", arm, Vector3.new(0.9, 1.1, 1.1), pivot, DARK, METAL, CYL)
-	arm.PrimaryPart = arm:FindFirstChild("Boss") :: BasePart
-	local plate = part("Plate", m, Vector3.new(0.12, 1.6, 9), CFrame.new(wx + 0.05, F + 11.85, z0), DARK, SMOOTH) -- (clear of the cabinet tops)
-	text(plate, Enum.NormalId.Right, "MAIN BREAKER", COL.power)
-	local beacon = part("Beacon", m, Vector3.new(0.7, 0.7, 0.7), CFrame.new(wx + 0.5, F + 12.3, z0 + 5.4), RED, NEON, Enum.PartType.Ball)
-	beacon.Name = "LabLens_Glow_Beacon"
-	local pl = Instance.new("PointLight")
-	pl.Color, pl.Range, pl.Brightness = Color3.fromRGB(255, 90, 50), 14, 1.4
-	pl.Parent = beacon
+	local m = model("PowerStation", zroot(10))
+	local face = onWall(Vector3.new(-179.5, F + 5, z0), Vector3.new(1, 0, 0), 0)
+	local frame = CFrame.lookAt(Vector3.new(face.X, F, z0), Vector3.new(face.X + 1, F, z0))
+	local ok, err = pcall(function()
+		local PowerBox = require(game:GetService("ServerScriptService").Server.Build.PowerBox)
+		PowerBox.place(frame, m)
+		if hook then
+			local cf, size = PowerBox.spot(frame)
+			hook.CFrame, hook.Size = cf, size
+		end
+	end)
+	for k = 0, 1 do
+		rod("Conduit", m, Vector3.new(face.X + 0.25, F + 8.2, z0 - 0.6 + k * 1.2), Vector3.new(face.X + 0.25, F + 22, z0 - 0.6 + k * 1.2), 0.3, Color3.fromRGB(64, 66, 64))
+	end
+	plate("PowerPlate", m, onWall(Vector3.new(-179.5, F + 10.6, z0), Vector3.new(1, 0, 0)), 4.6, 0.9, { "BACKUP POWER" }, "power", true)
+	return if ok then "power box" else "power box FAILED " .. tostring(err)
 end
 
 ----------------------------------------------------------------------------------------------------- staff quarters
@@ -442,70 +479,111 @@ local function quarters()
 		bunk(m, CFrame.new(-176.1, F, z) * CFrame.Angles(0, math.rad(90), 0))
 		bunk(m, CFrame.new(-152, F, z) * CFrame.Angles(0, math.rad(90), 0))
 	end
-	-- the shower cell (x -180..-160, z 364..392): tiles, three stalls on the E wall, heads + pipes, drains, a curtain rail
+	-- the shower cell (x -180..-160, z 364..392, walls to the ceiling): tiled floor + a tiled dado on its walls, three
+	-- stalls on the E wall between full partitions (7.6 tall, floor to rail), heads + pipes, drains, and ONE curtain rail
+	-- across the stall fronts from the S wall to the last partition, carried on the partitions and two drop rods to
+	-- the ceiling (map3 published review: "showers rack needs fixing its floating and in wrong POS")
 	local s = model("Showers", zroot(8))
-	local TILE = Color3.fromRGB(176, 182, 178)
+	local TILE, PART = Color3.fromRGB(176, 182, 178), Color3.fromRGB(150, 160, 156)
 	part("TileFloor", s, Vector3.new(19.8, 0.06, 27.8), CFrame.new(-170, F + 0.03, 378), Color3.fromRGB(150, 156, 152), Enum.Material.CeramicTiles)
-	for _, w in { { Vector3.new(20, 6, 0.1), CFrame.new(-170, F + 3, 364.06) },
-		{ Vector3.new(20, 6, 0.1), CFrame.new(-170, F + 3, 361.94) }, { Vector3.new(0.1, 6, 8), CFrame.new(-157.94, F + 3, 368) },
-		{ Vector3.new(0.1, 6, 12), CFrame.new(-157.94, F + 3, 386) } } do
-		part("Tiles", s, w[1], w[2], TILE, Enum.Material.CeramicTiles)
-	end
-	for i, z in { 367, 372.5, 378 } do
-		part("Pipe", s, Vector3.new(0.25, 7.5, 0.25), CFrame.new(-179.0, F + 3.9, z), STEEL)
-		part("Arm", s, Vector3.new(1.2, 0.2, 0.2), CFrame.new(-178.4, F + 7.6, z), STEEL)
-		part("Head", s, Vector3.new(0.3, 0.9, 0.9), CFrame.new(-177.8, F + 7.45, z) * CFrame.Angles(0, 0, math.rad(-20)), STEEL, METAL, CYL)
-		part("Valve", s, Vector3.new(0.3, 0.6, 0.6), CFrame.new(-178.95, F + 4, z), Color3.fromRGB(176, 60, 50), METAL, CYL)
-		part("Drain", s, Vector3.new(0.05, 0.8, 0.8), CFrame.new(-176.5, F + 0.07, z) * CFrame.Angles(0, 0, math.rad(90)), BLACK, DIAMOND, CYL)
-		if i < 3 then
-			part("Stall", s, Vector3.new(4.2, 6.5, 0.15), CFrame.new(-177.0, F + 3.6, z + 2.75), Color3.fromRGB(150, 160, 156), SMOOTH)
+	local _ = TILE -- (its walls: the kit dressing, lab_dress)
+	local D, Z0, Z1, RX = 5.4, 364, 382, -174.4 -- stall depth from the E wall (x -180), the stalls' span, the rail line
+	local wide = (Z1 - Z0) / 3
+	for i = 1, 3 do
+		local z = Z0 + (i - 0.5) * wide
+		part("Pipe", s, Vector3.new(0.25, 7.5, 0.25), CFrame.new(-179.6, F + 3.9, z), STEEL)
+		part("Arm", s, Vector3.new(1.2, 0.2, 0.2), CFrame.new(-179.0, F + 7.6, z), STEEL)
+		part("Head", s, Vector3.new(0.3, 0.9, 0.9), CFrame.new(-178.4, F + 7.45, z) * CFrame.Angles(0, 0, math.rad(-20)), STEEL, METAL, CYL)
+		part("Valve", s, Vector3.new(0.3, 0.6, 0.6), CFrame.new(-179.55, F + 4, z), Color3.fromRGB(120, 124, 120), METAL, CYL)
+		part("Drain", s, Vector3.new(0.05, 0.8, 0.8), CFrame.new(-177.2, F + 0.07, z) * CFrame.Angles(0, 0, math.rad(90)), BLACK, DIAMOND, CYL)
+		part("Partition", s, Vector3.new(D, 7.6, 0.18), CFrame.new(-180 + D / 2, F + 3.8, Z0 + i * wide), PART, SMOOTH)
+		part("PartitionCap", s, Vector3.new(D, 0.12, 0.26), CFrame.new(-180 + D / 2, F + 7.66, Z0 + i * wide), STEEL)
+		-- the curtain of this stall, half drawn (bunched to one side), on rings
+		for k = 0, 2 do
+			local cz = Z0 + (i - 1) * wide + 0.5 + k * 0.55
+			part("Curtain", s, Vector3.new(0.1, 6.0, 0.62), CFrame.new(RX, F + 4.25, cz) * CFrame.Angles(0, math.rad(if k % 2 == 0 then 14 else -14), 0), Color3.fromRGB(150, 168, 170), SMOOTH)
+			part("Ring", s, Vector3.new(0.05, 0.3, 0.3), CFrame.new(RX, F + 7.35, cz), STEEL, METAL, CYL)
 		end
 	end
-	part("CurtainRail", s, Vector3.new(0.12, 0.12, 15), CFrame.new(-174.6, F + 8.2, 372.5), STEEL)
-	for i = 0, 5 do
-		part("Curtain", s, Vector3.new(0.08, 5.2, 1.6), CFrame.new(-174.6, F + 5.5, 366.2 + i * 2.4 + (i % 2) * 0.4) * CFrame.Angles(0, math.rad(if i % 2 == 0 then 12 else -10), 0), Color3.fromRGB(150, 168, 170), SMOOTH)
+	part("CurtainRail", s, Vector3.new(0.14, 0.14, Z1 - Z0), CFrame.new(RX, F + 7.35, (Z0 + Z1) / 2), STEEL)
+	for _, z in { Z0 + wide, Z0 + 2 * wide } do -- (drop rods to the ceiling at the partitions: the rail is carried, not hung in air)
+		rod("DropRod", s, Vector3.new(RX, F + 7.4, z), Vector3.new(RX, HR, z), 0.1, STEEL)
 	end
 end
 
 ----------------------------------------------------------------------------------------------------- vault cell lift
 local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
-	local cx, cz = -105, 435
-	local W = 10
+	-- (map3 published review: "dont have stairs just elevator that needs the power and another sort of mini game to unlock
+	-- the elevator ... make the elevator look better its super poor quality") the shaft: guide rails + a moving counterweight
+	-- on the pit's W wall, posts + a head frame, motor + drum; the car: a freight cage (Services/LabLift rides it).
+	local cx, cz = -106, 435
+	local W = 9
 	if hook then
 		cx, cz = hook.Position.X, hook.Position.Z
+		W = hook:GetAttribute("Width") or W
 	end
 	local m = model("VaultShaft", zroot(8))
 	local VIO = COL.vault
-	-- the shaft: 4 posts from the pit floor to +14 over the deck, a head frame + motor, chevrons, violet strips
+	local FRAME, PANEL = Color3.fromRGB(64, 66, 74), Color3.fromRGB(78, 80, 86)
+	local WALLX = -100 -- the pit's W wall face (the shaft's back)
+	local PO = W / 2 + 0.55
+	-- the shaft: 4 posts from the pit floor to +14 over the deck (the back two against the wall), a head frame
 	for _, ex in { -1, 1 } do
 		for _, ez in { -1, 1 } do
-			local x, z = cx + ex * (W / 2 + 0.55), cz + ez * (W / 2 + 0.55)
-			solid(part("Post", m, Vector3.new(0.9, F + 14 - PITF, 0.9), CFrame.new(x, (F + 14 + PITF) / 2, z), Color3.fromRGB(60, 58, 70), METAL))
-			for _, y in { PITF + 9, F + 10 } do -- short lit tubes, not full-height neon (review: glare)
-				glow(part("Strip", m, Vector3.new(0.14, 1.6, 0.14), CFrame.new(x - ex * 0.5, y, z - ez * 0.5), VIO))
-			end
-			for i = 0, 7 do
-				part("Chevron", m, Vector3.new(1.0, 0.5, 1.0), CFrame.new(x, PITF + 0.6 + i * 1.2, z), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
+			local x, z = if ex > 0 then WALLX - 0.5 else cx - PO, cz + ez * PO
+			solid(part("Post", m, Vector3.new(0.9, F + 14 - PITF, 0.9), CFrame.new(x, (F + 14 + PITF) / 2, z), FRAME, METAL))
+			for i = 0, 5 do -- a hazard collar at the pit floor
+				part("Chevron", m, Vector3.new(0.96, 0.5, 0.96), CFrame.new(x, PITF + 0.35 + i * 0.5, z), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
 			end
 		end
-		part("HeadBeam", m, Vector3.new(0.9, 0.9, W + 2), CFrame.new(cx + ex * (W / 2 + 0.55), F + 14, cz), Color3.fromRGB(60, 58, 70), METAL)
-		part("HeadBeamX", m, Vector3.new(W + 2, 0.9, 0.9), CFrame.new(cx, F + 14, cz + ex * (W / 2 + 0.55)), Color3.fromRGB(60, 58, 70), METAL)
 	end
-	part("Motor", m, Vector3.new(3, 2.2, 3), CFrame.new(cx, F + 15.5, cz), DARK, METAL)
-	part("Drum", m, Vector3.new(4, 1.6, 1.6), CFrame.new(cx, F + 15.2, cz + 2.2), STEEL, METAL, CYL)
+	local x0, x1 = cx - PO, WALLX - 0.5
+	for _, ez in { -1, 1 } do
+		part("HeadBeam", m, Vector3.new(x1 - x0 + 0.9, 0.9, 0.9), CFrame.new((x0 + x1) / 2, F + 14, cz + ez * PO), FRAME, METAL)
+	end
+	for _, x in { x0, x1 } do
+		part("HeadBeamZ", m, Vector3.new(0.9, 0.9, 2 * PO), CFrame.new(x, F + 14, cz), FRAME, METAL)
+	end
+	part("MotorBed", m, Vector3.new(x1 - x0, 0.4, 3.6), CFrame.new((x0 + x1) / 2, F + 14.65, cz), DARK, DIAMOND)
+	part("Motor", m, Vector3.new(3, 2.2, 2.6), CFrame.new(cx - 1.5, F + 15.95, cz), Color3.fromRGB(52, 70, 62), METAL)
+	part("MotorFins", m, Vector3.new(3.1, 1.6, 2.7), CFrame.new(cx - 1.5, F + 15.95, cz), DARK, DIAMOND)
+	part("Drum", m, Vector3.new(4.4, 1.8, 1.8), CFrame.new(cx + 1.6, F + 15.75, cz), STEEL, METAL, CYL)
+	part("Brake", m, Vector3.new(0.8, 2.2, 2.2), CFrame.new(cx + 4.1, F + 15.75, cz), HAZ, SMOOTH, CYL)
 	for _, ex in { -1, 1 } do
 		-- the hoist ropes: drum -> the car's crosshead (Services/LabLift keeps their foot on the car while it rides)
-		local cab = part("Cable", m, Vector3.new(0.14, F + 14.4 - (F + CAGE), 0.14), CFrame.new(cx + ex * 2, (F + 14.4 + F + CAGE) / 2, cz), BLACK)
+		local cab = part("Cable", m, Vector3.new(0.14, F + 14.4 - (F + CAGE), 0.14), CFrame.new(cx + ex * 1.2, (F + 14.4 + F + CAGE) / 2, cz), BLACK)
 		cab:SetAttribute("Top", F + 14.4)
 		CollectionService:AddTag(cab, "LabLiftCable")
 	end
-	local sl = Instance.new("SpotLight")
-	sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color = Enum.NormalId.Bottom, 70, 40, 1.4, Color3.fromRGB(200, 170, 255)
-	sl.Parent = glow(part("ShaftLamp", m, Vector3.new(2, 0.3, 2), CFrame.new(cx, F + 13.4, cz), Color3.fromRGB(220, 200, 255)))
-	-- lit LIFT signs on the shaft head: to the N deck (the way in) and to the link from the server room (map3 haiku pass)
-	for _, f in { { Vector3.new(cx + W / 2 + 1.15, F + 10.6, cz), Vector3.new(1, 0, 0) }, { Vector3.new(cx, F + 10.6, cz + W / 2 + 1.15), Vector3.new(0, 0, 1) } } do
-		hanging(8, f[1], f[2], nil, { { nil, "VAULT CELL LIFT", "vault" }, { nil, "DOWN TO THE VAULT CELL", "vault" } }, 8)
+	-- the guide rails (T-section) + the counterweight between them on the W wall (it rides opposite the car: LabLift)
+	for _, ez in { -1, 1 } do
+		local z = cz + ez * 2.9
+		part("RailWeb", m, Vector3.new(0.5, F + 14 - PITF, 0.14), CFrame.new(WALLX - 0.25, (F + 14 + PITF) / 2, z), STEEL, METAL)
+		part("RailFlange", m, Vector3.new(0.12, F + 14 - PITF, 0.6), CFrame.new(WALLX - 0.06, (F + 14 + PITF) / 2, z), STEEL, METAL)
+		for y = PITF + 2, F + 12, 4.5 do
+			part("RailBracket", m, Vector3.new(0.3, 0.4, 1.0), CFrame.new(WALLX - 0.15, y, z), DARK, METAL)
+		end
 	end
+	local cw = model("Counterweight", m)
+	local cwFoot = PITF + 1.2
+	local cwc = CFrame.new(WALLX - 0.72, cwFoot + 2.2, cz)
+	part("CwFrame", cw, Vector3.new(0.9, 4.4, 4.6), cwc, DARK, METAL)
+	for k = -3, 3 do
+		part("CwBlock", cw, Vector3.new(0.94, 0.5, 4.2), cwc * CFrame.new(0, k * 0.58, 0), Color3.fromRGB(86, 82, 76), METAL)
+	end
+	part("CwBand", cw, Vector3.new(0.96, 0.4, 4.64), cwc * CFrame.new(0, 2.0, 0), HAZ, SMOOTH)
+	cw.WorldPivot = cwc
+	cw:SetAttribute("Low", cwFoot + 2.2)
+	cw:SetAttribute("High", F + 9)
+	CollectionService:AddTag(cw, "LabLiftCounterweight")
+	local cr = part("CwRope", m, Vector3.new(0.12, 1, 0.12), CFrame.new(WALLX - 0.72, F + 10, cz), BLACK)
+	cr:SetAttribute("Top", F + 14.4)
+	CollectionService:AddTag(cr, "LabLiftCwRope")
+	cr.Size = Vector3.new(0.12, F + 14.4 - (cwFoot + 4.4), 0.12)
+	cr.CFrame = CFrame.new(WALLX - 0.72, (F + 14.4 + cwFoot + 4.4) / 2, cz)
+	local sl = Instance.new("SpotLight")
+	sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color = Enum.NormalId.Bottom, 70, 40, 1.2, Color3.fromRGB(220, 210, 255)
+	sl.Parent = part("ShaftLamp", m, Vector3.new(1.6, 0.3, 1.0), CFrame.new(cx, F + 13.4, cz - PO + 0.6), Color3.fromRGB(226, 220, 236), SMOOTH)
 	-- the car (Structure.VaultLiftCar: Services/LabLift unanchors + rides it; built at the top, its floor flush with the deck)
 	local old = level.Structure:FindFirstChild("VaultLiftCar")
 	if old then
@@ -513,18 +591,128 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 	end
 	local car = Instance.new("Model")
 	car.Name = "VaultLiftCar"
+	local CH, hw = CAGE, W / 2 - 0.35
 	-- (a .3 floor: at the bottom stop it rests ON the pit floor, its top .3 over it)
-	local base = solid(part("Floor", car, Vector3.new(W - 0.3, 0.3, W - 0.3), CFrame.new(cx, F - 0.15, cz), Color3.fromRGB(70, 68, 76), DIAMOND))
+	local base = solid(part("Floor", car, Vector3.new(W - 0.3, 0.3, W - 0.3), CFrame.new(cx, F - 0.15, cz), Color3.fromRGB(74, 74, 78), DIAMOND))
 	base.CanTouch = true
 	car.PrimaryPart = base
-	for _, e in { -1, 1 } do
-		part("Edge", car, Vector3.new(W - 0.3, 0.06, 0.4), CFrame.new(cx, F + 0.03, cz + e * (W / 2 - 0.4)), HAZ, SMOOTH)
+	part("Skirt", car, Vector3.new(W - 0.2, 0.7, W - 0.2), CFrame.new(cx, F - 0.65, cz), FRAME, METAL)
+	for _, ez in { -1, 1 } do -- the hazard-edged floor plate on the two open faces (chevron blocks)
+		local n = 9
+		for k = 0, n - 1 do
+			part("EdgeBand", car, Vector3.new((W - 0.6) / n, 0.05, 0.5), CFrame.new(cx - (W - 0.6) / 2 + (k + 0.5) * (W - 0.6) / n, F + 0.025, cz + ez * (hw - 0.3)), if k % 2 == 0 then HAZ else BLACK, SMOOTH)
+		end
 	end
-	-- the top landing's gates: fixed on the pit faces (-X, -Z: a drop at the top, the way out at the bottom) and on the
-	-- +X deck face (the car's cage side covers it); the +Z face (the way in) has a LANDING gate that Services/LabLift
-	-- closes while the car is away from the top (map3 haiku pass: no open shaft over a 20-stud drop)
-	for _, g in { { Vector3.new(0.3, 3.6, W + 0.2), Vector3.new(cx - W / 2 - 0.55, F + 1.8, cz), false }, { Vector3.new(W + 0.2, 3.6, 0.3), Vector3.new(cx, F + 1.8, cz - W / 2 - 0.55), false },
-		{ Vector3.new(0.3, 3.6, W + 0.2), Vector3.new(cx + W / 2 + 0.55, F + 1.8, cz), false }, { Vector3.new(W + 0.2, 3.6, 0.3), Vector3.new(cx, F + 1.8, cz + W / 2 + 0.55), true } } do
+	-- frame: box-section corner posts, top + bottom rings, gussets in every top / bottom corner of the side frames
+	for _, ex in { -1, 1 } do
+		for _, ez in { -1, 1 } do
+			part("CagePost", car, Vector3.new(0.36, CH, 0.36), CFrame.new(cx + ex * hw, F + CH / 2, cz + ez * hw), FRAME, METAL)
+		end
+		part("CageTopX", car, Vector3.new(0.3, 0.36, 2 * hw), CFrame.new(cx + ex * hw, F + CH, cz), FRAME, METAL)
+		part("CageTopZ", car, Vector3.new(2 * hw, 0.36, 0.3), CFrame.new(cx, F + CH, cz + ex * hw), FRAME, METAL)
+		for _, ez in { -1, 1 } do
+			for _, yy in { F + CH - 0.75, F + 0.95 } do
+				local up = if yy > F + 2 then 1 else -1
+				part("Gusset", car, Vector3.new(0.12, 0.26, 1.4), CFrame.new(cx + ex * hw, yy, cz + ez * (hw - 0.55)) * CFrame.Angles(math.rad(45 * ez * up), 0, 0), FRAME, METAL)
+			end
+		end
+		-- a mesh side: a solid kick plate, then a weld-mesh panel (bars both ways) in a channel frame
+		solid(part("Kick", car, Vector3.new(0.14, 1.3, 2 * hw), CFrame.new(cx + ex * hw, F + 0.65, cz), PANEL, DIAMOND))
+		part("KickBand", car, Vector3.new(0.16, 0.26, 2 * hw), CFrame.new(cx + ex * hw, F + 1.17, cz), HAZ, SMOOTH)
+		local nb = 15
+		for k = 1, nb do
+			part("MeshV", car, Vector3.new(0.06, CH - 1.6, 0.06), CFrame.new(cx + ex * hw, F + 1.3 + (CH - 1.6) / 2, cz - hw + k * 2 * hw / (nb + 1)), STEEL)
+		end
+		for y = F + 2.1, F + CH - 0.4, 0.8 do
+			part("MeshH", car, Vector3.new(0.06, 0.06, 2 * hw), CFrame.new(cx + ex * hw, y, cz), STEEL)
+		end
+		for _, y in { F + 1.33, F + CH / 2 + 0.6 } do
+			part("Channel", car, Vector3.new(0.2, 0.24, 2 * hw), CFrame.new(cx + ex * hw, y, cz), FRAME, METAL)
+		end
+		local col = solid(part("SideCol", car, Vector3.new(0.3, CH - 1.3, 2 * hw), CFrame.new(cx + ex * hw, F + 1.3 + (CH - 1.3) / 2, cz), STEEL))
+		col.Transparency = 1
+	end
+	-- the gates on the open faces (+Z: the way in at the top, -Z: out at the bottom): a folding lattice, SHUT (full
+	-- width + a collider) or OPEN (folded against the -X post); Services/LabLift shows one set: shut while it rides
+	for _, ez in { -1, 1 } do
+		local g = model(if ez > 0 then "GateN" else "GateS", car)
+		g:SetAttribute("Face", ez)
+		CollectionService:AddTag(g, "LabLiftCarGate")
+		local z = cz + ez * (hw - 0.05)
+		local shut = model("Shut", g)
+		local nb = 11
+		for k = 0, nb do
+			part("Bar", shut, Vector3.new(0.08, CH - 0.9, 0.05), CFrame.new(cx - hw + 0.2 + k * (2 * hw - 0.4) / nb, F + 0.45 + (CH - 0.9) / 2, z), STEEL)
+		end
+		for k = 0, nb - 1 do -- the scissor links: X between each pair of bars, at three heights
+			local xa = cx - hw + 0.2 + (k + 0.5) * (2 * hw - 0.4) / nb
+			for _, yy in { 1.6, CH / 2, CH - 1.6 } do
+				for _, a in { 50, -50 } do
+					part("Link", shut, Vector3.new(0.05, 1.0, 0.04), CFrame.new(xa, F + yy, z) * CFrame.Angles(0, 0, math.rad(a)), STEEL)
+				end
+			end
+		end
+		part("GateRailTop", shut, Vector3.new(2 * hw - 0.2, 0.16, 0.14), CFrame.new(cx, F + CH - 0.4, z), FRAME, METAL)
+		part("GateRailFoot", shut, Vector3.new(2 * hw - 0.2, 0.16, 0.14), CFrame.new(cx, F + 0.45, z), FRAME, METAL)
+		local gc = solid(part("GateCol", shut, Vector3.new(2 * hw, CH - 0.6, 0.3), CFrame.new(cx, F + (CH - 0.6) / 2 + 0.3, z), STEEL))
+		gc.Transparency = 1
+		local open = model("Open", g)
+		for k = 0, 6 do
+			part("Bar", open, Vector3.new(0.08, CH - 0.9, 0.05), CFrame.new(cx - hw + 0.25 + k * 0.09, F + 0.45 + (CH - 0.9) / 2, z), STEEL)
+		end
+		part("Fold", open, Vector3.new(0.62, CH - 0.9, 0.08), CFrame.new(cx - hw + 0.52, F + 0.45 + (CH - 0.9) / 2, z), FRAME, METAL)
+		part("Handle", open, Vector3.new(0.12, 0.9, 0.16), CFrame.new(cx - hw + 0.92, F + 3.6, z), HAZ, SMOOTH)
+		-- (built as it rests at the top: the deck-side gate (+Z) open, the pit side shut; Services/LabLift drives them)
+		local isOpen = ez > 0
+		for _, b in open:GetChildren() do
+			b.Transparency = if isOpen then 0 else 1
+		end
+		for _, b in shut:GetChildren() do
+			if b.Name == "GateCol" then
+				b.CanCollide = not isOpen
+			else
+				b.Transparency = if isOpen then 1 else 0
+			end
+		end
+	end
+	part("Crosshead", car, Vector3.new(2 * hw, 0.5, 0.6), CFrame.new(cx, F + CH + 0.1, cz), FRAME, METAL)
+	for _, ex in { -1, 1 } do
+		part("Sheave", car, Vector3.new(0.3, 1.1, 1.1), CFrame.new(cx + ex * 1.2, F + CH + 0.5, cz), STEEL, METAL, CYL)
+		part("Shoe", car, Vector3.new(0.5, 1.0, 0.8), CFrame.new(cx + hw + 0.3, F + CH - 0.6 + (ex - 1) * -(CH - 2) / 2 - (CH - 2.0) * 0, cz + ex * 2.9), DARK, METAL) -- (guide shoes on the rails)
+	end
+	-- the cage lamp: a caged bulkhead under the crosshead
+	local lampBase = part("CageLampBase", car, Vector3.new(1.0, 0.18, 1.0), CFrame.new(cx, F + CH - 0.27, cz), DARK, METAL)
+	local bulb = part("CageLamp", car, Vector3.new(0.7, 0.32, 0.7), CFrame.new(cx, F + CH - 0.52, cz), Color3.fromRGB(240, 226, 196), SMOOTH)
+	bulb.CastShadow = false
+	for _, a in { 0, 90 } do
+		part("LampCage", car, Vector3.new(0.9, 0.06, 0.06), CFrame.new(cx, F + CH - 0.72, cz) * CFrame.Angles(0, math.rad(a), 0), STEEL)
+	end
+	local cl = Instance.new("PointLight")
+	cl.Color, cl.Range, cl.Brightness, cl.Shadows = Color3.fromRGB(255, 226, 180), 14, 1.1, false
+	cl.Parent = bulb
+	local _ = lampBase
+	-- the control panel: a steel box on the +X side by the way in (UP / DOWN, a key switch, the status lamp)
+	local pcf = CFrame.new(cx + hw - 0.32, F + 4.2, cz + hw - 1.4) * CFrame.Angles(0, math.rad(90), 0) -- (its front, -Z local, faces -X: into the car)
+	local panel = part("LiftCarPanel", car, Vector3.new(1.2, 2.0, 0.42), pcf, PANEL, METAL)
+	part("PanelFace", car, Vector3.new(1.0, 1.8, 0.04), pcf * CFrame.new(0, 0, -0.23), DARK, SMOOTH)
+	glow(part("BtnUp", car, Vector3.new(0.3, 0.3, 0.08), pcf * CFrame.new(-0.22, 0.45, -0.27), GREEN, NEON, CYL))
+	glow(part("BtnDown", car, Vector3.new(0.3, 0.3, 0.08), pcf * CFrame.new(-0.22, -0.05, -0.27), Color3.fromRGB(255, 176, 60), NEON, CYL))
+	part("KeySwitch", car, Vector3.new(0.22, 0.22, 0.1), pcf * CFrame.new(0.25, 0.2, -0.27), STEEL, METAL, CYL)
+	local st = glow(part("CarLamp", car, Vector3.new(0.26, 0.26, 0.1), pcf * CFrame.new(0, 0.75, -0.27), RED, NEON, Enum.PartType.Ball))
+	CollectionService:AddTag(st, "LabLiftReadyLamp")
+	plate("CarPlate", car, pcf * CFrame.new(0, -0.62, -0.25), 0.9, 0.34, { "HOIST" }, nil, true)
+	for _, p in car:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+		end
+	end
+	car:SetAttribute("Top", F)
+	car:SetAttribute("Bottom", PITF + 0.3)
+	car.Parent = level.Structure
+	-- the top landing's gates: fixed on the pit faces (-X, -Z: a drop at the top) and the +X back (the rails); the +Z face
+	-- (the way in) has a LANDING gate that Services/LabLift closes while the car is away from the top
+	for _, g in { { Vector3.new(0.3, 3.6, W + 0.2), Vector3.new(cx - PO, F + 1.8, cz), false }, { Vector3.new(W + 0.2, 3.6, 0.3), Vector3.new(cx, F + 1.8, cz - PO), false },
+		{ Vector3.new(W + 0.2, 3.6, 0.3), Vector3.new(cx, F + 1.8, cz + PO), true } } do
 		local gm = if g[3] then model("LandingGate", m) else m
 		local col = solid(part("GateCol", gm, g[1], CFrame.new(g[2]), STEEL))
 		col.Transparency = 1
@@ -541,64 +729,81 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 			end
 		end
 	end
-	-- the cage: corner posts, a crosshead frame, mesh sides on +-X (the way in at the top = +Z, the N deck; out at the
-	-- bottom = -Z, into the pit), a kick plate and a hand rail on the open faces' corners
-	local CH = CAGE
-	local hw = W / 2 - 0.35
-	for _, ex in { -1, 1 } do
-		for _, ez in { -1, 1 } do
-			part("CagePost", car, Vector3.new(0.3, CH, 0.3), CFrame.new(cx + ex * hw, F + CH / 2, cz + ez * hw), STEEL)
-		end
-		part("CageTopX", car, Vector3.new(0.3, 0.3, 2 * hw), CFrame.new(cx + ex * hw, F + CH, cz), STEEL)
-		part("CageTopZ", car, Vector3.new(2 * hw, 0.3, 0.3), CFrame.new(cx, F + CH, cz + ex * hw), STEEL)
-		-- a mesh side: bars + two rails, solid to the knee (a kick plate)
-		solid(part("Kick", car, Vector3.new(0.12, 1.2, 2 * hw), CFrame.new(cx + ex * hw, F + 0.6, cz), Color3.fromRGB(70, 68, 76), METAL))
-		part("KickBand", car, Vector3.new(0.14, 0.3, 2 * hw), CFrame.new(cx + ex * hw, F + 0.95, cz), HAZ, SMOOTH)
-		for i = 1, 8 do
-			part("Bar", car, Vector3.new(0.1, CH - 1.2, 0.1), CFrame.new(cx + ex * hw, F + 1.2 + (CH - 1.2) / 2, cz - hw + i * 2 * hw / 9), STEEL)
-		end
-		for _, y in { 3.6, CH - 1.6 } do
-			part("SideRail", car, Vector3.new(0.14, 0.14, 2 * hw), CFrame.new(cx + ex * hw, F + y, cz), STEEL)
-		end
-		local col = solid(part("SideCol", car, Vector3.new(0.3, CH - 1.2, 2 * hw), CFrame.new(cx + ex * hw, F + 1.2 + (CH - 1.2) / 2, cz), STEEL))
-		col.Transparency = 1
-	end
-	part("Crosshead", car, Vector3.new(0.5, 0.5, 2 * hw), CFrame.new(cx, F + CH + 0.1, cz), DARK, METAL)
-	for _, ex in { -1, 1 } do
-		part("Sheave", car, Vector3.new(0.3, 1.1, 1.1), CFrame.new(cx + ex * 2, F + CH + 0.5, cz), STEEL, METAL, CYL)
-	end
-	local panelPost = part("PanelPost", car, Vector3.new(0.35, 3.4, 0.35), CFrame.new(cx - W / 2 + 1.0, F + 1.7, cz - W / 2 + 1.0), STEEL)
-	local panel = part("LiftCarPanel", car, Vector3.new(0.8, 1.2, 0.3), panelPost.CFrame * CFrame.new(0.3, 1.2, 0.25), DARK, SMOOTH)
-	glow(part("Button", car, Vector3.new(0.3, 0.3, 0.1), panel.CFrame * CFrame.new(0, 0.2, 0.17), Color3.fromRGB(120, 255, 140)))
-	for _, p in car:GetDescendants() do
-		if p:IsA("BasePart") then
-			p.Anchored = true
-		end
-	end
-	car:SetAttribute("Top", F)
-	car:SetAttribute("Bottom", PITF + 0.3)
-	car.Parent = level.Structure
-	-- the call panels (top: on the N deck beside the shaft; bottom: in the pit by the car's -Z side)
-	for _, c in { { "LiftCallTop", CFrame.new(cx - W / 2 - 2.2, F, cz + W / 2 + 2.2) }, { "LiftCallBottom", CFrame.new(cx + W / 2 - 1, PITF, cz - W / 2 - 2.4) } } do
-		local post = solid(part("CallPost", m, Vector3.new(0.5, 4, 0.5), c[2] * CFrame.new(0, 2, 0), STEEL))
-		local stale = level.Structure:FindFirstChild(c[1]) -- (older builds parented these to Structure: 6 stacked copies)
+	doorName(m, Vector3.new(cx, F + 14, cz + PO + 0.5), Vector3.new(0, 0, 1), "VAULT CELL LIFT", "vault", 4.6) -- (on the head beam, over the way in)
+	-- the call stations (top: on the N deck beside the shaft; bottom: in the pit by the car's -Z side): a post, the box
+	-- with the call button and a row of three brake lamps (the HOIST BRAKES: Services/LabLift)
+	for _, c in { { "LiftCallTop", CFrame.new(cx - PO - 2.2, F, cz + PO + 1.6) * CFrame.Angles(0, math.rad(180), 0) }, { "LiftCallBottom", CFrame.new(cx + 1.0, PITF, cz - PO - 2.4) } } do
+		solid(part("CallPost", m, Vector3.new(0.5, 4, 0.5), c[2] * CFrame.new(0, 2, 0), FRAME, METAL))
+		local stale = level.Structure:FindFirstChild(c[1]) -- (older builds parented these to Structure)
 		while stale do
 			stale:Destroy()
 			stale = level.Structure:FindFirstChild(c[1])
 		end
-		local box = part(c[1], m, Vector3.new(1.1, 1.4, 0.5), c[2] * CFrame.new(0, 4.4, 0), DARK, SMOOTH) -- (rebuilt with the rework)
+		local box = part(c[1], m, Vector3.new(1.3, 1.7, 0.5), c[2] * CFrame.new(0, 4.6, 0), PANEL, METAL)
 		box.CanQuery = true -- (the prompt's line of sight)
-		local btn = glow(part("CallButton", m, Vector3.new(0.35, 0.35, 0.12), c[2] * CFrame.new(0, 4.5, -0.3), Color3.fromRGB(180, 140, 255)))
-		local bl = Instance.new("PointLight") -- (the call panel reads from across the deck / the pit)
-		bl.Color, bl.Range, bl.Brightness, bl.Shadows = Color3.fromRGB(190, 150, 255), 7, 1.2, false
+		part("CallFace", m, Vector3.new(1.1, 1.5, 0.04), c[2] * CFrame.new(0, 4.6, -0.27), DARK, SMOOTH)
+		local btn = glow(part("CallButton", m, Vector3.new(0.1, 0.5, 0.5), c[2] * CFrame.new(0.15, 4.5, -0.3) * CFrame.Angles(0, math.rad(90), 0), RED, NEON, CYL))
+		CollectionService:AddTag(btn, "LabLiftReadyLamp")
+		local bl = Instance.new("PointLight")
+		bl.Color, bl.Range, bl.Brightness, bl.Shadows = RED, 6, 1.0, false
 		bl.Parent = btn
-		local _ = post
+		for k = 1, 3 do -- (a column down the box's edge, beside the button: the brakes' state)
+			local l = glow(part("BrakeLamp", m, Vector3.new(0.16, 0.16, 0.08), c[2] * CFrame.new(-0.42, 5.05 - (k - 1) * 0.3, -0.3), RED, NEON, Enum.PartType.Ball))
+			l:SetAttribute("Brake", k)
+			CollectionService:AddTag(l, "LabLiftBrakeLamp")
+		end
 	end
-	-- hazard edges + rails round the pit (open: the stair top x PX0..PX0+8 at z PZ1, the car's sides)
+	-- the HOIST BRAKES: three brake stands round the pit deck (Services/LabLift: power on, then all three released within
+	-- 20 s or they all clamp back on). Each: a housing on a plinth, a lever (Model "Arm", pivot = its hinge), a lamp
+	local BRAKES = { { Vector3.new(-122, F, 396.2), Vector3.new(0, 0, 1) }, { Vector3.new(-138.2, F, 418), Vector3.new(1, 0, 0) },
+		{ Vector3.new(-126, F, 446.5), Vector3.new(0, 0, -1) } }
+	for k, b in BRAKES do
+		local bm = model("HoistBrake" .. k, m)
+		bm:SetAttribute("Brake", k)
+		CollectionService:AddTag(bm, "LabLiftBrake")
+		local cf = CFrame.lookAt(b[1], b[1] + b[2]) -- front (-Z local) faces the pit
+		solid(part("Plinth", bm, Vector3.new(2.4, 0.4, 1.6), cf * CFrame.new(0, 0.2, 0), DARK, DIAMOND))
+		solid(part("Housing", bm, Vector3.new(1.8, 3.0, 1.2), cf * CFrame.new(0, 1.9, 0.1), Color3.fromRGB(70, 74, 70), METAL))
+		part("HousingBand", bm, Vector3.new(1.84, 0.3, 1.24), cf * CFrame.new(0, 3.15, 0.1), HAZ, SMOOTH)
+		part("Drum", bm, Vector3.new(1.2, 1.1, 1.1), cf * CFrame.new(0, 1.4, -0.6) * CFrame.Angles(0, math.rad(90), 0), STEEL, METAL, CYL)
+		rod("Cable", bm, (cf * CFrame.new(0, 0.5, 0.8)).Position, (cf * CFrame.new(0, 0.05, 1.6)).Position, 0.16, BLACK)
+		local hinge = cf * CFrame.new(1.0, 2.4, -0.1) -- (the lever on the housing's right; up = clamped, thrown down = released)
+		local arm = model("Arm", bm)
+		part("Boss", arm, Vector3.new(0.3, 0.7, 0.7), hinge * CFrame.Angles(0, 0, math.rad(90)), DARK, METAL, CYL)
+		part("Shaft", arm, Vector3.new(0.18, 2.0, 0.18), hinge * CFrame.new(0.15, 1.0, 0), STEEL, METAL)
+		part("Grip", arm, Vector3.new(0.34, 0.6, 0.34), hinge * CFrame.new(0.15, 2.1, 0), Color3.fromRGB(200, 60, 40), SMOOTH, CYL)
+		arm.WorldPivot = hinge
+		local lamp = glow(part("BrakeLamp", bm, Vector3.new(0.36, 0.36, 0.36), cf * CFrame.new(-0.5, 3.55, 0.1), RED, NEON, Enum.PartType.Ball))
+		lamp:SetAttribute("Brake", k)
+		CollectionService:AddTag(lamp, "LabLiftBrakeLamp")
+		local pl = Instance.new("PointLight")
+		pl.Color, pl.Range, pl.Brightness, pl.Shadows = RED, 7, 1.0, false
+		pl.Parent = lamp
+		local handle = part("BrakeHandle", bm, Vector3.new(1.4, 2.4, 1.0), cf * CFrame.new(0.6, 2.6, -0.2), DARK)
+		handle.Transparency, handle.CanQuery = 1, true
+		handle:SetAttribute("Brake", k)
+		plate("BrakePlate", bm, cf * CFrame.new(0, 2.2, -0.5), 1.5, 0.5, { "BRAKE " .. k }, nil, true)
+	end
+	-- the zombies' way into the pit: a torn vent in its S wall (the pit spawn stands in front of it: lab_layout)
+	local vent = model("PitVent", zroot(8))
+	local vface = onWall(Vector3.new(-112, PITF + 2, 400), Vector3.new(0, 0, 1), 0) -- (on the kit dado's face, not the shell behind it)
+	local vcf = CFrame.lookAt(Vector3.new(-112, PITF, vface.Z), Vector3.new(-112, PITF, vface.Z + 1))
+	part("VentHole", vent, Vector3.new(3.6, 3.2, 0.06), vcf * CFrame.new(0, 1.9, -0.03), Color3.fromRGB(8, 8, 9), SMOOTH)
+	for _, e in { { 0, 3.65, 4.4, 0.5 }, { 0, 0.15, 4.4, 0.3 }, { -2.0, 1.9, 0.4, 3.8 }, { 2.0, 1.9, 0.4, 3.8 } } do
+		part("VentFrame", vent, Vector3.new(e[3], e[4], 0.5), vcf * CFrame.new(e[1], e[2], -0.25), FRAME, METAL)
+	end
+	for k = 0, 2 do -- the grille torn off its lower bolts, bent out over the floor
+		part("Louvre", vent, Vector3.new(3.4, 0.12, 0.7), vcf * CFrame.new(0, 3.2 - k * 0.55, -0.5 - k * 0.25) * CFrame.Angles(math.rad(-35 - k * 10), 0, 0), STEEL)
+	end
+	part("GrilleDown", vent, Vector3.new(3.4, 0.12, 2.6), vcf * CFrame.new(0.4, 0.12, -1.7) * CFrame.Angles(0, math.rad(12), 0), STEEL, METAL)
+	for k = 0, 4 do
+		part("Scrape", vent, Vector3.new(0.12, 0.04, 1.4 + k * 0.2), vcf * CFrame.new(-1.2 + k * 0.6, 0.02, -1.5 - k * 0.1) * CFrame.Angles(0, math.rad(-8 + k * 4), 0), Color3.fromRGB(26, 24, 22), SMOOTH)
+	end
+	-- hazard edges + rails round the pit (open only at the car's two inner sides)
 	local PX0, PX1, PZ0, PZ1 = -134, -100, 400, 440
 	local runs = { -- (a, b, the deck side)
 		{ Vector3.new(PX0, F, PZ0), Vector3.new(PX1, F, PZ0), Vector3.new(0, 0, -1) }, { Vector3.new(PX0, F, PZ0), Vector3.new(PX0, F, PZ1), Vector3.new(-1, 0, 0) },
-		{ Vector3.new(PX0 + 8, F, PZ1), Vector3.new(cx - W / 2 - 1.1, F, PZ1), Vector3.new(0, 0, 1) }, { Vector3.new(PX1, F, PZ0), Vector3.new(PX1, F, cz - W / 2 - 1.1), Vector3.new(1, 0, 0) },
+		{ Vector3.new(PX0, F, PZ1), Vector3.new(cx - PO - 0.6, F, PZ1), Vector3.new(0, 0, 1) }, { Vector3.new(PX1, F, PZ0), Vector3.new(PX1, F, cz - PO - 0.6), Vector3.new(1, 0, 0) },
 	}
 	local r = model("PitRails", zroot(8))
 	local postAt = {}
@@ -622,6 +827,11 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 			end
 		end
 		part("Kick", r, Vector3.new(0.1, 0.3, L), cf * CFrame.new(0, 0.19, 0), HAZ, SMOOTH)
+	end
+	-- the pit's E wall (the back stair's wall until the published review): two conduits along it + a junction box
+	local pw = model("PitWallDress", zroot(8))
+	for k = 0, 1 do
+		rod("Conduit", pw, Vector3.new(-133.75, PITF + 9 + k * 0.6, 401), Vector3.new(-133.75, PITF + 9 + k * 0.6, 439), 0.22, Color3.fromRGB(70, 76, 80))
 	end
 	-- the Vault Cell's floor ring (violet, always on) + a hazard square
 	local sp = spot and spot.Position or Vector3.new(-114, PITF, 410)
@@ -683,40 +893,11 @@ local function junction(m: Instance, at: Vector3, n: Vector3, label: string?, co
 	pl.Color, pl.Range, pl.Brightness, pl.Shadows = Color3.fromRGB(255, 196, 140), 10, 0.5, false
 	pl.Parent = lamp
 	if label then
-		local plate = part("Plate", m, Vector3.new(5.5, 1.3, 0.08), cf * CFrame.new(0, 3.3, -0.05), DARK, SMOOTH)
-		text(plate, Enum.NormalId.Front, label, col or STEEL)
+		plate("LevelPlate", m, cf * CFrame.new(0, 3.0, 0), math.clamp(#label * 0.36 + 1, 3, 6), 0.8, { label }, nil, true)
+		local _ = col
 	end
 end
--- the Rod Bay's mouth (map3 haiku pass, the drop gate): the bay runs at 45 deg and its end cap crosses the server room's
--- S wall hole (x 59..101) diagonally, so beside the shutter a triangle opened onto the void (stars through the hole, a
--- fall to nothing at (84..100, -46, 428..434)). Two plain walls close it: one along the bay's end cap from the floor's
--- corner to Wall1's end, one in the server wall's plane from there to the hole's east jamb.
-local function rodBayMouth(level: Instance)
-	local shell = level.Structure:FindFirstChild("LabShell")
-	local ref = shell and shell:FindFirstChild("Server_WS_6", true)
-	local ref2 = shell and shell:FindFirstChild("RodBay_Wall1", true)
-	local m = model("RodBayMouth", zroot(5))
-	local y0, y1 = F, -22 -- (on the sill strip, under the hole's head)
-	local h = y1 - y0
-	local function wall(a: Vector3, b: Vector3, r: BasePart?)
-		local mid = (a + b) / 2 + Vector3.new(0, y0 + h / 2, 0)
-		local p = solid(part("Wall", m, Vector3.new(2, h, (b - a).Magnitude), CFrame.lookAt(mid, mid + (b - a)), DARK, METAL))
-		if r then
-			p.Color, p.Material, p.MaterialVariant = r.Color, r.Material, r.MaterialVariant
-		end
-		-- a hazard kick band (the mouth reads as a closed bay corner, not a seam)
-		part("Kick", m, Vector3.new(2.1, 0.6, (b - a).Magnitude), CFrame.lookAt((a + b) / 2 + Vector3.new(0, F + 0.3, 0), (a + b) / 2 + Vector3.new(0, F + 0.3, 0) + (b - a)), HAZ, SMOOTH)
-	end
-	local ax = Vector3.new(0.7071, 0, 0.7071) -- the bay's axis (centre (66.5, 420.5), half length 21, half width 12 + the wall)
-	local cap = Vector3.new(66.5, 0, 420.5) + ax * 22 -- (a stud past the floor's end)
-	local perp = Vector3.new(0.7071, 0, -0.7071)
-	wall(cap + perp * 1.2, cap + perp * 14, ref2)
-	wall(Vector3.new(82.4, 0, 435), Vector3.new(100.8, 0, 435), ref) -- (to the jamb, never into it: coplanar faces)
-	junction(m, Vector3.new(92, F + 3.4, 435 + 1.05), Vector3.new(0, 0, 1), "ROD BAY  NO ENTRY", COL.core) -- (the server side: not a blank slab)
-	for k = 0, 1 do
-		rod("Conduit", m, Vector3.new(83.5, F + 7 + k * 0.5, 436.25), Vector3.new(100.2, F + 7 + k * 0.5, 436.25), 0.22, Color3.fromRGB(70, 76, 80))
-	end
-end
+-- (the Rod Bay's mouth walls are gone: lab_layout clips the bay into the server wall since the map3 published review)
 
 -------------------------------------------------------------------------------------- bare walls (map3 haiku pass)
 -- the walls the kit dressing skips (a stair runs along them / a jamb strip too narrow for a module): service runs, a
@@ -744,24 +925,6 @@ local function bareWalls()
 		for k = 0, 1 do
 			rod("Conduit", m, Vector3.new(-44.5, f[2] + 6.5 + k * 0.5, 491), Vector3.new(-44.5, f[1] + 6.5 + k * 0.5, 475), 0.2, Color3.fromRGB(70, 76, 80))
 		end
-	end
-	-- the Vault Cell pit's back stair: its wall (x -134) gets a wall rail on brackets up the slope, two conduits, boxes
-	local v = model("PitStairDress", zroot(8))
-	local a, b = Vector3.new(-133.75, PITF + 3.2, 404), Vector3.new(-133.75, F + 3.2, 440)
-	rod("WallRail", v, a, b, 0.18, HAZ, SMOOTH)
-	for i = 0, 6 do
-		local p = a:Lerp(b, i / 6)
-		part("Bracket", v, Vector3.new(0.5, 0.12, 0.12), CFrame.new(p - Vector3.new(0.2, 0.06, 0)), STEEL)
-	end
-	for k = 0, 1 do
-		rod("Conduit", v, Vector3.new(-133.8, PITF + 9 + k * 0.6, 401), Vector3.new(-133.8, F + 9 + k * 0.6, 441), 0.22, Color3.fromRGB(70, 76, 80))
-	end
-	junction(v, Vector3.new(-133.9, PITF + 5.5, 406), Vector3.new(1, 0, 0), "PIT LEVEL  -20", COL.vault)
-	junction(v, Vector3.new(-133.9, PITF + 17.5, 430), Vector3.new(1, 0, 0), nil)
-	junction(v, Vector3.new(-133.9, PITF + 11.5, 419), Vector3.new(1, 0, 0), "VAULT CELL  ACCESS", COL.vault)
-	for _, z in { 410, 424, 436 } do -- (hazard chevrons on the wall at shoulder height: the stair's edge reads in the dark)
-		local y = PITF + (z - 403.5) * 0.54 + 4.6
-		part("Chevron", v, Vector3.new(0.08, 0.5, 3), CFrame.new(-133.96, y, z), HAZ, SMOOTH)
 	end
 end
 
@@ -806,7 +969,7 @@ end
 -- carry a visual rail (the bridges, the polished stairs) get the collider only.
 local GUARD_FLAT = { "^Core_Ring0_%d+$", "^Core_Ring18_%d+$", "^Core_Ring36_%d+$", "^Core_Collar_%d+$", "^Core_Bridge%d$",
 	"^Core_Flight.-_L%d$", "^ObsTower_Land%d$", "^VaultLift_Deck" }
-local POLISHED = { "^Server_CatStair[AB]$", "^CafeStair_Flight$", "^VaultPit_Flight$", "^ObsTower_F[02]$" }
+local POLISHED = { "^Server_CatStair[AB]$", "^CafeStair_Flight$", "^ObsTower_F[02]$" }
 -- no guard where something moves through the edge: the vault lift's shaft (its gates are LabLift's; a rail there stopped
 -- the car on its way up)
 local NO_GUARD = { { Vector3.new(-105, 0, 435), Vector3.new(6.5, 0, 6.5) } }
@@ -1019,20 +1182,31 @@ function LabRework.apply(level: Instance, Layout): string
 		local h = hooks and hooks:FindFirstChild(name)
 		return if h and h:IsA("BasePart") then h else nil
 	end
+	-- the kit walls are render-only (CanQuery off): turn queries on for the build so onWall finds their faces
+	local forced = {}
+	for _, d in level.Structure:GetDescendants() do
+		if d:IsA("BasePart") and not d.CanQuery and d.Transparency < 0.95 then
+			d.CanQuery = true
+			table.insert(forced, d)
+		end
+	end
+	faceParams.FilterDescendantsInstances = { level.Structure }
 	local nd = doors(Layout)
 	wayfinding()
 	turbine(10, Vector3.new(-153, F, 224))
 	turbine(10, Vector3.new(-153, F, 278))
-	breakerWall(hook("PowerSwitch"))
+	local pb = powerBox(level, hook("PowerSwitch"))
 	quarters()
 	vaultLift(level, hook("VaultLift"), hook("VaultCellSpot"))
 	local hz = hazmat(level)
 	local wl = workLights()
-	rodBayMouth(level)
 	bareWalls()
+	for _, d in forced do
+		d.CanQuery = false
+	end
 	root.Parent = level.Structure
 	local eg = edgeGuards(level, Layout) -- (last: it reads every collider above, its own runs included)
-	return ("rework: doors %d, %s, work lights %d, %s"):format(nd, hz, wl, eg)
+	return ("rework: doors %d, %s, %s, work lights %d, %s"):format(nd, pb, hz, wl, eg)
 end
 
 return LabRework

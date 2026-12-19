@@ -6,7 +6,7 @@
 --         UV gates live; the Server Room door, zone 5, can be bought).
 --   R5    the Night Guard drops the ACCESS CODE (a team item).
 --   r6-9  3 TERMINALS (T1-T3, any order, one at a time): hold E to hack, then a DEFENDED UPLOAD (pauses while nobody
---         stands within Radius; progress kept server-side; zombie pushes). The 3rd opens BlastDoorEast (zone 8).
+--         stands within Radius; progress kept server-side; zombie pushes). The 3rd: the ring beat (BlastDoorEast if any).
 --   R10   the Containment Chief (out of the Rod Bay) drops the REACTOR ROD; the Rod Bay door opens (zone 6).
 --   r11-14 the rod to the crane controls (RodLoad) -> lowered into the RodSlot (LowerTime) -> the CORE DEFENCE (DefendTime, runs while
 --         someone stands within Radius of CoreCentre) -> FULL POWER (LabPower "full", workspace Power: the Vault Cell
@@ -387,7 +387,9 @@ local function uploadDone(id: string)
 	print(("[Lab] upload %s complete (%d/3)"):format(id, n))
 	terminalLabel(id)
 	if n >= Config.Upload.OpensRing then
-		openDoor("BlastDoorEast", 8)
+		if LabHooks.one("BlastDoorEast") then -- (the published Lab has none: the staff side is a bought door)
+			openDoor("BlastDoorEast", 8)
+		end
 		news({ kind = "Ring" })
 		say("Ring")
 		setStage(if LabItems.status("Rod") ~= "" then "rod" else "boss10")

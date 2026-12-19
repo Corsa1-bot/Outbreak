@@ -63,7 +63,7 @@ local function rod(name: string, parent: Instance, a: Vector3, b: Vector3, d: nu
 end
 
 -- ===================================================================================================== the catwalk stairs
-local function stair(root: Instance, shell: Instance?, name: string, list: { any })
+local function stair(root: Instance, shell: Instance?, name: string, list: { any }, doors: { any }?)
 	table.sort(list, function(a, b)
 		return a.c[3] < b.c[3]
 	end)
@@ -147,6 +147,18 @@ local function stair(root: Instance, shell: Instance?, name: string, list: { any
 		local xp = xw + side * 0.18
 		local np = 8
 		local pa, pb = z0 + 0.4, zb - 0.25
+		-- a side that a door opens off (the cafe stair's top: Door_Cafe) stops short of its jamb (map3 published review:
+		-- the handrail ran across the cafe doorway; tools/review/lab_doorleaf)
+		for _, d in doors or {} do
+			local across = math.abs(math.sin(math.rad(d.yaw))) > 0.7 -- (the opening's plane runs along z)
+			if across and math.abs(d.pos[1] - xw) < 2.5 then
+				local lo, hi = d.pos[3] - d.w / 2, d.pos[3] + d.w / 2
+				if hi > pa and lo < pb then
+					pb = math.min(pb, lo - 0.4)
+					np = math.max(3, math.floor(8 * (pb - pa) / (zb - 0.25 - pa)))
+				end
+			end
+		end
 		for i = 0, np - 1 do
 			local zp = pa + (pb - pa) * i / (np - 1)
 			local yb = nose(zp) + 0.35
@@ -154,7 +166,8 @@ local function stair(root: Instance, shell: Instance?, name: string, list: { any
 			part("PostFoot", m, Vector3.new(0.34, 0.1, 0.34), CFrame.new(xp, yb + 0.05, zp), DARK)
 		end
 		local function railAt(h: number): (Vector3, Vector3)
-			return Vector3.new(xp, nose(pa - 0.12) + 0.35 + h, pa - 0.12), Vector3.new(xp, nose(zb) + 0.35 + h, zb)
+			local e = math.min(zb, pb + 0.25)
+			return Vector3.new(xp, nose(pa - 0.12) + 0.35 + h, pa - 0.12), Vector3.new(xp, nose(e) + 0.35 + h, e)
 		end
 		local ra, rb = railAt(3.15)
 		rod("Handrail", m, ra, rb, 0.22, HAZ, SMOOTH)
@@ -184,7 +197,7 @@ local function stairs(level: Instance, root: Instance, Layout): number
 	local n = 0
 	for name, list in groups do
 		if #list >= 2 then
-			stair(root, shell, name, list)
+			stair(root, shell, name, list, Layout.Doors)
 			n += 1
 		end
 	end
@@ -680,13 +693,32 @@ local KIT_MOD = { WallLoA = true, WallLoB = true, WallLoC = true, WallHi = true,
 	Duct = true, Rail = true, RingBrace = true, ColBand = true, Clamp = true, AisleTile = true, CableTray = true }
 local SPOTS = {
 	WallLoA = { { -2.6, 6.4, "D", 2 }, { 1.4, 6.4, "D", 1 }, { 2.4, 8.75, "J", 2 } },
-	WallLoB = { { -2.6, 6.4, "D", 2 }, { 2.4, 8.75, "J", 2 } },
+	WallLoB = { { -2.6, 6.4, "D", 2 }, { 1.4, 5.45, "P", 0 }, { 2.4, 8.75, "J", 2 } },
 	WallLoC = { { 2.4, 8.75, "J", 2 } },
 }
+-- the WallLoB intercom phone (u 1.4, its handset on a coil down to the dado) was in all 64 B bays (map3 published review:
+-- "way too many telephones"): every phone spot is covered ("P": a fire-hose cabinet or a riser duct over it, always),
+-- except the bays nearest these, which keep theirs (the security desk in Decon Control, the kitchen)
+local PHONES_KEPT = { Vector3.new(-116, -46, 200), Vector3.new(150, -46, 376) }
 local function wallDevices(level: Instance, root: Instance): string
 	local dress = level.Structure:FindFirstChild("LabDress")
 	if not dress then
 		return "devices 0"
+	end
+	local keepPhone = {}
+	for _, t in PHONES_KEPT do
+		local best, bd = nil, math.huge
+		for _, m in dress:GetDescendants() do
+			if m:IsA("Model") and m.Name == "WallLoB" then
+				local d = (m:GetPivot().Position - t).Magnitude
+				if d < bd then
+					best, bd = m, d
+				end
+			end
+		end
+		if best then
+			keepPhone[best] = true
+		end
 	end
 	local keepOut: { Vector3 } = {}
 	local ok, buys = pcall(function()
@@ -729,7 +761,7 @@ local function wallDevices(level: Instance, root: Instance): string
 		return false
 	end
 	local zones: { [string]: Model } = {}
-	local counts = { keep = 0, cover = 0, blocked = 0 }
+	local counts = { keep = 0, cover = 0, blocked = 0, phones = 0 }
 	for _, z in dress:GetChildren() do
 		for _, wl in z:GetChildren() do
 			local spots = SPOTS[wl.Name]
@@ -744,12 +776,16 @@ local function wallDevices(level: Instance, root: Instance): string
 				local at = pv * CFrame.new(u, y, 0)
 				local p = at.Position
 				local rng = Random.new(math.floor(p.X * 7 + p.Z * 13 + p.Y * 3) * 31 + i)
-				local pick = rng:NextInteger(1, keepW + (if kind == "D" then 4 else 3))
+				local pick = rng:NextInteger(1, keepW + (if kind == "D" then 4 elseif kind == "P" then 2 else 3))
+				if kind == "P" and keepPhone[wl] then
+					counts.phones += 1
+					continue
+				end
 				if pick <= keepW then
 					counts.keep += 1
 					continue
 				end
-				if blocked(p + pv.LookVector * 0.4, if kind == "D" then 1.4 else 0.8) then
+				if kind ~= "P" and blocked(p + pv.LookVector * 0.4, if kind == "D" then 1.4 else 0.8) then
 					counts.blocked += 1
 					continue
 				end
@@ -763,7 +799,25 @@ local function wallDevices(level: Instance, root: Instance): string
 				local function b(nm: string, size: Vector3, x: number, yy: number, zz: number, color: Color3, mat: Enum.Material?, shape: Enum.PartType?, rot: CFrame?)
 					return part(nm, dm, size, at * CFrame.new(x, yy, -zz) * (rot or CFrame.identity), color, mat, shape)
 				end
-				if kind == "D" then
+				if kind == "P" then -- over the phone + its hanging handset (y -2.55 .. +2.55 round the spot)
+					if v == 1 then -- a fire-hose cabinet: a muted red box, a glazed door, the hose reel's shadow behind it
+						b("HoseCab", Vector3.new(1.9, 5.1, 0.82), 0, 0, 0.41 - 0.05, Color3.fromRGB(112, 44, 38))
+						b("HoseDoor", Vector3.new(1.66, 4.0, 0.04), 0, 0.3, 0.79, Color3.fromRGB(128, 52, 44))
+						b("HoseGlass", Vector3.new(1.2, 1.9, 0.02), 0, 0.75, 0.815, Color3.fromRGB(30, 34, 36), SMOOTH)
+						b("HoseReel", Vector3.new(0.3, 1.2, 1.2), 0, 0.75, 0.6, Color3.fromRGB(150, 120, 70), SMOOTH, CYL, CFrame.Angles(0, math.rad(90), 0))
+						b("HoseHandle", Vector3.new(0.08, 0.5, 0.1), 0.7, 0.2, 0.84, STEEL)
+						b("HosePlate", Vector3.new(1.3, 0.4, 0.02), 0, -1.95, 0.815, Color3.fromRGB(212, 204, 180), SMOOTH)
+					else -- a riser duct: a grey sheet casing floor-ward, seams + a stencilled access hatch
+						b("Riser", Vector3.new(1.7, 5.1, 0.78), 0, 0, 0.39 - 0.05, Color3.fromRGB(84, 88, 88))
+						for k = -1, 1 do
+							b("Seam", Vector3.new(1.72, 0.06, 0.02), 0, k * 1.6, 0.74, DARK, SMOOTH)
+						end
+						b("Hatch", Vector3.new(1.1, 1.3, 0.04), 0, 0.6, 0.76, Color3.fromRGB(94, 98, 98))
+						for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+							b("Bolt", Vector3.new(0.06, 0.12, 0.12), c[1] * 0.45, 0.6 + c[2] * 0.55, 0.78, STEEL, METAL, CYL, CFrame.Angles(0, math.rad(90), 0))
+						end
+					end
+				elseif kind == "D" then
 					if v == 1 then -- a steel cabinet: body, inset door, handle, louvres, a small plate
 						b("Cabinet", Vector3.new(2.5, 2.6, 0.72), 0, 0, 0.36 - 0.05, Color3.fromRGB(56, 60, 62))
 						b("Door", Vector3.new(2.28, 2.38, 0.04), 0, 0, 0.69, Color3.fromRGB(66, 70, 72))
@@ -809,7 +863,7 @@ local function wallDevices(level: Instance, root: Instance): string
 			end
 		end
 	end
-	return ("devices kept %d, covered %d, kept by a neighbour %d"):format(counts.keep, counts.cover, counts.blocked)
+	return ("devices kept %d, covered %d, kept by a neighbour %d, phones kept %d"):format(counts.keep, counts.cover, counts.blocked, counts.phones)
 end
 
 -- ======================================================================================== the core's floor-level bridges

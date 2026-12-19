@@ -15,6 +15,7 @@ local Acid = require(script.Acid)
 local Necro = require(script.Necro)
 local Sweep = require(script.Sweep)
 local Weather = require(script.Weather)
+local Presence = require(script.Presence)
 local ZombieSmooth = require(script.Parent.World.ZombieSmooth)
 local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
 
@@ -113,11 +114,17 @@ local function track(model: Model)
 					s.RollOffMaxDistance = 140
 				end
 			end
-			Fx.burst(stepDust, at, Vector3.yAxis, step.Dust or 4)
 		end
-		if d < 40 then
-			local k = (1 - d / 40) * (step.Kick or 1)
-			FirstPerson.kick(-1.6 * k, 0, side * 1.2 * k)
+		-- the footfall's look + the near tremble (Boss/Presence: floor-fitted puff, mark, theme bit; user 2026-12-19);
+		-- a kind with no Config/BossFX row keeps the old puff + kick
+		if not Presence.step(model, side, at) then
+			if d < 140 then
+				Fx.burst(stepDust, at, Vector3.yAxis, step.Dust or 4)
+			end
+			if d < 40 then
+				local k = (1 - d / 40) * (step.Kick or 1)
+				FirstPerson.kick(-1.6 * k, 0, side * 1.2 * k)
+			end
 		end
 		Weather.step(model, at)
 	end, ZombieSmooth.bossTurn)
@@ -136,6 +143,8 @@ local function track(model: Model)
 	if fxMod and fxMod.track then
 		task.spawn(fxMod.track, model, cfg)
 	end
+	-- every boss's presence: footfalls, movement, action emphasis, aura / eyes / rim (Boss/Presence, Config/BossFX)
+	task.spawn(Presence.track, model, cfg)
 	-- rage: the core and eyes burn hotter, the music pushes
 	model:GetAttributeChangedSignal("Rage"):Connect(function()
 		local core = model:FindFirstChild("CoreLight", true)
@@ -162,6 +171,7 @@ local function untrack(model)
 		if fxMod and fxMod.untrack then
 			fxMod.untrack(model)
 		end
+		Presence.untrack(model)
 	end
 	if entry and entry.growl then
 		entry.growl:Destroy()
@@ -240,6 +250,7 @@ Net.on("Boss", function(e)
 	if e.kind == "Intro" and typeof(e.boss) == "Instance" then
 		task.spawn(track, e.boss)
 		roar(e.boss)
+		task.spawn(Presence.entrance, e.boss)
 	elseif e.kind == "Enrage" then
 		roar(e.boss)
 	elseif e.kind == "ChargeWarn" and typeof(e.from) == "Vector3" then
@@ -277,6 +288,7 @@ Net.on("Boss", function(e)
 		end
 		if typeof(e.boss) == "Instance" then
 			Weather.stop(e.boss)
+			Presence.dead(e.boss)
 		end
 	elseif e.kind == "Spit" and typeof(e.from) == "Vector3" and typeof(e.to) == "Vector3" then
 		Acid.spit(e)

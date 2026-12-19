@@ -66,15 +66,6 @@ local function floorAt(pos: Vector3, up: number?, down: number?)
 	return workspace:Raycast(pos + Vector3.new(0, up or 3, 0), Vector3.new(0, -(down or 10), 0), params)
 end
 
-local function fadeOut(part: BasePart, after: number, time: number)
-	task.delay(after, function()
-		if part.Parent then
-			TweenService:Create(part, TweenInfo.new(time), { Transparency = 1 }):Play()
-			task.delay(time + 0.1, part.Destroy, part)
-		end
-	end)
-end
-
 local function flat(name, size, cf, color, material)
 	local p = Instance.new("Part")
 	p.Name = name
@@ -89,61 +80,10 @@ local function flat(name, size, cf, color, material)
 	return p
 end
 
--- the next crack segment from `at` to `to` stays on this floor: no wall in the way, floor under its end at the same level
--- (review 2026-11-26: slam cracks ran straight through walls)
-local function onFloor(at: Vector3, to: Vector3): boolean
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { workspace:FindFirstChild("Zombies"), Fx.folder, workspace.CurrentCamera }
-	params.RespectCanCollide = true
-	local lift = Vector3.new(0, 0.35, 0)
-	if workspace:Raycast(at + lift, to - at, params) then
-		return false
-	end
-	local floor = workspace:Raycast(to + Vector3.new(0, 1.5, 0), Vector3.new(0, -2.5, 0), params)
-	return floor ~= nil and math.abs(floor.Position.Y - at.Y) < 0.4 and floor.Normal.Y > 0.8
-end
-
--- Jagged dark cracks running out from the impact, lying on the floor, fading out after a while.
+-- Dark cracks IN the floor round the impact (one fitted decal: Kit.crackDecal; the old Part segments read as black
+-- sticks lying on it, lead 2026-12-19), fading out after a while. radius = the old branches' reach.
 local function cracks(pos: Vector3, normal: Vector3, radius: number, color: Color3)
-	local up = normal
-	local branches = math.floor(radius * 0.6) + 4
-	for i = 1, branches do
-		local angle = (i / branches) * math.pi * 2 + rng:NextNumber(-0.25, 0.25)
-		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		local at = pos
-		local width = rng:NextNumber(0.25, 0.4)
-		local reach = radius * rng:NextNumber(0.45, 0.85)
-		local done = 0
-		while done < reach and width > 0.06 do
-			local len = rng:NextNumber(1.2, 2.6)
-			dir = (dir + Vector3.new(rng:NextNumber(-0.45, 0.45), 0, rng:NextNumber(-0.45, 0.45))).Unit
-			local to = at + dir * len
-			if not onFloor(at, to) then
-				break
-			end
-			local mid = (at + to) / 2 + up * 0.03
-			local c = flat("Crack", Vector3.new(width, 0.04, len + width * 0.6), CFrame.lookAt(mid, mid + dir, up), color)
-			fadeOut(c, 5 + rng:NextNumber(0, 1.5), 2.5)
-			-- small side split now and then
-			if rng:NextNumber() < 0.35 then
-				local side = (dir:Cross(up) * (rng:NextNumber() < 0.5 and 1 or -1) + dir * 0.4).Unit
-				local sl = rng:NextNumber(0.6, 1.3)
-				if onFloor(to, to + side * sl) then
-					local smid = to + side * sl / 2 + up * 0.03
-					local s = flat("Crack", Vector3.new(width * 0.6, 0.04, sl), CFrame.lookAt(smid, smid + side, up), color)
-					fadeOut(s, 5, 2.5)
-				end
-			end
-			at, done = to, done + len
-			width *= 0.78
-		end
-	end
-	-- crushed centre
-	local crater = flat("Crater", Vector3.new(0.05, radius * 0.32, radius * 0.32), CFrame.new(pos + up * 0.025) * CFrame.Angles(0, 0, math.pi / 2), color)
-	crater.Shape = Enum.PartType.Cylinder
-	crater.Transparency = 0.25
-	fadeOut(crater, 6, 2.5)
+	Kit.crackDecal(pos, normal, radius * 1.1, color, 5 + rng:NextNumber(0, 1.5), 2.5, 0.95)
 end
 
 -- Chunks of whatever the floor is made of, thrown up and bouncing. (review 2026-11-26: plain blocks lying about read as

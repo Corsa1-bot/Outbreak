@@ -132,6 +132,22 @@ Capture far + close (the join) for the screenshot-first check; the reviewer judg
   MaxHealth, MaxHit = 1 / hits, Armed) around a Ghost-group CanQuery box in workspace.BossProps; Shootables.damage sets
   attr HitAt so the client sparks where it was hit.
 
+## Boss presence (every boss: walk, move, act, aura; Boss/Presence + Config/BossFX, user 2026-12-19)
+- New boss kind = ONE Config/BossFX row (theme, hue / core / eye / charge, weight, mark, breath, wet, coat), keyed by KIND
+  (Map 3 kinds wear stand-in rigs: find parts by role - Head, UpperTorso, *Hand, *Eye*, Layer "Coat" - never by mesh).
+  A new look = a new THEMES entry in Presence (aura / step / enter / release), not a recolour of an old one.
+- Layers: footfall = Presence.step from BossPose.driver's onStep (Boss/init keeps the step sounds + Weather.step; a kind
+  with no row keeps the old puff + kick); actions = the AnimAt attr + the server's hit time (Config WindUp,
+  BossPose.sweepInfo, Pose.*Release) - read only, never change timing, nothing on the floor before the hit.
+- Size every effect by body height (GetExtentsSize.Y / 6, clamp 0.8-2.4), not GetScale. Pale floors: darken the dust.
+  Gather colour = row.charge when hue saturation < 0.3. No rim light (no visible change). Marks: crack = Kit.crackDecal
+  (one fitted decal, also Impacts.cracks), stain = acid_pool_a; only where 4 rays find level floor; capped; off in perf mode.
+  Every aura needs a STEADY layer that shows in a random dark-room still; Poisson arcs / glints ride on top.
+- Test in your OWN rojo-built place (stub rig + material strips + a dark box room): S.spawn / S.walk / S.dark helpers
+  (server ModuleScript) + a client cap module (fixed camera, HUD off, freeze at an anim time). Freeze = DevFxHold +
+  TimeScale 0.01 on EVERY workspace.ClientFX copy. Numbers: client workspace attr DevPresence (loop ms + per boss
+  emitters / alive / lights) - one run spawning all kinds, kill each, read the console for [Presence] warnings.
+
 ## Flying props (worked example: Last Stop evac heli, Services/EvacHeli + World/EvacHeli + Modules/HeliPath)
 - Research the real thing first (assets/design/<Prop>/research.md): what it looks / sounds like, how game VFX fake it.
 - Server builds the anchored, no-collide model (ModelStreamingMode Persistent, attr Parts = count) and pivots it only

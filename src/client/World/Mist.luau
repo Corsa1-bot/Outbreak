@@ -9,6 +9,10 @@
 -- Placement data per map (STYLE below): Shared.Config.LastStopMist (maps/LastStop/ls_map.py atmos_data()),
 -- Shared.Config.BlackwellMist (maps/Blackwell/bw_atmos.py: ash only over open ground, the misty wall along the grounds'
 -- edge, gas-lamp halos, dust motes round the camera indoors, thin floor haze in Sub-Level B).
+-- No hard cuts (user 2026-12-19: "u can see the cuts in the vfx"): every ground / floor / forest volume is fitted to the
+-- map by World/FogFit the first time it comes on (re-laid as pieces with smaller / shorter-lived cards round props, each
+-- lifted off its own floor; the same cover and density), and every standing puff fades out as the camera gets inside its
+-- reach (no near-plane slice, no card filling the screen).
 -- Phone budget: everything is distance-culled on a 0.5 s tick, forest/ground emitters are capped to the nearest N,
 -- and the Particles setting turns the whole layer off.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +22,7 @@ local Players = game:GetService("Players")
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Settings = require(script.Parent.Parent.Settings)
 local Look = require(script.Parent.Look)
+local FogFit = require(script.Parent.FogFit)
 
 local Mist = {}
 
@@ -321,6 +326,7 @@ local HALO = flip(Fx.emitter({
 
 -- ---------------------------------------------------------------- holders
 local items = {} -- { part, emitters = {..}, kind, beam? , power? }
+local setFog -- (below)
 local function holder(name, cf, size)
 	local p = Instance.new("Part")
 	p.Name = name
@@ -463,6 +469,67 @@ local function build(D)
 			beam = nil
 		end
 		add("lamp", part, { glow }, { beam = beam, gated = gated, name = name })
+	end
+end
+
+-- ---------------------------------------------------------------- fitting + near fade (World/FogFit)
+local FIT_BUDGET = 0.004 -- s of fitting per 0.5 s tick (a volume not fitted yet waits for the next tick)
+local fitBudget = 0
+local function faded(base: NumberSequence, k: number): NumberSequence
+	local out = {}
+	for _, kp in base.Keypoints do
+		table.insert(out, NumberSequenceKeypoint.new(kp.Time, 1 - (1 - kp.Value) * k, kp.Envelope * k))
+	end
+	return NumberSequence.new(out)
+end
+local function fit(it): boolean
+	if it.fitted then
+		return true
+	end
+	if os.clock() > fitBudget then
+		return false
+	end
+	local pieces = FogFit.fit(it.part, { floorOnly = it.kind == "forest" })
+	it.pieces, it.emitters, it.base, it.fade = {}, {}, {}, {}
+	for _, piece in pieces do
+		local list = {}
+		for _, e in piece:GetChildren() do
+			if e:IsA("ParticleEmitter") then
+				table.insert(list, e)
+				table.insert(it.emitters, e)
+				it.base[e] = e.Transparency
+				it.fade[e] = 1
+			end
+		end
+		-- a small standing (camera-facing) piece fades near the camera: walking through a low puff sliced it with the
+		-- near plane; flat sheets lie under the eye, and a big piece would empty a whole stretch round the player
+		local w, flat = FogFit.reach(piece)
+		local small = math.max(piece.Size.X, piece.Size.Z) <= 3 * w
+		table.insert(it.pieces, { part = piece, emitters = list, reach = w + 1, near = not flat and small and not workspace:GetAttribute("FogFitOff") })
+	end
+	it.fitted = true
+	return true
+end
+-- on / off, and faded by how far inside a card's reach the camera is (4 steps: a new NumberSequence only on a change)
+setFog = function(it, live: boolean, cam: Vector3)
+	if live and not fit(it) then
+		live = false
+	end
+	if not it.pieces then
+		for _, e in it.emitters do
+			e.Enabled = false
+		end
+		return
+	end
+	for _, pc in it.pieces do
+		local k = if live and pc.near then math.round(FogFit.nearK(pc.part, cam, pc.reach) * 4) / 4 else 1
+		for _, e in pc.emitters do
+			e.Enabled = live and k > 0
+			if it.fade[e] ~= k then
+				it.fade[e] = k
+				e.Transparency = if k >= 1 then it.base[e] else faded(it.base[e], k)
+			end
+		end
 	end
 end
 
@@ -615,96 +682,99 @@ function Mist.start()
 	end
 
 	local acc = 0
+	local ticking = false -- (a tick that fits a volume yields over frames inside World/FogFit: no second tick meanwhile)
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
-		if acc < 0.5 then
+		if acc < 0.5 or ticking then
 			return
 		end
 		acc = 0
-		local cam = workspace.CurrentCamera.CFrame.Position
-		-- under a roof the close ash thins to a trace (fallout reads as outside)
-		local indoor = inRoof(D.Roofs, cam)
-		Mist.indoor = indoor
-		if style.inside then
-			Look.inside = indoor
-		end
-		local k = indoor and (style.roofAsh or 0.15) or 1
-		local showroom = game:GetService("Players").LocalPlayer:GetAttribute("Showroom")
-		for _, r in ring do
-			r.part.CFrame = CFrame.new(cam + r.offset)
-			r.e.Rate = r.rate * k
-			-- none in the SHOP's bundle room (UI/BundleRoom sets attr Showroom)
-			r.e.Enabled = on and not showroom and k > 0
-		end
-		for _, m in motes do
-			m.e.Parent.CFrame = CFrame.new(cam + m.offset)
-			m.e.Enabled = on and indoor and not showroom
-		end
-		for _, sh in shafts do
-			local d = (sh.pos - cam).Magnitude
-			sh.beam.Enabled = on and d < RANGE.shaft
-			sh.dust.Enabled = on and d < RANGE.shaftDust
-		end
-		if sift and on and indoor and os.clock() > nextSift then
-			nextSift = os.clock() + 7 + math.random() * 9
-			local a = math.random() * math.pi * 2
-			local r = 4 + math.random() * 9 -- off to one side: in view, never on the lens
-			local at = cam + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
-			local c = ceilingAt(at)
-			if c and c[6] - c[5] < 32 then
-				sift.Parent.CFrame = CFrame.new(at.X, c[6], at.Z)
-				siftCloud:Emit(3)
-				sift.Enabled = true
-				task.delay(0.6 + math.random() * 0.8, function()
-					sift.Enabled = false
-				end)
+		ticking = true
+		local ok, err = pcall(function()
+			local cam = workspace.CurrentCamera.CFrame.Position
+			-- under a roof the close ash thins to a trace (fallout reads as outside)
+			local indoor = inRoof(D.Roofs, cam)
+			Mist.indoor = indoor
+			if style.inside then
+				Look.inside = indoor
 			end
-		end
+			local k = indoor and (style.roofAsh or 0.15) or 1
+			local showroom = game:GetService("Players").LocalPlayer:GetAttribute("Showroom")
+			for _, r in ring do
+				r.part.CFrame = CFrame.new(cam + r.offset)
+				r.e.Rate = r.rate * k
+				-- none in the SHOP's bundle room (UI/BundleRoom sets attr Showroom)
+				r.e.Enabled = on and not showroom and k > 0
+			end
+			for _, m in motes do
+				m.e.Parent.CFrame = CFrame.new(cam + m.offset)
+				m.e.Enabled = on and indoor and not showroom
+			end
+			for _, sh in shafts do
+				local d = (sh.pos - cam).Magnitude
+				sh.beam.Enabled = on and d < RANGE.shaft
+				sh.dust.Enabled = on and d < RANGE.shaftDust
+			end
+			if sift and on and indoor and os.clock() > nextSift then
+				nextSift = os.clock() + 7 + math.random() * 9
+				local a = math.random() * math.pi * 2
+				local r = 4 + math.random() * 9 -- off to one side: in view, never on the lens
+				local at = cam + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+				local c = ceilingAt(at)
+				if c and c[6] - c[5] < 32 then
+					sift.Parent.CFrame = CFrame.new(at.X, c[6], at.Z)
+					siftCloud:Emit(3)
+					sift.Enabled = true
+					task.delay(0.6 + math.random() * 0.8, function()
+						sift.Enabled = false
+					end)
+				end
+			end
 
-		-- indoors only the window views see the outside layers: fewer of them (Blackwell's indoorCap)
-		local cap = indoor and style.indoorCap or CAP
-		if style.underground and cam.Y < style.underground then
-			cap = { forest = 0, ground = 0, ash = 0 }
-		end
-		local power = workspace:GetAttribute("Power") == true
-		for _, it in items do
-			it.d = (it.pos - cam).Magnitude
-		end
-		table.sort(forest, byDist)
-		table.sort(ground, byDist)
-		for i, it in forest do
-			local live = on and i <= cap.forest and it.d < RANGE.forest
-			for _, e in it.emitters do
-				e.Enabled = live
+			-- indoors only the window views see the outside layers: fewer of them (Blackwell's indoorCap)
+			local cap = indoor and style.indoorCap or CAP
+			if style.underground and cam.Y < style.underground then
+				cap = { forest = 0, ground = 0, ash = 0 }
 			end
-		end
-		for i, it in ground do
-			local live = on and i <= cap.ground and it.d < RANGE.ground
-			for _, e in it.emitters do
-				e.Enabled = live
+			local power = workspace:GetAttribute("Power") == true
+			for _, it in items do
+				it.d = (it.pos - cam).Magnitude
 			end
-		end
-		for _, it in items do
-			if it.kind == "ash" or it.kind == "ember" then
-				local live = on and it.d < (it.kind == "ash" and cap.ash or RANGE[it.kind])
-				-- the tile round the camera stays off: its flakes spawn at the lens (one fills the view); the ring covers it
-				local clear = style.tileClear or 24
-				if it.kind == "ash" and math.abs(it.pos.X - cam.X) < clear and math.abs(it.pos.Z - cam.Z) < clear then
-					live = false
-				end
-				for _, e in it.emitters do
-					e.Enabled = live
-				end
-			elseif it.kind == "floor" then
-				it.emitters[1].Enabled = on and it.d < RANGE.floor
-			elseif it.kind == "lamp" then
-				local live = on and it.d < RANGE.lamp and (not it.gated or power)
-				it.emitters[1].Enabled = live
-				if it.beam then
-					it.beam.Enabled = live and it.d > SHAFT_NEAR -- a camera-facing pane reads flat up close
+			table.sort(forest, byDist)
+			table.sort(ground, byDist)
+			fitBudget = os.clock() + FIT_BUDGET
+			for i, it in forest do
+				setFog(it, on and i <= cap.forest and it.d < RANGE.forest, cam)
+			end
+			for i, it in ground do
+				setFog(it, on and i <= cap.ground and it.d < RANGE.ground, cam)
+			end
+			for _, it in items do
+				if it.kind == "ash" or it.kind == "ember" then
+					local live = on and it.d < (it.kind == "ash" and cap.ash or RANGE[it.kind])
+					-- the tile round the camera stays off: its flakes spawn at the lens (one fills the view); the ring covers it
+					local clear = style.tileClear or 24
+					if it.kind == "ash" and math.abs(it.pos.X - cam.X) < clear and math.abs(it.pos.Z - cam.Z) < clear then
+						live = false
+					end
+					for _, e in it.emitters do
+						e.Enabled = live
+					end
+				elseif it.kind == "floor" then
+					setFog(it, on and it.d < RANGE.floor, cam)
+				elseif it.kind == "lamp" then
+					local live = on and it.d < RANGE.lamp and (not it.gated or power)
+					it.emitters[1].Enabled = live
+					if it.beam then
+						it.beam.Enabled = live and it.d > SHAFT_NEAR -- a camera-facing pane reads flat up close
+					end
 				end
 			end
+		end)
+		if not ok then
+			warn("[Mist]", err)
 		end
+		ticking = false
 	end)
 end
 

@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Quality = require(script.Parent.Parent.FX.Quality)
 local Lightning = require(script.Parent.Parent.FX.Lightning)
+local FogFit = require(script.Parent.FogFit)
 
 local LabFX = {}
 
@@ -103,10 +104,26 @@ local function emitter(e: Entry, p: Instance, props: { [string]: any }, list: { 
 	return em
 end
 
+-- the fog volumes World/FogFit re-lays clear of the geometry (no hard cut where a sheet meets a desk / a step / a wall,
+-- user 2026-12-19; same cover + density)
+local FIT = { Fog = true, AisleSheet = true, GasSheet = true, CoolantPool = true, PoolHaze = true }
+
 -- a box of air: the volume cf/size, emitting by its CFrame
 local function box(e: Entry, name: string, cf: CFrame, size: Vector3, props: { [string]: any }, list: { ParticleEmitter }?): ParticleEmitter
 	props.Shape, props.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
-	return emitter(e, holder(e, name, cf, size), props, list)
+	local em = emitter(e, holder(e, name, cf, size), props, list)
+	if FIT[name] then
+		local pieces = FogFit.fit(em.Parent :: BasePart)
+		for i = 2, #pieces do
+			table.insert(e.parts, pieces[i])
+			for _, c in pieces[i]:GetChildren() do
+				if c:IsA("ParticleEmitter") then
+					table.insert(list or e.emitters, c)
+				end
+			end
+		end
+	end
+	return em
 end
 
 local function light(e: Entry, p: Instance, class: string, props: { [string]: any }): Light

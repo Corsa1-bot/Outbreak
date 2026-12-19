@@ -72,10 +72,27 @@ First: `vault/lessons.md` (core) + the Zombies row (lessons/zombies.md + code.md
 ## 5. Test (big work: numbers + one capture per type, then one reviewer pass)
 - Join Blackwell solo, `DevGod`, `NoSpawns` on, spawn the type near you, log its numbers (heals, charge hits, wake
   cause, drop time), one capture of its look and one of its cue. A stand-in look is fine until its model lands.
-- A map BOSS on an existing brain (Map 3, Config/BossLab `from(base, over)`): own `ModelKey` (Models.Zombies.<key>,
-  built from a kit), own BossPose STYLE, client looks branched on `boss:GetAttribute("BossKind")` inside the base's client
-  module, the base's timings + damage untouched. A thrown held prop instead of the gurney = `Throw.Prop / Clip / Half /
+- A map BOSS on an existing brain (Map 3 Night Guard only, Config/BossLab `from(base, over)`): own `ModelKey`, own BossPose
+  STYLE, client looks branched on `BossKind` in the base's client module, the base's timings + damage untouched. Any
+  other new boss gets its OWN brain (user 2026-12-19: re-skins read as "low quality copied abilities"), next section. A thrown held prop instead of the gurney = `Throw.Prop / Clip / Half /
   Height` (server Orderly; the Throw event carries `back` for when the held one reappears). Test in your OWN rojo-built
   place: `tools/tests/lab_stub_rig.luau` (+ a lit room), player parts in CollisionGroup "Players" (else the throw's
   clear-path cast hits your own torso), a server "keeper" that resets range for ranged moves; screen captures lag
   ~0.7-1 s, so fast moves = video_capture + imageio ffmpeg contact sheets.
+
+## 6. A boss's own abilities (Map 3: Chief, Overgrown, Director)
+- Design first: `assets/design/Map3/BOSS_ABILITIES.md` = the 12-boss overlap table + per boss 3 abilities + a phase
+  change (tell >= 0.6 s, dark-readable, never red; counterplay; damage in the old band). No move another boss has.
+- Server `Zombie/Bosses/<Kind>.luau` (`new(ctx)` -> tick / target / pick / died; `pick` runs only when not busy and
+  blocks while it runs: spawn long channels in a task and hold busy with `ctx.act`). Shared: `Bosses/LabKit` (floor,
+  `feet` by ray, players, legs root, shootable props, PlayerWall walls, glide, dev hook, logger). Config row
+  `Module = "<Kind>"` in Config/BossLab; clips in BossPose (`prop_bench` every prop x clip).
+- Client `Boss/<Kind>.luau` routed by Boss/init ("<Kind>.<Event>"), telegraphs in Boss/init TELLS, helpers in
+  `Boss/LabFx` (named attachment points with fallbacks, discs on the floor, beams, edges). Props live in
+  workspace.BossProps (server = hit volumes/attrs, client builds the look from attrs).
+- Dev: workspace `DevBossAbility = "<Kind>:<Ability>"`; `DevBossQuiet = true` stops his own casts + chase for a clean
+  capture. Server prints `[<Kind>] ... HIT <player>` for numbers (get_console_output; _G is not shared with execute_luau).
+- Test cycle without touching the map files: own place built from the worktree, then per code change: stop Play ->
+  save -> close_place -> `lune run tools/tests/place_inject.luau <place> <worktree>` (existing scripts only; new files = rebuild) -> open_place (new
+  studio id) -> Play -> Party Solo -> a client RenderStep eye cam from workspace `EyeCam = "x,y,z|x,y,z"` (HUD +
+  viewmodel off). Stub spaces: an 8-wide hall, a stair to a landing, a raised ring. Count hits per player per cast.

@@ -28,7 +28,7 @@ local LabLift = {}
 
 local RIDE, DWELL = 6, 1.5
 local BRAKE_WINDOW = 20
-local GREEN, RED = Color3.fromRGB(70, 230, 110), Color3.fromRGB(220, 50, 36)
+local GREEN, RED, AMBER = Color3.fromRGB(70, 230, 110), Color3.fromRGB(220, 50, 36), Color3.fromRGB(255, 160, 40)
 
 local level: Model
 local car: Model?
@@ -414,6 +414,15 @@ local function lamps()
 			elseif hook and hooks then
 				local h = hooks:FindFirstChild(hook)
 				open = h ~= nil and h:GetAttribute("Open") == true
+				-- a story door its boss has unlocked (Services/Lab Ready): amber until someone opens it at its panel
+				local tint = if h ~= nil and h:GetAttribute("Ready") == true and not open then AMBER else RED
+				if lamp.Color ~= tint and not open then
+					lamp.Color = tint
+					local l = lamp:FindFirstChildOfClass("PointLight")
+					if l then
+						l.Color = tint
+					end
+				end
 			end
 			if open then
 				done[lamp] = true

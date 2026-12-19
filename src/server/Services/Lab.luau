@@ -73,6 +73,7 @@ local liftPower = false
 local won = false
 local endsAt = 0
 local prompts = {} -- [name] = ProximityPrompt
+local doorState = {} -- [story door hook] = "sealed" | "ready" | "open" (Config/Lab.StoryDoors)
 local serverDoor: { prompt: ProximityPrompt, label: string? }? = nil
 local LabCore: any = nil -- Services/LabCore (S3) or false
 
@@ -189,13 +190,18 @@ local function refreshGoal()
 	elseif stage == "boss10" then
 		text = "THE CONTAINMENT CHIEF HOLDS THE REACTOR ROD"
 	elseif stage == "rod" then
-		goal, text = lyingGoals("Rod"), "TAKE THE REACTOR ROD TO THE CRANE"
+		local lying = lyingGoals("Rod")
+		if doorState.RodBayDoor == "ready" then -- (the Chief is down: the Rod Bay panel first)
+			goal, text = if lying ~= "" then lying .. ",hook:RodBayDoor" else "hook:RodBayDoor", "OPEN THE ROD BAY AT ITS PANEL"
+		else
+			goal, text = lying, "TAKE THE REACTOR ROD TO THE CRANE"
+		end
 	elseif stage == "lower" or stage == "defend" then
 		goal, text = "hook:RodSlot", "HOLD THE CORE"
 	elseif stage == "boss15" then
 		text = "FULL POWER: THE VAULT CELL IS ONLINE"
 	elseif stage == "boss20" then
-		goal, text = "hook:ObsStair", "THE OBSERVATORY IS OPEN"
+		goal, text = "hook:ObsStair", if doorState.ObsStair == "ready" then "OPEN THE OBSERVATORY STAIR AT ITS PANEL" else "THE OBSERVATORY IS OPEN"
 	elseif stage == "keycard" then
 		local lying = lyingGoals("Keycard")
 		goal, text = lying, if lying ~= "" then "PICK UP THE DIRECTOR'S KEYCARD" else "KEEP THE KEYCARD: THE LIFT HAS NO POWER"
@@ -375,6 +381,94 @@ local function openDoor(kind: string, zone: number?)
 	print(("[Lab] %s opens zone %s%s"):format(kind, tostring(opens), if target then "" else " (no door geometry found)"))
 end
 
+-- ---------------------------------------------------------------- the story doors' panels (Config/Lab.StoryDoors)
+-- "sealed" (its boss lives) -> "ready" (amber, the guide marks it, a hold at the panel opens it) -> "open". State attr
+-- Door_<hook> = the step (client LabGuide: a carried rod points at a shut Rod Bay first).
+
+local panels: { [string]: BasePart } = {} -- [hook] = its panel's DoorPanel_<hook> part (Lab.start)
+local function panelPart(hook: string): BasePart?
+	return panels[hook]
+end
+
+local SCREEN = {
+	sealed = { "SEALED", "OVERRIDE LOCKED", Color3.fromRGB(255, 150, 60) },
+	ready = { "READY", "HOLD TO OPEN", Color3.fromRGB(255, 206, 90) },
+	open = { "OPEN", "", Color3.fromRGB(110, 236, 150) },
+}
+local function setDoor(hook: string, s: string)
+	doorState[hook] = s
+	state:SetAttribute("Door_" .. hook, s)
+	local h = LabHooks.one(hook)
+	if h then
+		h:SetAttribute("Ready", if s == "ready" then true else nil)
+	end
+	local cfg = Config.StoryDoors[hook]
+	local pr = prompts["Door_" .. hook]
+	if pr and cfg then
+		pr.Enabled = s ~= "open"
+		pr.ActionText = if s == "ready" then cfg.Open else "SEALED"
+		pr:SetAttribute("Label", pr.ActionText)
+		pr.HoldDuration = if s == "ready" then cfg.Hold else 0
+	end
+	local at = panelPart(hook)
+	local panel = at and at.Parent
+	local look = SCREEN[s]
+	if panel and look then
+		local scr = panel:FindFirstChild("DoorScreen")
+		local g = scr and scr:FindFirstChild("DoorScreen")
+		if g then
+			g.State.Text, g.State.TextColor3 = look[1], look[3]
+			g.Sub.Text, g.Sub.TextColor3 = look[2], look[3]
+		end
+		for _, d in panel:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("PanelStrip") then
+				d.Color = look[3]
+			end
+		end
+	end
+end
+
+-- the door roll: the sounds + dust on every client (World/Lab "DoorRoll")
+local function rollNews(hook: string, up: boolean)
+	local h = LabHooks.one(hook)
+	if h then
+		news({ kind = "DoorRoll", at = LabHooks.floor(h).Position, up = up })
+	end
+end
+
+local function openStory(hook: string, why: string)
+	if doorState[hook] == "open" then
+		return
+	end
+	local cfg = Config.StoryDoors[hook]
+	openDoor(hook, cfg and cfg.Zone)
+	setDoor(hook, "open")
+	rollNews(hook, true)
+	print(("[Lab] story door %s open: %s"):format(hook, why))
+	if hook == "RodBayDoor" then
+		news({ kind = "RodOpen" })
+		say("RodOpen")
+	elseif hook == "ObsStair" then
+		news({ kind = "ObsOpen" })
+		say("ObsOpen")
+	end
+	refreshGoal()
+end
+
+-- its boss fell: the panel wakes (the guide marks it); nobody opening it by the next round start opens it anyway
+local function readyStory(hook: string, why: string)
+	if doorState[hook] ~= "sealed" then
+		return
+	end
+	if not panelPart(hook) then -- (a map built before the panels: the boss's death opens it, as it used to)
+		openStory(hook, why)
+		return
+	end
+	setDoor(hook, "ready")
+	print(("[Lab] story door %s ready: %s"):format(hook, why))
+	refreshGoal()
+end
+
 local function uploadDone(id: string)
 	uploads[id] = 1
 	state:SetAttribute(id, 1)
@@ -475,9 +569,7 @@ end
 local fullPower -- (below)
 
 local function rodOpen(why: string)
-	openDoor("RodBayDoor", 6)
-	news({ kind = "RodOpen" })
-	print("[Lab] the Rod Bay is open: " .. why)
+	openStory("RodBayDoor", why)
 end
 
 local function loadRod(player: Player)
@@ -629,6 +721,7 @@ local function breakout(): boolean
 		giantAlive = false
 		return false
 	end
+	say("Fight") -- (Evac Command: how to kill it; its Delay lets the PA "Breakout" + the reveal land first)
 	trickle()
 	return true
 end
@@ -770,13 +863,13 @@ local function reward(what: string, pos: Vector3?, why: string)
 	elseif what == "Rod" then
 		LabItems.drop("Rod", "Rod", at, why)
 		news({ kind = "Loot", item = "Rod" })
-		rodOpen(why)
+		readyStory("RodBayDoor", why)
 		say("Rod")
 		if uploadsDone() >= 3 then
 			setStage("rod")
 		end
 	elseif what == "Obs" then
-		openDoor("ObsStair", 7)
+		readyStory("ObsStair", why)
 		news({ kind = "Obs" })
 		say("Obs")
 		if stage == "boss15" then
@@ -793,20 +886,72 @@ local function reward(what: string, pos: Vector3?, why: string)
 	end
 end
 
--- Zombies.mapHooks.spot: where a tier's boss comes in (out of the Rod Bay, the biggest tank, the Observatory stair)
-local function bossSpot(tier: number, _kind: string): Vector3?
+-- the round 10 entrance (map3 published review: "round 10 boss in lab map doesnt spawn properly"): the Chief used to pop
+-- into the Server Room 8 studs off a shut Rod Bay shutter, facing it (Zombies faced every map spot at PlayerSpawn, which
+-- lies behind the Rod Bay). Now the shutter rolls up into the wall, he stands in its mouth facing the room, and it rolls
+-- back down behind him (the Seal never moves: the Rod Bay stays shut to players until his rod opens it).
+local function shutterOf(hook: string): Model?
+	local h = LabHooks.one(hook)
+	local target = h and LabHooks.target(h)
+	local leaf = target and target:FindFirstChild("Leaf")
+	local sh = leaf and leaf:FindFirstChild("Shutter")
+	return if sh and sh:IsA("Model") then sh else nil
+end
+
+local function cycleShutter(hook: string, rise: number, hold: number)
+	local sh = shutterOf(hook)
+	local h = LabHooks.one(hook)
+	if not (sh and h) or doorState[hook] ~= "sealed" then
+		return
+	end
+	local rest = sh:GetPivot()
+	local up = h.Size.Y * 0.92
+	local function slide(from: number, to: number, T: number)
+		local t0 = os.clock()
+		while sh.Parent do
+			local a = math.min(1, (os.clock() - t0) / T)
+			local e = a * a * (3 - 2 * a)
+			sh:PivotTo(rest * CFrame.new(0, from + (to - from) * e, 0))
+			if a >= 1 then
+				break
+			end
+			task.wait()
+		end
+	end
+	rollNews(hook, true)
+	slide(0, up, rise)
+	task.wait(hold)
+	if doorState[hook] == "sealed" then
+		rollNews(hook, false)
+		slide(up, 0, rise + 0.4)
+	end
+	sh:PivotTo(rest) -- (exactly home: Unlocks rolls it from where it rests when the door finally opens)
+end
+
+-- Zombies.mapHooks.spot: where a tier's boss comes in (out of the Rod Bay, the biggest tank, the Observatory stair) +
+-- the point he faces (nil = PlayerSpawn)
+local function bossSpot(tier: number, _kind: string): (Vector3?, Vector3?)
 	local kind = Config.BossSpawn[tier]
 	local hook = kind and LabHooks.one(kind)
 	if not hook then
-		return nil
+		return nil, nil
 	end
 	if kind == "TankBig" then
 		hook:SetAttribute("Broken", true) -- (the map / LabCore shatter it)
 	end
 	-- a story door's LookVector points INTO the zone it opens (HOOKS.md): the boss comes out on the near side; a tank
 	-- faces where it bursts. Clear of the hook's own depth (TankBig is 20 deep).
+	local base = LabHooks.floor(hook)
+	if kind == "RodBayDoor" then
+		local E = Config.ChiefEntrance
+		if doorState.RodBayDoor == "sealed" and shutterOf(kind) then
+			task.spawn(cycleShutter, kind, E.Rise, E.Hold)
+			task.wait(E.Rise * 0.85) -- (he appears as the shutter clears his head)
+		end
+		return (base * CFrame.new(0, 0, E.Out)).Position, (base * CFrame.new(0, 0, E.Out + 30)).Position
+	end
 	local out = hook.Size.Z / 2 + 7
-	return (LabHooks.floor(hook) * CFrame.new(0, 0, if kind == "TankBig" then -out else out)).Position
+	return (base * CFrame.new(0, 0, if kind == "TankBig" then -out else out)).Position, nil
 end
 
 -- ---------------------------------------------------------------- the round hooks (Match)
@@ -816,6 +961,11 @@ function Lab.roundStart(round: number)
 	end
 	LabContainment.round(round)
 	coreCall("setRound", round)
+	for hook in Config.StoryDoors do -- (a READY story door nobody opened: it opens now, never a soft lock)
+		if doorState[hook] == "ready" then
+			openStory(hook, ("round %d start, nobody opened it"):format(round))
+		end
+	end
 	if round == Config.FinalRound and not liftPower and stage ~= "breakout" then
 		print("[Lab] round 25: the breakout")
 	end
@@ -907,6 +1057,9 @@ function Lab.reset()
 	for _, z in Config.Sealed do
 		Unlocks.lockZone(z, true)
 	end
+	for hook in Config.StoryDoors do
+		setDoor(hook, "sealed")
+	end
 	if serverDoor then
 		serverDoor.prompt:SetAttribute("Label", "NEEDS BACKUP POWER")
 	end
@@ -977,6 +1130,7 @@ local function devStep(step: string, p: Player)
 		end
 	elseif step == "rod" and not given.Rod then
 		reward("Rod", nil, "DevLab")
+		rodOpen("DevLab")
 		devGive(p, "Rod", "Rod")
 		if stage ~= "rod" then
 			setStage("rod")
@@ -985,6 +1139,7 @@ local function devStep(step: string, p: Player)
 		fullPower("DevLab")
 	elseif step == "obs" and not given.Obs then
 		reward("Obs", nil, "DevLab")
+		openStory("ObsStair", "DevLab")
 	elseif step == "keycard" and not given.Keycard then
 		reward("Keycard", nil, "DevLab")
 		devGive(p, "Keycard", "Keycard")
@@ -1125,6 +1280,26 @@ function Lab.start()
 	end
 	prompt("Crane", LabHooks.one("RodLoad"), { action = "LOAD THE REACTOR ROD", object = "ROD CRANE", hold = Config.Rod.LoadHold }, loadRod)
 	prompt("Lift", LabHooks.one("LiftKeySlot"), { action = "THE LIFT HAS NO POWER", object = "FREIGHT LIFT", hold = Config.Lift.InsertHold }, insertKeycard)
+	-- the story doors' panels (Build/LabRework doorPanel, attr PanelFor): SEALED says who opens it, READY opens it
+	for _, d in level:GetDescendants() do
+		local hook = d:IsA("BasePart") and d:GetAttribute("PanelFor")
+		if hook and Config.StoryDoors[hook] then
+			panels[hook] = d
+		end
+	end
+	for hook, cfg in Config.StoryDoors do
+		prompt("Door_" .. hook, panels[hook], { action = "SEALED", object = cfg.Name, reach = 8 }, function(player)
+			if not playing() or not Survivors.standing(player) then
+				return
+			end
+			if doorState[hook] == "ready" then
+				openStory(hook, "opened at its panel by " .. player.Name)
+			elseif doorState[hook] == "sealed" then
+				need(player, cfg.Sealed)
+			end
+		end)
+		setDoor(hook, "sealed")
+	end
 
 	-- the Server Room door: a normal buyable, sealed (Unlocks.lockZone) until backup power
 	local buyables = level:FindFirstChild("Buyables")

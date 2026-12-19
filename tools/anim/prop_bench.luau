@@ -33,8 +33,10 @@ local PROPS = {
 }
 local CLIPS = {
 	NightGuard = { Move = 2, Smash = 2, Slam = 2.4, ThrowBaton = 4, Lunge = 1.9, Roar = 3, Hit = 0.6, Stun = 2 }, -- (no Sweep: Orderly brain)
-	ContainmentChief = { Move = 2, Smash = 2, Sweep = 1.8, Spit = 1.6, Summon = 2.5, Roar = 3, Hit = 0.6 },
-	Director = { Move = 2, Smash = 2, Sweep = 1.8, Hook = 4, Haul = 2.4, Recall = 1.6, Quake = 2.4, Roar = 3, Hit = 0.6 },
+	-- (their own ability clips since 2026-12-19, Zombie/Bosses/Chief + Director; Ground buries the cable tip on purpose)
+	ContainmentChief = { Move = 2, Smash = 2, Sweep = 1.8, ChiefDeploy = 1.6, ChiefSpray = 3.1, ChiefVent = 1.9, ChiefRupture = 2.4,
+		Roar = 3, Hit = 0.6, Stun = 2 },
+	Director = { Move = 2, Smash = 2, Sweep = 1.8, Command = 1.4, Ground = 1.2, Rise = 0.8, Record = 1.3, Rip = 2.6, Roar = 3, Hit = 0.6 },
 }
 local asset = KIT.Assets[rig.model] or error("no kit " .. rig.model)
 local groups = {}

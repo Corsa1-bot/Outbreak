@@ -11,7 +11,8 @@
 -- clip's speech envelope; voice starts at 0.22 s after the squelch); Words = the spoken stretches (speaker waves);
 -- VoiceEnd = the last word; Delay = s after its trigger (lets the toast / boss death / lever land first); SkipIf =
 -- { workspace attr = value }: dropped if that holds when its turn comes (a stale call).
--- Map 3 (The Lab) PA lines join as Lab<key> (Config/Lab.PA, subtitle-only until voiced) at the end of this file.
+-- Map 3 (The Lab): the Lab<key> lines below (Evac Command + the lab PA, Label = "PA"; script assets/design/Map3/RADIO.md,
+-- clips tools/vo/out/RadioLab*.ogg); any Config/Lab.PA key without one joins subtitle-only at the end of this file.
 local Radio = {
 	MaxWait = 16, -- a call that waited longer than this in the queue is dropped (it would be out of date)
 	Lines = {
@@ -309,6 +310,65 @@ local Radio = {
 			Words = { { 0.22, 2.53 }, { 2.95, 3.89 } },
 			VoiceEnd = 3.89,
 		},
+		-- ---------------------------------------------------------------- Map 3 THE LAB (Services/Lab say / RoundPA)
+		-- Evac Command: round 1 (UI/RoundIntro, instead of Last Stop's call)
+		LabIntro = { Sound = "RadioLabIntro", Chunks = { { 0.22, "Evac Command. You're in the lab under Blackwell." }, { 3.67, "The lift out needs power... start with the coolant cells." } }, Words = { { 0.22, 1.21 }, { 1.61, 3.26 }, { 3.67, 6.46 } }, VoiceEnd = 6.5 },
+		-- the lab PA: round 1 start, after the intro (Config/Lab.RoundPA)
+		LabNominal = { Sound = "RadioLabNominal", Label = "PA", Delay = 0.8, Chunks = { { 0.22, "Containment nominal. Coolant reserves low." }, { 3.8, "Recover three coolant cells." } }, Words = { { 0.22, 1.45 }, { 1.92, 3.32 }, { 3.8, 5.68 } }, VoiceEnd = 5.72 },
+		-- Evac Command: the 3rd coolant cell in the rig
+		LabCells = { Sound = "RadioLabCells", Delay = 1.2, Chunks = { { 0.22, "That's three cells in the rig." }, { 2.17, "Throw the backup switch right beside it." } }, Words = { { 0.22, 1.73 }, { 2.17, 4.12 } }, VoiceEnd = 4.16 },
+		-- Evac Command: the backup switch thrown
+		LabBackup = { Sound = "RadioLabBackup", Delay = 2.0, Chunks = { { 0.22, "Lights are back. The server room door will open for you now." } }, Words = { { 0.22, 1.03 }, { 1.47, 3.67 } }, VoiceEnd = 3.72 },
+		-- Evac Command: the Night Guard's access code picked up
+		LabCode = { Sound = "RadioLabCode", Delay = 1.0, Chunks = { { 0.22, "That's the guard's access code." }, { 2.17, "Take it to the server terminals and start the uploads." } }, Words = { { 0.22, 1.75 }, { 2.17, 4.76 } }, VoiceEnd = 4.8 },
+		-- Evac Command: upload 1/3 done
+		LabUpload1 = { Sound = "RadioLabUpload1", Delay = 0.8, Chunks = { { 0.22, "First upload's in. Two terminals to go." } }, Words = { { 0.22, 1.34 }, { 1.79, 3.1 } }, VoiceEnd = 3.15 },
+		-- Evac Command: upload 2/3 done
+		LabUpload2 = { Sound = "RadioLabUpload2", Delay = 0.8, Chunks = { { 0.22, "Second one's done. One more." } }, Words = { { 0.22, 1.42 }, { 1.88, 2.58 } }, VoiceEnd = 2.62 },
+		-- Evac Command: upload 3/3 done
+		LabRing = { Sound = "RadioLabRing", Delay = 1.2, Chunks = { { 0.22, "All three uploads are in. Next it wants the reactor rod..." }, { 3.94, "and the Containment Chief is carrying it." } }, Words = { { 0.22, 1.56 }, { 2.0, 3.68 }, { 3.94, 5.75 } }, VoiceEnd = 5.8 },
+		-- Evac Command: the Containment Chief dies (the Rod Bay panel goes READY)
+		LabRod = { Sound = "RadioLabRod", Delay = 3.0, Chunks = { { 0.22, "The Chief's down." }, { 1.53, "Grab the reactor rod, then open the Rod Bay at its panel." } }, Words = { { 0.22, 1.1 }, { 1.53, 2.76 }, { 2.97, 4.62 } }, VoiceEnd = 4.67 },
+		-- Evac Command: the Rod Bay rolled open at its panel
+		LabRodOpen = { Sound = "RadioLabRodOpen", Delay = 1.5, Chunks = { { 0.22, "Rod Bay's open. Get that rod up to the crane on the top ring." } }, Words = { { 0.22, 1.18 }, { 1.62, 3.83 } }, VoiceEnd = 3.88 },
+		-- the lab PA: the rod loaded at the crane
+		LabLower = { Sound = "RadioLabLower", Label = "PA", Delay = 0.8, Chunks = { { 0.22, "Rod lowering. Hold the core until the reactor stabilises." } }, Words = { { 0.22, 1.1 }, { 1.57, 4.22 } }, VoiceEnd = 4.26 },
+		-- Evac Command: full power
+		LabFull = { Sound = "RadioLabFull", Delay = 2.0, Chunks = { { 0.22, "Full power! The Vault Cell's live..." }, { 2.14, "and something in the big tank just woke up." } }, Words = { { 0.22, 1.01 }, { 1.44, 4.48 } }, VoiceEnd = 4.58 },
+		-- Evac Command: the Overgrown dies (the Observatory stair panel goes READY)
+		LabObs = { Sound = "RadioLabObs", Delay = 3.0, Chunks = { { 0.22, "The thing from the tank is dead, and the observatory stair unlocked." }, { 4.22, "Open it at its panel." } }, Words = { { 0.22, 1.72 }, { 1.97, 3.79 }, { 4.22, 5.45 } }, VoiceEnd = 5.49 },
+		-- Evac Command: the Observatory stair rolled open
+		LabObsOpen = { Sound = "RadioLabObsOpen", Delay = 1.5, Chunks = { { 0.22, "You're into the observatory. The Director runs this place..." }, { 3.94, "and he holds the lift keycard." } }, Words = { { 0.22, 1.87 }, { 2.31, 3.76 }, { 3.94, 5.4 } }, VoiceEnd = 5.44 },
+		-- the lab PA: the Director rips the reactor cables
+		LabCut = { Sound = "RadioLabCut", Label = "PA", Delay = 1.0, Chunks = { { 0.22, "Reactor cables severed. Containment field on backup." } }, Words = { { 0.22, 1.67 }, { 2.13, 3.89 } }, VoiceEnd = 3.93 },
+		-- Evac Command: the Director's keycard picked up
+		LabKeycard = { Sound = "RadioLabKeycard", Delay = 1.0, Chunks = { { 0.22, "You've got his keycard. But the lift has no power..." }, { 3.01, "the column is draining all of it." } }, Words = { { 0.22, 1.4 }, { 1.83, 4.83 } }, VoiceEnd = 4.87 },
+		-- the lab PA: round 19 start
+		LabClamp1 = { Sound = "RadioLabClamp1", Label = "PA", Delay = 0.8, Chunks = { { 0.22, "Warning. Restraint failure. Five of six holding." } }, Words = { { 0.22, 0.79 }, { 1.23, 2.45 }, { 2.91, 4.4 } }, VoiceEnd = 4.48 },
+		-- the lab PA: round 21 start
+		LabReroute = { Sound = "RadioLabReroute", Label = "PA", Delay = 0.8, Chunks = { { 0.22, "Lift power rerouted. Containment priority overridden." } }, Words = { { 0.22, 1.62 }, { 2.09, 4.16 } }, VoiceEnd = 4.23 },
+		-- the lab PA: round 22 start
+		LabClamp3 = { Sound = "RadioLabClamp3", Label = "PA", Delay = 0.8, Chunks = { { 0.22, "Restraint failure. Three of six holding." } }, Words = { { 0.22, 1.45 }, { 1.94, 3.38 } }, VoiceEnd = 3.45 },
+		-- the lab PA: round 23 start
+		LabEvacuate = { Sound = "RadioLabEvacuate", Label = "PA", Delay = 0.8, Chunks = { { 0.22, "Containment critical. All personnel, evacuate." } }, Words = { { 0.22, 1.51 }, { 1.98, 2.93 }, { 3.17, 3.96 } }, VoiceEnd = 4.0 },
+		-- the lab PA: round 24 start
+		LabClamp5 = { Sound = "RadioLabClamp5", Label = "PA", Delay = 0.8, Chunks = { { 0.22, "One restraint holding." } }, Words = { { 0.22, 1.72 } }, VoiceEnd = 1.79 },
+		-- the lab PA: round 25 start
+		LabBreakout = { Sound = "RadioLabBreakout", Label = "PA", Delay = 0.8, Chunks = { { 0.22, "Containment failure. Subject Zero is loose." } }, Words = { { 0.22, 1.49 }, { 1.97, 3.65 } }, VoiceEnd = 3.7 },
+		-- Evac Command: the breakout runs (LabCore.breakout)
+		LabFight = { Sound = "RadioLabFight", Delay = 6.0, Chunks = { { 0.22, "It's loose! Shoot the chain anchors on the middle ring..." }, { 3.42, "then drop the rod on it." } }, Words = { { 0.22, 0.9 }, { 1.34, 3.22 }, { 3.42, 4.55 } }, VoiceEnd = 4.59 },
+		-- Evac Command: Subject Zero dies
+		LabLiftPower = { Sound = "RadioLabLiftPower", Delay = 2.5, Chunks = { { 0.22, "It's down! The lift's got power. Keycard in, and everybody on!" } }, Words = { { 0.22, 0.93 }, { 1.38, 2.57 }, { 3.0, 4.84 } }, VoiceEnd = 4.88 },
+		-- the lab PA: a containment breach (r16-24)
+		LabBreach = { Sound = "RadioLabBreach", Label = "PA", Delay = 0.8, Chunks = { { 0.22, "Containment breach. Specimen release detected." } }, Words = { { 0.22, 1.38 }, { 1.86, 3.62 } }, VoiceEnd = 3.67 },
+		-- Evac Command: round 3 start
+		LabAmb3 = { Sound = "RadioLabAmb3", Delay = 6.0, Chunks = { { 0.22, "Hear that heartbeat? It's coming from the core." }, { 3.35, "Don't hang around the glass." } }, Words = { { 0.22, 1.15 }, { 1.6, 2.92 }, { 3.35, 4.7 } }, VoiceEnd = 4.75 },
+		-- Evac Command: round 8 start
+		LabAmb8 = { Sound = "RadioLabAmb8", Delay = 6.0, Chunks = { { 0.22, "We're watching the lab feed." }, { 2.01, "Whatever's in that column is watching you back." } }, Words = { { 0.22, 1.56 }, { 2.01, 4.11 } }, VoiceEnd = 4.15 },
+		-- Evac Command: round 12 start
+		LabAmb12 = { Sound = "RadioLabAmb12", Delay = 6.0, Chunks = { { 0.22, "Keep moving." }, { 1.39, "Every round you're down there, containment slips a little more." } }, Words = { { 0.22, 0.95 }, { 1.39, 2.57 }, { 2.76, 4.29 } }, VoiceEnd = 4.34 },
+		-- Evac Command: round 17 start
+		LabAmb17 = { Sound = "RadioLabAmb17", Delay = 6.0, Chunks = { { 0.22, "Those restraints won't hold forever." }, { 2.57, "When it breaks out, you'll need everything you've got." } }, Words = { { 0.22, 2.13 }, { 2.57, 3.43 }, { 3.63, 4.98 } }, VoiceEnd = 5.02 },
 	},
 	-- the 3/4 call by the missing piece
 	LastBy = { Core = "LastCore", Seal = "LastSeal", Blade = "LastPart", Chip = "LastPart" },
@@ -321,7 +381,9 @@ local Radio = {
 }
 
 for key, text in require(script.Parent.Lab).PA do
-	Radio.Lines["Lab" .. key] = require(script.Parent.Lab).paLine(text)
+	if not Radio.Lines["Lab" .. key] then
+		Radio.Lines["Lab" .. key] = require(script.Parent.Lab).paLine(text)
+	end
 end
 
 return Radio

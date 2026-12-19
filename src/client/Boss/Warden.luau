@@ -47,6 +47,59 @@ local WHITEHOT = Color3.fromRGB(255, 226, 180)
 local IRON = Color3.fromRGB(58, 56, 54)
 local LINK = Color3.fromRGB(78, 76, 74)
 local BRASSC = Color3.fromRGB(176, 141, 72)
+-- THE DIRECTOR (Map 3 round 20, BossKind "Director") runs this brain with his own looks (cold reactor cyan, never warm or
+-- red): his gates are containment shutters (the client ghost + the line), his "chain" is the reactor cable he ripped
+-- out (KeyRing group = a coiled cable + grab clamp), sparks are cyan, his phase 3 is the CABLE RIP (Services/Lab cuts
+-- the power on it). Map 2's Warden is untouched (every branch is `isDir(boss)`).
+local REACTOR = Color3.fromRGB(34, 220, 255)
+local ICE = Color3.fromRGB(214, 248, 255)
+local CYANDIM = Color3.fromRGB(40, 150, 200)
+local CABLE = Color3.fromRGB(30, 32, 36)
+local SHUTTER = Color3.fromRGB(92, 98, 106)
+local HAZARD = Color3.fromRGB(214, 164, 23)
+
+local function isDir(b): boolean
+	return typeof(b) == "Instance" and b:GetAttribute("BossKind") == "Director"
+end
+
+-- cyan electric sparks (upright spark streaks flying apart, falling, white core -> cyan -> deep blue): his "sparks"
+local zaps = Kit.emitter({
+	Texture = TEX.spark,
+	Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, ICE), ColorSequenceKeypoint.new(0.4, REACTOR),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 90, 170)) }),
+	LightEmission = 1, LightInfluence = 0,
+	Size = NumberSequence.new(0.22, 0.06),
+	Squash = NumberSequence.new(-0.8),
+	Orientation = Enum.ParticleOrientation.VelocityParallel,
+	Rotation = NumberRange.new(90),
+	Lifetime = NumberRange.new(0.25, 0.55),
+	Speed = NumberRange.new(10, 26),
+	SpreadAngle = Vector2.new(55, 55),
+	Acceleration = Vector3.new(0, -60, 0),
+	Drag = 1.2,
+	Brightness = 2,
+})
+-- the hot cyan flash core of a zap (round flare, first frames only)
+local zapFlare = Kit.emitter({
+	Texture = TEX.flare,
+	Color = ColorSequence.new(ICE, REACTOR),
+	LightEmission = 1, LightInfluence = 0,
+	Size = Kit.seq(0, 3.5, 1, 0.8),
+	Transparency = Kit.seq(0, 0.1, 1, 1),
+	Lifetime = NumberRange.new(0.1, 0.16),
+	Speed = NumberRange.new(0),
+	Rotation = NumberRange.new(0, 360),
+})
+-- a burst of his sparks (+ a flare at the core) at pos, thrown along d (culled far away)
+local function zap(pos: Vector3, d: Vector3, n: number, flareToo: boolean?)
+	if not Kit.near(pos, 160) then
+		return
+	end
+	Fx.burst(zaps, pos, d.Magnitude > 1e-3 and d.Unit or Vector3.yAxis, n)
+	if flareToo then
+		Fx.burst(zapFlare, pos, Vector3.yAxis, 1)
+	end
+end
 
 local grit = Kit.emitter({
 	Texture = TEX.needle,
@@ -145,9 +198,33 @@ Warden.GatePush = push
 
 
 -- ---------------------------------------------------------------- lockdown
-local function ghostGate(cf: CFrame, width: number, height: number): Model
+local function ghostGate(cf: CFrame, width: number, height: number, shutter: boolean?): Model
 	local m = Instance.new("Model")
 	m.Name = "GateGhost"
+	if shutter then
+		-- the Director's containment shutter: stacked steel slats, a hazard-striped foot bar
+		local slat, gap = 1.1, 0.12
+		local k = math.max(2, math.floor((height - 0.6) / (slat + gap)))
+		for i = 0, k - 1 do
+			local p = Instance.new("Part")
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.Size = Vector3.new(width - 0.2, slat, 0.22)
+			p.Color, p.Material = SHUTTER:Lerp(Color3.new(0, 0, 0), (i % 2) * 0.12), Enum.Material.DiamondPlate
+			p.CFrame = cf * CFrame.new(0, 0.6 + (i + 0.5) * (slat + gap), 0)
+			p.Parent = m
+		end
+		local n = math.max(2, math.floor(width / 1.4))
+		for i = 0, n - 1 do
+			local p = Instance.new("Part")
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.Size = Vector3.new((width - 0.2) / n, 0.55, 0.28)
+			p.Color, p.Material = i % 2 == 0 and HAZARD or Color3.fromRGB(24, 24, 24), Enum.Material.SmoothPlastic
+			p.CFrame = cf * CFrame.new(-(width - 0.2) / 2 + (i + 0.5) * (width - 0.2) / n, 0.3, 0)
+			p.Parent = m
+		end
+		m.Parent = Fx.folder
+		return m
+	end
 	local n = math.max(2, math.floor(width / 1.05))
 	for i = 0, n do
 		local p = Instance.new("Part")
@@ -174,7 +251,26 @@ function Warden.LockWarn(e)
 	local tip = club and club:FindFirstChild("KeyTip")
 	local keys = own and (own:FindFirstChild("KeyRing") or own:FindFirstChild("Keyring", true))
 	local keyPart = keys and (keys:IsA("BasePart") and keys or keys:FindFirstChildWhichIsA("BasePart")) or club or (own and own:FindFirstChild("RightHand"))
-	if keyPart then
+	local D = isDir(b)
+	if D then
+		-- the Director: one containment klaxon blast, his cable's coupling spits as he raises it (no keys)
+		local root = own and own:FindFirstChild("HumanoidRootPart")
+		if root then
+			Kit.sound("VaultAlarm", root, 200, 24, 0.9)
+		end
+		local at = tip and tip.Parent and tip or nil
+		for i = 0, 3 do
+			task.delay(i * lead / 4, function()
+				local pos = at and at.WorldPosition or (keyPart and keyPart.Position)
+				if pos then
+					zap(pos, Vector3.yAxis, 4, true)
+					if i % 2 == 0 then
+						Kit.sound("ArcZap", pos, 100, 10, 0.9)
+					end
+				end
+			end)
+		end
+	elseif keyPart then
 		Kit.sound("WardenKeysRaise", keyPart, 120, 10)
 		for i = 0, 3 do
 			task.delay(i * lead / 4, function()
@@ -192,11 +288,11 @@ function Warden.LockWarn(e)
 		local n = math.max(3, math.floor(w / 1.6))
 		for i = 0, n - 1 do
 			local x = -w / 2 + (i + 0.5) * w / n
-			local p = Kit.part("GateDash", Vector3.new(w / n * 0.55, 0.05, 0.5), cf * CFrame.new(x, 0.07, 0), AMBER, Enum.Material.Neon)
+			local p = Kit.part("GateDash", Vector3.new(w / n * 0.55, 0.05, 0.5), cf * CFrame.new(x, 0.07, 0), D and REACTOR or AMBER, Enum.Material.Neon)
 			p.Transparency = 1
 			table.insert(dashes, p)
 		end
-		local strip = Kit.part("GateStrip", Vector3.new(w, 0.04, 2.2), cf * CFrame.new(0, 0.05, 0), Color3.fromRGB(20, 8, 4))
+		local strip = Kit.part("GateStrip", Vector3.new(w, 0.04, 2.2), cf * CFrame.new(0, 0.05, 0), D and Color3.fromRGB(4, 10, 16) or Color3.fromRGB(20, 8, 4))
 		strip.Transparency = 1
 		-- the ceiling track: screech, sparks, grit pouring down the line
 		local top = cf * CFrame.new(0, h, 0)
@@ -206,13 +302,13 @@ function Warden.LockWarn(e)
 		g1.Parent = gHost
 		g1.Enabled = true
 		-- a ghost of the gate creeping down out of the dark
-		local ghost = ghostGate(cf * CFrame.new(0, h * 0.85, 0), w, h)
+		local ghost = ghostGate(cf * CFrame.new(0, h * 0.85, 0), w, h, D)
 		local lamps = Room.grab(cf.Position, w / 2 + 18)
 		local t0 = os.clock()
 		Room.drive(lamps, function(s)
 			local k = math.clamp((os.clock() - t0) / lead, 0, 1)
 			s.light.Brightness = s.base * (1 - 0.45 * k ^ 1.5)
-			s.light.Color = s.color:Lerp(AMBER, 0.8 * k)
+			s.light.Color = s.color:Lerp(D and REACTOR or AMBER, 0.8 * k)
 		end)
 		local lastSpark = 0
 		Kit.timeline(lead + 0.2, function(u, t)
@@ -226,7 +322,11 @@ function Warden.LockWarn(e)
 			if t - lastSpark > 0.18 - 0.12 * k then
 				lastSpark = t
 				local x = rng:NextNumber(-w / 2, w / 2)
-				Kit.sparks((top * CFrame.new(x, -0.3, 0)).Position, 2, Vector3.new(0, -1, 0), 10, 0.8)
+				if D then -- (the shutter track arcs: cyan sparks raining off it)
+					zap((top * CFrame.new(x, -0.3, 0)).Position, Vector3.new(0, -1, 0), 3, k > 0.6 and rng:NextNumber() < 0.3)
+				else
+					Kit.sparks((top * CFrame.new(x, -0.3, 0)).Position, 2, Vector3.new(0, -1, 0), 10, 0.8)
+				end
 			end
 		end, function()
 			for _, p in dashes do
@@ -254,6 +354,7 @@ function Warden.Slam(e)
 		local h = block and block.Size.Y or 12
 		local w = block and block.Size.X or 20
 		local drop = gate:GetAttribute("Drop") or 0.22
+		local D = isDir(e.boss)
 		gate:PivotTo(final * CFrame.new(0, h * 0.6, 0))
 		Kit.timeline(drop, function(u)
 			gate:PivotTo(final * CFrame.new(0, h * 0.6 * (1 - u * u), 0))
@@ -269,12 +370,20 @@ function Warden.Slam(e)
 				Fx.burst(dust, at, -final.LookVector, 3)
 			end
 			for _ = 1, 4 do
-				Kit.sparks((final * CFrame.new(rng:NextNumber(-w / 2, w / 2), 0.2, 0)).Position, 2, Vector3.new(0, 1, 0), 18, 0.9)
+				local sp = (final * CFrame.new(rng:NextNumber(-w / 2, w / 2), 0.2, 0)).Position
+				if D then
+					zap(sp, Vector3.new(0, 1, 0), 5)
+				else
+					Kit.sparks(sp, 2, Vector3.new(0, 1, 0), 18, 0.9)
+				end
+			end
+			if D then -- (the shutter seals: a hard electric lock-shut)
+				Kit.sound("ElecZap", foot, 140, 14, 0.8, 0.7)
 			end
 			DustPuff.sift(foot) -- plaster off the ceiling over the gate (user pick 2026-12-14)
 			local f = Kit.floor(foot, 6)
 			Kit.chunks(foot, 8, 0.7, f and f.Instance.Color or Color3.fromRGB(90, 86, 80), f and f.Instance:IsA("BasePart") and f.Instance.Material or Enum.Material.Concrete)
-			Kit.flash(foot + Vector3.new(0, 2, 0), Color3.fromRGB(255, 200, 150), 2.4, 16, 0.3)
+			Kit.flash(foot + Vector3.new(0, 2, 0), D and ICE or Color3.fromRGB(255, 200, 150), 2.4, 16, 0.3)
 			Room.flicker(foot, 40, 0.8, 0.9)
 			local k = Kit.felt(foot, 45)
 			if k > 0 then
@@ -294,6 +403,9 @@ function Warden.Lift(e)
 			local block = gate:FindFirstChild("Block")
 			local h = block and block.Size.Y or 12
 			Kit.sound("GateLift", final.Position, 140, 12)
+			if isDir(e.boss) then -- (the shutter's hydraulics let go)
+				Kit.sound("VaultHiss", final.Position, 70, 8, 1.1, 0.8)
+			end
 			local gHost = Kit.host(final * CFrame.new(0, h, 0), 1.5, Vector3.new(block and block.Size.X or 10, 0.2, 0.8))
 			local g1 = grit:Clone()
 			g1.Parent = gHost
@@ -394,11 +506,45 @@ local function placeRing(h, centre: Vector3, up: Vector3, along: Vector3)
 		x = x.Magnitude > 1e-3 and x or Vector3.xAxis
 	end
 	h.ring.CFrame = CFrame.fromMatrix(centre, x.Unit, y) * CFrame.new(-h.centre)
-	return centre + y * 1.75 -- (where the chain meets its clip)
+	return centre + y * (h.clipOff or 1.75) -- (where the chain meets its clip; the Director's coil is smaller)
 end
 
 -- the chain: links laid end to end from a to b, every other one turned a quarter (sag = studs it dips at the middle)
+-- the Director's reactor cable instead: a few thick dark cylinders on the same sagging curve (no links), overlapping
+local function drawCable(h, a: Vector3, b: Vector3, sag: number)
+	local len = (b - a).Magnitude
+	local n = math.clamp(math.ceil(len / 2.2), 1, 40)
+	local prev = a
+	for i = 1, math.max(n, #h.links) do
+		local l = h.links[i]
+		if i <= n then
+			if not l then
+				l = Kit.part("CableSeg", Vector3.new(1, 0.34, 0.34), CFrame.new(), CABLE, Enum.Material.Rubber)
+				l.Shape = Enum.PartType.Cylinder
+				h.links[i] = l
+			end
+			local s = i / n
+			local p = a:Lerp(b, s) - Vector3.new(0, sag * 4 * s * (1 - s), 0)
+			local seg = (p - prev).Magnitude
+			if seg > 1e-3 then
+				l.Size = Vector3.new(seg + 0.14, 0.34, 0.34)
+				-- (a cylinder's axis is X: turned a quarter about Y it lies along the look)
+				l.CFrame = CFrame.lookAt((prev + p) / 2, p) * CFrame.Angles(0, math.pi / 2, 0)
+			end
+			l.Transparency = 0
+			prev = p
+		elseif l then
+			l.Transparency = 1
+		end
+	end
+	h.shownLinks = n
+end
+
 local function drawChain(h, a: Vector3, b: Vector3, sag: number)
+	if h.cable then
+		drawCable(h, a, b, sag)
+		return
+	end
 	local len = (b - a).Magnitude
 	local n = math.clamp(math.floor(len / 0.62), 1, 110)
 	local prev = a
@@ -433,16 +579,18 @@ end
 -- follows his aim until he commits, then flashes hot and holds
 local function hookLine(e, h)
 	local boss = e.boss
+	local D = h.cable
+	local markCol, lockCol = D and CYANDIM or RUSTLINE, D and ICE or HOT
 	local root = boss:FindFirstChild("HumanoidRootPart")
 	local length, width, time, commit = e.length or 40, e.width or 3, e.time or 2.6, e.commit or 0.69
-	local strip = Kit.part("HookLane", Vector3.new(width * 1.25, 0.04, length), CFrame.new(), Color3.fromRGB(22, 10, 6))
+	local strip = Kit.part("HookLane", Vector3.new(width * 1.25, 0.04, length), CFrame.new(), D and Color3.fromRGB(4, 10, 16) or Color3.fromRGB(22, 10, 6))
 	strip.Transparency = 1
 	local n = math.max(4, math.floor(length / 1.6))
 	local marks = {}
 	for i = 1, n do
 		-- links lying flat: one a long oval (two rails), the next a bar across it
 		local long = i % 2 == 1
-		local p = Kit.part("HookMark", long and Vector3.new(0.5, 0.05, 1.3) or Vector3.new(0.16, 0.05, 1.3), CFrame.new(), RUSTLINE, Enum.Material.Neon)
+		local p = Kit.part("HookMark", long and Vector3.new(0.5, 0.05, 1.3) or Vector3.new(0.16, 0.05, 1.3), CFrame.new(), markCol, Enum.Material.Neon)
 		p.Transparency = 1
 		table.insert(marks, { p = p, i = i, long = long })
 	end
@@ -452,7 +600,7 @@ local function hookLine(e, h)
 	gui.Face, gui.LightInfluence, gui.Brightness, gui.CanvasSize = Enum.NormalId.Top, 0, 2, Vector2.new(256, 256)
 	gui.Parent = endRing
 	local img = Instance.new("ImageLabel")
-	img.Size, img.BackgroundTransparency, img.Image, img.ImageColor3 = UDim2.fromScale(1, 1), 1, TEX.ring, RUSTLINE
+	img.Size, img.BackgroundTransparency, img.Image, img.ImageColor3 = UDim2.fromScale(1, 1), 1, TEX.ring, markCol
 	img.ImageTransparency = 1
 	img.Parent = gui
 	local base = CFrame.lookAt(e.from, e.from + e.dir)
@@ -468,12 +616,12 @@ local function hookLine(e, h)
 		elseif not locked then
 			locked = true
 			for _, m in marks do
-				m.p.Color = HOT
+				m.p.Color = lockCol
 			end
-			img.ImageColor3 = HOT
+			img.ImageColor3 = lockCol
 			local mid = (base * CFrame.new(0, 0.5, -length / 2)).Position
-			Kit.flash(mid, HOT, 1.6, 16, 0.35)
-			Kit.sound("ChainClink", mid, 90, 12, 0.8)
+			Kit.flash(mid, D and REACTOR or HOT, 1.6, 16, 0.35)
+			Kit.sound(D and "ArcZap" or "ChainClink", mid, 90, 12, 0.8)
 		end
 		local k = math.min(1, t / time)
 		local fade = t > time and 1 - (t - time) / 0.3 or 1
@@ -574,9 +722,28 @@ local function reelMe(e)
 	end)
 end
 
+-- small cyan sparks crawling along the Director's live cable while it is out (+ a throttled crackle)
+local function crawl(h, t: number)
+	if not h.cable or (h.shownLinks or 0) < 1 or t - (h.lastCrawl or 0) < 0.07 then
+		return
+	end
+	h.lastCrawl = t
+	local l = h.links[rng:NextInteger(1, h.shownLinks)]
+	if l and l.Transparency < 1 and Kit.near(l.Position, 110) then
+		zap(l.Position + rng:NextUnitVector() * 0.2, Vector3.new(0, 0.4, 0) + rng:NextUnitVector(), 1, rng:NextNumber() < 0.12)
+		if t - (h.lastCrackle or 0) > 0.35 and rng:NextNumber() < 0.4 then
+			h.lastCrackle = t
+			Kit.sound("BoxZap", l.Position, 50, 6, 0.8)
+		end
+	end
+end
+
 local function update(h, t: number, dt: number)
 	local boss = h.boss
 	h.t = t
+	if h.mode ~= "whirl" then
+		crawl(h, t)
+	end
 	local root = boss.Parent and boss:FindFirstChild("HumanoidRootPart")
 	local hand = fist(boss)
 	if not (root and hand) then
@@ -635,7 +802,11 @@ local function update(h, t: number, dt: number)
 				local g = Kit.floor(pos, 10)
 				h.rest = (g and g.Position or Vector3.new(pos.X, e.floor, pos.Z)) + Vector3.new(0, 0.15, 0)
 				h.trail.Enabled = false
-				Kit.sparks(h.rest + Vector3.new(0, 0.3, 0), 6, e.dir + Vector3.new(0, 0.6, 0), 24, 0.6)
+				if h.cable then
+					zap(h.rest + Vector3.new(0, 0.3, 0), e.dir + Vector3.new(0, 0.6, 0), 8, true)
+				else
+					Kit.sparks(h.rest + Vector3.new(0, 0.3, 0), 6, e.dir + Vector3.new(0, 0.6, 0), 24, 0.6)
+				end
 				Fx.burst(puff, h.rest, Vector3.yAxis, 3)
 				Kit.sound("HookLand", h.rest, 120, 12)
 			end
@@ -660,7 +831,12 @@ local function update(h, t: number, dt: number)
 			local g = Kit.floor(body.Position, 8)
 			if g then
 				Fx.burst(puff, g.Position, (to * Vector3.new(1, 0, 1) + Vector3.new(0, 0.6, 0)).Unit, 1)
-				Kit.sparks(g.Position:Lerp(Vector3.new(hand.X, g.Position.Y, hand.Z), 0.3) + Vector3.new(0, 0.2, 0), 1, Vector3.new(0, 0.5, 0), 16, 0.6)
+				local sp = g.Position:Lerp(Vector3.new(hand.X, g.Position.Y, hand.Z), 0.3) + Vector3.new(0, 0.2, 0)
+				if h.cable then
+					zap(body.Position, Vector3.new(0, 0.5, 0), 2) -- (the current still running through them)
+				else
+					Kit.sparks(sp, 1, Vector3.new(0, 0.5, 0), 16, 0.6)
+				end
 			end
 		end
 		if ht > h.catch + h.yank then
@@ -683,7 +859,11 @@ local function update(h, t: number, dt: number)
 			pos = h.from:Lerp(under, s) + Vector3.new(0, 0.15 + 0.8 * math.max(0, s - 0.7) / 0.3 * 2.3, 0)
 			if t - (h.lastDrag or 0) > 0.06 and Kit.near(pos, 100) then
 				h.lastDrag = t
-				Kit.sparks(pos + Vector3.new(0, 0.2, 0), 1, Vector3.new(0, 0.6, 0) + (under - h.from).Unit, 18, 0.5)
+				if h.cable then
+					zap(pos + Vector3.new(0, 0.2, 0), Vector3.new(0, 0.6, 0) + (under - h.from).Unit, 1)
+				else
+					Kit.sparks(pos + Vector3.new(0, 0.2, 0), 1, Vector3.new(0, 0.6, 0) + (under - h.from).Unit, 18, 0.5)
+				end
 			end
 			local clip = placeRing(h, pos, hand - pos, (under - h.from))
 			drawChain(h, hand, clip, 0.6 * (1 - s))
@@ -711,6 +891,11 @@ function Warden.HookWarn(e)
 	endHook(boss)
 	local h = { boss = boss, links = {}, mode = "whirl", t = 0,
 		lag = math.clamp(workspace:GetServerTimeNow() - (boss:GetAttribute("AnimAt") or workspace:GetServerTimeNow()), 0, 0.5) }
+	local D = isDir(boss)
+	if D then
+		-- the Director whirls his coiled reactor cable + clamp (his KeyRing group: coil r ~0.85, the cable meets its top)
+		h.cable, h.clipOff = true, 0.95
+	end
 	hooks[boss] = h
 	hookLine(e, h)
 	h.ring, h.centre = makeRing(boss)
@@ -720,16 +905,18 @@ function Warden.HookWarn(e)
 	a0.Parent, a1.Parent = h.ring, h.ring
 	local tr = Instance.new("Trail")
 	tr.Attachment0, tr.Attachment1 = a0, a1
-	tr.Color = ColorSequence.new(Color3.fromRGB(214, 190, 140), Color3.fromRGB(120, 104, 80))
+	tr.Color = D and ColorSequence.new(Color3.fromRGB(150, 225, 245), Color3.fromRGB(30, 90, 130))
+		or ColorSequence.new(Color3.fromRGB(214, 190, 140), Color3.fromRGB(120, 104, 80))
 	tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
-	tr.Lifetime, tr.LightInfluence, tr.LightEmission = 0.18, 0.6, 0.15
+	tr.Lifetime, tr.LightInfluence, tr.LightEmission = 0.18, D and 0.2 or 0.6, D and 0.5 or 0.15
 	tr.Enabled = false
 	tr.Parent = h.ring
 	h.trail = tr
 	-- sound: the keys jangle as he takes them off his hip; the chain's rattle (rising with the spin)
 	local hip = boss:FindFirstChild("KeyRing") or boss:FindFirstChild("LowerTorso") or root
-	task.delay(math.max(0, 0.35 - h.lag), Kit.sound, "WardenKeysRaise", hip, 120, 10)
-	local rattle = Sfx.loop("ChainRattle", h.ring)
+	-- (the Director: the cable's live buzz instead of the chain's rattle, rising with the spin the same way)
+	task.delay(math.max(0, 0.35 - h.lag), Kit.sound, D and "ArcZap" or "WardenKeysRaise", hip, 120, 10)
+	local rattle = Sfx.loop(D and "ElecBuzz" or "ChainRattle", h.ring)
 	if rattle then
 		rattle.RollOffMinDistance, rattle.RollOffMaxDistance = 10, 110
 		h.rattle, h.rattleVol, h.rattlePitch = rattle, rattle.Volume, rattle.PlaybackSpeed
@@ -750,7 +937,7 @@ function Warden.HookWarn(e)
 			k = math.max(0, (h.k or 0) - (h.t - (h.flyAt or h.t)) * 2)
 		end
 		s.light.Brightness = s.base * (1 - 0.35 * k)
-		s.light.Color = s.color:Lerp(AMBER, 0.45 * k)
+		s.light.Color = s.color:Lerp(D and REACTOR or AMBER, (D and 0.8 or 0.45) * k)
 	end)
 	h.stop = Kit.timeline(30, function(_, t, dt)
 		update(h, t, dt)
@@ -768,7 +955,15 @@ function Warden.Hook(e)
 	h.flyAt = h.t - math.clamp(workspace:GetServerTimeNow() - (e.at or workspace:GetServerTimeNow()), 0, 0.5)
 	h.trail.Enabled = true
 	local hand = fist(e.boss)
-	Kit.sound("ChainThrow", hand or e.from, 140, 14)
+	if h.cable then -- (the cable pays out hissing and crackling)
+		Kit.sound("ChainWhum", hand or e.from, 140, 14, 1.1)
+		Kit.sound("ElecZap", hand or e.from, 120, 12, 1.1, 0.6)
+		if hand then
+			zap(hand, e.dir + Vector3.new(0, 0.4, 0), 6, true)
+		end
+	else
+		Kit.sound("ChainThrow", hand or e.from, 140, 14)
+	end
 	local root = e.boss:FindFirstChild("HumanoidRootPart")
 	if root then
 		local k = Kit.felt(root.Position, 30)
@@ -798,11 +993,24 @@ function Warden.Hooked(e)
 	local body = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("HumanoidRootPart"))
 	if body then
 		local at = body.Position
-		Fx.burst(flare, at, Vector3.yAxis, 1)
-		Kit.sparks(at, 6, -(typeof(e.dir) == "Vector3" and e.dir or Vector3.zero) + Vector3.new(0, 0.5, 0), 26, 0.8)
-		Kit.flash(at, AMBER, 1.8, 12, 0.3)
-		Kit.sound("HookHit", at, 140, 12)
-		Kit.sound("HookThud", at, 100, 10)
+		local back = -(typeof(e.dir) == "Vector3" and e.dir or Vector3.zero) + Vector3.new(0, 0.5, 0)
+		if h.cable then -- the clamp bites and the current jolts through them (looks only: the damage is the server's)
+			zap(at, back, 12, true)
+			Kit.flash(at, REACTOR, 2, 12, 0.3)
+			Kit.sound("HookHit", at, 140, 12, 1.1, 0.8)
+			Kit.sound("ElecZap", at, 120, 12)
+			Kit.timeline(0.4, function(_, t)
+				if t > 0.1 and t < 0.35 and rng:NextNumber() < 0.5 and body.Parent then
+					zap(body.Position + rng:NextUnitVector() * 0.8, rng:NextUnitVector(), 1)
+				end
+			end)
+		else
+			Fx.burst(flare, at, Vector3.yAxis, 1)
+			Kit.sparks(at, 6, back, 26, 0.8)
+			Kit.flash(at, AMBER, 1.8, 12, 0.3)
+			Kit.sound("HookHit", at, 140, 12)
+			Kit.sound("HookThud", at, 100, 10)
+		end
 	end
 	local hand = fist(e.boss)
 	task.delay(math.max(0, h.catch - 0.12), Kit.sound, "ChainWinch", hand and e.boss:FindFirstChild("LeftHand") or body, 120, 12)
@@ -811,7 +1019,16 @@ function Warden.Hooked(e)
 		-- jerked toward him: the view snaps round + red edges + the hit grade
 		FirstPerson.kick(-6, (rng:NextNumber() - 0.5) * 10, (rng:NextNumber() < 0.5 and -1 or 1) * 8)
 		Kit.fov(-6, 0.9, 0.35)
-		Kit.grade(1.1, Color3.fromRGB(255, 150, 140), 0.2, -0.25, 3, 0.03)
+		if h.cable then
+			-- the jolt: a cold flash grade + a short buzzing shake (<= 0.7 deg)
+			Kit.grade(0.8, Color3.fromRGB(190, 232, 255), 0.25, -0.3, 2, 0.08)
+			Kit.timeline(0.35, function(u)
+				local a = 0.7 * (1 - u)
+				FirstPerson.kick((rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a)
+			end)
+		else
+			Kit.grade(1.1, Color3.fromRGB(255, 150, 140), 0.2, -0.25, 3, 0.03)
+		end
 	end
 end
 
@@ -824,7 +1041,7 @@ function Warden.Recall(e)
 	h.mode, h.from = "recall", g and g.Position or Vector3.new(e.from.X, e.floor or e.from.Y, e.from.Z)
 	h.recallAt, h.recallTime = h.t, e.time or 0.7
 	h.trail.Enabled = false
-	h.drag = Kit.sound("ChainDrag", h.ring, 110, 10)
+	h.drag = Kit.sound(h.cable and "GateTrack" or "ChainDrag", h.ring, 110, 10, h.cable and 1.3 or nil, h.cable and 0.5 or nil)
 end
 
 -- the chain parts: a spark burst where it broke, its links flung loose, the ring dropped; he reels (the opening glow)
@@ -834,7 +1051,15 @@ function Warden.Snap(e)
 	if e.freed == me() and reel then
 		reel.freed = true
 	end
-	if at then
+	local D = isDir(e.boss)
+	if at and D then
+		-- the cable parts: a spark shower out of both cut ends, a cold flash, the crack of the short
+		zap(at, Vector3.new(0, 0.6, 0), 22, true)
+		zap(at, Vector3.new(0, -0.3, 0), 10)
+		Kit.flash(at, ICE, 2.8, 16, 0.4)
+		Kit.sound("PowerSparks", at, 160, 14)
+		Kit.sound("ElecZap", at, 140, 14, 0.9)
+	elseif at then
 		Fx.burst(flare, at, Vector3.yAxis, 2)
 		Kit.sparks(at, 12, Vector3.new(0, 0.6, 0), 30, 1)
 		Kit.flash(at, WHITEHOT, 2.8, 16, 0.4)
@@ -885,7 +1110,8 @@ function Warden.Snap(e)
 		local hl = Instance.new("Highlight")
 		hl.Adornee = boss
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
-		hl.FillColor, hl.OutlineColor = Color3.fromRGB(255, 70, 50), Color3.fromRGB(255, 150, 110)
+		-- (the Director's opening pulses cold cyan: his theme is never red)
+		hl.FillColor, hl.OutlineColor = D and REACTOR or Color3.fromRGB(255, 70, 50), D and ICE or Color3.fromRGB(255, 150, 110)
 		hl.FillTransparency, hl.OutlineTransparency = 1, 1
 		hl.Parent = Fx.highlights
 		local time = e.opening or 3
@@ -927,15 +1153,123 @@ Warden.QuakeWarn = Quake.warn
 Warden.Quake = Quake.slam
 
 function Warden.QuakeHit(e)
+	local D = isDir(e.boss)
 	if e.player == me() then
 		push(e)
-		Kit.grade(0.9, Color3.fromRGB(255, 170, 130), 0.2, -0.2, 3, 0.04)
+		Kit.grade(0.9, D and Color3.fromRGB(180, 228, 255) or Color3.fromRGB(255, 170, 130), 0.2, -0.2, 3, 0.04)
 	end
 	local char = typeof(e.player) == "Instance" and e.player.Character
 	local r = char and char:FindFirstChild("HumanoidRootPart")
-	if r then
+	if r and D then
+		zap(r.Position - Vector3.new(0, 2, 0), Vector3.yAxis, 8, true)
+	elseif r then
 		Kit.sparks(r.Position - Vector3.new(0, 2, 0), 5, Vector3.yAxis, 24, 0.7)
 	end
+end
+
+-- burnt insulation smoking off the Director's ripped cable ends (dark, lit by the room)
+local burnt = Kit.emitter({
+	Texture = TEX.wisps,
+	Color = ColorSequence.new(Color3.fromRGB(70, 74, 80), Color3.fromRGB(40, 42, 46)),
+	LightInfluence = 0.9, LightEmission = 0,
+	Size = Kit.seq(0, 0.5, 1, 2.6),
+	Transparency = Kit.seq(0, 0.5, 1, 1),
+	Lifetime = NumberRange.new(1.2, 1.8),
+	Speed = NumberRange.new(1.5, 3),
+	SpreadAngle = Vector2.new(25, 25),
+	Acceleration = Vector3.new(0, 2, 0),
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-30, 30),
+	Rate = 0,
+}, "4x4")
+
+local function att(b: Instance, part: string, name: string): Attachment?
+	local p = b:FindFirstChild(part)
+	local a = p and p:FindFirstChild(name)
+	return a and a:IsA("Attachment") and a or nil
+end
+
+-- THE DIRECTOR's phase beats. 2: the crown crackles. 3 = the CABLE RIP (Services/Lab cuts the lab power on it):
+--   anticipation 0-0.4 the crown + the coupling crackle harder and harder (arcs, a rising buzz),
+--   climax 0.4 a shower of sparks + flash off the coupling (KeyTip) and the crown (CrownTop), a short + the power-down
+--     sparks, the lamps round him stutter, a camera jolt near,
+--   release 0.4-1.6 sparks keep pouring off both, thinning; linger ~3 s burnt insulation smoking off them.
+-- Lights: 2 flashes (tip + crown), the room lamps are only stuttered (Room.flicker restores them).
+local function directorPhase(b: Instance, root: BasePart, phase: number)
+	local tip, crown = att(b, "KeyClub", "KeyTip"), att(b, "UpperTorso", "CrownTop")
+	local function at(a: Attachment?): Vector3
+		return a and a.Parent and a.WorldPosition or root.Position + Vector3.new(0, 5, 0)
+	end
+	if not Kit.near(root.Position, 200) then
+		return
+	end
+	local rip = phase >= 3
+	local RIP = 0.4
+	local fired = false
+	Kit.sound("ArcZap", at(crown), 120, 12, 0.85)
+	local smoke
+	Kit.timeline(rip and 3.2 or 0.9, function(u, t)
+		if t < RIP then -- the build: crackles faster as the roar comes
+			if rng:NextNumber() < 0.25 + 0.6 * t / RIP then
+				zap(at(crown) + rng:NextUnitVector() * 0.5, rng:NextUnitVector() + Vector3.yAxis, 1)
+				if rip then
+					zap(at(tip), rng:NextUnitVector(), 1)
+				end
+			end
+		elseif not fired then
+			fired = true
+			if not rip then
+				zap(at(crown), Vector3.yAxis, 10, true)
+				Kit.sound("ElecZap", at(crown), 120, 12, 1.1, 0.7)
+				return
+			end
+			zap(at(tip), Vector3.new(0, 0.5, 0), 26, true)
+			zap(at(tip), Vector3.new(0, -0.5, 0), 12)
+			zap(at(crown), Vector3.yAxis, 20, true)
+			Kit.flash(at(tip), REACTOR, 3.2, 16, 0.5)
+			Kit.flash(at(crown), ICE, 2.6, 14, 0.4)
+			Kit.sound("PowerSparks", at(tip), 180, 16)
+			Kit.sound("ElecZap", at(crown), 200, 18, 0.8)
+			task.delay(0.12, Kit.sound, "TowerZap", at(tip), 160, 16, 0.7, 0.7)
+			Room.flicker(root.Position, 50, 1.6, 0.95)
+			local f = Kit.floor(root.Position, 14)
+			if f then
+				Kit.floorRing(f.Position, 1.5, 18, 0.5, REACTOR, 0.6, 2.5)
+			end
+			local k = Kit.felt(root.Position, 45)
+			if k > 0 then
+				FirstPerson.kick(-4 * k, (rng:NextNumber() - 0.5) * 5 * k, (rng:NextNumber() - 0.5) * 6 * k)
+				if k > 0.5 then
+					Kit.grade(0.3, Color3.fromRGB(200, 240, 255), 0.15, 0, 0, 0.1 * k)
+				end
+			end
+			smoke = Kit.host(CFrame.new(at(tip)), 5)
+			local sm = burnt:Clone()
+			sm.Parent, sm.Enabled, sm.Rate = smoke, true, 10
+		elseif rip then -- the shower thins out; smoke curls off the coupling
+			local left = 1 - (t - RIP) / (3.2 - RIP)
+			if rng:NextNumber() < 0.7 * left * left then
+				zap(at(tip), Vector3.new(0, -0.3, 0) + rng:NextUnitVector() * 0.5, 1)
+			end
+			if rng:NextNumber() < 0.35 * left * left then
+				zap(at(crown), rng:NextUnitVector() + Vector3.yAxis, 1)
+			end
+			if smoke and smoke.Parent then
+				smoke.CFrame = CFrame.new(at(tip))
+				local sm = smoke:FindFirstChildOfClass("ParticleEmitter")
+				if sm then
+					sm.Rate = 10 * left
+				end
+			end
+		end
+	end, function()
+		if smoke and smoke.Parent then
+			local sm = smoke:FindFirstChildOfClass("ParticleEmitter")
+			if sm then
+				sm.Enabled = false
+			end
+		end
+	end)
 end
 
 -- his phase roar: the bar chip changes (Bars reads PhaseName); his roar, a dust ring off the floor, grit off the ceiling
@@ -944,6 +1278,9 @@ function Warden.Phase(e)
 	local root = typeof(b) == "Instance" and b:FindFirstChild("HumanoidRootPart")
 	if not root then
 		return
+	end
+	if isDir(b) then
+		directorPhase(b, root, type(e.phase) == "number" and e.phase or 2)
 	end
 	local head = b:FindFirstChild("Head") or root
 	task.delay(0.35, Kit.sound, "WardenRoar", head, 320, 24, 0.9)

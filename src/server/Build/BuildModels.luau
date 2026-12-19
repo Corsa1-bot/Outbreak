@@ -28,6 +28,9 @@ local KitAsylum = require(script.Parent.AsylumKit)
 -- LabKit: Map 3 (The Lab) hazmat zombies (SubjectZombie, DeconZombie, ContainmentZombie), same build as AsylumKit:
 -- node tools/design/kit_to_parts.mjs assets/design/Map3Zombies/lab-subject-kit.js > src/server/Build/LabKit.luau
 local KitLab = require(script.Parent.LabKit)
+-- LabBossKit: Map 3 (The Lab) bosses (NightGuardBoss, ContainmentChiefBoss, OvergrownBoss, DirectorBoss), same build:
+-- sh tools/design/lab_boss_kit.sh (kit_to_parts on assets/design/Map3Bosses/lab-*-kit.js)
+local KitLabBoss = require(script.Parent.LabBossKit)
 -- CharacterKit: the player character (Operator, the menu campfire's survivors), same tool on assets/design/Operator/operator-kit.js
 local KitChar = require(script.Parent.CharacterKit)
 -- LullabyKit: THE LULLABY (Blackwell easter egg wonder weapon), interim Parts-code model on the Thumper's frame
@@ -36,9 +39,9 @@ local KitLullaby = require(script.Parent.LullabyKit)
 local WeaponTidy = require(script.Parent.WeaponTidy)
 -- the regular zombies' upgraded look (folded cloth, joined limbs, no ball joints): meshes put on the built rigs
 local ZombieMesh = require(script.Parent.ZombieMesh)
-local REV = "b32" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b33" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
-local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. KitAsylum.Version .. KitLab.Version .. KitLullaby.Version .. ZombieMesh.Version .. REV
+local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. KitAsylum.Version .. KitLab.Version .. KitLabBoss.Version .. KitLullaby.Version .. ZombieMesh.Version .. REV
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -63,6 +66,9 @@ local MAT = {
 	Coat = Enum.Material.Fabric, CoatWear = Enum.Material.Fabric,
 	-- Map 3 hazmat suits (LabKit): the suit + its grime are cloth (the worked-mesh pass folds and rags them)
 	Canvas = Enum.Material.Fabric, CanvasDirty = Enum.Material.Fabric,
+	-- Map 3 bosses (LabBossKit): duty uniforms, the lab coat + suit are cloth; the Overgrown's wet skin is finish()ed
+	Navy = Enum.Material.Fabric, NavyDark = Enum.Material.Fabric, LabCoat = Enum.Material.Fabric, LabCoatDirty = Enum.Material.Fabric,
+	Suit = Enum.Material.Fabric, HazYellow = Enum.Material.Fabric, HazDark = Enum.Material.Fabric, Torch = Enum.Material.Metal,
 	-- MeleeKit blades + fittings (the rest of its slots stay SmoothPlastic)
 	BladeSteel = Enum.Material.Metal, BladeEdge = Enum.Material.Metal, Hamon = Enum.Material.Metal, Silver = Enum.Material.Metal,
 	Gold = Enum.Material.Metal, Ito = Enum.Material.Fabric, Paracord = Enum.Material.Fabric, Tape = Enum.Material.Fabric,
@@ -414,6 +420,14 @@ local function finish(p: BasePart, e, model: string)
 		p.Color = Color3.fromHex("1b2a33")
 		p.Transparency = 0.3
 		p.Reflectance = 0.12
+	elseif e.slot == "Membrane" then
+		-- the Overgrown's skin stretched thin: see-through + wet (the ribs and the spore heart show through it)
+		p.Material = Enum.Material.SmoothPlastic
+		p.Transparency = 0.45
+		p.Reflectance = 0.18
+		p.CastShadow = false
+	elseif e.slot == "WetSkin" or e.slot == "WetSkinDark" then
+		p.Reflectance = 0.08
 	end
 	if math.max(p.Size.X, p.Size.Y, p.Size.Z) < 0.4 then
 		p.CastShadow = false
@@ -426,9 +440,12 @@ local GROW = { Boss = { Head = 1.3 } }
 -- Map 2 extras: kit groups that are not one of the 15 body parts (the Orderly's Gurney) become their own invisible
 -- box, joined by a Motor6D named after the group to PROP_PARENT (default the root), so FX can move it (Transform).
 -- They are looks only: no hit box (CanQuery off), bullets pass to the body.
-local PROP_PARENT = { IVStand = "LeftHand", KeyClub = "RightHand", KeyRing = "LowerTorso" }
+local PROP_PARENT = { IVStand = "LeftHand", KeyClub = "RightHand", KeyRing = "LowerTorso", Baton = "RightHand", Prod = "RightHand" }
 -- removable layers: parts whose name matches get attr Layer = <name> (the Warden's phase 3 tears off every Layer "Coat")
 local LAYERS = { WardenBoss = { Coat = "^Coat" } }
+-- prop lights: a SpotLight on marker `at`, shining away from marker `from` (the Night Guard's torch: Boss/Orderly
+-- brightens it and sweeps it with him when he aims a throw)
+local SPOTS = { NightGuardBoss = { { at = "TorchBeam", from = "TorchBack", color = Color3.fromRGB(255, 236, 200), bright = 1.6, range = 24, angle = 36 } } }
 local BODY_PARTS = { HumanoidRootPart = true }
 for _, j in JOINTS do
 	BODY_PARTS[j[3]] = true
@@ -450,7 +467,7 @@ local function buildCustom(name: string, groups)
 				local p = makePart(e, body, cf, k ~= 1 and Vector3.one * k or nil)
 				finish(p, e, name)
 				-- Map 2 kits design their own eye colour: Rig.make skips KeepColor parts when it recolours *Eye
-				if (KitAsylum.Assets[name] or KitLab.Assets[name]) and e.name:match("Eye$") then
+				if (KitAsylum.Assets[name] or KitLab.Assets[name] or KitLabBoss.Assets[name]) and e.name:match("Eye$") then
 					p:SetAttribute("KeepColor", true)
 				end
 				for layer, pattern in LAYERS[name] or {} do
@@ -468,6 +485,17 @@ local function buildCustom(name: string, groups)
 				a.Name = m.name
 				a.Position = Vector3.new(m.pos[1], m.pos[2], m.pos[3]) * k
 				a.Parent = body
+			end
+			for _, sp in SPOTS[name] or {} do
+				local at, from = body:FindFirstChild(sp.at), body:FindFirstChild(sp.from)
+				if at and from and at:IsA("Attachment") and from:IsA("Attachment") then
+					at.CFrame = CFrame.lookAt(at.Position, at.Position + (at.Position - from.Position))
+					local l = Instance.new("SpotLight")
+					l.Name = "Spot"
+					l.Face = Enum.NormalId.Front
+					l.Color, l.Brightness, l.Range, l.Angle, l.Shadows = sp.color, sp.bright, sp.range, sp.angle, false
+					l.Parent = at
+				end
 			end
 			parts[g.group] = body
 			if not BODY_PARTS[g.group] then
@@ -572,6 +600,9 @@ function Build.build()
 		buildCustom(name, groups).Parent = zombies
 	end
 	for name, groups in KitLab.Assets do
+		buildCustom(name, groups).Parent = zombies
+	end
+	for name, groups in KitLabBoss.Assets do
 		buildCustom(name, groups).Parent = zombies
 	end
 	for name, groups in Kit3.Assets do
@@ -682,8 +713,8 @@ end
 -- clone the Build folder, require the clone, then Build.preview("OrderlyBoss", CFrame.new(0, 0, 0)) -> the model, anchored
 -- in workspace, feet at the given CFrame. Destroy it after the capture.
 function Build.preview(name: string, at: CFrame?)
-	local groups = KitAsylum.Assets[name] or KitLab.Assets[name]
-	assert(groups, name .. " is not in AsylumKit or LabKit")
+	local groups = KitAsylum.Assets[name] or KitLab.Assets[name] or KitLabBoss.Assets[name]
+	assert(groups, name .. " is not in AsylumKit, LabKit or LabBossKit")
 	local m = buildCustom(name, groups)
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then

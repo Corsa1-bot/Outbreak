@@ -13,7 +13,7 @@ mats = {}
 lo = Vector((1e9,) * 3)
 hi = Vector((-1e9,) * 3)
 for e in data:
-    key = tuple(round(c, 3) for c in e['color']) + (e['emissive'],)
+    key = tuple(round(c, 3) for c in e['color']) + (e['emissive'], e.get('opacity', 1))
     if key not in mats:
         m = bpy.data.materials.new('m')
         m.use_nodes = True
@@ -21,6 +21,12 @@ for e in data:
         # three.js colours are linear already
         b.inputs['Base Color'].default_value = (*e['color'], 1)
         b.inputs['Roughness'].default_value = 0.8
+        if e.get('opacity', 1) < 1:  # see-through slots (Glass, Visor, the Overgrown's Membrane)
+            b.inputs['Alpha'].default_value = e['opacity']
+            try:
+                m.surface_render_method = 'BLENDED'
+            except Exception:
+                m.blend_method = 'BLEND'
         if e['emissive']:
             b.inputs['Emission Color'].default_value = (*e['color'], 1)
             b.inputs['Emission Strength'].default_value = 3
@@ -85,11 +91,24 @@ try:
     sc.view_settings.look = 'AgX - Punchy'
 except Exception:
     pass
-for name, d in (('front', Vector((0.45, 1, 0.12))), ('back', Vector((-0.45, -1, 0.12)))):
+# views: front (3/4 front) + back (3/4 back) by default; optional 3rd arg = comma list of more: face (straight front),
+# side, dark (40 studs away, night light: the silhouette + glow read)
+VIEWS = {'front': Vector((0.45, 1, 0.12)), 'back': Vector((-0.45, -1, 0.12)), 'face': Vector((0, 1, 0.06)), 'side': Vector((1, 0, 0.06))}
+want = ['front', 'back'] + ([v for v in argv[2].split(',') if v] if len(argv) > 2 else [])
+span = max(height, (hi.x - lo.x) * 1.1, (hi.y - lo.y) * 0.8)
+for name in want:
+    if name == 'dark':
+        for o in sc.objects:
+            if o.type == 'LIGHT':
+                o.data.energy *= 0.16
+        w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.004, 0.005, 0.007, 1)
+        d, dist = Vector((0.15, 1, 0.05)), 40
+    else:
+        d, dist = VIEWS[name], span * 3.1
     cd = bpy.data.cameras.new(name)
     cd.lens = 70
     cam = bpy.data.objects.new(name, cd)
-    cam.location = center + d.normalized() * height * 2.9
+    cam.location = center + d.normalized() * dist
     sc.collection.objects.link(cam)
     cam.rotation_euler = (center - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = cam

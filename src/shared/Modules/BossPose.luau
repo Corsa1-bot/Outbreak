@@ -17,7 +17,7 @@ BossPose.Joints = JOINTS
 
 -- Length of each one-shot (seconds). Server timings in Config/Boss match these.
 BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8, Spit = 1.15, Slash = 1.0, Summon = 2.0, Howl = 1.8,
-	Throw = 3.6, Lunge = 1.9, Hook = 3.0, Haul = 2.3, Recall = 1.4, Quake = 2.35, Sweep = 1.6 }
+	Throw = 3.6, ThrowBaton = 3.6, Lunge = 1.9, Hook = 3.0, Haul = 2.3, Recall = 1.4, Quake = 2.35, Sweep = 1.6 }
 -- THE SWEEP's live window (s into the clip): the server tests the free arm's real segment every frame inside it
 -- (Zombie/Boss sweep: what the arm passes through is hit, nothing else)
 BossPose.SweepWindow = { 0.6, 1.04 }
@@ -193,11 +193,41 @@ local STYLE = {
 		gait = { cycle = 8.5, stance = 0.64, lift = 0.5, drop = 0.15, bob = 0.15, runBob = 0.3, roll = 4, shift = 0.14, yaw = 6, chest = 7,
 			lean = -2, runLean = -10, arm = 14, runArm = 24, armLag = 0.4, elbow = 16, wrist = 8, headStab = 0.9, width = 0.25 } }),
 }
+-- Map 3 (The Lab, Config/BossLab): each borrows a Map 2 boss's clips (its brain) but moves as itself, judged on its own
+-- rig (assets/design/Map3Bosses):
+-- THE NIGHT GUARD: on patrol: upright in the heavy riot armour, measured steps, the torch arm held out in front (left),
+-- the baton arm hanging loose, the head scanning steady over the bob
+STYLE.NightGuard = style({ mass = 1.15, recover = 1.1, lag = 0.8, bend = 1.1,
+	posture = { Waist = { 2, 0, 0 }, Neck = { -2, 0, 0 }, LeftShoulder = { 34, 0, -4 }, LeftElbow = { 38, 0, 0 },
+		RightShoulder = { 4, 0, 6 }, RightElbow = { 10, 0, 0 } },
+	idle = { rate = 1.3, depth = 0.9, shift = 0.07 },
+	gait = { cycle = 8, stance = 0.62, lift = 0.55, drop = 0.1, bob = 0.14, runBob = 0.3, roll = 5, shift = 0.16, yaw = 8, chest = 8,
+		lean = -3, runLean = -14, arm = 6, runArm = 22, armFwd = 4, armOut = 4, armLag = 0.4, elbow = 14, elbowSwing = 10, wrist = 6,
+		headStab = 0.95, width = 0.15 } })
+-- THE CONTAINMENT CHIEF: the inflated suit: a wide, rolling, careful walk, arms held out from the puffed body, the hood
+-- (and so the head) turning with the chest, the air pack's weight pulling him upright
+STYLE.ContainmentChief = style({ mass = 1.25, recover = 1.2, lag = 1.1, bend = 0.9,
+	posture = pair(pair({ Waist = { 4, 0, 0 }, Neck = { -2, 0, 0 } }, "Shoulder", 4, 0, 16), "Elbow", 18, 0, 0),
+	idle = { rate = 1.2, depth = 1.6, shift = 0.14 },
+	gait = { cycle = 7.5, stance = 0.64, lift = 0.45, drop = 0.12, bob = 0.2, runBob = 0.3, roll = 9, shift = 0.3, yaw = 5, chest = 5,
+		lean = 0, runLean = -8, arm = 8, runArm = 16, armFwd = 4, armOut = 16, armLag = 0.6, elbow = 18, elbowSwing = 8, wrist = 8,
+		headStab = 0.55, width = 0.35 } })
+-- THE OVERGROWN: a hunched mass too heavy for itself: the head low and forward, the overgrown left club arm hanging
+-- low and swinging late, the body dropping onto each step, a twitch through it; it leads (and sweeps) with the club
+STYLE.Overgrown = style({ mass = 1.35, recover = 1.3, lag = 1.3, twitch = 0.5, mirror = true, bend = 0.8, sweepLow = 12,
+	posture = { Waist = { -20, 0, -4 }, Neck = { 16, 0, 6 }, LeftShoulder = { 8, 0, -12 }, RightShoulder = { 6, 0, 8 },
+		LeftElbow = { 12, 0, 0 }, RightElbow = { 30, 0, 0 } },
+	idle = { rate = 1.7, depth = 1.8, shift = 0.16 },
+	gait = { cycle = 7, stance = 0.62, lift = 0.5, drop = 0.22, bob = 0.22, runBob = 0.36, roll = 10, shift = 0.28, yaw = 10, chest = 12,
+		lean = -10, runLean = -22, arm = 10, runArm = 26, armLag = 0.8, elbow = 18, wrist = 14, headStab = 0.5, limp = 0.35, width = 0.2 } })
+-- THE DIRECTOR: cold and exact: tall, chest up, chin up, small precise steps, the cable hand barely moving, the free
+-- hand loose at his side; he looks down at you (club in the right: sweeps with the left)
+STYLE.Director = style({ mass = 1.05, recover = 1.0, lag = 0.7, bend = 1.3, sweepLeft = true,
+	posture = { Waist = { 10, 0, 0 }, Neck = { -8, 0, 0 }, LeftElbow = { 10, 0, 0 } },
+	idle = { rate = 1.0, depth = 0.7, shift = 0.04 },
+	gait = { cycle = 9, stance = 0.62, lift = 0.6, drop = 0.06, bob = 0.08, runBob = 0.22, roll = 3, shift = 0.08, yaw = 5, chest = 4,
+		lean = 1, runLean = -10, arm = 6, runArm = 18, armLag = 0.3, elbow = 10, wrist = 4, headStab = 1, width = 0.05 } })
 STYLE.Default = STYLE.Behemoth
--- Map 3 stand-ins (Config/BossLab PoseAs) move as the Map 2 boss they copy until their own looks land
-for alias, base in { NightGuard = "Orderly", ContainmentChief = "HeadDoctor", Overgrown = "Patient", Director = "Warden" } do
-	STYLE[alias] = STYLE[base]
-end
 BossPose.Style = STYLE
 local function styleOf(kind): any
 	return STYLE[kind] or STYLE.Default
@@ -790,6 +820,31 @@ local THROW = {
 		GurneyBar = { -25, -10, 0, -0.6, 3.0, -7.2 } }, { 52, -62, 12 }, { -18, -60, 26 }), "Shoulder", 72, 0, -14), "Elbow", 14, 0, 0) },
 	{ 3.6, REST },
 }
+-- THE NIGHT GUARD's baton throw (Config BossLab NightGuard: Throw.Clip; same server timing as the gurney: release 2.75 =
+-- Throw.WindUp, length 3.6). One-handed and overhand, the torch doing the aiming: he squares up and raises the torch
+-- (0.5), sweeps it across the lane with his chest (0.95 left, 1.5 right), steadies it on you (1.95 = the Commit lock),
+-- draws the baton back behind his head with his weight on the back foot (2.4), coils deeper (2.6), whips it over
+-- the top and lets go in front of him (2.75), follows through onto the front foot, and comes back up.
+local THROW_BATON = {
+	{ 0, REST },
+	{ 0.5, legs({ Waist = { 4, 0, 0 }, Neck = { -4, 0, 0 }, Root = { 0, 0, 0, 0, -0.2, 0 }, LeftShoulder = { 82, 0, -6 },
+		LeftElbow = { 18, 0, 0 }, RightShoulder = { 10, 0, 10 }, RightElbow = { 24, 0, 0 } }, { 14, -18, 4 }, { 14, -18, 4 }) },
+	{ 0.95, legs({ Waist = { 4, -22, 0 }, Neck = { -4, 12, 0 }, Root = { 0, -6, 0, 0, -0.25, 0 }, LeftShoulder = { 84, 0, -14 },
+		LeftElbow = { 12, 0, 0 }, RightShoulder = { 14, 0, 10 }, RightElbow = { 30, 0, 0 } }, { 16, -20, 4 }, { 12, -16, 4 }) },
+	{ 1.5, legs({ Waist = { 4, 20, 0 }, Neck = { -4, -10, 0 }, Root = { 0, 6, 0, 0, -0.25, 0 }, LeftShoulder = { 86, 0, 4 },
+		LeftElbow = { 12, 0, 0 }, RightShoulder = { 14, 0, 10 }, RightElbow = { 30, 0, 0 } }, { 12, -16, 4 }, { 16, -20, 4 }) },
+	{ 1.95, legs({ Waist = { 2, 0, 0 }, Neck = { -2, 0, 0 }, Root = { 0, 0, 0, 0, -0.3, 0 }, LeftShoulder = { 88, 0, -4 },
+		LeftElbow = { 8, 0, 0 }, RightShoulder = { 40, 0, 20 }, RightElbow = { 60, 0, 0 } }, { 18, -24, 6 }, { 18, -24, 6 }) },
+	{ 2.4, legs({ Waist = { 12, 30, 0 }, Neck = { -6, -22, 0 }, Root = { 0, 14, 0, 0, -0.35, 0.45 }, LeftShoulder = { 80, 0, -10 },
+		LeftElbow = { 14, 0, 0 }, RightShoulder = { 158, 0, 34 }, RightElbow = { 105, 0, 0 } }, { 36, -40, 8 }, { 4, -24, 6 }) },
+	{ 2.6, legs({ Waist = { 16, 38, 0 }, Neck = { -8, -28, 0 }, Root = { 0, 18, 0, 0, -0.4, 0.6 }, LeftShoulder = { 72, 0, -16 },
+		LeftElbow = { 20, 0, 0 }, RightShoulder = { 168, 0, 36 }, RightElbow = { 120, 0, 0 } }, { 40, -44, 10 }, { 2, -26, 6 }), function(u) return u ^ 2.2 end },
+	{ 2.75, legs({ Waist = { -26, -30, 0 }, Neck = { 20, 18, 0 }, Root = { 0, -14, 0, 0, -0.75, -0.8 }, LeftShoulder = { 30, 0, -26 },
+		LeftElbow = { 30, 0, 0 }, RightShoulder = { 96, 0, -18 }, RightElbow = { 8, 0, 0 } }, { 48, -55, 10 }, { -14, -48, 22 }) },
+	{ 3.1, legs({ Waist = { -34, -36, 0 }, Neck = { 26, 22, 0 }, Root = { 0, -18, 0, 0, -0.95, -1.1 }, LeftShoulder = { 20, 0, -30 },
+		LeftElbow = { 36, 0, 0 }, RightShoulder = { 54, 0, -30 }, RightElbow = { 12, 0, 0 } }, { 52, -62, 12 }, { -18, -60, 26 }), function(u) return 1 - (1 - u) * (1 - u) end },
+	{ 3.6, REST },
+}
 -- the arms on the push-bar while the Throw clip runs (solved after the keys, fading out over IK_FADE after the release).
 -- Two-bone IK in root space from the rig's own joints: the shoulder from Root + Waist, the elbow bent out to the side
 -- (pole), each limb's -Y laid along its bone and its X on the hinge axis, so the elbow folds the way it does in the keys.
@@ -1044,9 +1099,33 @@ do
 	CLUB_F = CFrame.fromMatrix(Vector3.zero, up:Cross(-axis), up, -axis)
 end
 BossPose.ClubGrip, BossPose.ClubFrame = CLUB_GRIP, CLUB_F
+-- another club on the same clips (the Director's reactor cable, Map 3) carries KeyGrip / KeyTip / KeyBit attachments:
+-- its own grip + frame from them (KeyBit = the side the Warden key's teeth are on), so the Quake keys hold it the same
+-- way; without KeyBit (the Warden) the measured constants above
+local clubFrames = setmetatable({}, { __mode = "k" })
+local function clubOf(km): (Vector3, CFrame)
+	local part = typeof(km) == "Instance" and km.Part1
+	if not part then
+		return CLUB_GRIP, CLUB_F
+	end
+	local f = clubFrames[part]
+	if not f then
+		local g, tip, bit = part:FindFirstChild("KeyGrip"), part:FindFirstChild("KeyTip"), part:FindFirstChild("KeyBit")
+		if g and tip and bit and g:IsA("Attachment") and tip:IsA("Attachment") and bit:IsA("Attachment") then
+			local axis = (tip.Position - g.Position).Unit
+			local side = bit.Position - g.Position
+			local up = -(side - axis * side:Dot(axis)).Unit
+			f = { g.Position, CFrame.fromMatrix(Vector3.zero, up:Cross(-axis), up, -axis) }
+		else
+			f = { CLUB_GRIP, CLUB_F }
+		end
+		clubFrames[part] = f
+	end
+	return f[1], f[2]
+end
 
 local CLIPS = { Summon = SUMMON, Howl = HOWL, Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH,
-	Throw = THROW, Lunge = LUNGE, Hook = HOOK, Haul = HAUL, Recall = RECALL, Quake = QUAKE, Sweep = SWEEP, SweepSwell = SWEEP_SWELL, SweepHollow = SWEEP_HOLLOW }
+	Throw = THROW, ThrowBaton = THROW_BATON, Lunge = LUNGE, Hook = HOOK, Haul = HAUL, Recall = RECALL, Quake = QUAKE, Sweep = SWEEP, SweepSwell = SWEEP_SWELL, SweepHollow = SWEEP_HOLLOW }
 
 local function smooth(u: number): number
 	u = math.clamp(u, 0, 1)
@@ -1483,7 +1562,8 @@ function BossPose.solve(motors, pose, anim: string, t: number)
 		if km and rs and re and rw then
 			local fist = ut * rs.C0 * pose.RightShoulder * rs.C1:Inverse() * re.C0 * pose.RightElbow * re.C1:Inverse()
 				* rw.C0 * pose.RightWrist * rw.C1:Inverse()
-			local part = club * CLUB_F:Inverse() * CFrame.new(-CLUB_GRIP)
+			local grip, frame = clubOf(km)
+			local part = club * frame:Inverse() * CFrame.new(-grip)
 			pose.KeyClub = CFrame.identity:Lerp(km.C0:Inverse() * fist:Inverse() * part * km.C1, clubW)
 		end
 	elseif hand and ikl > 0 then
@@ -1890,7 +1970,7 @@ function BossPose.thrown(e, t: number): CFrame
 	local rot = CFrame.fromAxisAngle(Vector3.yAxis:Cross(dir), rad(e.spin) * t) * e.from.Rotation
 	local h = e.half
 	local up = abs(rot.RightVector.Y) * h.X + abs(rot.UpVector.Y) * h.Y + abs(rot.LookVector.Y) * h.Z
-	local ground = e.floor + up + 0.15
+	local ground = e.floor + (e.height or up + 0.15) -- (height: a prop that flies level, the Night Guard's baton)
 	local y = ground
 	if t < LOB then
 		local k = t / LOB

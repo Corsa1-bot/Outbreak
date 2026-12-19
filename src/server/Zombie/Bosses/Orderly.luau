@@ -9,6 +9,9 @@
 -- and kept as the template; each throw makes a copy on a Motor6D "Gurney" off his root that the Throw clip keys
 -- (Shared/Modules/BossPose); at the release every client flies its own copy of it down the same path (BossPose.thrown)
 -- while the server runs the hit test on that path.
+-- A held prop instead (Throw.Prop, Map 3's Night Guard: his "Baton" group on a RightHand motor): no copy is made, he
+-- plays Throw.Clip (one-handed), the release comes off the baton in his fist, it flies level at Throw.Height with the
+-- hit box Throw.Half, and clients hide the one in his hand for the flight (event field prop / back).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -119,8 +122,9 @@ end
 function Orderly.new(ctx)
 	local model, root, hum, cfg = ctx.model, ctx.root, ctx.hum, ctx.cfg
 	local T = cfg.Throw
-	local gurney = template(model)
-	local half = gurney.Size / 2
+	local prop = T.Prop
+	local gurney = (not prop) and template(model) or nil
+	local half = prop and (T.Half or Vector3.new(1.6, 1.6, 2.2)) or gurney.Size / 2
 	local self = {}
 	local lastThrow = os.clock() - T.Every + (T.First or 3)
 	local held: BasePart? = nil
@@ -187,22 +191,24 @@ function Orderly.new(ctx)
 		ctx.face(root, target.Position)
 		local dir = flatUnit(target.Position - root.Position) or root.CFrame.LookVector
 		local floor = root.Position.Y - ctx.standHeight
-		ctx.play(model, "Throw")
-		-- the copy in his hands (the Throw clip keys its Motor6D)
+		ctx.play(model, T.Clip or "Throw")
 		drop()
-		local g = gurney:Clone()
-		local m = Instance.new("Motor6D")
-		m.Name = "Gurney"
-		m.Part0, m.Part1 = root, g
-		m.Parent = g
-		-- parented BEFORE it is moved: a WeldConstraint carries its parts along only once it is in the workspace
-		g.Parent = model
-		g.CFrame = root.CFrame * CFrame.new(0, -3.4, -6.2)
-		held = g
+		if gurney then
+			-- the copy in his hands (the Throw clip keys its Motor6D)
+			local g = gurney:Clone()
+			local m = Instance.new("Motor6D")
+			m.Name = "Gurney"
+			m.Part0, m.Part1 = root, g
+			m.Parent = g
+			-- parented BEFORE it is moved: a WeldConstraint carries its parts along only once it is in the workspace
+			g.Parent = model
+			g.CFrame = root.CFrame * CFrame.new(0, -3.4, -6.2)
+			held = g
+		end
 		local feet = root.Position - Vector3.new(0, ctx.standHeight, 0)
 		local length = laneLength(feet + dir * 3, floor, dir)
 		ctx.fire({ kind = "Orderly.ThrowWarn", boss = model, from = feet, dir = dir, length = length + 6, width = T.Width,
-			time = T.WindUp, commit = T.Commit })
+			time = T.WindUp, commit = T.Commit, prop = prop })
 		local start = os.clock()
 		while os.clock() - start < T.WindUp and hum.Health > 0 do
 			if os.clock() - start < T.WindUp * T.Commit and target.Parent then
@@ -216,18 +222,27 @@ function Orderly.new(ctx)
 			return
 		end
 		-- let go: where the Throw clip has it at the release key, unless that is through a wall
-		local key = Pose.get("Throw", T.WindUp, {}).Gurney
-		local from = root.CFrame * key
+		local from
+		local own = prop and model:FindFirstChild(prop)
+		if own and own:IsA("BasePart") then
+			-- the baton in his fist at the release key (the server runs the same pose driver): the copy starts there
+			from = own.CFrame
+		elseif prop then
+			from = root.CFrame * CFrame.new(1.5, 2.5, -2)
+		else
+			from = root.CFrame * Pose.get("Throw", T.WindUp, {}).Gurney
+		end
 		if workspace:Raycast(root.Position, from.Position - root.Position, ctx.worldParams(model)) then
 			from = CFrame.new(root.Position + dir * 2) * from.Rotation
 		end
 		local len, wall = laneLength(from.Position, floor, dir)
-		local e = { from = from, dir = dir, speed = T.Speed, floor = floor, spin = T.Spin, half = half }
+		local e = { from = from, dir = dir, speed = T.Speed, floor = floor, spin = T.Spin, half = half, height = T.Height }
 		local time = len / T.Speed
 		-- each client flies its own copy of the gurney in his hands (no instance in the event: one with a freshly
 		-- reparented model waited ~0.4 s for it to replicate, so the flight started late); the held one goes after it
 		ctx.fire({ kind = "Orderly.Throw", boss = model, from = from, dir = dir, speed = T.Speed, floor = floor,
-			spin = T.Spin, half = half, time = time, at = ctx.now() })
+			spin = T.Spin, half = half, height = T.Height, time = time, at = ctx.now(), prop = prop,
+			back = prop and time + T.Lunge.Delay + T.Lunge.Crouch + T.Lunge.Air + 0.5 or nil })
 		task.delay(0.1, drop)
 		-- the hit test runs on the same path the clients draw
 		task.spawn(function()
@@ -249,7 +264,7 @@ function Orderly.new(ctx)
 							local side = dir:Cross(Vector3.yAxis)
 							side = off:Dot(side) >= 0 and side or -side
 							ctx.fire({ kind = "Orderly.Hit", boss = model, player = p, pos = r.Position,
-								push = side * 40 + dir * 30 + Vector3.new(0, 20, 0) })
+								push = side * 40 + dir * 30 + Vector3.new(0, 20, 0), prop = prop })
 						end
 					end
 				end
@@ -261,7 +276,7 @@ function Orderly.new(ctx)
 			local last = Pose.thrown(e, time)
 			local at = wall and wall.Position or last.Position
 			ctx.fire({ kind = "Orderly.Break", boss = model, pos = at, normal = wall and wall.Normal or -dir,
-				dir = dir, wall = wall ~= nil, cf = last })
+				dir = dir, wall = wall ~= nil, cf = last, prop = prop })
 			if wall then
 				for _, p in Survivors.list() do
 					local _, r = Survivors.standing(p)

@@ -17,6 +17,6 @@ root.traverse((o) => {
   else if (g.type === 'SphereGeometry') { shape = 'ball'; size = [p.radius * 2 * s.x, p.radius * 2 * s.y, p.radius * 2 * s.z]; }
   else return;
   const m = Array.isArray(o.material) ? o.material[0] : o.material;
-  out.push({ shape, size, pos: pos.toArray(), quat: [q.w, q.x, q.y, q.z], color: m.color.toArray(), emissive: !!(m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0), name: o.name });
+  out.push({ shape, size, pos: pos.toArray(), quat: [q.w, q.x, q.y, q.z], color: m.color.toArray(), emissive: !!(m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0), opacity: m.transparent ? m.opacity : 1, name: o.name });
 });
 console.log(JSON.stringify(out));

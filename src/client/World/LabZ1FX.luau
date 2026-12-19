@@ -8,6 +8,7 @@
 local RunService = game:GetService("RunService")
 
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local FogFit = require(script.Parent.FogFit)
 
 local LabZ1FX = {}
 
@@ -92,11 +93,20 @@ local function build()
 		return t
 	end
 	-- 1 floor fog: flat sheets lying on the bay floor (VelocityPerpendicular + a tiny up speed)
-	box("BayFog", Vector3.new(0, F + 0.25, 140), Vector3.new(44, 0.2, 22), with({ -- (v3 room: bay 48 x 24.5)
+	local bay = box("BayFog", Vector3.new(0, F + 0.25, 140), Vector3.new(44, 0.2, 22), with({ -- (v3 room: bay 48 x 24.5)
 		Size = seq(0, 7, 1, 11), Transparency = seq(0, 1, 0.25, 0.74, 0.75, 0.8, 1, 1), Lifetime = NumberRange.new(9, 13), Rate = 7, -- (Play: v2 .8 invisible; v3 room rate 18 = a white wall)
 		Speed = NumberRange.new(0.05, 0.15), EmissionDirection = Enum.NormalId.Top, Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 		RotSpeed = NumberRange.new(-6, 6), Acceleration = Vector3.new(0.05, 0, -0.04),
 	}))
+	-- no hard cut where a sheet meets the bay's props / steps (World/FogFit; the map is there when this first builds)
+	local pieces = FogFit.fit(bay.Parent :: BasePart)
+	for i = 2, #pieces do
+		for _, c in pieces[i]:GetChildren() do
+			if c:IsA("ParticleEmitter") then
+				table.insert(emitters, c)
+			end
+		end
+	end
 	-- 2 the cold rolling out through the gap of the jammed outer door (x -4 .. 1.4), low, toward the vault
 	box("DoorSpill", Vector3.new(-1.3, F + 0.6, 152.8), Vector3.new(10, 1, 0.6), with({
 		Size = seq(0, 1.5, 1, 6), Transparency = seq(0, 1, 0.2, 0.6, 0.7, 0.75, 1, 1), Lifetime = NumberRange.new(4, 6), Rate = 10,

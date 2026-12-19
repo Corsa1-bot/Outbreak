@@ -12,11 +12,12 @@
 --     on the striking limb through the wind-up (core + bloom + motes drawn in), on the hit frame a flash + ring + dust
 --     skirt where the ability's own module draws none, then a lingering haze. Nothing here changes timing or damage and
 --     nothing lies on the floor before the hit (the telegraphs stay readable).
---   4 PRESENCE: the theme aura, eye trails on fast head turns, a soft rim light from behind him (the camera's far side) so
---     the silhouette reads in a dark room, the entrance burst (Intro) and the death release (Dead).
--- Budget (lessons/vfx): Rate x Lifetime <= ~400 per emitter, <= 3 lights per boss (his CoreLight + the rim; the Night
--- Guard's torch), per-frame work + particles off past Config Far (90), rates x Quality.scale(), the Particles setting
--- turns every particle off (the rim stays). Studio stills: the action timelines run on Kit.timeline (DevFxFreeze /
+--   4 PRESENCE: the theme aura, eye trails on fast head turns, the entrance burst (Intro) and the death release (Dead).
+--     (No rim light: behind him or side-on it showed no visible change on the dark rigs in a dark room for a light slot,
+--     review 2026-12-19; his own CoreLight + the aura carry him.)
+-- Budget (lessons/vfx): Rate x Lifetime <= ~400 per emitter, <= 3 lights per boss (his own + the Night Guard's torch),
+-- per-frame work + particles off past Config Far (90), rates x Quality.scale(), the Particles setting turns every
+-- particle off. Marks only on a level patch, off in perf mode. Studio stills: the action timelines run on Kit.timeline (DevFxFreeze /
 -- DevFxHold hold them).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,7 +45,7 @@ local WHITE = Color3.new(1, 1, 1)
 local TEX = Kit.TEX
 local GLOW = "rbxassetid://11037544815" -- VFX library Glow5 soft bloom
 local STAR = "rbxassetid://11037553791" -- VFX library Flare21 star glint
-local DISC = "rbxassetid://114445036245301" -- soft ragged RGBA disc (floorFire; scorch / scuff marks)
+local DISC = "rbxassetid://139365179517950" -- acid_pool_a: a FILLED greyscale RGBA puddle, tinted (floorFire 114445036245301 is a hollow ring, Glow5 a black square: review 2026-12-19)
 local FROST = "rbxassetid://128307078300343" -- ice floor disc, ragged rim
 
 local seq = Kit.seq
@@ -246,6 +247,23 @@ local function keepMarks(b, list: { Instance })
 	end
 end
 
+-- true when the floor is level all round a mark (4 rays at radius r within 0.35 of the centre's height)
+local flatParams = RaycastParams.new()
+flatParams.FilterType = Enum.RaycastFilterType.Exclude
+flatParams.RespectCanCollide = true
+local function flatAround(g: Vector3, r: number): boolean
+	flatParams.FilterDescendantsInstances = { workspace:FindFirstChild("Zombies"), Fx.folder, workspace.CurrentCamera }
+	for i = 0, 3 do
+		local a = i * math.pi / 2 + 0.4
+		local at = g + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+		local hit = workspace:Raycast(at + UP * 1.2, Vector3.new(0, -2.4, 0), flatParams)
+		if not hit or math.abs(hit.Position.Y - g.Y) > 0.35 then
+			return false
+		end
+	end
+	return true
+end
+
 local markParams = RaycastParams.new()
 markParams.FilterType = Enum.RaycastFilterType.Exclude
 markParams.RespectCanCollide = true
@@ -256,27 +274,37 @@ local function onFloor(at: Vector3, to: Vector3): boolean
 end
 
 local function crackLines(b, ground: Vector3, normal: Vector3, color: Color3, size: number, n: number): { Instance }
-	-- a connected star out of the footprint: each branch 2 jagged pieces, thick at the heel and tapering (separate
-	-- straight sticks read as twigs lying on the floor, Play 2026-12-19)
+	-- thin near-black branches out of the footprint, 3-4 short kinked segments each, tapering, + side splits
+	-- (fat lit sticks read as planks / twigs: review 2026-12-19; same build as Impacts.cracks, smaller)
 	local out = {}
 	local base = rng:NextNumber(0, math.pi * 2)
 	for i = 1, n do
-		local a = base + i / n * math.pi * 2 + rng:NextNumber(-0.45, 0.45)
+		local a = base + i / n * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-		local at = ground + dir * size * 0.12
-		local w = size * rng:NextNumber(0.07, 0.1)
-		for piece = 1, 2 do
-			local len = size * rng:NextNumber(0.35, 0.6) / piece
-			dir = (dir + Vector3.new(rng:NextNumber(-0.5, 0.5), 0, rng:NextNumber(-0.5, 0.5))).Unit
+		local at = ground + dir * size * 0.1
+		local w = math.min(0.2, 0.08 * b.scale) * rng:NextNumber(0.8, 1.15)
+		for _ = 1, rng:NextInteger(3, 4) do
+			local len = size * rng:NextNumber(0.16, 0.26)
+			dir = (dir + Vector3.new(rng:NextNumber(-0.55, 0.55), 0, rng:NextNumber(-0.55, 0.55))).Unit
 			local to = at + dir * len
 			if not onFloor(ground, to) then
 				break
 			end
 			local mid = (at + to) / 2 + normal * 0.03
-			local c = Kit.part("Crack", Vector3.new(w, 0.03, len + w), CFrame.lookAt(mid, mid + dir, normal), color)
-			c.Transparency = 0.1
+			local c = Kit.part("Crack", Vector3.new(w, 0.03, len + w * 0.3), CFrame.lookAt(mid, mid + dir, normal), color)
+			c.Transparency = 0.3
 			table.insert(out, c)
-			at, w = to, w * 0.6
+			if rng:NextNumber() < 0.3 then
+				local sd = (dir:Cross(normal) * (rng:NextNumber() < 0.5 and 1 or -1) + dir * 0.5).Unit
+				local sl = len * rng:NextNumber(0.4, 0.7)
+				if onFloor(ground, to + sd * sl) then
+					local sm = to + sd * sl / 2 + normal * 0.03
+					local sc = Kit.part("Crack", Vector3.new(w * 0.55, 0.03, sl), CFrame.lookAt(sm, sm + sd, normal), color)
+					sc.Transparency = 0.4
+					table.insert(out, sc)
+				end
+			end
+			at, w = to, math.max(0.035, w * 0.68)
 		end
 	end
 	return out
@@ -290,10 +318,14 @@ local function drawMark(b, ground: Vector3, normal: Vector3, floorColor: Color3,
 	end
 	local dark = floorColor:Lerp(Color3.new(0, 0, 0), 0.78)
 	local life = 3.2 + th.weight
+	-- (F10) only on a flat patch: a disc / ring laid at the centre's height floats over a stair tread or a ledge
+	if not flatAround(ground, 0.8 * s * math.max(1, th.weight)) then
+		return
+	end
 	local list
 	if kind == "crack" then
 		local p, img = floorDisc(ground, normal, 0.85 * s * th.weight, DISC, dark, 0.7, 0.5)
-		list = crackLines(b, ground, normal, dark, 1.3 * s * th.weight, th.weight >= 1.5 and 5 or 4)
+		list = crackLines(b, ground, normal, Color3.fromRGB(18, 16, 14), 1.3 * s * th.weight, th.weight >= 1.5 and 5 or 4)
 		local fading = table.clone(list)
 		table.insert(fading, img)
 		local from = {}
@@ -554,7 +586,9 @@ local PEBBLE = tpl({
 THEMES.Landslide = {
 	step = function(b, g, n)
 		emit(PEBBLE, g + UP * 0.2, UP, 3 + math.floor(n / 2))
-		Kit.floorRing(g, 0.5 * b.scale, 3.2 * b.scale, 0.45, Color3.fromRGB(200, 190, 170), 0.28, 1)
+		if flatAround(g, 2.4 * b.scale) then -- (a flat ring floats over a stair / ledge edge)
+			Kit.floorRing(g, 0.5 * b.scale, 3.2 * b.scale, 0.45, Color3.fromRGB(200, 190, 170), 0.28, 1)
+		end
 	end,
 	enter = function(b, g)
 		Kit.chunks(b.torso.Position, 8, 0.5, Color3.fromRGB(110, 102, 92), Enum.Material.Slate, UP, 1.2)
@@ -591,18 +625,19 @@ THEMES.Void = {
 	aura = function(b)
 		-- motes born on a 7-stud shell round the chest and pulled in (Speed x Lifetime ~ the shell radius)
 		stream(b, bodyHost(b, Vector3.one * 7 * b.scale), {
-			Texture = TEX.flare, Color = ColorSequence.new(Color3.fromRGB(170, 90, 255), Color3.fromRGB(246, 226, 255)),
+			Texture = TEX.needle, Color = ColorSequence.new(Color3.fromRGB(170, 90, 255), Color3.fromRGB(246, 226, 255)),
+			Rotation = NumberRange.new(90, 90), Orientation = Enum.ParticleOrientation.VelocityParallel, -- (streaks: pulled in)
 			LightEmission = 1, LightInfluence = 0, Size = seq(0, 0, 0.3, 0.3 * b.scale, 1, 0.1 * b.scale), Transparency = seq(0, 0.3, 0.8, 0.1, 1, 1),
 			Lifetime = NumberRange.new(0.7, 0.9), Speed = NumberRange.new(3.5 * b.scale, 4.5 * b.scale), Shape = Enum.ParticleEmitterShape.Sphere,
 			ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
-		}, 10)
+		}, 20)
 		-- the shadow pool: an unlit dark disc under it, following (low alpha: a stain of night, not a hole)
 		local pool = floorHost(b, Vector3.new(7, 0.05, 7) * b.scale)
 		local gui = Instance.new("SurfaceGui")
 		gui.Face, gui.LightInfluence, gui.CanvasSize = Enum.NormalId.Top, 0.4, Vector2.new(128, 128)
 		gui.Parent = pool
 		local img = Instance.new("ImageLabel")
-		img.BackgroundTransparency, img.Image, img.ImageColor3, img.ImageTransparency = 1, DISC, Color3.fromRGB(30, 10, 52), 0.5
+		img.BackgroundTransparency, img.Image, img.ImageColor3, img.ImageTransparency = 1, DISC, Color3.fromRGB(30, 10, 52), 0.35
 		img.Size = UDim2.fromScale(1, 1)
 		img.Parent = gui
 		table.insert(b.ticks, function(dt)
@@ -671,7 +706,9 @@ THEMES.Sedative = {
 		end)
 	end,
 	step = function(b, g, n)
-		Kit.floorRing(g, 0.3, 1.8 * b.scale, 0.8, b.fx.hue, 0.22, 1)
+		if flatAround(g, 1.4 * b.scale) then -- (a flat ring floats over a stair / ledge edge)
+			Kit.floorRing(g, 0.3, 1.8 * b.scale, 0.8, b.fx.hue, 0.22, 1)
+		end
 	end,
 	enter = function(b, g)
 		Kit.floorRing(g, 1, 10 * b.scale, 1.6, b.fx.hue, 0.5, 1.4)
@@ -944,10 +981,17 @@ THEMES.Cryo = {
 	aura = function(b)
 		stream(b, b.torso, {
 			Texture = TEX.mist, Color = ColorSequence.new(Color3.fromRGB(226, 238, 255)), LightEmission = 0.12, LightInfluence = 0.12,
-			Size = seq(0, 0.6 * b.scale, 1, 2.6 * b.scale), Transparency = seq(0, 1, 0.3, 0.64, 1, 1), Lifetime = NumberRange.new(1.6, 2.2),
+			Size = seq(0, 0.6 * b.scale, 1, 2.6 * b.scale), Transparency = seq(0, 1, 0.3, 0.5, 1, 1), Lifetime = NumberRange.new(1.6, 2.2),
 			Speed = NumberRange.new(0.2, 0.6), Acceleration = Vector3.new(0, -2.4, 0), Rotation = NumberRange.new(0, 360),
 			RotSpeed = NumberRange.new(-12, 12),
-		}, 6, "2x2", true)
+		}, 12, "2x2", true)
+		-- the cold pool it stands in: flat vapour rolling out low round the boots (a floor host, like the Bile haze)
+		stream(b, floorHost(b, Vector3.new(6, 0.2, 6) * b.scale), {
+			Texture = TEX.mist, Color = ColorSequence.new(Color3.fromRGB(214, 230, 255)), LightEmission = 0.1, LightInfluence = 0.12,
+			Size = seq(0, 1.2 * b.scale, 1, 3.4 * b.scale), Transparency = seq(0, 1, 0.3, 0.62, 1, 1), Lifetime = NumberRange.new(2, 2.8),
+			Speed = NumberRange.new(0.4, 1), SpreadAngle = Vector2.new(80, 80), Acceleration = Vector3.new(0, -0.2, 0),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-8, 8), Drag = 0.8,
+		}, 3, "2x2", true)
 		local nextArc = os.clock() + 1
 		table.insert(b.ticks, function(_, now, near)
 			if now < nextArc then
@@ -1004,6 +1048,11 @@ function Presence.step(model: Model, side: number, at: Vector3): boolean
 		local count = (2 + 5 * w) * (1 + 0.6 * run)
 		local base = CLASS_COLOR[class] or th.hue
 		local dust = base:Lerp(floorColor, 0.35)
+		-- a pale floor (marble, white tile, lab epoxy) swallows pale dust: push it darker so the puff reads (review F3)
+		local lum = 0.3 * floorColor.R + 0.59 * floorColor.G + 0.11 * floorColor.B
+		if lum > 0.55 then
+			dust = dust:Lerp(Color3.fromRGB(96, 90, 82), math.clamp((lum - 0.55) * 2.5, 0.3, 0.6))
+		end
 		local up = (n + UP) / 2
 		if class == "dust" or class == "grit" or class == "soft" then
 			emit(tier, g + UP * 0.25, up, count * (class == "grit" and 0.6 or class == "soft" and 0.4 or 1), dust)
@@ -1024,7 +1073,9 @@ function Presence.step(model: Model, side: number, at: Vector3): boolean
 		elseif class == "water" then
 			emit(DROPS, g + UP * 0.2, UP, 5 + 6 * w, CLASS_COLOR.water)
 			emit(SPRAY, g + UP * 0.2, UP, 2 + 2 * w, CLASS_COLOR.water)
-			Kit.floorRing(g, 0.3, 2.6 * b.scale * math.max(0.6, w), 0.6, Color3.fromRGB(200, 214, 220), 0.35, 1)
+			if flatAround(g, 1.8 * b.scale * math.max(0.6, w)) then -- (a flat ring floats over a stair / ledge edge)
+				Kit.floorRing(g, 0.3, 2.6 * b.scale * math.max(0.6, w), 0.6, Color3.fromRGB(200, 214, 220), 0.35, 1)
+			end
 			if d < 60 then
 				Kit.sound("BossStepWet", g, 70, 8, 1.1, 0.6)
 			end
@@ -1108,6 +1159,7 @@ end
 -- returns the emitter list ({ e, rate, _, size0, size1 }), the host to destroy, and fn() -> where it sits now
 local function gatherOn(b, part: BasePart, isFoot: boolean)
 	local th, s = b.fx, b.scale
+	local hot = th.charge or th.hue -- (a saturated charge colour: a pale hue gathers as a beige haze, review F4)
 	local list = {}
 	if isFoot then
 		-- dust drawn in along the floor to the feet (the crouch before a leap / lunge / charge): a Disc host round him
@@ -1134,26 +1186,27 @@ local function gatherOn(b, part: BasePart, isFoot: boolean)
 	local shell = Kit.host(CFrame.new(a.WorldPosition), nil, Vector3.one * 5 * s)
 	shell.Shape = Enum.PartType.Ball
 	local core = Kit.emitter({
-		Texture = TEX.flare, Color = ColorSequence.new(WHITE:Lerp(th.core, 0.5), th.core), LightEmission = 1, LightInfluence = 0,
+		Texture = TEX.flare, Color = ColorSequence.new(WHITE:Lerp(th.core, 0.5), hot), LightEmission = 1, LightInfluence = 0,
 		Size = seq(0, 0.5 * s, 1, 0.3 * s), Transparency = seq(0, 0.2, 1, 1), Lifetime = NumberRange.new(0.12, 0.18),
 		Speed = NumberRange.new(0, 0), LockedToPart = true, ZOffset = 1.5,
 	})
 	core.Parent = a
 	local bloom = Kit.emitter({
-		Texture = GLOW, Color = ColorSequence.new(th.hue), LightEmission = 1, LightInfluence = 0,
-		Size = seq(0, 2.2 * s, 1, 2.6 * s), Transparency = seq(0, 0.42, 1, 1), Lifetime = NumberRange.new(0.2, 0.3),
+		Texture = GLOW, Color = ColorSequence.new(hot), LightEmission = 1, LightInfluence = 0,
+		Size = seq(0, 2.2 * s, 1, 2.6 * s), Transparency = seq(0, 0.3, 1, 1), Lifetime = NumberRange.new(0.2, 0.3),
 		Speed = NumberRange.new(0, 0), LockedToPart = true, ZOffset = 1.2,
 	})
 	bloom.Parent = a
 	local motes = Kit.emitter({
-		Texture = TEX.flare, Color = ColorSequence.new(th.hue, th.core), LightEmission = 1, LightInfluence = 0,
-		Size = seq(0, 0.05, 0.6, 0.18 * s, 1, 0), Transparency = seq(0, 0.6, 0.5, 0.1, 1, 0.4),
+		Texture = TEX.needle, Color = ColorSequence.new(hot, th.core), LightEmission = 1, LightInfluence = 0,
+		Size = seq(0, 0.05, 0.6, 0.22 * s, 1, 0), Transparency = seq(0, 0.6, 0.5, 0.05, 1, 0.4),
+		Rotation = NumberRange.new(90, 90), Orientation = Enum.ParticleOrientation.VelocityParallel,
 		Lifetime = NumberRange.new(0.32, 0.42), Speed = NumberRange.new(6 * s, 8 * s), Shape = Enum.ParticleEmitterShape.Sphere,
 		ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
 	})
 	motes.Parent = shell
 	table.insert(list, { core, 30, false, 0.25 * s, 1.1 * s })
-	table.insert(list, { bloom, 12, false, 1.2 * s, 3.4 * s })
+	table.insert(list, { bloom, 12, false, 1.6 * s, 4.5 * s })
 	table.insert(list, { motes, 34 })
 	return list, { a, shell }, function()
 		return a.WorldPosition
@@ -1397,29 +1450,6 @@ local function eyeTrails(b)
 	end
 end
 
-local function rimLight(b)
-	-- light budget: 3 a boss. His own lights (CoreLight, eyes, glows) + the torch come first; the rim only fills the gap
-	local own = if b.torch then 1 else 0
-	for _, d in b.model:GetDescendants() do
-		if d:IsA("Light") and d.Enabled then
-			own += 1
-		end
-	end
-	if own >= 3 then
-		return
-	end
-	local host = Kit.part("PresenceRim", Vector3.one * 0.2, b.root.CFrame)
-	host.Transparency = 1
-	local l = Instance.new("SpotLight")
-	l.Name = "PresenceRim"
-	l.Face, l.Angle, l.Shadows = Enum.NormalId.Front, 50, false
-	l.Range = math.min(18, 8 * b.scale + 4)
-	l.Color, l.Brightness = b.fx.rim[1], b.fx.rim[2]
-	l.Parent = host
-	table.insert(b.parts, host)
-	b.rim, b.rimHost, b.rimBase = l, host, b.fx.rim[2]
-end
-
 local function coatEmitters(b)
 	-- the hem: the lowest coat parts (attr Layer "Coat" or *coat* in the name), else the hips
 	local coat = {}
@@ -1476,7 +1506,6 @@ function Presence.track(model: Model, cfg)
 		end
 	end
 	eyeTrails(b)
-	rimLight(b)
 	if fx.coat then
 		coatEmitters(b)
 	end
@@ -1531,24 +1560,12 @@ local function frame(dt: number)
 				e.Rate = x[2] * q * (rage and 1.5 or 1)
 			end
 		end
-		-- rim light: from behind him, off to one side, on the camera's far side (the silhouette edge lights)
-		if b.rim then
-			local rimOn = d < BossFX.RimFar and not b.dead
-			b.rim.Enabled = rimOn or (b.dead and b.rim.Brightness > 0.02)
-			if rimOn or b.dead then
-				local c = b.torso.Position
-				local away = (c - cam) * Vector3.new(1, 0, 1)
-				away = away.Magnitude > 0.1 and away.Unit or root.CFrame.LookVector
-				local side = away:Cross(UP)
-				local s = b.scale
-				local at = c + away * 3 * s + side * 1.6 * s + UP * 1.2 * s
-				b.rimHost.CFrame = CFrame.lookAt(at, c + UP * 0.4 * s)
-				b.rim.Range = (at - c).Magnitude + 2 * s
-			end
-		end
 		if not near then
 			for _, t in b.eyes do
 				t.Enabled = false
+			end
+			for _, e in b.coat do
+				e.Enabled = false
 			end
 			if b.trail then
 				b.trail.Enabled = false
@@ -1644,17 +1661,6 @@ function Presence.entrance(model: Model)
 	DustPuff.at(g + UP * 0.6, UP, "large")
 	emit(SKIRT, g + UP * 0.5, UP, 14, Color3.fromRGB(140, 132, 120):Lerp(b.fx.hue, 0.1))
 	Kit.flash(b.torso.Position + UP * 2 * s, b.fx.hue, 2.6, 18, 1.1)
-	if b.rim then
-		-- the rim swells in over the arrival
-		local base = b.rimBase
-		Kit.timeline(1.6, function(u)
-			b.rim.Brightness = base * (1 + 1.6 * math.sin(math.pi * math.min(u * 1.3, 1)))
-		end, function()
-			if b.rim then
-				b.rim.Brightness = base
-			end
-		end)
-	end
 	local theme = THEMES[b.fx.theme]
 	if theme and theme.enter then
 		local ok, err = pcall(theme.enter, b, g)
@@ -1664,7 +1670,7 @@ function Presence.entrance(model: Model)
 	end
 end
 
--- Dead: his aura lets go (a last burst rising, every stream off, the rim + eyes fading), then at the fall (2.2 s, the
+-- Dead: his aura lets go (a last burst rising, every stream off, the eyes out), then at the fall (2.2 s, the
 -- server's Fall dust) his theme's own release on the floor where he lands
 function Presence.dead(model: Model)
 	local b = live[model]
@@ -1685,13 +1691,6 @@ function Presence.dead(model: Model)
 	local near = Kit.near(b.root.Position, FAR)
 	if near then
 		emit(themeMotes(b), b.torso.Position, UP, 16)
-	end
-	local rim = b.rim
-	if rim then
-		local base = rim.Brightness
-		Kit.timeline(2.6, function(u)
-			rim.Brightness = base * (1 - u) ^ 1.5
-		end)
 	end
 	local theme = THEMES[b.fx.theme]
 	task.delay(2.2, function()
@@ -1761,12 +1760,22 @@ function Presence.untrack(model: Model)
 		b.mouth:Destroy()
 	end
 	if b.moteTpl then
+		-- (its emit pool is keyed by this template: free the slots too, or 8 attachments a boss stay on Fx.host)
+		local pool = pools[b.moteTpl]
+		if pool then
+			pools[b.moteTpl] = nil
+			task.delay(3, function()
+				for _, slot in pool.list do
+					slot[1]:Destroy()
+				end
+			end)
+		end
 		b.moteTpl:Destroy()
 	end
 end
 
 -- Studio numbers (the command bar's _G is not the client's): workspace attr DevPresence on this client, once a
--- second: per boss emitters / alive particles / lights / rim, + the loop's own cost in ms a frame
+-- second: per boss emitters / alive particles / lights, + the loop's own cost in ms a frame
 local STUDIO = RunService:IsStudio()
 local cost, frames, lastReport = 0, 0, 0
 RunService.Heartbeat:Connect(function(dt)
@@ -1797,8 +1806,8 @@ RunService.Heartbeat:Connect(function(dt)
 				lights += 1
 			end
 		end
-		table.insert(out, string.format("%s emitters=%d alive~%d lights(model)=%d rim=%s eyes=%s speed=%.1f marks=%d",
-			b.kind, #b.emitters, rate, lights, tostring(b.rim and b.rim.Enabled), tostring(b.eyeOn), b.speed, #b.marks))
+		table.insert(out, string.format("%s emitters=%d alive~%d lights(model)=%d eyes=%s speed=%.1f marks=%d",
+			b.kind, #b.emitters, rate, lights, tostring(b.eyeOn), b.speed, #b.marks))
 	end
 	workspace:SetAttribute("DevPresence", table.concat(out, "\n"))
 end)

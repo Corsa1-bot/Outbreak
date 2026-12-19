@@ -48,3 +48,9 @@
 12. New set pieces while no cloud-place Studio is free (no mesh uploads): build them from Parts in `Build/LabRework`
    (render-only unless solid()), reuse an already uploaded model by InsertService:LoadAsset in Edit into
    ServerStorage.LabExtra (Map 1's hazmat suits). Generated Luau tables stay < 200k chars (a Studio Source cap): compact lua().
+13. Scans after every Lab rebuild (map3 round 3; Edit, each `loadstring(HttpGet tools/review/<x>.luau)()`, run in a task.spawn
+   + poll a _G string): lab_sky (rays to sky/void, kit seams filtered), lab_props (prop OBB overlaps/floating), lab_signs
+   (signs per zone), lab_doorleaf (no closed leaf in a bought opening), lab_drops, lab_routes, sweep. Then the dump zfight
+   (step 11) and `python maps/Lab/lab_z1_colliders.py` (kit H furniture -> Build/LabZ1Colliders, rerun after a kit H change).
+   lab_layout prints "coplanar shell faces stepped back N": the pass that keeps shell faces off each other's planes.
+   Play walk test for colliders: hum:MoveTo into a desk/crate/chair and log where the root stops.

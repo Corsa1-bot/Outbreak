@@ -13,7 +13,7 @@ from lab_layout import CORE, R_IN, PIT, RING0, RING18, RING36, CROOF, COL_R, pol
 
 DRESS, PARTS, LIGHTS, FX = [], [], [], []
 BW, BH = 14.0, 10.0
-WALL_LO = ('WallLoA', 'WallLoA', 'WallLoB', 'WallLoA', 'WallLoC', 'WallLoB')
+WALL_LO = ('WallLoA', 'WallLoB', 'WallLoA', 'WallLoC', 'WallLoA', 'WallLoB')   # (no two neighbours the same, the wrap too: map3 round 3 'pure repeats')
 rng = random.Random(3)
 # per-zone tint on the architecture kit (the props keep their own colours): decon clinical, wing cold, cafe warm, server dark
 TINT = {1: (1, 1, 1), 2: (1.12, 1.12, 1.1), 3: (.86, .94, .98), 4: (1.08, 1.0, .9), 5: (.7, .76, .82), 6: (.9, .92, .92), 7: (.78, .8, .86),
@@ -25,7 +25,9 @@ ACCENT = {2: (170, 120, 255), 3: (60, 220, 200), 4: (255, 196, 140), 5: (60, 200
 
 def put(k, c, yaw=0.0, zone=0, sx=1.0, sy=1.0, kit='L', sz=1.0, **attrs):
     if k == 'Pilaster':   # .04 over + under its band: its caps never share the modules' band planes (preship zfight)
-        t_ = math.radians(yaw); c = (c[0] - .04 * math.sin(t_), c[1] - .04, c[2] - .04 * math.cos(t_)); sy = sy + .08 / BH   # (+.04 proud)
+        t_ = math.radians(yaw); c = (c[0] - .07 * math.sin(t_), c[1] - .04, c[2] - .07 * math.cos(t_)); sy = sy + .08 / BH   # (+.07 proud: .04 still met the WallLo frame, round 3)
+    if k == 'Lockers':    # their backs sat on the wall modules' face (preship zfight; map3 round 3 "lockers stuck in wall"): .3 off
+        t_ = math.radians(yaw); c = (c[0] - .3 * math.sin(t_), c[1], c[2] - .3 * math.cos(t_))
     DRESS.append(dict(k=k, kit=kit, c=[round(v, 3) for v in c], yaw=round(yaw % 360, 3), sx=round(sx, 3), sy=round(sy, 3), sz=round(sz, 3), zone=zone, attrs=attrs or None))
 
 
@@ -58,6 +60,11 @@ def blocked(holes, u0, u1, y0, y1):
 
 
 def dress_wall(name, zone, side, r, f, top, holes):
+    # a wall with a DOOR in it is fitted round the door (map3 round 3: "above some doors theres a gap" - the bay a door cut
+    # stayed bare up to the ceiling, and a joint pilaster ran through the door frame): bays between the openings, jamb
+    # pilasters 1.5 clear of the frame, a lintel band from the door head to the band top
+    if any(h[2] <= f + 1 and h[3] - h[2] >= 7 and h[3] < top - 2 for h in holes):
+        return dress_wall2(name, zone, side, r, f, top, holes, 3.0)
     yaw, at, axis = SIDES[side]; line = at(r); dx, dz = INTO[side]
     u0, u1 = (r[0], r[1]) if axis == 'x' else (r[2], r[3])
     n = max(1, round((u1 - u0) / BW)); w = (u1 - u0) / n; sx = w / BW
@@ -114,24 +121,34 @@ def dress_wall2(name, zone, side, r, f, top, holes, m=2.2):
     def pos(u, y, out=.03):
         return (u, y, line + dz * out) if axis == 'x' else (line + dx * out, y, u)
     seed, band, y = int(abs(line) * 7 + u0), 0, f
+    # one joint grid for every band (map3 round 3: "dorm-side pilasters aligned to the bay grid" - each band split its own
+    # runs, so the pilasters of the band over a door row stood off the ones under them): the lowest band's joints + every
+    # jamb line cut the bands above, so a pilaster runs floor to ceiling on one line
+    grid = sorted({e for h_ in holes for e in (h_[0] - m / 2, h_[1] + m / 2) if u0 + 1 < e < u1 - 1})
     while top - y >= 4.0:
-        h = min(BH, top - y); sy = h / BH
+        h = min(BH, top - y); sy = h / BH; joints = []
         for p, q in spans(u0, u1, y, y + h, holes, m):
-            L = q - p; n = max(1, round(L / BW)); sx = L / n / BW
-            if sx > 1.3: n += 1; sx = L / n / BW
-            if sx < .78 and n > 1: n -= 1; sx = L / n / BW
-            if sx < .78 or sx > 1.3:                                       # too short for a bay: one pilaster in its middle
-                put('Pilaster', pos((p + q) / 2, y), yaw, zone, 1, sy); continue
-            for i in range(n):
-                k = WALL_LO[(seed + i) % len(WALL_LO)] if band == 0 else 'WallHi' if band == 1 else 'WallHiPlain'
-                put(k, pos(p + (i + .5) * L / n, y), yaw, zone, sx, 1 if band == 0 else sy)
-                if i: put('Pilaster', pos(p + i * L / n, y), yaw, zone, 1, sy)
+            cuts = [p] + [u for u in grid if p + 3 < u < q - 3] + [q]
+            for a_, b_ in zip(cuts, cuts[1:]):
+                L = b_ - a_; n = max(1, round(L / BW)); sx = L / n / BW
+                if sx > 1.3: n += 1; sx = L / n / BW
+                if sx < .78 and n > 1: n -= 1; sx = L / n / BW
+                if a_ != p: put('Pilaster', pos(a_, y), yaw, zone, 1, sy); joints.append(a_)
+                if sx < .5 or sx > 1.3:                                    # too short for a bay: one pilaster in its middle
+                    put('Pilaster', pos((a_ + b_) / 2, y), yaw, zone, 1, sy); continue
+                for i in range(n):
+                    k = WALL_LO[(seed + i) % len(WALL_LO)] if band == 0 else 'WallHi' if band == 1 else 'WallHiPlain'
+                    put(k, pos(a_ + (i + .5) * L / n, y), yaw, zone, sx, 1 if band == 0 else sy)
+                    if i: put('Pilaster', pos(a_ + i * L / n, y), yaw, zone, 1, sy); joints.append(a_ + i * L / n)
+        if band == 0: grid = sorted(set(grid) | set(joints))
         for h_ in holes:
             if h_[2] < y + h - .3 and h_[3] > y + .3:
                 for e in (h_[0] - m / 2, h_[1] + m / 2):                     # jamb pilasters
                     if u0 + 1 < e < u1 - 1: put('Pilaster', pos(e, y), yaw, zone, 1, sy)
                 if y + h - h_[3] >= 4.0 and h_[3] > y:                       # the lintel band over the opening
-                    put('WallHiPlain', pos((h_[0] + h_[1]) / 2, h_[3]), yaw, zone, (h_[1] - h_[0] + m) / BW, (y + h - h_[3]) / BH)
+                    put('WallHiPlain', pos((h_[0] + h_[1]) / 2, h_[3] + .06), yaw, zone, (h_[1] - h_[0] + m) / BW, (y + h - h_[3] - .06) / BH)   # (.06 over the door frame's head)
+                if h_[2] - y >= 2.0 and h_[2] < y + h:                          # the apron band under a window / viewport
+                    put('WallHiPlain', pos((h_[0] + h_[1]) / 2, y), yaw, zone, (h_[1] - h_[0] + m) / BW, (h_[2] - .06 - y) / BH)
         y += BH; band += 1
 
 
@@ -139,7 +156,9 @@ WALL2 = {('Wing', 'N')}                                                        #
 
 
 # the wing's south wall is built by hand (LabZ1's window wall sits in it): its two wings + over the decon stair's mouth
-dress_wall('Wing', 3, 'S', (-100.0, 90.0, L.WZ0, L.WZ1), L.WF, L.WR, [(-24.1, 24.1, L.WF - 1, L.WR + 2), (L.ST_X0 - 1, L.ST_X1 + 1, L.WF, L.WF + 12)])
+# (map3 round 3: its middle, LabZ1's back, was a bare 48 x 44 slab under the observation window and the bays either side
+# of it were dropped - "new walls are undressed by the Specimen Wing": now bays fitted between the window + the stair mouth)
+dress_wall2('Wing', 3, 'S', (-100.0, 90.0, L.WZ0, L.WZ1), L.WF, L.WR, [(-18.6, 18.6, L.F + 3.4, L.F + 13.6), (L.ST_X0 - 1, L.ST_X1 + 1, L.WF, L.WF + 12)])
 
 # ----------------------------------------------------------------------------------------------- ceilings (layers 2 + 3)
 CEILS = [b for b in L.BOXES if b['k'] == 'ceil' and b.get('shape') != 'cyl' and not b['yaw']]
@@ -166,9 +185,13 @@ def dress_ceiling(name, zone, r, f, lit=True):
             if y is None: continue
             # (local X runs along the room, local Z across it: sx = su, sz = sv. The across scale was never applied, so in a
             # 12-wide hall the 14-wide bay ran 1 stud into each wall: map3 published review "a ceiling light clips the left wall")
-            put('CeilBay', (x, y - .02, z), yaw, zone, su, 1, sz=sv)
+            hall = nv == 1 and lit                                           # (a hall: LabPolish centres the troffer across it)
+            # (.04 short at each end: its ends sat on the wall bays' joint planes and its neighbours' - round 3 zfight)
+            put('CeilBay', (x, y - .02, z), yaw, zone, su - .08 / BW, 1, sz=sv, **({'Hall': True} if hall else {}))
             if not lit: continue
-            h = y - f; lx, lz = (x - 3.0 * su, z - 3.5 * sv) if along_x else (x + 3.5 * sv, z - 3.0 * su)   # the troffer's lens
+            h = y - f; lx, lz = (x - 2.91 * su, z + 3.32 * sv) if along_x else (x + 3.32 * sv, z + 2.91 * su)   # the troffer's lens
+            # (it was mirrored: every bay light hung 6.7 from its lens - checked in Studio, map3 round 3)
+            if hall: lx, lz = (lx, z) if along_x else (x, lz)               # map3 round 3: "roof lights are not centered in the hallways"
             mc, mk, bk = ZLIGHT.get(zone, (MAIN, 1, 1))
             if (i + j) % 2 == 0:
                 light(zone, 'Main', (lx, y - 3.6, lz), mc, (1.1 if h < 26 else 1.6) * mk, h + 10, ang=100, sh=(i + j) % 6 == 0,
@@ -181,14 +204,22 @@ def dress_ceiling(name, zone, r, f, lit=True):
             if y is not None: put('Duct', (x, y - .06, z), 90 if along_x else 0, zone, 1, 1, sz=su if along_x else sv)
 
 
+# a wall beside a flight (map3 round 3: "the stair side-wall dressing intersects the flights"): its kit bays start STAIR_UP
+# over the flight's top; under them Build/LabPolish stairWalls lays the stringer, wainscot, stepped panels + wall rail
+STAIR_UP = 4.5
+def stair_top(nm): s_ = next(q for q in L.STAIRS if q['name'] == nm); return max(s_['ya'], s_['yb']) + STAIR_UP
+STAIR_WALL = {('CafeStair', 'E'): stair_top('CafeStair_Flight'), ('CafeStair', 'N'): L.F}   # (N: the top landing's wall)
+
 for name, R in L.ROOMS.items():
     if not R.get('r') or R['zone'] in (1, 6) or name in ('Lift', 'DeconStair'): continue   # (the stair shaft runs under both corridors)
     r, f, top = R['r'], R['f'], R['top']; holes = R.get('holes') or {}; skip = R.get('skip', '')
     wf = R.get('wf'); f0 = f if wf is None or wf >= f else f   # walls start at the room's floor
     for sd in 'NSWE':
         if sd in skip: continue
-        (dress_wall2 if (name, sd) in WALL2 else dress_wall)(name, R['zone'], sd, r, f0, top, holes.get(sd, []))
+        (dress_wall2 if (name, sd) in WALL2 else dress_wall)(name, R['zone'], sd, r, STAIR_WALL.get((name, sd), f0), top, holes.get(sd, []))
+# the cafe stair's +x wall (no room wall: CafeStair_WW), over its flight; its door (Door_Cafe) cut out
     dress_ceiling(name, R['zone'], r, f)
+dress_wall('CafeStair', 4, 'W', L.ROOMS['CafeStair']['r'], stair_top('CafeStair_Flight'), L.ROOMS['CafeStair']['top'], [(298.0, 310.0, L.F, L.F + 12)])
 
 dress_wall2('DeconHub', 2, 'W', (-126.0, -106.0, 165.0, 217.0), L.F, L.DR, [(185, 197, L.F, L.F + 12)])   # the hub's W wall (Decon_HubLine)
 
@@ -220,7 +251,7 @@ for k in range(18):                                                            #
 # the containment column: 32 across, bolted bands, 12 steel ribs, tinted panels (collide: nobody walks into the cage)
 for k in range(7): put('ColBand', (CORE[0], PIT + 4 + k * 18, CORE[1]), 0, 6)
 for k in range(12):
-    th = k * 30; c = polar(COL_R + .55, th, (PIT + CROOF) / 2); steel('ColRib_%d' % k, 6, c, (1.2, CROOF - PIT, 1.1), th)
+    th = k * 30; c = polar(COL_R + .55, th, (PIT + CROOF) / 2); steel('ColRib_%d' % k, 6, c, (1.12, CROOF - PIT, 1.02), th)   # (.04 inside the clamps' bore faces)
 for k in range(12):                                                            # the panes between the ribs
     th = k * 30 + 15; c = polar(COL_R * math.cos(math.radians(15)), th, (PIT + CROOF) / 2)
     glass('ColPane_%d' % k, 6, c, (2 * COL_R * math.sin(math.radians(15)) - 1.0, CROOF - PIT, .4), th)
@@ -277,10 +308,10 @@ light(1, 'Accent', (0, -40, 199), (60, 220, 200), .5, 14, 'Point')
 F, WF = L.F, L.WF
 # 2 Decon Halls: shower arches down c1 / c2 / U1, lockers + a gurney in the control hub, UV accent
 for x in (-44, -62, -80):
-    put('DeconArch', (x, F, 191), 90, 2, kit='M'); fx('Shower', 2, (x, F + 6, 191), (3, 12, 12), 90)
+    put('DeconArch', (x, F + .06, 191), 90, 2, kit='M'); fx('Shower', 2, (x, F + 6, 191), (3, 12, 12), 90)
     light(2, 'Accent', (x, F + 11, 191), ACCENT[2], .45, 10, 'Point')
-for x in (-62, -80): put('DeconArch', (x, F, 159), 90, 2, kit='M'); fx('Shower', 2, (x, F + 6, 159), (3, 12, 12), 90)
-put('DeconArch', (-98, F, 176), 0, 2, kit='M'); fx('Shower', 2, (-98, F + 6, 176), (12, 12, 3))
+for x in (-62, -80): put('DeconArch', (x, F + .06, 159), 90, 2, kit='M')   # (+.06: its foot plate over the floor stripes, never on their plane); fx('Shower', 2, (x, F + 6, 159), (3, 12, 12), 90)
+put('DeconArch', (-98, F + .06, 176), 0, 2, kit='M'); fx('Shower', 2, (-98, F + 6, 176), (12, 12, 3))
 for z in (174, 183): put('Lockers', (-126, F, z), 270, 2, kit='M')
 put('Gurney', (-112, F, 208), 75, 2, kit='M'); put('DebrisA', (-118, F, 196), 20, 2, kit='M'); put('DebrisB', (-70, F, 160), 90, 2, kit='M')
 fx('Drip', 2, (-55, L.DR - .5, 189), Floor=F); fx('Sparks', 2, (-104.5, F + 9, 205), (1, 1, 1), 270, Floor=F); fx('Dust', 2, (-116, F + 10, 190), (18, 16, 48), Rate=.5)
@@ -301,7 +332,7 @@ for h in L.HOOKS:
 for x, z, yaw in ((-37, 227, 0), (37, 227, 0), (-55, 245, 180), (55, 245, 180), (-73, 263, 180), (19, 263, 180)):
     put('LabBench', (x, WF, z), yaw, 3, kit='M')
 put('Gurney', (-12, WF, 226), 15, 3, kit='M'); put('Gurney', (70, WF, 262), 100, 3, kit='M')
-for x in (-72, -62): put('Lockers', (x, WF, L.WZ0), 180, 3, kit='M')
+# (no lockers by the CAFETERIA way sign: map3 round 3 "remove them since they are stuck in wall")
 put('Crates', (-92, WF, 212), 30, 3, kit='M'); put('Crates', (58, WF, 208), -20, 3, kit='M')  # (off the wing W window's landing)
 for x, z in ((-56, 226), (38, 242), (-18, 262), (70, 226)): put('DebrisA' if x % 2 else 'DebrisB',  # (off the tanks' plinths: lab_props)
     (x, WF, z), rng.uniform(0, 360), 3, kit='M')
@@ -440,10 +471,10 @@ dress_wall2('Dorm', 8, 'N', (-158.0, -130.0, 300.0, 362.0), F, L.HR, L.DORM_N); 
 # the shower cell's own walls (full height since the map3 published review), inside: its S wall + its E partition (x -160)
 dress_wall2('Showers', 8, 'S', (-180.0, -160.0, 364.0, 392.0), F, L.HR, []); dress_wall2('Showers', 8, 'W', (-180.0, -160.0, 364.0, 392.0), F, L.HR, [(372.0, 380.0, F, F + 9)])
 for sd in 'NWSE': dress_wall('VaultPit', 8, sd, (L.PX0, L.PX1, L.PZ0, L.PZ1), L.PITF, F - .2, [(428.0, 441.0, L.PITF, F)] if sd == 'W' else [])   # (E: the back stair is gone; W: the lift's rails + counterweight)
-for sd in 'EW': dress_wall('DeconStair', 2, sd, (L.ST_X0, L.ST_X1, 183.0, 202.0), L.WF, F - 1.2, [])
-# (review: the upper flight's walls were bare) the high shaft over the flight, from the wing floor up to its roof
-dress_wall('DeconStair', 2, 'E', (L.ST_X0, L.ST_X1, 165.0, 183.0), L.WF, L.DR, [])
-dress_wall('DeconStair', 2, 'W', (L.ST_X0, L.ST_X1, 163.0, 183.0), L.WF, L.DR, [])
+# (review: the upper flight's walls were bare) the high shaft over the flight: kit bays from STAIR_UP over its top (under
+# the corridors, z 183-202, the shaft is lower than that: LabPolish stairWalls' panels alone)
+dress_wall('DeconStair', 2, 'E', (L.ST_X0, L.ST_X1, 165.0, 183.0), stair_top('DeconStair_Flight'), L.DR, [])
+dress_wall('DeconStair', 2, 'W', (L.ST_X0, L.ST_X1, 163.0, 183.0), stair_top('DeconStair_Flight'), L.DR, [])
 dress_wall('DeconStair', 2, 'W', (L.ST_X0, L.ST_X1, 153.0, 163.0), F, L.DR, [])
 light(2, 'Backup', (-40, L.DR - 1.5, 175), BACKUP, .8, 34, ang=110, fix='cage')
 # the Observatory stair tower: lamps on its landings (review: near black)

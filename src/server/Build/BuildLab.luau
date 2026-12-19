@@ -100,11 +100,20 @@ local function shell(structure: Instance): (Model, number)
 		if b.k == "glass" then
 			p.Material, p.Color, p.Transparency, p.Reflectance = Enum.Material.SmoothPlastic, GLASS, 0.74, 0.16
 			p.CastShadow = false
+			if b.n == "Ante_WinGlass" then -- (the spawn window: kit H's panes are the glass; this stays the collider only, else
+				p.Transparency = 1 --  two glass layers fought: map3 round 3)
+			end
 		else
 			p.Material = (Enum.Material :: any)[b.m]
 			p.Color = Color3.fromRGB(b.col[1], b.col[2], b.col[3])
 		end
 		p.CanCollide = b.cc ~= false
+		-- the antechamber's shell walls + ceilings are kit H's colliders only: its backing covers every face of them, and the
+		-- two coplanar skins flickered (map3 round 3: "the vault room roof", "wall textures flicker"). lab_sky proves no gap.
+		-- (the floor too: kit H's slabs + the airlock grate cover it, and the grate sat on its plane: 409 sq z-fight)
+		if b.room == "Ante" and (b.k == "wall" or b.k == "ceil" or b.n == "Ante_Floor") and b.n ~= "Ante_Vault" and b.n ~= "Ante_LeafA" then
+			p.Transparency, p.CastShadow = 1, false
+		end
 		p.Parent = m
 		if i % 400 == 0 then
 			task.wait()
@@ -144,7 +153,10 @@ local function shutter(target: Model, cf: CFrame, w: number, h: number)
 	local sh = (h - 0.4) / n
 	for i = 1, n do
 		local y = 0.4 + (i - 0.5) * sh
-		part("Slat" .. i, leaf, Vector3.new(w + 0.6, sh - 0.06, 0.32), cf * CFrame.new(0, y, 0), {
+		-- (alternate slats sit .07 apart in depth: rolled up they fold into the head over each other, and two slats on one
+		-- plane flickered - map3 round 3 "part glitch at the door frames")
+		local dz = if i % 2 == 0 then 0.035 else -0.035
+		part("Slat" .. i, leaf, Vector3.new(w + 0.6 - (i % 2) * 0.04, sh - 0.06, 0.32 - (i % 2) * 0.03), cf * CFrame.new(0, y, dz), {
 			Material = Enum.Material.DiamondPlate, Color = SHUTTER:Lerp(Color3.new(0, 0, 0), (i % 3) * 0.04), CanCollide = false,
 		})
 	end
@@ -372,8 +384,8 @@ local function windows(level: Instance): number
 					if i % 2 == 0 then Color3.fromRGB(176, 140, 46) else Color3.fromRGB(40, 40, 38), Enum.Material.SmoothPlastic)
 			end
 		end
-		p("Sill", Vector3.new(2 * W_HALF + 1.2, 0.6, 1.1), 0, W_SILL - 0.3, 0.45, WFRAME)
-		p("Head", Vector3.new(2 * W_HALF + 1.2, 0.6, 1.1), 0, W_TOP + 0.3, 0.45, WFRAME)
+		p("Sill", Vector3.new(2 * W_HALF + 1.28, 0.6, 1.1), 0, W_SILL - 0.26, 0.45, WFRAME) -- (.04 over the shell's cut: no shared plane)
+		p("Head", Vector3.new(2 * W_HALF + 1.28, 0.6, 1.1), 0, W_TOP + 0.26, 0.45, WFRAME)
 		-- bolts on the sill + head ends
 		for _, b in { { -1, W_SILL - 0.3 }, { 1, W_SILL - 0.3 }, { -1, W_TOP + 0.3 }, { 1, W_TOP + 0.3 } } do
 			local bolt = p("Bolt", Vector3.new(0.12, 0.3, 0.3), b[1] * (W_HALF + 0.3), b[2], 1.05, WFRAME, Enum.Material.Metal,
@@ -390,7 +402,7 @@ local function windows(level: Instance): number
 		planks.Parent = m
 		for i = 1, 6 do
 			local y = W_SILL + 0.6 + (i - 1) * ((W_TOP - W_SILL - 1.2) / 5)
-			local home = face * CFrame.new(0, y, 0.35) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-4, 4)))
+			local home = face * CFrame.new(0, y, 0.35 + (i % 2) * 0.05) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-4, 4))) -- (tilted neighbours cross: never one plane)
 			local pl = part("Plank" .. i, planks, Vector3.new(6.0, 0.85, 0.3), home, {
 				Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(132 + rng:NextInteger(-12, 12), 104, 74), CanCollide = false,
 			})
@@ -549,7 +561,7 @@ function Build.build(opts: { keepDress: boolean? }?): string
 end
 
 -- the Vault Antechamber (LabZ1's kit H) into the Lab: LabZ1.apply, then its stand-in wing goes (the Specimen Wing is
--- the real one here). imported = InsertService:LoadAsset(117777670762418) in Edit.
+-- the real one here). imported = InsertService:LoadAsset(128704030913430) in Edit.
 function Build.antechamber(imported: Instance?): string
 	local level = workspace.Map.Level1
 	if imported then

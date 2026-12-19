@@ -177,13 +177,25 @@ local function clear(model: Instance, kind: string)
 			swing(leaf, leaf:GetAttribute("SwingDir") or 1, model:FindFirstChild("Seal") :: BasePart?)
 		elseif mode == "Roll" then
 			local top = leaf:GetAttribute("RollTop") or 10
+			-- the coil: the highest panel + the bottom rail stay; the rest fold into them and fade (stacked on one spot they
+			-- z-fought in the header: map3 round 3 "part glitch at the door frames")
+			local keep, best = nil, -math.huge
+			for _, p in leaf:GetDescendants() do
+				if p:IsA("BasePart") and p.Position.Y > best and not string.find(p.Name, "Rail") then
+					keep, best = p, p.Position.Y
+				end
+			end
 			for _, p in leaf:GetDescendants() do
 				if p:IsA("BasePart") then
 					local pos = p.Position
 					local goalPos = Vector3.new(pos.X, top, pos.Z)
-					local tw = TweenService:Create(p, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+					local goal: { [string]: any } = {
 						CFrame = p.CFrame.Rotation + goalPos, Size = Vector3.new(p.Size.X, math.min(p.Size.Y, 0.8), p.Size.Z),
-					})
+					}
+					if p ~= keep and not string.find(p.Name, "Rail") then
+						goal.Transparency = 1
+					end
+					local tw = TweenService:Create(p, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), goal)
 					table.insert(active, tw)
 					tw:Play()
 				end

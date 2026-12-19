@@ -128,7 +128,7 @@ local function plate(name: string, parent: Instance, cf: CFrame, w: number, h: n
 	end
 	g.Parent = p
 	if key then
-		part("Band", parent, Vector3.new(0.18, h - 0.2, 0.02), cf * CFrame.new(w / 2 - 0.2, 0, -0.09), COL[key]:Lerp(Color3.fromRGB(70, 70, 66), 0.3), SMOOTH).CastShadow = false
+		part("Band", parent, Vector3.new(0.18, h - 0.2, 0.02), cf * CFrame.new(w / 2 - 0.2, 0, -0.12), COL[key]:Lerp(Color3.fromRGB(70, 70, 66), 0.3), SMOOTH).CastShadow = false
 	end
 	for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
 		part("Screw", parent, Vector3.new(0.08, 0.08, 0.03), cf * CFrame.new(c[1] * (w / 2 - 0.12), c[2] * (h / 2 - 0.12), -0.095), STEEL).CastShadow = false
@@ -138,6 +138,8 @@ end
 -- the visible face behind a point (kit walls are render-only: LabRework.apply turns CanQuery on for the build)
 local faceParams = RaycastParams.new()
 faceParams.FilterType = Enum.RaycastFilterType.Include
+local floorParams = RaycastParams.new() -- (the shell's floors: LabRework.apply)
+floorParams.FilterType = Enum.RaycastFilterType.Include
 local function onWall(at: Vector3, n: Vector3, out: number?): (CFrame, boolean) -- at: roughly on the wall, n: out of it
 	local hit = workspace:Raycast(at + n * 3, -n * 6, faceParams)
 	local guard = 0
@@ -149,11 +151,30 @@ local function onWall(at: Vector3, n: Vector3, out: number?): (CFrame, boolean) 
 	p += n * (out or 0.01)
 	return CFrame.lookAt(p, p + n), hit ~= nil
 end
+-- a plate w x h on the wall: proud of the FRONTMOST face under its whole outline (map3 round 3: the SERVER ROOM plate sat
+-- on a kit panel's recess and the panel's frame bars cut it in three - "the CAFETERIA sign proud of the wall")
+local function onWallWide(at: Vector3, n: Vector3, w: number, h: number): (CFrame, boolean)
+	local cf, ok = onWall(at, n)
+	if not ok then
+		return cf, ok
+	end
+	local best = 0
+	for _, u in { -0.5, -0.25, 0, 0.25, 0.5 } do
+		for _, v in { -0.4, 0, 0.4 } do
+			local q = (cf * CFrame.new(u * w, v * h, 0)).Position
+			local hit = workspace:Raycast(q + n * 2, -n * 2.6, faceParams)
+			if hit and hit.Instance.Transparency <= 0.9 then
+				best = math.max(best, (hit.Position - q):Dot(n))
+			end
+		end
+	end
+	return cf + n * (math.min(best, 0.8) + 0.01), ok -- (never floated off on a pipe run)
+end
 -- a door / opening name over it, one per face (counted apart from the way signs: tools/review/lab_signs.luau)
 local function doorName(m: Instance, at: Vector3, n: Vector3, label: string, key: string?, w: number?, fallback: CFrame?): Part
 	local s = label
 	local width = w or math.clamp(#s * 0.34 + 1.0, 3, 5.6)
-	local cf, ok = onWall(at, n)
+	local cf, ok = onWallWide(at, n, width, 0.85)
 	if not ok and fallback then -- (no wall over the opening: on the door frame's header instead, never in the air)
 		cf = fallback
 	end
@@ -183,11 +204,29 @@ end
 
 -- a floor stripe a -> b (thin, the area colour, faded into the floor)
 local stripeN = 0
+local stripeBoxes: { any } = {}
 local function stripe(z: number, a: Vector3, b: Vector3, color: Color3, w: number?)
 	local d = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
 	local c = (a + b) / 2
 	stripeN += 1
-	local y = a.Y + 0.02 + (stripeN % 3) * 0.012 -- (crossing stripes never share a top plane)
+	-- crossing / touching stripes never share a top plane (map3 round 3: "part glitch at this crossroad on the floor"):
+	-- each takes the lowest layer no earlier stripe it touches holds; the base clears the kit's floor plates (.04)
+	local w2 = (w or 0.45) / 2 + 0.1
+	local lo = Vector3.new(math.min(a.X, b.X) - w2, 0, math.min(a.Z, b.Z) - w2)
+	local hi = Vector3.new(math.max(a.X, b.X) + w2, 0, math.max(a.Z, b.Z) + w2)
+	local used = {}
+	for _, q in stripeBoxes do
+		if math.abs(q.y - a.Y) < 1 and q.lo.X <= hi.X and lo.X <= q.hi.X and q.lo.Z <= hi.Z and lo.Z <= q.hi.Z then
+			used[q.layer] = true
+		end
+	end
+	local layer = 0
+	while used[layer] do
+		layer += 1
+	end
+	table.insert(stripeBoxes, { lo = lo, hi = hi, y = a.Y, layer = layer })
+	local y = a.Y + 0.02 + layer * 0.035 -- (layers .035 apart: under the zfight gate's .03)
+	w = (w or 0.45) + layer * 0.04 -- (and its sides never on a neighbour's side plane)
 	local p = part("Stripe", zroot(z), Vector3.new(w or 0.45, 0.04, d.Magnitude), CFrame.lookAt(Vector3.new(c.X, y, c.Z), Vector3.new(b.X, y, b.Z)), color:Lerp(Color3.fromRGB(60, 62, 64), 0.3), SMOOTH)
 	p.CastShadow = false
 	return p
@@ -242,7 +281,7 @@ local function doorDress(name: string, cf: CFrame, w: number, h: number, t: numb
 			end
 		else -- the hazard frame: two jambs + a header, yellow / black bands
 			for _, e in { -1, 1 } do
-				local x = e * (w / 2 + 0.35)
+				local x = e * (w / 2 + 0.31) -- (its inner face .04 into the opening: never on the reveal's plane)
 				local nseg = math.max(3, math.floor(h / 1.2))
 				for i = 0, nseg - 1 do
 					local seg = (h + 0.7) / nseg
@@ -252,7 +291,10 @@ local function doorDress(name: string, cf: CFrame, w: number, h: number, t: numb
 			local nh = math.max(3, math.floor((w + 1.4) / 1.2))
 			for i = 0, nh - 1 do
 				local seg = (w + 1.4) / nh
-				part("Header", m, Vector3.new(seg, 0.7, 0.5), face * CFrame.new(-(w + 1.4) / 2 + i * seg + seg / 2, h + 0.35, 0), if i % 2 == 0 then BLACK else HAZ, SMOOTH)
+				-- (its ends .02 inside the jambs' outer faces, its top .04 over theirs, its face .03 proud: no shared plane)
+				local hs = if i == 0 or i == nh - 1 then seg - 0.02 else seg
+				local hx = -(w + 1.4) / 2 + i * seg + seg / 2 + (if i == 0 then 0.01 elseif i == nh - 1 then -0.01 else 0)
+				part("Header", m, Vector3.new(hs, 0.78, 0.5), face * CFrame.new(hx, h + 0.35, side * 0.03), if i % 2 == 0 then BLACK else HAZ, SMOOTH)
 			end
 		end
 		-- the name: a small house plate over the opening, on the wall's face
@@ -285,7 +327,11 @@ local function doorDress(name: string, cf: CFrame, w: number, h: number, t: numb
 		-- a threshold band in the colour of the floor it lies on (the area this face stands in), a stride out from the face
 		local th = face * CFrame.new(0, 0, side * 1.4)
 		local here = areaAt(th.Position + Vector3.new(0, 3, 0))
-		stripe(z, (th * CFrame.new(-w / 2, 0, 0)).Position, (th * CFrame.new(w / 2, 0, 0)).Position, here, 0.5)
+		-- (only on a floor: the cafe door's stair side is a flight 2+ below - the band floated there, map3 round 3)
+		local below = workspace:Raycast(th.Position + Vector3.new(0, 1, 0), Vector3.new(0, -1.6, 0), floorParams)
+		if below and math.abs(below.Position.Y - th.Position.Y) < 0.3 then
+			stripe(z, (th * CFrame.new(-w / 2, 0, 0)).Position, (th * CFrame.new(w / 2, 0, 0)).Position, here, 0.5)
+		end
 	end
 	return story
 end
@@ -329,7 +375,7 @@ local function waySign(z: number, at: Vector3, n: Vector3, lines: { { any } }, w
 	for _, ln in lines do
 		table.insert(txt, arrowText(at, n, ln[1], ln[2]))
 	end
-	plate("WaySign", m, onWall(at, n), w or 5.2, 0.85 * #lines + 0.3, txt, lines[1][3])
+	plate("WaySign", m, (onWallWide(at, n, w or 5.2, 0.85 * #lines + 0.3)), w or 5.2, 0.85 * #lines + 0.3, txt, lines[1][3])
 	return m
 end
 
@@ -533,7 +579,7 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 			local x, z = if ex > 0 then WALLX - 0.5 else cx - PO, cz + ez * PO
 			solid(part("Post", m, Vector3.new(0.9, F + 14 - PITF, 0.9), CFrame.new(x, (F + 14 + PITF) / 2, z), FRAME, METAL))
 			for i = 0, 5 do -- a hazard collar at the pit floor
-				part("Chevron", m, Vector3.new(0.96, 0.5, 0.96), CFrame.new(x, PITF + 0.35 + i * 0.5, z), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
+				part("Chevron", m, Vector3.new(1.0, 0.5, 1.0), CFrame.new(x, PITF + 0.35 + i * 0.5, z), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
 			end
 		end
 	end
@@ -558,10 +604,10 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 	-- the guide rails (T-section) + the counterweight between them on the W wall (it rides opposite the car: LabLift)
 	for _, ez in { -1, 1 } do
 		local z = cz + ez * 2.9
-		part("RailWeb", m, Vector3.new(0.5, F + 14 - PITF, 0.14), CFrame.new(WALLX - 0.25, (F + 14 + PITF) / 2, z), STEEL, METAL)
-		part("RailFlange", m, Vector3.new(0.12, F + 14 - PITF, 0.6), CFrame.new(WALLX - 0.06, (F + 14 + PITF) / 2, z), STEEL, METAL)
+		part("RailWeb", m, Vector3.new(0.5, F + 14 - PITF, 0.14), CFrame.new(WALLX - 0.31, (F + 14 + PITF) / 2, z), STEEL, METAL)
+		part("RailFlange", m, Vector3.new(0.12, F + 14 - PITF, 0.6), CFrame.new(WALLX - 0.08, (F + 14 + PITF) / 2, z), STEEL, METAL)
 		for y = PITF + 2, F + 12, 4.5 do
-			part("RailBracket", m, Vector3.new(0.3, 0.4, 1.0), CFrame.new(WALLX - 0.15, y, z), DARK, METAL)
+			part("RailBracket", m, Vector3.new(0.3, 0.4, 1.0), CFrame.new(WALLX - 0.13, y, z), DARK, METAL)
 		end
 	end
 	local cw = model("Counterweight", m)
@@ -569,9 +615,9 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 	local cwc = CFrame.new(WALLX - 0.72, cwFoot + 2.2, cz)
 	part("CwFrame", cw, Vector3.new(0.9, 4.4, 4.6), cwc, DARK, METAL)
 	for k = -3, 3 do
-		part("CwBlock", cw, Vector3.new(0.94, 0.5, 4.2), cwc * CFrame.new(0, k * 0.58, 0), Color3.fromRGB(86, 82, 76), METAL)
+		part("CwBlock", cw, Vector3.new(0.98, 0.5, 4.2), cwc * CFrame.new(0, k * 0.58, 0), Color3.fromRGB(86, 82, 76), METAL)
 	end
-	part("CwBand", cw, Vector3.new(0.96, 0.4, 4.64), cwc * CFrame.new(0, 2.0, 0), HAZ, SMOOTH)
+	part("CwBand", cw, Vector3.new(1.06, 0.4, 4.68), cwc * CFrame.new(0, 1.96, 0), HAZ, SMOOTH)
 	cw.WorldPivot = cwc
 	cw:SetAttribute("Low", cwFoot + 2.2)
 	cw:SetAttribute("High", F + 9)
@@ -613,12 +659,12 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 		for _, ez in { -1, 1 } do
 			for _, yy in { F + CH - 0.75, F + 0.95 } do
 				local up = if yy > F + 2 then 1 else -1
-				part("Gusset", car, Vector3.new(0.12, 0.26, 1.4), CFrame.new(cx + ex * hw, yy, cz + ez * (hw - 0.55)) * CFrame.Angles(math.rad(45 * ez * up), 0, 0), FRAME, METAL)
+				part("Gusset", car, Vector3.new(0.24, 0.26, 1.4), CFrame.new(cx + ex * hw, yy, cz + ez * (hw - 0.55)) * CFrame.Angles(math.rad(45 * ez * up), 0, 0), FRAME, METAL)
 			end
 		end
 		-- a mesh side: a solid kick plate, then a weld-mesh panel (bars both ways) in a channel frame
 		solid(part("Kick", car, Vector3.new(0.14, 1.3, 2 * hw), CFrame.new(cx + ex * hw, F + 0.65, cz), PANEL, DIAMOND))
-		part("KickBand", car, Vector3.new(0.16, 0.26, 2 * hw), CFrame.new(cx + ex * hw, F + 1.17, cz), HAZ, SMOOTH)
+		part("KickBand", car, Vector3.new(0.32, 0.26, 2 * hw), CFrame.new(cx + ex * hw, F + 1.17, cz), HAZ, SMOOTH)
 		local nb = 15
 		for k = 1, nb do
 			part("MeshV", car, Vector3.new(0.06, CH - 1.6, 0.06), CFrame.new(cx + ex * hw, F + 1.3 + (CH - 1.6) / 2, cz - hw + k * 2 * hw / (nb + 1)), STEEL)
@@ -627,7 +673,7 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 			part("MeshH", car, Vector3.new(0.06, 0.06, 2 * hw), CFrame.new(cx + ex * hw, y, cz), STEEL)
 		end
 		for _, y in { F + 1.33, F + CH / 2 + 0.6 } do
-			part("Channel", car, Vector3.new(0.2, 0.24, 2 * hw), CFrame.new(cx + ex * hw, y, cz), FRAME, METAL)
+			part("Channel", car, Vector3.new(0.44, 0.24, 2 * hw), CFrame.new(cx + ex * hw, y, cz), FRAME, METAL)
 		end
 		local col = solid(part("SideCol", car, Vector3.new(0.3, CH - 1.3, 2 * hw), CFrame.new(cx + ex * hw, F + 1.3 + (CH - 1.3) / 2, cz), STEEL))
 		col.Transparency = 1
@@ -658,14 +704,21 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 		gc.Transparency = 1
 		local open = model("Open", g)
 		for k = 0, 6 do
-			part("Bar", open, Vector3.new(0.08, CH - 0.9, 0.05), CFrame.new(cx - hw + 0.25 + k * 0.09, F + 0.45 + (CH - 0.9) / 2, z), STEEL)
+			part("Bar", open, Vector3.new(0.08, CH - 0.9, 0.05), CFrame.new(cx - hw + 0.25 + k * 0.09, F + 0.45 + (CH - 0.9) / 2, z - ez * 0.06), STEEL) -- (never on the Shut set's plane)
 		end
-		part("Fold", open, Vector3.new(0.62, CH - 0.9, 0.08), CFrame.new(cx - hw + 0.52, F + 0.45 + (CH - 0.9) / 2, z), FRAME, METAL)
-		part("Handle", open, Vector3.new(0.12, 0.9, 0.16), CFrame.new(cx - hw + 0.92, F + 3.6, z), HAZ, SMOOTH)
+		part("Fold", open, Vector3.new(0.62, CH - 0.9, 0.08), CFrame.new(cx - hw + 0.52, F + 0.45 + (CH - 0.9) / 2, z - ez * 0.14), FRAME, METAL)
+		part("Handle", open, Vector3.new(0.12, 0.9, 0.16), CFrame.new(cx - hw + 0.92, F + 3.6, z - ez * 0.14), HAZ, SMOOTH)
 		-- (built as it rests at the top: the deck-side gate (+Z) open, the pit side shut; Services/LabLift drives them)
 		local isOpen = ez > 0
 		for _, b in open:GetChildren() do
 			b.Transparency = if isOpen then 0 else 1
+		end
+		for _, b in shut:GetChildren() do -- (the set not shown is hidden from the start: both on one plane z-fought; LabLift.carGates)
+			if b:IsA("BasePart") and b.Name ~= "GateCol" then
+				b.Transparency = if isOpen then 1 else 0
+			elseif b.Name == "GateCol" then
+				b.CanCollide = not isOpen
+			end
 		end
 		for _, b in shut:GetChildren() do
 			if b.Name == "GateCol" then
@@ -1168,6 +1221,52 @@ local function edgeGuards(level: Instance, Layout): string
 	return ("guards: %d edge runs, %d flight sides"):format(nr, nf)
 end
 
+-- ================================================================================================ prop colliders
+-- (map3 round 3: "player has no collision on almost every prop in game mainly start room"): the spawn's kit H props get
+-- the world boxes maps/Lab/lab_z1_colliders.py found in its chunks (Build/LabZ1Colliders); every chair in LabDress
+-- (the only dress props with no collider) gets a box at its body, 3 tall (never stepped over). Invisible, anchored, CanCollide + CanQuery.
+local function propColliders(level: Instance, Layout): string
+	local m = model("PropColliders", root)
+	local nz, nc = 0, 0
+	local B = game:GetService("ServerScriptService").Server.Build
+	local mod = B:FindFirstChild("LabZ1Colliders")
+	if mod and level.Structure:FindFirstChild("LabZ1") then
+		for _, b in require(mod:Clone()) :: any do
+			-- never over a zombie / player spawn (a zombie born inside a box was shoved through the floor: Play test,
+			-- "fell out of the map" x3 - the spawn by the bay cabinet at -20, 131)
+			local clear = true
+			for _, sp in Layout.Spawns do
+				if math.abs(sp.pos[1] - b[1]) < b[4] / 2 + 2.5 and math.abs(sp.pos[3] - b[3]) < b[6] / 2 + 2.5 and math.abs(sp.pos[2] - b[2]) < 8 then
+					clear = false
+				end
+			end
+			if not clear then
+				continue
+			end
+			local p = solid(part("Z1Collider", m, Vector3.new(b[4], b[5], b[6]), CFrame.new(b[1], b[2], b[3]), Color3.new(), SMOOTH))
+			p.Transparency = 1
+			nz += 1
+		end
+	end
+	local dress = level.Structure:FindFirstChild("LabDress")
+	for _, d in (dress or Instance.new("Folder")):GetDescendants() do
+		if d:IsA("Model") and (d.Name == "Chair" or d.Name == "ChairTipped") then
+			local cf, sz = d:GetBoundingBox()
+			local r = cf.Rotation
+			local h = Vector3.new(
+				math.abs(r.XVector.X) * sz.X + math.abs(r.YVector.X) * sz.Y + math.abs(r.ZVector.X) * sz.Z,
+				math.abs(r.XVector.Y) * sz.X + math.abs(r.YVector.Y) * sz.Y + math.abs(r.ZVector.Y) * sz.Z,
+				math.abs(r.XVector.Z) * sz.X + math.abs(r.YVector.Z) * sz.Y + math.abs(r.ZVector.Z) * sz.Z)
+			local y0 = cf.Position.Y - h.Y / 2
+			local hh = math.max(h.Y, 3.0) -- (3 tall even for a tipped one: a humanoid steps over anything under ~2 - Play walk test)
+			local p = solid(part("ChairCollider", m, Vector3.new(h.X * 0.85, hh, h.Z * 0.85), CFrame.new(cf.Position.X, y0 + hh / 2, cf.Position.Z), Color3.new(), SMOOTH))
+			p.Transparency = 1
+			nc += 1
+		end
+	end
+	return ("colliders: spawn %d, chairs %d"):format(nz, nc)
+end
+
 function LabRework.apply(level: Instance, Layout): string
 	local old = level.Structure:FindFirstChild("LabRework")
 	if old then
@@ -1176,6 +1275,7 @@ function LabRework.apply(level: Instance, Layout): string
 	root = Instance.new("Model")
 	root.Name = "LabRework"
 	zoneRoots = {}
+	stripeBoxes = {}
 	zones = Layout.Zones
 	local hooks = level:FindFirstChild("LabHooks")
 	local function hook(name: string): BasePart?
@@ -1191,6 +1291,7 @@ function LabRework.apply(level: Instance, Layout): string
 		end
 	end
 	faceParams.FilterDescendantsInstances = { level.Structure }
+	floorParams.FilterDescendantsInstances = { level.Structure:FindFirstChild("LabShell") or level.Structure }
 	local nd = doors(Layout)
 	wayfinding()
 	turbine(10, Vector3.new(-153, F, 224))
@@ -1201,12 +1302,13 @@ function LabRework.apply(level: Instance, Layout): string
 	local hz = hazmat(level)
 	local wl = workLights()
 	bareWalls()
+	local pc = propColliders(level, Layout)
 	for _, d in forced do
 		d.CanQuery = false
 	end
 	root.Parent = level.Structure
 	local eg = edgeGuards(level, Layout) -- (last: it reads every collider above, its own runs included)
-	return ("rework: doors %d, %s, %s, work lights %d, %s"):format(nd, pb, hz, wl, eg)
+	return ("rework: doors %d, %s, %s, work lights %d, %s, %s"):format(nd, pb, hz, wl, eg, pc)
 end
 
 return LabRework

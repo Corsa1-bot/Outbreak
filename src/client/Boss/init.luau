@@ -202,6 +202,10 @@ local TELLS = {
 	["Warden.LockWarn"] = true, ["Warden.HookWarn"] = true, ["Warden.QuakeWarn"] = true,
 	["Orderly.ThrowWarn"] = true, ["HeadDoctor.Wind"] = true, ["HeadDoctor.Bell"] = true,
 	["Patient.Shriek"] = true, ["Patient.PounceWarn"] = true,
+	-- Map 3's own (Boss/Chief, Overgrown, Director)
+	["Chief.CellWind"] = true, ["Chief.FoamAim"] = true, ["Chief.VentWarn"] = true,
+	["Overgrown.Lock"] = true, ["Overgrown.FeedWarn"] = true,
+	["Director.Command"] = true, ["Director.GridWarn"] = true, ["Director.Scan"] = true,
 }
 local HUSH_GAP, HUSH_NEAR, HUSH_MAX = 8, 80, 1.2
 local lastHush = -99
@@ -314,10 +318,13 @@ end)
 function Boss.start()
 	Acid.start()
 	Necro.start()
-	for _, name in BossConfig.MapOrder.Blackwell do
-		local mod = kindModule(BossConfig.kind(name).Module)
-		if mod and mod.start then
-			task.spawn(mod.start)
+	for _, order in { BossConfig.MapOrder.Blackwell, BossConfig.MapOrder.Lab } do
+		for _, name in order or {} do
+			local cfg = BossConfig.kind(name)
+			local mod = cfg and kindModule(cfg.Module)
+			if mod and mod.start then
+				task.spawn(mod.start)
+			end
 		end
 	end
 	local folder = workspace:WaitForChild("Zombies")

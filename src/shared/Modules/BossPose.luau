@@ -17,7 +17,10 @@ BossPose.Joints = JOINTS
 
 -- Length of each one-shot (seconds). Server timings in Config/Boss match these.
 BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8, Spit = 1.15, Slash = 1.0, Summon = 2.0, Howl = 1.8,
-	Throw = 3.6, ThrowBaton = 3.6, Lunge = 1.9, Hook = 3.0, Haul = 2.3, Recall = 1.4, Quake = 2.35, Sweep = 1.6 }
+	Throw = 3.6, ThrowBaton = 3.6, Lunge = 1.9, Hook = 3.0, Haul = 2.3, Recall = 1.4, Quake = 2.35, Sweep = 1.6,
+	-- the Map 3 bosses' own (Ground holds its last key until the server plays Rise)
+	ChiefDeploy = 1.6, ChiefSpray = 3.1, ChiefVent = 1.9, ChiefRupture = 2.4, Burrow = 1.0, Erupt = 1.3, Fling = 1.4, Feed = 5.4,
+	FeedOut = 1.0, Bloom = 2.6, Command = 1.4, Ground = 1.2, Rise = 0.8, Record = 1.3, Rip = 2.6 }
 -- THE SWEEP's live window (s into the clip): the server tests the free arm's real segment every frame inside it
 -- (Zombie/Boss sweep: what the arm passes through is hit, nothing else)
 BossPose.SweepWindow = { 0.6, 1.04 }
@@ -193,8 +196,9 @@ local STYLE = {
 		gait = { cycle = 8.5, stance = 0.64, lift = 0.5, drop = 0.15, bob = 0.15, runBob = 0.3, roll = 4, shift = 0.14, yaw = 6, chest = 7,
 			lean = -2, runLean = -10, arm = 14, runArm = 24, armLag = 0.4, elbow = 16, wrist = 8, headStab = 0.9, width = 0.25 } }),
 }
--- Map 3 (The Lab, Config/BossLab): each borrows a Map 2 boss's clips (its brain) but moves as itself, judged on its own
--- rig (assets/design/Map3Bosses):
+-- Map 3 (The Lab, Config/BossLab): the Night Guard borrows the Orderly's clips (its brain); the Chief, the Overgrown and
+-- the Director have their own ability clips (below CLIPS: ChiefDeploy ... Rip) and share the sweep / smash / roar / death
+-- / stun; each moves as itself, judged on its own rig (assets/design/Map3Bosses):
 -- THE NIGHT GUARD: on patrol: upright in the heavy riot armour, measured steps, the torch arm held out in front (left),
 -- the baton arm hanging loose, the head scanning steady over the bob
 -- (holds, tools/anim/prop_bench.luau, review 2026-12-19: the torch's tail went 1.0 into the floor on the Lunge landing
@@ -1136,8 +1140,254 @@ local function clubOf(km): (Vector3, CFrame)
 	return f[1], f[2]
 end
 
+-- ============================================================== THE MAP 3 BOSSES' OWN CLIPS (user 2026-12-19: "the others
+-- have such low quality copied abilities": each ability its own move; design assets/design/Map3/BOSS_ABILITIES.md).
+-- Server timings (Config/BossLab) sit on these keys: ChiefDeploy release 0.95, ChiefVent blast 1.0, Fling release 0.8,
+-- Burrow club in 0.45, Feed club in 0.9, Command snap 1.2, Ground cable in 0.75, Record scan 0.9.
+
+-- THE CHIEF: PYLON THROW (ChiefDeploy 1.6, release 0.95): the free LEFT hand reaches back to the belt rack, the body
+-- winds left onto the back foot, then a wide side-arm fling across the chest stepping onto the left foot, the prod
+-- arm held tucked out of the way; follow-through and back to his careful stance.
+local CHIEF_DEPLOY = spline({ hit = 0.95, feet = true,
+	{ 0, REST },
+	{ 0.3, { Root = { -2, 10, 0, 0, -0.35, 0.25 }, Waist = { -10, 14, 0 }, Neck = { 10, -14, 0 },
+		LeftShoulder = { -30, 0, -34 }, LeftElbow = { 40, 0, 0 }, LeftWrist = { 20, 0, 0 },
+		RightShoulder = { 20, 0, 10 }, RightElbow = { 50, 0, 0 }, FootL = { 0, 0, 0.3, 0 } } },
+	-- the wind: hand back low by the hip, chest turned away, weight on the back (right) foot
+	{ 0.7, { Root = { -4, 24, -2, 0, -0.55, 0.4 }, Waist = { -14, 26, -4 }, Neck = { 14, -26, 0 },
+		LeftShoulder = { -50, 0, -58 }, LeftElbow = { 24, 0, 0 }, LeftWrist = { 30, 0, 0 },
+		RightShoulder = { 24, 0, 14 }, RightElbow = { 56, 0, 0 }, FootL = { 0, 0.4, -0.2, 4 } }, true },
+	-- the fling: the chest whips round, the arm sweeps across and up, the left foot lands forward
+	{ 0.95, { Root = { 2, -14, 2, 0, -0.45, -0.35 }, Waist = { -6, -20, 2 }, Neck = { 12, 16, 0 },
+		LeftShoulder = { 78, 0, 28 }, LeftElbow = { 10, 0, 0 }, LeftWrist = { -10, 0, 0 },
+		RightShoulder = { 18, 0, 22 }, RightElbow = { 48, 0, 0 }, FootL = { 0, 0, -0.9, 0 } } },
+	{ 1.2, { Root = { 1, -18, 2, 0, -0.4, -0.3 }, Waist = { -8, -22, 2 }, Neck = { 10, 18, 0 },
+		LeftShoulder = { 60, 0, 40 }, LeftElbow = { 18, 0, 0 },
+		RightShoulder = { 14, 0, 18 }, RightElbow = { 40, 0, 0 }, FootL = { 0, 0, -0.9, 0 } } },
+	{ 1.6, REST },
+})
+
+-- THE CHIEF: DECON FOAM (ChiefSpray 3.1: aim 0-0.75, spray 0.75-1.65, the foam setting to ~2.75): feet wide and
+-- braced, the prod levelled at hip height like a hose nozzle with the left hand under it, the body leaning into the
+-- stream's kick (a shudder through the spray), then he lowers it.
+local CHIEF_SPRAY = spline({ hit = 0.75, feet = true,
+	{ 0, REST },
+	{ 0.4, { Root = { -4, 6, 0, 0, -0.5, 0.15 }, Waist = { -12, 6, 0 }, Neck = { 12, -6, 0 },
+		RightShoulder = { 62, 0, 8 }, RightElbow = { 30, 0, 0 }, RightWrist = { -10, 0, 0 },
+		LeftShoulder = { 48, 0, 24 }, LeftElbow = { 52, 0, 0 }, FootL = { 0, 0, -0.8, 0 }, FootR = { 0, 0, 0.5, 0 } } },
+	{ 0.75, { Root = { -6, 4, 0, 0, -0.65, 0.1 }, Waist = { -14, 4, 0 }, Neck = { 14, -4, 0 },
+		RightShoulder = { 74, 0, 6 }, RightElbow = { 16, 0, 0 }, RightWrist = { -14, 0, 0 },
+		LeftShoulder = { 58, 0, 26 }, LeftElbow = { 46, 0, 0 }, FootL = { 0, 0, -0.9, 0 }, FootR = { 0, 0, 0.6, 0 } }, true },
+	-- the kick of the stream pushes him back onto the rear foot, a shudder through it
+	{ 0.95, { Root = { -2, 3, 0, 0, -0.6, 0.35 }, Waist = { -8, 3, 0 }, Neck = { 10, -3, 0 },
+		RightShoulder = { 70, 0, 6 }, RightElbow = { 22, 0, 0 }, RightWrist = { -10, 0, 0 },
+		LeftShoulder = { 56, 0, 26 }, LeftElbow = { 50, 0, 0 }, FootL = { 0, 0, -0.9, 0 }, FootR = { 0, 0, 0.6, 0 } } },
+	{ 1.2, { Root = { -5, 5, 0, 0, -0.68, 0.2 }, Waist = { -13, 5, 0 }, Neck = { 13, -5, 0 },
+		RightShoulder = { 75, 0, 5 }, RightElbow = { 16, 0, 0 }, RightWrist = { -14, 0, 0 },
+		LeftShoulder = { 58, 0, 26 }, LeftElbow = { 46, 0, 0 }, FootL = { 0, 0, -0.9, 0 }, FootR = { 0, 0, 0.6, 0 } } },
+	{ 1.45, { Root = { -2, 2, 0, 0, -0.6, 0.38 }, Waist = { -8, 2, 0 }, Neck = { 10, -2, 0 },
+		RightShoulder = { 70, 0, 6 }, RightElbow = { 22, 0, 0 }, RightWrist = { -10, 0, 0 },
+		LeftShoulder = { 56, 0, 26 }, LeftElbow = { 50, 0, 0 }, FootL = { 0, 0, -0.9, 0 }, FootR = { 0, 0, 0.6, 0 } } },
+	-- the stream cuts: he holds it on the lane, watching it set
+	{ 1.7, { Root = { -4, 4, 0, 0, -0.55, 0.2 }, Waist = { -10, 4, 0 }, Neck = { 16, -4, 0 },
+		RightShoulder = { 64, 0, 8 }, RightElbow = { 24, 0, 0 },
+		LeftShoulder = { 46, 0, 24 }, LeftElbow = { 50, 0, 0 }, FootL = { 0, 0, -0.9, 0 }, FootR = { 0, 0, 0.6, 0 } } },
+	{ 2.6, { Root = { -2, 2, 0, 0, -0.4, 0.1 }, Waist = { -6, 2, 0 }, Neck = { 12, -2, 0 },
+		RightShoulder = { 30, 0, 10 }, RightElbow = { 36, 0, 0 },
+		LeftShoulder = { 16, 0, 10 }, LeftElbow = { 30, 0, 0 }, FootL = { 0, 0, -0.5, 0 }, FootR = { 0, 0, 0.3, 0 } } },
+	{ 3.1, REST },
+})
+
+-- THE CHIEF: DECOMPRESSION (ChiefVent 1.9, the blast at 1.0): he hunches in round the pack as the valves draw in
+-- (shoulders up, arms pulled in, chin down, trembling), then the pack blows: he is jolted upright, arms flung out by
+-- the air, the head snapping back, and settles.
+local CHIEF_VENT = spline({ hit = 1.0, feet = true,
+	{ 0, REST },
+	{ 0.35, pair(pair({ Root = { -4, 6, 0, 0, -0.6, 0.1 }, Waist = { -24, 6, 0 }, Neck = { 22, 0, 0 } }, "Shoulder", 14, 0, -2),
+		"Elbow", 70, 0, 0) },
+	{ 0.7, pair(pair({ Root = { -6, 10, 0, 0, -0.85, 0.15 }, Waist = { -32, 10, 2 }, Neck = { 26, -3, 0 } }, "Shoulder", 18, 0, -6),
+		"Elbow", 84, 0, 0) },
+	{ 0.92, pair(pair({ Root = { -7, 8, 0, 0, -0.95, 0.15 }, Waist = { -36, 6, -2 }, Neck = { 30, 3, 0 } }, "Shoulder", 20, 0, -8),
+		"Elbow", 88, 0, 0), true },
+	-- BLOW: upright, arms out
+	{ 1.06, pair(pair(pair({ Root = { 6, -8, 0, 0, 0.1, -0.2 }, Waist = { 20, -10, 0 }, Neck = { -10, 0, 0 } }, "Shoulder", 24, 0, 62),
+		"Elbow", 16, 0, 0), "Wrist", -20, 0, 0) },
+	{ 1.35, pair(pair({ Root = { 3, -4, 0, 0, -0.15, -0.1 }, Waist = { 10, -4, 0 }, Neck = { 0, 0, 0 } }, "Shoulder", 18, 0, 40),
+		"Elbow", 24, 0, 0) },
+	{ 1.9, REST },
+})
+
+-- THE CHIEF: RUPTURE (ChiefRupture 2.4, the P2 stagger): the left tank bursts behind him: thrown forward a step, the
+-- left hand flying back to the pack, the body twisting to look over the shoulder, then he rights himself.
+local CHIEF_RUPTURE = spline({ feet = true,
+	{ 0, REST },
+	{ 0.14, { Root = { -10, -10, -4, 0, -0.5, -0.8 }, Waist = { -26, -10, -6 }, Neck = { -6, 10, 0 },
+		LeftShoulder = { 30, 0, -40 }, RightShoulder = { 36, 0, 30 }, LeftElbow = { 20, 0, 0 }, RightElbow = { 40, 0, 0 },
+		FootR = { 0, 0.5, -0.6, 0 } } },
+	{ 0.45, { Root = { -8, -16, -4, 0, -0.8, -1.0 }, Waist = { -30, -16, -6 }, Neck = { 20, 24, 0 },
+		LeftShoulder = { -40, 0, -50 }, LeftElbow = { 90, 0, 0 }, RightShoulder = { 40, 0, 30 }, RightElbow = { 44, 0, 0 },
+		FootR = { 0, 0, -1.2, 0 } } },
+	-- clutching at the pack, looking back at it
+	{ 1.1, { Root = { -4, -22, -2, 0, -0.7, -0.9 }, Waist = { -16, -24, -4 }, Neck = { 12, 40, 0 },
+		LeftShoulder = { -56, 0, -46 }, LeftElbow = { 100, 0, 0 }, RightShoulder = { 26, 0, 24 }, RightElbow = { 50, 0, 0 },
+		FootR = { 0, 0, -1.2, 0 } } },
+	{ 1.6, { Root = { -3, -10, 0, 0, -0.55, -0.6 }, Waist = { -12, -10, 0 }, Neck = { 14, 10, 0 },
+		LeftShoulder = { -20, 0, -30 }, LeftElbow = { 60, 0, 0 }, RightShoulder = { 30, 0, 20 }, RightElbow = { 40, 0, 0 },
+		FootR = { 0, 0, -0.8, 0 } } },
+	{ 2.4, REST },
+})
+
+-- THE OVERGROWN (mirrored: keyed for the RIGHT, it plays on its left club arm). BURROW (1.0, club in 0.45; the server
+-- glides it under 0.45-0.9): the club goes up, it hammers the grates and folds down after the club into the hole.
+local BURROW = spline({ hit = 0.45, feet = true,
+	{ 0, REST },
+	{ 0.25, { Root = { 4, 0, 0, 0, -0.2, 0.2 }, Waist = { 14, -8, 0 }, Neck = { 6, 6, 0 },
+		RightShoulder = { 150, 0, 14 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 20, 0, -20 }, LeftElbow = { 30, 0, 0 } } },
+	{ 0.45, { Root = { -14, 0, 0, 0, -1.4, -0.4 }, Waist = { -48, 8, 0 }, Neck = { 30, -4, 0 },
+		RightShoulder = { 70, 0, 6 }, RightElbow = { 6, 0, 0 }, LeftShoulder = { 60, 0, -14 }, LeftElbow = { 40, 0, 0 },
+		FootL = { 0, 0, -0.5, 0 } } },
+	{ 1.0, { Root = { -20, 0, 0, 0, -2.4, -0.6 }, Waist = { -60, 0, 0 }, Neck = { 40, 0, 0 },
+		RightShoulder = { 90, 0, 6 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { 90, 0, -10 }, LeftElbow = { 20, 0, 0 },
+		FootL = { 0, 0, -0.5, 0 } } },
+})
+
+-- ERUPT (1.3; the server lifts it out 0-0.4): it bursts up out of the floor arms thrown wide, rears up, the head back,
+-- and drops onto all its weight.
+local ERUPT = spline({ hit = 0.15, feet = true,
+	{ 0, { Root = { -16, 0, 0, 0, -1.6, -0.3 }, Waist = { -50, 0, 0 }, Neck = { 36, 0, 0 },
+		RightShoulder = { 80, 0, 10 }, LeftShoulder = { 80, 0, -10 }, RightElbow = { 20, 0, 0 }, LeftElbow = { 20, 0, 0 } } },
+	{ 0.3, pair(pair({ Root = { 8, 0, 0, 0, 0.2, 0.3 }, Waist = { 28, 0, 0 }, Neck = { 30, 0, 0 } }, "Shoulder", 110, 0, 60), "Elbow", 30, 0, 0) },
+	{ 0.6, pair(pair({ Root = { 6, 4, 0, 0, 0.1, 0.3 }, Waist = { 24, 4, 0 }, Neck = { 36, -6, 0 } }, "Shoulder", 96, 0, 70), "Elbow", 34, 0, 0) },
+	{ 0.9, pair(pair({ Root = { -4, 0, 0, 0, -0.7, 0 }, Waist = { -22, 0, 0 }, Neck = { 18, 0, 0 } }, "Shoulder", 30, 0, 20), "Elbow", 30, 0, 0) },
+	{ 1.3, REST },
+})
+
+-- SPORE FLING (1.4, release 0.8): it rears up and back, the back vents swelling (chest arched, arms out low and back),
+-- a coil down, then a convulsive heave forward that throws the pods off its back.
+local FLING = spline({ hit = 0.8, feet = true,
+	{ 0, REST },
+	{ 0.35, pair(pair({ Root = { 6, -8, 0, 0, 0, 0.3 }, Waist = { 26, -8, 0 }, Neck = { -14, 0, 0 } }, "Shoulder", -30, 0, 30), "Elbow", 20, 0, 0) },
+	{ 0.6, pair(pair({ Root = { 8, -12, 0, 0, 0.1, 0.4 }, Waist = { 32, -10, 0 }, Neck = { -18, 0, 0 } }, "Shoulder", -40, 0, 36), "Elbow", 16, 0, 0), true },
+	{ 0.8, pair(pair({ Root = { -10, 10, 0, 0, -0.9, -0.3 }, Waist = { -40, 12, 0 }, Neck = { 34, 0, 0 } }, "Shoulder", 40, 0, 20), "Elbow", 40, 0, 0) },
+	{ 1.05, pair(pair({ Root = { -6, 6, 0, 0, -0.6, -0.1 }, Waist = { -26, 6, 0 }, Neck = { 22, 0, 0 } }, "Shoulder", 24, 0, 16), "Elbow", 30, 0, 0) },
+	{ 1.4, REST },
+})
+
+-- ROOT FEED (5.4: the club in at 0.9, the channel to 5.4): the club arm high, then driven into the floor, it kneels into
+-- it, and the body heaves with each draw (gulps every 0.9 s: shoulders up, the head dropping) while the web spreads.
+local function feedKey(t, k)
+	return { t, { Root = { -14, 4 * k, 0, 0, -1.8 - 0.15 * k, -0.5 }, Waist = { -44 - 6 * k, 3 * k, 0 }, Neck = { 30 + 8 * k, -3 * k, 0 },
+		RightShoulder = { 72, 0, 6 }, RightElbow = { 6, 0, 0 }, LeftShoulder = { 46 - 8 * k, 0, -22 - 8 * k }, LeftElbow = { 40 + 10 * k, 0, 0 },
+		FootL = { 0, 0, -0.6, 0 } } }
+end
+local FEED = spline({ hit = 0.9, feet = true,
+	{ 0, REST },
+	{ 0.5, { Root = { 4, 0, 0, 0, -0.2, 0.2 }, Waist = { 16, -8, 0 }, Neck = { 4, 6, 0 },
+		RightShoulder = { 160, 0, 10 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 14, 0, -20 }, LeftElbow = { 30, 0, 0 } }, true },
+	{ 0.9, { Root = { -14, 0, 0, 0, -1.7, -0.5 }, Waist = { -46, 4, 0 }, Neck = { 30, -2, 0 },
+		RightShoulder = { 72, 0, 6 }, RightElbow = { 4, 0, 0 }, LeftShoulder = { 46, 0, -22 }, LeftElbow = { 40, 0, 0 },
+		FootL = { 0, 0, -0.6, 0 } } },
+	feedKey(1.5, 1), feedKey(2.0, 0), feedKey(2.5, 1), feedKey(3.0, 0), feedKey(3.5, 1), feedKey(4.0, 0), feedKey(4.5, 1),
+	feedKey(5.0, 0), feedKey(5.4, 0.5),
+})
+-- the club pulled out of the floor when the channel runs out (FeedOut 1.0)
+local FEED_OUT = spline({ feet = true,
+	feedKey(0, 0.5),
+	{ 0.35, { Root = { 4, 0, 0, 0, -0.3, 0.3 }, Waist = { 10, -6, 0 }, Neck = { 10, 4, 0 },
+		RightShoulder = { 110, 0, 14 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 14, 0, -16 }, LeftElbow = { 30, 0, 0 } } },
+	{ 1.0, REST },
+})
+
+-- BLOOM (2.6, the P2 burst): it curls in on itself shuddering, then splits open: arms flung wide and back, the chest
+-- thrown up, the head back, holding the spread while it quivers, and slumps forward, grown.
+local BLOOM = spline({ feet = true,
+	{ 0, REST },
+	{ 0.3, pair(pair({ Root = { -8, 0, 0, 0, -1.0, 0 }, Waist = { -40, 0, 0 }, Neck = { 30, 0, 0 } }, "Shoulder", 30, 0, -10), "Elbow", 90, 0, 0) },
+	{ 0.55, pair(pair({ Root = { -9, 3, 0, 0, -1.15, 0 }, Waist = { -46, 4, 0 }, Neck = { 34, -4, 0 } }, "Shoulder", 34, 0, -14), "Elbow", 96, 0, 0) },
+	{ 0.7, pair(pair({ Root = { -9, -3, 0, 0, -1.2, 0 }, Waist = { -48, -4, 0 }, Neck = { 36, 4, 0 } }, "Shoulder", 36, 0, -14), "Elbow", 98, 0, 0), true },
+	{ 0.95, pair(pair(pair({ Root = { 8, 0, 0, 0, 0.1, 0.4 }, Waist = { 34, 0, 0 }, Neck = { -30, 0, 0 } }, "Shoulder", -10, 0, 84),
+		"Elbow", 10, 0, 0), "Wrist", -30, 0, 0) },
+	{ 1.3, pair(pair({ Root = { 9, 3, 0, 0, 0.15, 0.45 }, Waist = { 36, 3, 0 }, Neck = { -36, -4, 0 } }, "Shoulder", -14, 0, 88), "Elbow", 14, 0, 0) },
+	{ 1.8, pair(pair({ Root = { 8, -3, 0, 0, 0.1, 0.4 }, Waist = { 34, -3, 0 }, Neck = { -34, 4, 0 } }, "Shoulder", -12, 0, 86), "Elbow", 12, 0, 0) },
+	{ 2.2, pair(pair({ Root = { -6, 0, 0, 0, -0.8, -0.1 }, Waist = { -30, 0, 0 }, Neck = { 22, 0, 0 } }, "Shoulder", 30, 0, 24), "Elbow", 30, 0, 0) },
+	{ 2.6, REST },
+})
+
+-- THE DIRECTOR: COMMAND (1.4, the lamps come at the snap 1.2): the free left hand rises slowly overhead, chin up, the
+-- crown lighting; a sharp snap of the hand down to point at you.
+local COMMAND = spline({ hit = 1.2, feet = true,
+	{ 0, REST },
+	{ 0.5, { Root = { 2, -6, 0, 0, 0, 0.1 }, Waist = { 8, -6, 0 }, Neck = { -12, 6, 0 },
+		LeftShoulder = { 120, 0, -20 }, LeftElbow = { 40, 0, 0 }, LeftWrist = { -20, 0, 0 } } },
+	{ 1.05, { Root = { 3, -8, 0, 0, 0.05, 0.15 }, Waist = { 12, -8, 0 }, Neck = { -18, 8, 0 },
+		LeftShoulder = { 168, 0, -10 }, LeftElbow = { 14, 0, 0 }, LeftWrist = { -30, 0, 0 } }, true },
+	{ 1.2, { Root = { -2, -4, 0, 0, -0.1, -0.1 }, Waist = { -2, -4, 0 }, Neck = { -4, 4, 0 },
+		LeftShoulder = { 92, 0, -6 }, LeftElbow = { 0, 0, 0 }, LeftWrist = { 0, 0, 0 } } },
+	{ 1.4, { Root = { 0, -2, 0, 0, -0.05, 0 }, Waist = { 2, -2, 0 }, Neck = { -6, 2, 0 },
+		LeftShoulder = { 80, 0, -6 }, LeftElbow = { 6, 0, 0 } } },
+})
+
+-- GROUND (1.2, cable in at 0.75, held until RISE): he drops onto one knee and drives the reactor cable down into the
+-- floor with both hands (the left on the right wrist), and stays there, the cable buried, while the grid fires.
+local GROUND = spline({ hit = 0.75, feet = true,
+	{ 0, REST },
+	{ 0.4, { Root = { 4, 0, 0, 0, 0.1, 0.2 }, Waist = { 14, 0, 0 }, Neck = { -6, 0, 0 },
+		RightShoulder = { 150, 0, 6 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 140, 0, 10 }, LeftElbow = { 40, 0, 0 } }, true },
+	{ 0.75, { Root = { -10, 0, 0, 0, -1.9, -0.3 }, Waist = { -34, 0, 0 }, Neck = { 26, 0, 0 },
+		RightShoulder = { 66, 0, 4 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { 44, 0, 18 }, LeftElbow = { 40, 0, 0 },
+		FootL = { 0, 0, -0.8, 0 }, FootR = { 0, 0.2, 1.3, 30 } } },
+	{ 1.2, { Root = { -8, 0, 0, 0, -1.8, -0.3 }, Waist = { -26, 0, 0 }, Neck = { 30, 0, 0 },
+		RightShoulder = { 64, 0, 4 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { 40, 0, 18 }, LeftElbow = { 44, 0, 0 },
+		FootL = { 0, 0, -0.8, 0 }, FootR = { 0, 0.2, 1.3, 30 } } },
+})
+-- RISE (0.8): the cable pulled out, he stands
+local RISE = spline({ feet = true,
+	{ 0, { Root = { -8, 0, 0, 0, -1.8, -0.3 }, Waist = { -26, 0, 0 }, Neck = { 30, 0, 0 },
+		RightShoulder = { 64, 0, 4 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { 40, 0, 18 }, LeftElbow = { 44, 0, 0 },
+		FootL = { 0, 0, -0.8, 0 }, FootR = { 0, 0.2, 1.3, 30 } } },
+	{ 0.4, { Root = { -2, 0, 0, 0, -0.6, 0 }, Waist = { -6, 0, 0 }, Neck = { 6, 0, 0 },
+		RightShoulder = { 40, 0, 8 }, RightElbow = { 50, 0, 0 }, FootR = { 0, 0, 0.4, 0 } } },
+	{ 0.8, REST },
+})
+
+-- RECORD (1.3, the scan ends 0.9): his head and chest sweep slowly across the room like a camera, the left hand raised
+-- flat in front as the lens, a still beat on each side; then the hand drops.
+local RECORD = spline({ hit = 0.9, feet = true,
+	{ 0, REST },
+	{ 0.25, { Root = { 0, 14, 0, 0, 0, 0 }, Waist = { 6, 14, 0 }, Neck = { -8, 18, 0 },
+		LeftShoulder = { 84, 0, 10 }, LeftElbow = { 20, 0, 0 }, LeftWrist = { -10, 0, 0 } }, true },
+	{ 0.75, { Root = { 0, -14, 0, 0, 0, 0 }, Waist = { 6, -14, 0 }, Neck = { -8, -18, 0 },
+		LeftShoulder = { 84, 0, -26 }, LeftElbow = { 20, 0, 0 }, LeftWrist = { -10, 0, 0 } }, true },
+	{ 0.9, { Root = { 0, 0, 0, 0, -0.05, 0 }, Waist = { 4, 0, 0 }, Neck = { -6, 0, 0 },
+		LeftShoulder = { 70, 0, -4 }, LeftElbow = { 24, 0, 0 } } },
+	{ 1.3, REST },
+})
+
+-- RIP (2.6, MELTDOWN): the left hand climbs to the crown and grips the cables, a pull that bends him over, then the tear:
+-- the arm ripped out wide, the chest thrown back, the head back; he staggers and comes forward, colder.
+local RIP = spline({ feet = true,
+	{ 0, REST },
+	{ 0.5, { Root = { 0, 6, 0, 0, -0.1, 0 }, Waist = { 4, 6, 0 }, Neck = { 8, -6, 0 },
+		LeftShoulder = { 160, 0, 28 }, LeftElbow = { 110, 0, 0 }, RightShoulder = { 20, 0, 30 }, RightElbow = { 30, 0, 0 } } },
+	{ 1.0, { Root = { -8, 10, 0, 0, -0.7, 0 }, Waist = { -30, 10, 0 }, Neck = { 30, -10, 0 },
+		LeftShoulder = { 150, 0, 30 }, LeftElbow = { 120, 0, 0 }, RightShoulder = { 30, 0, 36 }, RightElbow = { 30, 0, 0 },
+		FootL = { 0, 0, -0.5, 0 } }, true },
+	{ 1.2, { Root = { 8, -6, 0, 0, 0.1, 0.5 }, Waist = { 30, -6, 0 }, Neck = { -26, 6, 0 },
+		LeftShoulder = { 30, 0, -86 }, LeftElbow = { 10, 0, 0 }, LeftWrist = { -20, 0, 0 }, RightShoulder = { 20, 0, 50 }, RightElbow = { 24, 0, 0 },
+		FootR = { 0, 0, 0.7, 0 } } },
+	{ 1.7, { Root = { 6, -4, 0, 0, 0, 0.5 }, Waist = { 24, -4, 0 }, Neck = { -20, 4, 0 },
+		LeftShoulder = { 26, 0, -80 }, LeftElbow = { 16, 0, 0 }, RightShoulder = { 20, 0, 44 }, RightElbow = { 26, 0, 0 },
+		FootR = { 0, 0, 0.7, 0 } } },
+	{ 2.2, { Root = { -4, 0, 0, 0, -0.5, 0 }, Waist = { -14, 0, 0 }, Neck = { 12, 0, 0 },
+		LeftShoulder = { 20, 0, -20 }, LeftElbow = { 30, 0, 0 }, RightShoulder = { 16, 0, 16 }, RightElbow = { 30, 0, 0 } } },
+	{ 2.6, REST },
+})
+
 local CLIPS = { Summon = SUMMON, Howl = HOWL, Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH,
-	Throw = THROW, ThrowBaton = THROW_BATON, Lunge = LUNGE, Hook = HOOK, Haul = HAUL, Recall = RECALL, Quake = QUAKE, Sweep = SWEEP, SweepSwell = SWEEP_SWELL, SweepHollow = SWEEP_HOLLOW }
+	Throw = THROW, ThrowBaton = THROW_BATON, Lunge = LUNGE, Hook = HOOK, Haul = HAUL, Recall = RECALL, Quake = QUAKE, Sweep = SWEEP, SweepSwell = SWEEP_SWELL, SweepHollow = SWEEP_HOLLOW,
+	ChiefDeploy = CHIEF_DEPLOY, ChiefSpray = CHIEF_SPRAY, ChiefVent = CHIEF_VENT, ChiefRupture = CHIEF_RUPTURE,
+	Burrow = BURROW, Erupt = ERUPT, Fling = FLING, Feed = FEED, FeedOut = FEED_OUT, Bloom = BLOOM,
+	Command = COMMAND, Ground = GROUND, Rise = RISE, Record = RECORD, Rip = RIP }
 
 local function smooth(u: number): number
 	u = math.clamp(u, 0, 1)

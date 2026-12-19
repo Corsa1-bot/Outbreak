@@ -44,7 +44,13 @@ local NORMAL = 5
 local SHEET_LIFT = 0.08
 local SHEET_CLIMB = 3 -- the most a sheet may rise in its life (Speed is cut to it): the slow climb of the layer to
 -- knee / waist height is the thick look, so it keeps its authored climb (things in the band it climbs through count)
-local HAZE = 0.33 -- a haze piece's card opacity vs the source (and 1 / HAZE as many cards)
+local HAZE = 0.5 -- a haze piece's card opacity vs the source (and 1 / HAZE as many cards)
+local HAZE_GAIN = 1.5 -- haze and calm pieces lay MORE murk than the cards they stand in for: the authored puffs drifted
+-- ~10 studs downwind and piled up against the props (through them: the cuts); the fitted ones near a prop stay put, so
+local CALM_GAIN = 1.4 -- the lee of every pump / wall read thinner (user 2026-12-19 "thicken it": knee-to-head murk)
+local HAZE_MIN = 3 -- the smallest haze card class (tiny cards cost k^-2 the particles and starved the load cap:
+-- a bollard top in a haze tile pulled the whole tile down to 0.28 cards, the pump islands fell to 0.39 density)
+local UNDER_K = 0.42 -- the smallest card the layers under a lifted wall of murk use
 local HAZE_PIECES = 16 -- the most extra haze pieces per volume
 local SLICE = 0.006 -- s of fitting per frame (when the caller may yield)
 local MIN_K = 0.6 -- the smallest card the solid pieces use
@@ -189,6 +195,14 @@ local function maxOf(ns: NumberSequence): number
 	return m
 end
 
+local function meanOf(ns: NumberSequence): number
+	local k, sum = ns.Keypoints, 0
+	for i = 1, #k - 1 do
+		sum += (k[i].Value + k[i + 1].Value) / 2 * (k[i + 1].Time - k[i].Time)
+	end
+	return if #k == 1 then k[1].Value else sum
+end
+
 local function travel(v: number, a: number, life: number, drag: number): number
 	if drag > 0.05 then
 		-- terminal velocity a/drag after ~1/drag s; v decays
@@ -199,7 +213,7 @@ end
 
 -- the card + motion envelope over the part's emitters (nil = no emitter to fit)
 type Motion = { vs: number, as: number, ax: number, az: number, vu: number, au: number, life: number, drag: number }
-type Env = { w: number, h: number, flat: boolean, motion: { Motion } }
+type Env = { w: number, h: number, hm: number, flat: boolean, motion: { Motion } }
 local function envelope(part: BasePart): Env?
 	local env: Env? = nil
 	for _, e in part:GetChildren() do
@@ -224,10 +238,11 @@ local function envelope(part: BasePart): Env?
 			}
 			local w = size / 2 * (1 - sq * 0.5)
 			local h = if flat then 0.3 else size / 2 * (1 + math.min(sq, 0) * 0.5)
+			local hm = h * meanOf(e.Size) / math.max(size, 1e-3) -- (the mean card's half height)
 			if not env then
-				env = { w = w, h = h, flat = flat, motion = { m } }
+				env = { w = w, h = h, hm = hm, flat = flat, motion = { m } }
 			else
-				env.w, env.h = math.max(env.w, w), math.max(env.h, h)
+				env.w, env.h, env.hm = math.max(env.w, w), math.max(env.h, h), math.max(env.hm, hm)
 				env.flat = env.flat and flat
 				table.insert(env.motion, m)
 			end
@@ -460,8 +475,10 @@ function FogFit.fit(part: BasePart, opts: { floorOnly: boolean?, step: number?, 
 					end
 				end
 			end
-			if fy > base + lift or fy < base - 3 then
-				isSolid = true -- a raised top higher than the fog may go (a crate, a counter) / no floor under the box
+			if fy > base + lift or fy < base - 3 or (not env.flat and fy >= top) then
+				-- a raised top higher than the fog may go (a crate, a counter) / no floor under the box / a top over all of
+				-- a puff box's births (a bollard, a step: the authored puffs there were born inside it, nothing to keep)
+				isSolid = true
 			end
 			if not isSolid and not o.floorOnly and env.flat then
 				-- walls, props, pumps stand through a sheet and meet it on their side; only LOW LONG things whose top is
@@ -657,7 +674,7 @@ function FogFit.fit(part: BasePart, opts: { floorOnly: boolean?, step: number?, 
 	local roof = math.max(top - 0.1, base + lift)
 	local function fits(i: number, j: number): boolean
 		return not taken[i][j] and not solid[i][j]
-			and (env.flat or floor[i][j] + PUFF_RIM * env.h * CLASSES[NORMAL][1] <= roof)
+			and (env.flat or floor[i][j] + PUFF_RIM * env.h * CLASSES[HAZE_MIN][1] <= roof)
 	end
 	local T = 4
 	local tiles
@@ -705,7 +722,7 @@ function FogFit.fit(part: BasePart, opts: { floorOnly: boolean?, step: number?, 
 					end
 				end
 			end
-			while ci < NORMAL and fmax + PUFF_RIM * env.h * CLASSES[ci][1] > roof do
+			while ci < HAZE_MIN and fmax + PUFF_RIM * env.h * CLASSES[ci][1] > roof do
 				ci += 1
 			end
 		end
@@ -730,21 +747,10 @@ function FogFit.fit(part: BasePart, opts: { floorOnly: boolean?, step: number?, 
 	local template = part:Clone()
 	local src = emittersOf(template)
 	local total = nx * nz
-	-- haze thins (not the cards round it) when its small faint cards would cost too many particles
-	local mainLoad, hazeLoad = 0, 0
-	for _, r in rects do
-		local k = CLASSES[r.ci][1]
-		local l = r.area / total / (k * k)
-		if r.haze then
-			hazeLoad += l / HAZE
-		else
-			mainLoad += l
-		end
-	end
-	local hazeCut = if hazeLoad > 0 then math.clamp((MAX_LOAD - mainLoad) / hazeLoad, 0.25, 1) else 1
-	local pieces, load = {}, 0
-	for n, r in rects do
-		local k, L = CLASSES[r.ci][1], CLASSES[r.ci][2]
+
+	-- the floor a piece stands on: the highest open cell under it (a sheet also rides the small bumps round it: its
+	-- cards reach past the rect by their rim + drift)
+	local function floorOf(r): number
 		local fmax = -math.huge
 		for i = r.i0, r.i1 do
 			for j = r.j0, r.j1 do
@@ -754,9 +760,9 @@ function FogFit.fit(part: BasePart, opts: { floorOnly: boolean?, step: number?, 
 			end
 		end
 		if fmax == -math.huge then
-			fmax = base - SHEET_LIFT
-		elseif env.flat then
-			-- ride over the small bumps round the piece too (its cards reach past the rect by their rim + drift)
+			return base - SHEET_LIFT
+		end
+		if env.flat then
 			local R = math.ceil((reachMax + halfDiag) / math.min(sx, sz))
 			local f0 = fmax
 			for i = math.max(1, r.i0 - R), math.min(nx, r.i1 + R) do
@@ -768,65 +774,183 @@ function FogFit.fit(part: BasePart, opts: { floorOnly: boolean?, step: number?, 
 				end
 			end
 		end
-		local b, t
-		if env.flat then
-			b = math.max(fmax + SHEET_LIFT, base) -- its authored height, lifted where the floor rises under it
-			t = b + (top - base)
-		else
-			local need = fmax + PUFF_RIM * env.h * k
-			if need <= base then
-				b, t = base, top
-			elseif need - base <= lift then
-				b, t = need, top + (need - base) -- the whole box up a little
-			else
-				b, t = need, math.max(top, need + 0.2) -- a tall wall of murk keeps its top, loses its bottom
-			end
-		end
-		local piece = if n == 1 then part else template:Clone()
-		local x0, x1 = -size.X / 2 + (r.i0 - 1) * sx, -size.X / 2 + r.i1 * sx
-		local z0, z1 = -size.Z / 2 + (r.j0 - 1) * sz, -size.Z / 2 + r.j1 * sz
-		local centre = cf * Vector3.new((x0 + x1) / 2, 0, (z0 + z1) / 2)
-		piece.Size = Vector3.new(x1 - x0, t - b, z1 - z0)
-		piece.CFrame = cf.Rotation + Vector3.new(centre.X, (b + t) / 2, centre.Z)
-		local share = r.area / total
-		for idx, e in emittersOf(piece) do
-			local s0 = src[idx]
-			if k < 1 then
-				e.Size = scaled(s0.Size, k)
-			end
-			if L < 1 then
-				e.Lifetime = NumberRange.new(s0.Lifetime.Min * L, s0.Lifetime.Max * L)
-			end
-			local D = CLASSES[r.ci][3]
-			local cut = D
-			if env.flat and climb[r.ci] > SHEET_CLIMB then
-				cut *= SHEET_CLIMB / climb[r.ci] -- a sheet rising off its floor meets walls above the joint
-			end
-			if cut < 1 then
-				e.Speed = NumberRange.new(s0.Speed.Min * cut, s0.Speed.Max * cut)
-			end
-			if D < 1 then
-				e.Acceleration = s0.Acceleration * D
-			end
-			-- same cover per area: cards per area x card area (a shorter life comes faster to keep the count)
-			e.Rate = s0.Rate * share / (k * k * L)
-			if r.haze then
-				local ks = {}
-				for _, kp in s0.Transparency.Keypoints do
-					table.insert(ks, NumberSequenceKeypoint.new(kp.Time, 1 - (1 - kp.Value) * HAZE, kp.Envelope))
+		return fmax
+	end
+	-- a smaller card of the same family (normal / calm) that clears the props everywhere a rect's card does
+	local function under(r, want: number): number?
+		local cl = CLASSES[r.ci]
+		local best, bestD = nil, math.huge
+		for c2, c in CLASSES do
+			if c[1] < cl[1] and c[1] >= UNDER_K and (c[3] < 1) == (cl[3] < 1) then
+				local fitsAll = true
+				for i = r.i0, r.i1 do
+					for j = r.j0, r.j1 do
+						if not solid[i][j] and not passes[c2][i][j] then
+							fitsAll = false
+						end
+					end
 				end
-				e.Transparency = NumberSequence.new(ks)
-				e.Rate *= hazeCut / HAZE
+				if fitsAll and math.abs(c[1] - want) < bestD then
+					best, bestD = c2, math.abs(c[1] - want)
+				end
 			end
 		end
-		load += share / (k * k) * (if r.haze then hazeCut / HAZE else 1)
-		piece:SetAttribute("FogFaint", r.haze == true)
-		piece:SetAttribute("FogK", k)
-		piece:SetAttribute("FogL", L)
-		if n > 1 then
-			piece.Parent = part.Parent
+		return best
+	end
+	-- the layers a rect is laid as: { class, bottom, top, share of the authored births }. A puff box taller than its
+	-- card's floor clearance (a wall of murk standing in a hollow, the forest rings over the terrain) keeps its upper
+	-- part as is and lays the part it can't be born in with smaller cards from their own (lower) clearance: the same
+	-- murk at the trunks / knees instead of a clear band under a lifted wall. Each layer's share is the authored births
+	-- in its band, weighted by how much of an authored card born there showed above the floor.
+	local function layersOf(r)
+		local fy = floorOf(r)
+		local k = CLASSES[r.ci][1]
+		if env.flat then
+			local b = math.max(fy + SHEET_LIFT, base) -- its authored height, lifted where the floor rises under it
+			return { { ci = r.ci, b = b, t = b + (top - base), frac = 1, k = k, L = CLASSES[r.ci][2], D = CLASSES[r.ci][3] } }
 		end
-		table.insert(pieces, piece)
+		local need = fy + PUFF_RIM * env.h * k
+		local Lr, Dr = CLASSES[r.ci][2], CLASSES[r.ci][3]
+		if need <= base then
+			return { { ci = r.ci, b = base, t = top, frac = 1, k = k, L = Lr, D = Dr } }
+		elseif need - base <= lift then
+			return { { ci = r.ci, b = need, t = top + (need - base), frac = 1, k = k, L = Lr, D = Dr } } -- the whole box up a little
+		end
+		-- a band's share of the authored births: those born above the floor count in full, those born under it only by
+		-- the part of their (mean) card that showed above it
+		local H = math.max(top - base, 1e-3)
+		local hm = env.hm
+		local function shown(y0: number, y1: number): number
+			if y1 <= y0 then
+				return 0
+			end
+			local sum, n = 0, 8
+			for s = 1, n do
+				local y = y0 + (s - 0.5) / n * (y1 - y0)
+				sum += if y >= fy then 1 else math.clamp((y - fy + hm) / (2 * hm), 0, 1)
+			end
+			return sum / n * (y1 - y0) / H
+		end
+		local out = { { ci = r.ci, b = need, t = math.max(top, need + 0.2), frac = shown(need, top), k = k, L = Lr, D = Dr } }
+		local prev = need
+		for _, c2 in { under(r, 0.6), under(r, UNDER_K) } do
+			local k2 = CLASSES[c2][1]
+			local n2 = fy + PUFF_RIM * env.h * k2
+			if n2 < prev - 0.05 then
+				-- forest / wall murk (floorOnly: nothing stands in its way) keeps the full life + drift, so it still
+				-- rolls out of the trees as far; elsewhere the class's own (shorter / calmer) motion clears the props
+				local L2, D2 = if o.floorOnly then 1 else CLASSES[c2][2], if o.floorOnly then 1 else CLASSES[c2][3]
+				table.insert(out, { ci = c2, b = n2, t = prev, frac = 0, k = k2, L = L2, D = D2 })
+				prev = n2
+			end
+		end
+		if #out == 1 then
+			out[1].frac = 1 -- (no smaller card clears here: the lifted wall keeps all its births)
+			return out
+		end
+		-- each under layer takes the band down to the next one; the lowest also takes what was born below it
+		local sum = out[1].frac
+		for n = 2, #out do
+			local Ly = out[n]
+			Ly.frac = shown(if n == #out then base else Ly.b, Ly.t)
+			sum += Ly.frac
+		end
+		-- the births a card under the floor hid go to the wall above (big cheap cards): the murk over head height kept
+		-- its weight (user 2026-12-19: the forest edge read thinner)
+		out[1].frac += math.max(0, 1 - sum)
+		return out
+	end
+
+	-- haze thins (not the cards round it) when its small faint cards would cost too many particles
+	local mainLoad, hazeLoad = 0, 0
+	for _, r in rects do
+		r.layers = layersOf(r)
+		for _, L in r.layers do
+			local k = L.k
+			L.gain = if not env.flat and not r.haze and L.D < 1 then CALM_GAIN else 1
+			local l = r.area / total * L.frac / (k * k) * L.gain
+			if r.haze then
+				hazeLoad += l * HAZE_GAIN / HAZE
+			else
+				mainLoad += l
+			end
+		end
+	end
+	-- the small cards under a lifted wall are the dear ones: past the cap they thin, the wall above keeps its births
+	local underLoad = 0
+	for _, r in rects do
+		if not r.haze then
+			for n = 2, #r.layers do
+				underLoad += r.area / total * r.layers[n].frac / (r.layers[n].k ^ 2) * r.layers[n].gain
+			end
+		end
+	end
+	if mainLoad > MAX_LOAD and underLoad > 0 then
+		local f = math.max(0, MAX_LOAD - (mainLoad - underLoad)) / underLoad
+		for _, r in rects do
+			if not r.haze then
+				for n = 2, #r.layers do
+					r.layers[n].frac *= f
+				end
+			end
+		end
+		mainLoad = mainLoad - underLoad * (1 - f)
+	end
+	local hazeCut = if hazeLoad > 0 then math.clamp((MAX_LOAD - mainLoad) / hazeLoad, 0.25, 1) else 1
+	local pieces, load = {}, 0
+	for _, r in rects do
+		for _, L in r.layers do
+			if L.frac <= 0 then
+				continue
+			end
+			local ci = L.ci
+			local k, Lf, D = L.k, L.L, L.D
+			local b, t = L.b, L.t
+			local piece = if #pieces == 0 then part else template:Clone()
+			local x0, x1 = -size.X / 2 + (r.i0 - 1) * sx, -size.X / 2 + r.i1 * sx
+			local z0, z1 = -size.Z / 2 + (r.j0 - 1) * sz, -size.Z / 2 + r.j1 * sz
+			local centre = cf * Vector3.new((x0 + x1) / 2, 0, (z0 + z1) / 2)
+			piece.Size = Vector3.new(x1 - x0, t - b, z1 - z0)
+			piece.CFrame = cf.Rotation + Vector3.new(centre.X, (b + t) / 2, centre.Z)
+			local share = r.area / total * L.frac
+			for idx, e in emittersOf(piece) do
+				local s0 = src[idx]
+				if k < 1 then
+					e.Size = scaled(s0.Size, k)
+				end
+				if Lf < 1 then
+					e.Lifetime = NumberRange.new(s0.Lifetime.Min * Lf, s0.Lifetime.Max * Lf)
+				end
+				local cut = D
+				if env.flat and climb[ci] > SHEET_CLIMB then
+					cut *= SHEET_CLIMB / climb[ci] -- a sheet rising off its floor meets walls above the joint
+				end
+				if cut < 1 then
+					e.Speed = NumberRange.new(s0.Speed.Min * cut, s0.Speed.Max * cut)
+				end
+				if D < 1 then
+					e.Acceleration = s0.Acceleration * D
+				end
+				-- same cover per area: cards per area x card area (a shorter life comes faster to keep the count)
+				e.Rate = s0.Rate * share / (k * k * Lf) * L.gain
+				if r.haze then
+					local ks = {}
+					for _, kp in s0.Transparency.Keypoints do
+						table.insert(ks, NumberSequenceKeypoint.new(kp.Time, 1 - (1 - kp.Value) * HAZE, kp.Envelope))
+					end
+					e.Transparency = NumberSequence.new(ks)
+					e.Rate *= hazeCut * HAZE_GAIN / HAZE
+				end
+			end
+			load += share / (k * k) * L.gain * (if r.haze then hazeCut * HAZE_GAIN / HAZE else 1)
+			piece:SetAttribute("FogFaint", r.haze == true)
+			piece:SetAttribute("FogK", k)
+			piece:SetAttribute("FogL", Lf)
+			if piece ~= part then
+				piece.Parent = part.Parent
+			end
+			table.insert(pieces, piece)
+		end
 	end
 	template:Destroy()
 
@@ -839,11 +963,11 @@ function FogFit.fit(part: BasePart, opts: { floorOnly: boolean?, step: number?, 
 			end
 		end
 	end
-	local whole = #rects == 1 and rects[1].ci == 1 and rects[1].area == total
+	local whole = #pieces == 1 and rects[1].ci == 1 and rects[1].area == total
 	part:SetAttribute("FogFit", if whole then "ok" else "split")
 	part:SetAttribute("FogCover", if open > 0 then math.round(covered / open * 1000) / 1000 else 1)
 	-- density kept over the open floor (cards x opacity per area vs the authored box; haze thinned by the load cap)
-	part:SetAttribute("FogDensity", if open > 0 then math.round((covered - hazed + hazed * hazeCut) / open * 1000) / 1000 else 1)
+	part:SetAttribute("FogDensity", if open > 0 then math.round((covered - hazed + hazed * hazeCut * HAZE_GAIN) / open * 1000) / 1000 else 1)
 	part:SetAttribute("FogHaze", if open > 0 then math.round(hazed / open * 1000) / 1000 else 0) -- (share of cover by haze)
 	part:SetAttribute("FogLoad", math.round(load * 100) / 100)
 	part:SetAttribute("FogPieces", #pieces)

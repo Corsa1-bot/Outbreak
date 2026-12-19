@@ -197,7 +197,10 @@ local STYLE = {
 -- rig (assets/design/Map3Bosses):
 -- THE NIGHT GUARD: on patrol: upright in the heavy riot armour, measured steps, the torch arm held out in front (left),
 -- the baton arm hanging loose, the head scanning steady over the bob
-STYLE.NightGuard = style({ mass = 1.15, recover = 1.1, lag = 0.8, bend = 1.1,
+-- (holds, tools/anim/prop_bench.luau, review 2026-12-19: the torch's tail went 1.0 into the floor on the Lunge landing
+-- and 0.5 on the throw follow-through: the torch forearm stays raised on those beats)
+STYLE.NightGuard = style({ holds = { { "Lunge", 0.75, 0.95, 1.25, 1.6, { LeftElbow = { 40, 0, 0 } } },
+	{ "ThrowBaton", 2.8, 3.0, 3.4, 3.8, { LeftElbow = { 35, 0, 0 } } } }, mass = 1.15, recover = 1.1, lag = 0.8, bend = 1.1,
 	posture = { Waist = { 2, 0, 0 }, Neck = { -2, 0, 0 }, LeftShoulder = { 34, 0, -4 }, LeftElbow = { 38, 0, 0 },
 		RightShoulder = { 4, 0, 6 }, RightElbow = { 10, 0, 0 } },
 	idle = { rate = 1.3, depth = 0.9, shift = 0.07 },
@@ -224,7 +227,14 @@ STYLE.Overgrown = style({ mass = 1.35, recover = 1.3, lag = 1.3, twitch = 0.5, m
 		lean = -10, runLean = -22, arm = 10, runArm = 26, armLag = 0.8, elbow = 18, wrist = 14, headStab = 0.5, limp = 0.35, width = 0.2 } })
 -- THE DIRECTOR: cold and exact: tall, chest up, chin up, small precise steps, the cable hand barely moving, the free
 -- hand loose at his side; he looks down at you (club in the right: sweeps with the left)
-STYLE.Director = style({ mass = 1.05, recover = 1.0, lag = 0.7, bend = 1.3, sweepLeft = true,
+-- (holds, prop_bench, review 2026-12-19: on the Warden's clips the cable's head + prongs went into the floor (Hook bend
+-- 2.0, Recall 0.8, Haul hit 1.1, Smash 0.6) and its tail into his jacket / head on the Quake (1.2 / 0.55): the club
+-- forearm stays bent up on those beats, the Quake carries the club further out in front and to his right)
+STYLE.Director = style({ holds = { { "Hook", 0, 0.25, 0.65, 0.95, { RightElbow = { 70, 0, 0 } } },
+	{ "Recall", 0, 0.15, 1.3, 1.6, { RightElbow = { 40, 0, 0 } } }, { "Haul", 1.1, 1.3, 1.75, 2.2, { RightElbow = { 25, 0, 0 } } },
+	{ "Smash", 0.55, 0.8, 1.05, 1.5, { RightElbow = { 25, 0, 0 } } },
+	{ "Quake", 0, 0.18, 0.4, 0.6, { Club = { 0, 0, 0, 0.3, 0, -2.0 } } }, { "Quake", 0.85, 1.02, 1.2, 1.4, { Club = { 0, 0, 0, 1.0, 0, -0.9 } } } },
+	mass = 1.05, recover = 1.0, lag = 0.7, bend = 1.3, sweepLeft = true,
 	posture = { Waist = { 10, 0, 0 }, Neck = { -8, 0, 0 }, LeftElbow = { 10, 0, 0 } },
 	idle = { rate = 1.0, depth = 0.7, shift = 0.04 },
 	gait = { cycle = 9, stance = 0.62, lift = 0.6, drop = 0.06, bob = 0.08, runBob = 0.22, roll = 3, shift = 0.08, yaw = 5, chest = 4,
@@ -1294,6 +1304,14 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 		end
 		if anim ~= "Death" then
 			twitch(p, t, st.twitch)
+		end
+	end
+	-- held-prop clearance per boss (a Map 3 boss on a Map 2 boss's clips holds a different prop: tools/anim/prop_bench.luau
+	-- scans every clip): st.holds = { { anim, t0, t1, t2, t3, add } }, the add ramped in t0..t1 and out t2..t3
+	for _, h in st.holds or {} do
+		if h[1] == anim and t > h[2] and t < h[5] then
+			local k = smooth((t - h[2]) / math.max(1e-3, h[3] - h[2])) * (1 - smooth((t - h[4]) / math.max(1e-3, h[5] - h[4])))
+			add(p, h[6], k)
 		end
 	end
 	-- under a low roof (server attr Roof 0..1) raised arms come down to ~45 deg forward (the scythes reach ~4 studs past

@@ -395,6 +395,17 @@ for _, t in { embers, tipCore, tipInner, tipHalo, tipStar, tipHaze, swirl, motes
 	c.Color = ColorSequence.new(kps)
 	COLDT[t] = c
 end
+-- (the Director's hit frame washed a third of the screen white-cyan on his pale coat, review 2026-12-19: his flash card is
+-- smaller, never pure white, and his slam flash / screen grade run lower; the Warden's stay as they were)
+do
+	local c = COLDT[bigFlare]
+	c.Color = cseq(0, COLD.white, 0.4, COLD.core, 1, COLD.molten)
+	c.Size = seq(0, 4.5, 1, 2)
+	c.Transparency = seq(0, 0.35, 1, 1)
+	local f = COLDT[flare]
+	f.Size = seq(0, 2.6, 1, 0.8)
+	f.Transparency = seq(0, 0.25, 1, 1)
+end
 local function tpl(P, t)
 	return P.cold and COLDT[t] or t
 end
@@ -920,6 +931,9 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	local function axis(s: number): Vector3
 		return butt.WorldPosition:Lerp(tip.WorldPosition, s)
 	end
+	-- (the Director's charge head over his pale coat washed the top third of the screen white-cyan at the peak, review
+	-- 2026-12-19: his halo / star / light run smaller; the Warden's stay as the user picked them)
+	local cs = P.cold and 0.55 or 1
 	q.stopHeat = Kit.timeline(slamAt + 0.6, function(_, t)
 		local ct = t + lag
 		local k = math.clamp((ct - 0.1) / (0.98 - 0.1), 0, 1) ^ 1.6
@@ -954,7 +968,7 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		alpha(body, kk, breath)
 		alpha(outer, kk, 0.8 + 0.2 * breath)
 		body.TextureSpeed = 2.6 + 5 * kk
-		light.Brightness = (2.6 + 2.2 * pulse) * kk * flick -- (a warm pool on HIM and the ceiling over him, flaring on each
+		light.Brightness = (2.6 + 2.2 * pulse) * kk * flick * (P.cold and 0.65 or 1) -- (a warm pool on HIM and the ceiling over him, flaring on each
 		light.Range = 7 + 5 * kk -- gulp as the lamps drop; user pick 2026-12-14 "Bright, and push it more")
 		feetLight.Brightness = (2 + 1.5 * pulse) * kk * breath
 		hg.Brightness = 2 + 3 * kk + 3 * pulse
@@ -967,14 +981,22 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		local on = particles() and not farFx
 		local lit = on and kk > 0.05
 		local swell = kk + 0.25 * pulse * kk + 0.35 * peak -- (the head breathes with each gulp)
+		local nf = 1
+		if P.cold then
+			-- (his slam swings the charged head down past the eye of whoever he aims at: inside its halo the whole screen
+			-- went white, review 2026-12-19: the whole head shrinks as it nears the camera)
+			local cam = workspace.CurrentCamera
+			local cd = cam and (cam.CFrame.Position - tip.WorldPosition).Magnitude or 99
+			nf = math.clamp((cd - 3) / 12, 0.12, 1)
+		end
 		core.Rate = lit and 40 or 0
-		core.Size = NumberSequence.new(1.5 + 4 * swell)
+		core.Size = NumberSequence.new((1.5 + 4 * swell * (P.cold and 0.75 or 1)) * nf)
 		inner2.Rate = lit and 30 or 0
-		inner2.Size = NumberSequence.new(1.5 + 5 * swell)
+		inner2.Size = NumberSequence.new((1.5 + 5 * swell) * nf)
 		halo.Rate = lit and 18 or 0
-		halo.Size = NumberSequence.new(2.5 + 11 * swell)
+		halo.Size = NumberSequence.new((2.5 + 11 * swell * cs) * nf)
 		star.Rate = lit and 4 + 4 * kk or 0
-		star.Size = NumberSequence.new(4 + 10 * swell)
+		star.Size = NumberSequence.new((4 + 10 * swell) * cs * nf)
 		hz.Rate = lit and 16 * kk or 0
 		em.Rate = on and 55 * kk or 0
 		swirlHost.CFrame = CFrame.new(feet + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, ct * (1.6 + 2.4 * k), 0)
@@ -1391,8 +1413,14 @@ function Quake.slam(e)
 	local f = Kit.floor(at + Vector3.new(0, 1, 0), 4)
 	local floorCol = f and f.Instance:IsA("BasePart") and f.Instance.Color or STONE
 	-- the slam the user liked (kept): white-hot core, a shock ring on the floor + one in the air, chunks, cracks, boom + clank
-	Fx.burst(tpl(P, flare), at + Vector3.new(0, 0.6, 0), Vector3.yAxis, 2)
-	Kit.flash(at + Vector3.new(0, 1.5, 0), P.white, 3.2, 18, 0.45)
+	-- (the Director's slam lands next to whoever he aimed at: within ~14 studs of YOUR eye the flash cards fill the screen
+	-- white, review 2026-12-19: up close his hit reads by the ring, the cracks and the sparks, the cards stay out)
+	local cam = workspace.CurrentCamera
+	local close = P.cold and cam and (cam.CFrame.Position - at).Magnitude < 14
+	if not close then
+		Fx.burst(tpl(P, flare), at + Vector3.new(0, 0.6, 0), Vector3.yAxis, 2)
+	end
+	Kit.flash(at + Vector3.new(0, 1.5, 0), P.cold and P.core or P.white, P.cold and 1.2 or 3.2, P.cold and 12 or 18, 0.45)
 	Kit.floorRing(at, 1, 18, 0.55, P.ring, 0.35, 1.2)
 	Kit.airRing(at + Vector3.new(0, 1.2, 0), 2, 12, 0.35, P.air, 0.6)
 	Kit.chunks(at, 10, 1.1, STONE, Enum.Material.Slate)
@@ -1410,7 +1438,9 @@ function Quake.slam(e)
 	end
 	-- ...and round it: the hit frame's flash card, a white-hot inner ring racing out, a slow wide dust ring, a dust wall,
 	-- slabs of floor, a molten splash, an ember column, the pebbles flung, a glowing crater rim, plaster off the ceiling
-	Fx.burst(tpl(P, bigFlare), at + Vector3.new(0, 1.4, 0), Vector3.yAxis, 1)
+	if not close then
+		Fx.burst(tpl(P, bigFlare), at + Vector3.new(0, 1.4, 0), Vector3.yAxis, 1)
+	end
 	Kit.floorRing(at, 0.5, 9, 0.22, P.white, 1, 3)
 	Kit.floorRing(at, 2, 30, 1.1, Color3.fromRGB(150, 138, 120), 0.5, 0.7)
 	crater(at, P)
@@ -1436,7 +1466,7 @@ function Quake.slam(e)
 			FirstPerson.kick((rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a * 0.6)
 		end)
 		if k > 0.45 then
-			Kit.grade(0.35, P.grade, 0.18, 0.1, 0, 0.14 * k)
+			Kit.grade(0.35, P.grade, P.cold and 0.08 or 0.18, 0.1, 0, (P.cold and 0.07 or 0.14) * k)
 		end
 	end
 	-- the lamps round it: surge hot on the hit, drop out, buzz back

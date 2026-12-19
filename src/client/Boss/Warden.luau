@@ -1161,7 +1161,9 @@ function Warden.QuakeHit(e)
 	local char = typeof(e.player) == "Instance" and e.player.Character
 	local r = char and char:FindFirstChild("HumanoidRootPart")
 	if r and D then
-		zap(r.Position - Vector3.new(0, 2, 0), Vector3.yAxis, 8, true)
+		-- (no flare card at YOUR own feet: the camera sat inside it and a third of the screen went white-cyan, review
+		-- 2026-12-19; teammates still see it on you)
+		zap(r.Position - Vector3.new(0, 2, 0), Vector3.yAxis, 8, e.player ~= me())
 	elseif r then
 		Kit.sparks(r.Position - Vector3.new(0, 2, 0), 5, Vector3.yAxis, 24, 0.7)
 	end

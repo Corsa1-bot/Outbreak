@@ -180,10 +180,11 @@ function DirectorBoss(THREE) {
   const kc = T.G(root, 'KeyClub');
   bake(rh, grip, rot, (k) => {
     // the tail behind the fist: a frayed end, copper strands splayed (it was ripped out of a wall socket)
-    // (short: a 1.6 tail went 0.77 into his skull on the overhead Quake raise, review 2026-12-19)
+    // (short: a 1.6 tail went 0.77 into his skull on the overhead Quake raise, longer splayed strands 1.2 into his jacket
+    // when the Quake snaps the club across him, review 2026-12-19: tail + strands end 1.1 behind the grip)
     C(k, 'KeyCableTail', 'Cable', 0.24, 0.6, 0, 0.55, 0);
     [[0.12, 0.1], [-0.12, 0.05], [0.04, -0.14], [-0.06, 0.15]].forEach(([x, z], i) =>
-      rod(k, 'KeyStrand' + i, 'Brass', 0.045, [x * 0.5, 0.95, z * 0.5], [x * 2.2, 1.25 + (i % 2) * 0.1, z * 2.2]));
+      rod(k, 'KeyStrand' + i, 'Brass', 0.045, [x * 0.4, 0.93, z * 0.4], [x * 1.3, 1.07 + (i % 2) * 0.04, z * 1.3]));
     C(k, 'KeyCableFerrule', 'SteelDark', 0.28, 0.16, 0, 0.88, 0);
     // the armoured length in the fist and out to the head (ribbed: the armour rings)
     C(k, 'KeyCable', 'Cable', 0.24, 2.1, 0, -0.75, 0);
@@ -238,9 +239,9 @@ function DirectorBoss(THREE) {
   // ---------------------------------------------------------------- KEY RING (the hook): a coiled cable + grab clamp at the left hip
   // (behind the left hip, clear of the arm swing: in front of it the coil went 0.67 into the sleeve on the Quake and the
   // clip into the jacket on the sweep, review 2026-12-19)
-  const kr = T.G(root, 'KeyRing'), c = [-2.45, 5.2, 0.95], r = 0.8;
+  const kr = T.G(root, 'KeyRing'), c = [-2.62, 5.2, 1.12], r = 0.8; // (0.17 out + back: the coil grazed the thigh 0.21 in the hook stances)
   B(kr, 'RingClip', 'SteelDark', 0.4, 0.34, 0.14, -1.75, 7.15, 1.2);
-  rod(kr, 'RingStrap', 'Cable', 0.08, [-1.8, 7.0, 1.15], [-2.3, 5.95, 1.0]);
+  rod(kr, 'RingStrap', 'Cable', 0.08, [-1.8, 7.0, 1.15], [-2.45, 5.95, 1.17]);
   X(kr, 'KeyRing', ...c);
   bake(kr, c, [0, 0.45, 0], (k) => {
     for (let j = 0; j < 3; j++) { // three loops of cable, a little apart

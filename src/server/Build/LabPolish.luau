@@ -135,11 +135,18 @@ local function stair(root: Instance, shell: Instance?, name: string, list: { any
 		if walled then
 			continue
 		end
-		local c = Vector3.new(xw, centre((za + zb) / 2), (za + zb) / 2)
+		-- the head (map3 fix 3, user: "a grey wedge sticking up out of the floor near the top"): the sloped stringer stops
+		-- where its top edge meets the landing's floor; a level seat channel carries it on under the landing edge
+		local zt = math.min(zb, z0 + (tops[n] - 0.35 - tops[1]) / k)
+		local Lt = (zt - za) / math.cos(ang)
+		local c = Vector3.new(xw, centre((za + zt) / 2), (za + zt) / 2)
 		local cf = CFrame.lookAt(c, c + dir)
-		part("StringerWeb", m, Vector3.new(0.18, D, L), cf, CHANNEL)
+		part("StringerWeb", m, Vector3.new(0.18, D, Lt), cf, CHANNEL)
 		for _, e in { -1, 1 } do
-			part("StringerFlange", m, Vector3.new(0.5, 0.12, L - 0.1), cf * CFrame.new(side * 0.2, e * (D / 2 - 0.01), 0), CHANNEL) -- (.05 past the web: never its top plane, pass 1)
+			part("StringerFlange", m, Vector3.new(0.5, 0.12, Lt - 0.1), cf * CFrame.new(side * 0.2, e * (D / 2 - 0.01), 0), CHANNEL) -- (.05 past the web: never its top plane, pass 1)
+		end
+		if zb - zt > 0.1 then
+			part("StringerSeat", m, Vector3.new(0.18, D * 0.8, zb - zt + 0.3), CFrame.new(xw, tops[n] - 0.05 - D * 0.4, (zt - 0.3 + zb) / 2), CHANNEL)
 		end
 		part("FootShoe", m, Vector3.new(0.7, 0.14, 1.2), CFrame.new(xw + side * 0.1, F + 0.07, z0 + 0.1), DARK)
 		local wedge = Instance.new("WedgePart")
@@ -160,7 +167,7 @@ local function stair(root: Instance, shell: Instance?, name: string, list: { any
 		-- posts on the top flange, the handrail (painted) + the mid-rail parallel to the flight
 		local xp = xw + side * 0.18
 		local np = 8
-		local pa, pb = z0 + 0.4, zb - 0.25
+		local pa, pb = z0 + 0.4, math.min(zb - 0.25, zt - 0.2) -- (the posts stand on the sloped stringer: none past its head)
 		-- a side that a door opens off (the cafe stair's top: Door_Cafe) stops short of its jamb (map3 published review:
 		-- the handrail ran across the cafe doorway; tools/review/lab_doorleaf)
 		for _, d in doors or {} do
@@ -302,9 +309,26 @@ local function stairWalls(level: Instance, root: Instance, Layout): number
 				end
 				return za, ze
 			end
-			local function sloped(nm: string, h0: number, hh: number, d0: number, d1: number, color: Color3, mat: Enum.Material?)
+			local landing = top -- (the floor at the flight's head)
+			local function sloped(nm: string, h0: number, hh: number, d0: number, d1: number, color: Color3, mat: Enum.Material?, flush: boolean?)
 				-- a box parallel to the flight: its bottom edge h0 over the noses, hh tall (square to the slope), d0..d1 off the wall
 				local za, ze = span(h0 + hh / cs)
+				-- the head end (map3 fix 3, the Wing stair's "grey wedge sticking up out of the floor near the top"): a flush
+				-- member stops where its top edge meets the landing floor; any other stops short by its square-cut overhang
+				local zt = if flush then (landing - h0 - hh / cs - a0 - dy / 2) / k else nil
+				local over = hh * math.abs(math.sin(ang))
+				if k < 0 then
+					za = math.max(za, if zt then zt else za + over)
+				else
+					ze = math.min(ze, if zt then zt else ze - over)
+				end
+				if flush and zt then
+					local hd = if k < 0 then zA else zB -- a level seat from its head to the landing edge, flush under the floor
+					local lo, hi = math.min(zt, hd), math.max(zt, hd)
+					if hi - lo > 0.1 then
+						part(nm .. "Seat", m, Vector3.new(d1 - d0, 1.2, hi - lo + 0.3), CFrame.new(X((d0 + d1) / 2), landing - 0.05 - 0.6, (lo + hi) / 2), color, mat)
+					end
+				end
 				if ze - za < 1 then
 					return
 				end
@@ -312,7 +336,7 @@ local function stairWalls(level: Instance, root: Instance, Layout): number
 				local c = Vector3.new(X((d0 + d1) / 2), nose(zm) + h0 + (hh / 2) / cs, zm)
 				part(nm, m, Vector3.new(d1 - d0, hh, (ze - za) / cs), CFrame.lookAt(c, c + dir), color, mat)
 			end
-			sloped("Stringer", 0.35 - 1.5 / cs, 1.5, 0, 0.3, CHANNEL)
+			sloped("Stringer", 0.35 - 1.5 / cs, 1.5, 0, 0.3, CHANNEL, nil, true)
 			local H = 3.4
 			sloped("Wainscot", 0.35, H, 0.04, 0.2, PLATE, DIAMOND)
 			sloped("DadoCap", 0.35 + H / cs, 0.25, 0.04, 0.34, STEEL)
@@ -679,9 +703,14 @@ local function bulbColour(l): Color3
 	return if l.group == "Main" then Color3.fromRGB(232, 238, 255) else Color3.fromRGB(255, 176, 96)
 end
 
+local hung, unheld = 0, 0
+local hangRP = RaycastParams.new()
+hangRP.FilterType = Enum.RaycastFilterType.Include
 local function fixtures(root: Instance, DressLayout): number
 	local m = model("Fixtures", root)
 	local n = 0
+	hung, unheld = 0, 0
+	hangRP.FilterDescendantsInstances = { workspace.Map.Level1.Structure:FindFirstChild("LabShell") or workspace.Map.Level1.Structure }
 	for _, l in DressLayout.Lights do
 		if not l.fix then
 			continue
@@ -700,13 +729,44 @@ local function fixtures(root: Instance, DressLayout): number
 				part("Guard", m, Vector3.new(0.04, 0.55, 0.04), CFrame.new(at.X + math.cos(a) * 0.36, at.Y - 0.02, at.Z + math.sin(a) * 0.36), STEEL)
 			end
 			part("GuardRing", m, Vector3.new(0.04, 0.6, 0.6), CFrame.new(at.X, at.Y - 0.3, at.Z) * CFrame.Angles(0, 0, math.rad(90)), STEEL, METAL, CYL)
+			-- what holds it (map3 fix 3, user: "above vault cell light floating"): a drop rod from its plate up to the
+			-- ceiling / deck over it, a canopy where it meets it; a drop over 8 is a steel cable with a strain collar
+			local up = workspace:Raycast(Vector3.new(at.X, top, at.Z), Vector3.new(0, 80, 0), hangRP)
+			if up and up.Distance > 0.05 then
+				local y1 = up.Position.Y
+				if up.Distance > 8 then
+					rod("HangCable", m, Vector3.new(at.X, top, at.Z), Vector3.new(at.X, y1, at.Z), 0.08, CHANNEL)
+					part("HangCollar", m, Vector3.new(0.3, 0.3, 0.3), CFrame.new(at.X, top + 0.15, at.Z), DARK)
+				else
+					rod("HangRod", m, Vector3.new(at.X, top, at.Z), Vector3.new(at.X, y1, at.Z), 0.14, STEEL)
+				end
+				part("HangCanopy", m, Vector3.new(0.6, 0.12, 0.6), CFrame.new(at.X, y1 - 0.06, at.Z), DARK)
+				hung += 1
+			elseif not up then
+				unheld += 1
+			end
 		elseif l.fix == "flood" then -- a wall floodlight: wall plate, arm, a head tilted down at the deck
 			local d = Vector3.new(CORE.X - at.X, 0, CORE.Z - at.Z).Unit
-			local wall = at - d * 0.85
+			local wall, reach = at - d * 0.85, 0.85
+			-- the wall it hangs on: the nearest shell face round it (map3 fix 3: the power hall's floods were set toward the
+			-- core and stood .6-1.6 off their wall; two core floods had none behind them)
+			local best = nil
+			for _, dir in { -d, Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+				local r = workspace:Raycast(at, dir * 12, hangRP)
+				if r and math.abs(r.Normal.Y) < 0.3 and (not best or r.Distance < best.Distance) then
+					best = r
+				end
+			end
+			if best then
+				d = Vector3.new(best.Normal.X, 0, best.Normal.Z).Unit
+				wall, reach = best.Position, math.max(0.85, best.Distance)
+			else
+				unheld += 1
+			end
 			local cf = CFrame.lookAt(wall, wall + d)
 			part("FloodPlate", m, Vector3.new(0.9, 0.9, 0.12), cf * CFrame.new(0, 0.2, -0.06), DARK)
-			part("FloodArm", m, Vector3.new(0.18, 0.18, 0.7), cf * CFrame.new(0, 0.2, -0.45), STEEL)
-			local head = cf * CFrame.new(0, 0.15, -0.95) * CFrame.Angles(math.rad(-40), 0, 0)
+			part("FloodArm", m, Vector3.new(0.18, 0.18, reach - 0.15), cf * CFrame.new(0, 0.2, -(reach - 0.15) / 2 - 0.1), STEEL)
+			local head = cf * CFrame.new(0, 0.15, -(reach + 0.1)) * CFrame.Angles(math.rad(-40), 0, 0)
 			part("FloodHead", m, Vector3.new(1.1, 0.7, 0.5), head, Color3.fromRGB(52, 56, 60))
 			for i = 0, 2 do
 				part("FloodFin", m, Vector3.new(1.0, 0.06, 0.12), head * CFrame.new(0, 0.2 - i * 0.2, 0.28), CHANNEL)
@@ -997,6 +1057,25 @@ local function wallDevices(level: Instance, root: Instance, Layout): string
 			table.insert(floors, bx)
 		end
 	end
+	-- stairwells (map3 fix 3, user: the obs stair's "boxes that don't fit? remove them"): no wall device anywhere round a
+	-- flight in a stair room (*Stair*, *Tower*): the box round its treads + landings, 4 out, up to 12 over its top
+	local wells = {}
+	for _, bx in Layout.Boxes do
+		if (bx.k == "stair" or string.match(bx.n, "_Land%d*$")) and (bx.yaw or 0) == 0 and (string.match(bx.room, "Stair") or string.match(bx.room, "Tower")) then
+			local w = wells[bx.room] or { lo = Vector3.one * math.huge, hi = -Vector3.one * math.huge }
+			w.lo = w.lo:Min(Vector3.new(bx.c[1] - bx.s[1] / 2, bx.c[2] - bx.s[2] / 2, bx.c[3] - bx.s[3] / 2))
+			w.hi = w.hi:Max(Vector3.new(bx.c[1] + bx.s[1] / 2, bx.c[2] + bx.s[2] / 2, bx.c[3] + bx.s[3] / 2))
+			wells[bx.room] = w
+		end
+	end
+	local function inStairwell(p: Vector3): boolean
+		for _, w in wells do
+			if p.X > w.lo.X - 4 and p.X < w.hi.X + 4 and p.Z > w.lo.Z - 4 and p.Z < w.hi.Z + 4 and p.Y > w.lo.Y - 2 and p.Y < w.hi.Y + 12 then
+				return true
+			end
+		end
+		return false
+	end
 	local function roomOf(p: Vector3): string
 		for _, bx in floors do
 			local top = bx.c[2] + bx.s[2] / 2
@@ -1045,7 +1124,7 @@ local function wallDevices(level: Instance, root: Instance, Layout): string
 		if close then
 			continue
 		end
-		if blocked(p + c.at.LookVector * 0.4, if c.kind == "D" then 1.4 else 0.8) then
+		if blocked(p + c.at.LookVector * 0.4, if c.kind == "D" then 1.4 else 0.8) or inStairwell(p) then
 			counts.blocked += 1
 			continue
 		end
@@ -1268,7 +1347,7 @@ function LabPolish.apply(level: Instance, Layout, DressLayout): string
 	local nv = vportLiners(level, root)
 	local dev = wallDevices(level, root, Layout)
 	root.Parent = level.Structure
-	return ("stairs %d (wall panels %d), %s, cracks %d, fixtures %d, z1 lights %d (settled %d), bridge rails %d, viewport liners %d, %s"):format(ns, nsw, gate, nc, nf, nz, settled, nb, nv, dev)
+	return ("stairs %d (wall panels %d), %s, cracks %d, fixtures %d (cage lamps hung " .. hung .. ", unheld " .. unheld .. "), z1 lights %d (settled %d), bridge rails %d, viewport liners %d, %s"):format(ns, nsw, gate, nc, nf, nz, settled, nb, nv, dev)
 end
 
 return LabPolish

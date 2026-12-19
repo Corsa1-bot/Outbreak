@@ -270,13 +270,14 @@ local function snap(level: Instance, Layout, furn: { Model }): string
 				end
 			end
 		end
-		-- no spot along the wall clear of a joint pilaster (a bank of lockers wider than a bay): the pilaster's segment
-		-- behind it goes, a steel stub of it stays over the piece's top, and the piece stands on the wall panel
+		-- no spot along the wall clear of a joint pilaster (a bank of lockers wider than a bay): the WHOLE pilaster column
+		-- behind it goes, floor to ceiling (map3 fix 3, user: a pilaster stub "just floating" - never leave a stub)
 		if best and bestFloat > 0.3 then
 			local at = c + along * best
 			local bc = at + back * (math.abs(back.X) * h.X + math.abs(back.Z) * h.Z + 1.0)
 			local bh = Vector3.new(if math.abs(back.X) > 0.5 then 1.0 else h.X - 0.1, h.Y, if math.abs(back.Z) > 0.5 then 1.0 else h.Z - 0.1)
 			local cut = 0
+			local hitCols = {}
 			for _, z in (S:FindFirstChild("LabDress") or Instance.new("Folder")):GetChildren() do
 				for _, pm in z:GetChildren() do
 					if pm.Name == "Pilaster" and pm:IsA("Model") then
@@ -284,24 +285,23 @@ local function snap(level: Instance, Layout, furn: { Model }): string
 						local ph = aabb(pcf, psz)
 						local d = pcf.Position - bc
 						if math.abs(d.X) < ph.X + bh.X and math.abs(d.Z) < ph.Z + bh.Z and pcf.Y - ph.Y < c.Y + h.Y - 0.5 and pcf.Y + ph.Y > c.Y - h.Y + 0.5 then
-							local top, bottom = pcf.Y + ph.Y, c.Y + h.Y + 0.05
-							local big, ba = nil, 0
-							for _, q in pm:GetDescendants() do
-								if q:IsA("BasePart") and q.Size.X * q.Size.Y * q.Size.Z > ba then
-									big, ba = q, q.Size.X * q.Size.Y * q.Size.Z
+							table.insert(hitCols, Vector2.new(pcf.X, pcf.Z))
+						end
+					end
+				end
+			end
+			if #hitCols > 0 then
+				for _, z in (S:FindFirstChild("LabDress") or Instance.new("Folder")):GetChildren() do
+					for _, pm in z:GetChildren() do
+						if pm.Name == "Pilaster" and pm:IsA("Model") then
+							local q = pm:GetBoundingBox().Position
+							for _, hc in hitCols do
+								if math.abs(q.X - hc.X) < 0.5 and math.abs(q.Z - hc.Y) < 0.5 then
+									pm:Destroy()
+									cut += 1
+									break
 								end
 							end
-							if big and top - bottom > 0.3 then
-								local stub = Instance.new("Part")
-								stub.Name = "PilasterStub"
-								stub.Anchored, stub.CanCollide, stub.CanQuery, stub.CanTouch = true, false, false, false
-								stub.Size = Vector3.new(if math.abs(back.X) > 0.5 then ph.X * 2 - 0.1 else ph.X * 2, top - bottom, if math.abs(back.Z) > 0.5 then ph.Z * 2 - 0.1 else ph.Z * 2)
-								stub.CFrame = CFrame.new(pcf.X, (top + bottom) / 2, pcf.Z)
-								stub.Color, stub.Material, stub.MaterialVariant = big.Color, big.Material, big.MaterialVariant
-								stub.Parent = z
-							end
-							pm:Destroy()
-							cut += 1
 						end
 					end
 				end
@@ -330,7 +330,7 @@ local function snap(level: Instance, Layout, furn: { Model }): string
 			end
 		end
 	end
-	return ("snap: %d wall-backed pieces onto the kit face (%d slid off a pilaster, %d pilaster segments behind a piece cut to a stub, worst depth move %.2f; still relief > .3: %s)"):format(
+	return ("snap: %d wall-backed pieces onto the kit face (%d slid off a pilaster, %d pilaster pieces (whole columns) behind a piece dropped, worst depth move %.2f; still relief > .3: %s)"):format(
 		n, slid, cutPil, worst, table.concat(left, " "))
 end
 
@@ -774,6 +774,10 @@ local function tidy(level: Instance): string
 		end
 	end
 	local function eligible(p: BasePart, top: Instance): boolean
+		local set = p:FindFirstAncestorWhichIsA("Model")
+		if set and set:GetAttribute("NoTidy") then -- (a layered set built with its own steps: a door's hazard frame)
+			return false
+		end
 		return p.Name ~= "Collider" and not string.match(p.Name, "Collider$") and p:GetAttribute("Home") == nil and not inMoving(p, top)
 			and #p:GetJoints() == 0
 	end
@@ -874,6 +878,60 @@ local function tidy(level: Instance): string
 	return ("tidy: %d coplanar faces moved .05 proud"):format(n)
 end
 
+----------------------------------------------------------------------------------------------------- columns
+-- a pilaster column runs floor (stair, landing) to ceiling or not at all (map3 fix 3, user: "a pillar here ... it's just
+-- floating": a column over a window ended at the window head, its top half in mid-air). Group every Pilaster model by
+-- its (x, z); a column whose lowest piece stands more than GAP over what is under it, or with a gap over GAP between two
+-- of its pieces (a window / viewport / door header cut its middle bands), is dropped whole. tools/review/lab_pilasters
+-- is the same test as a gate.
+local function columns(level: Instance): string
+	local GAP = 1.5
+	local cols, order = {}, {}
+	for _, d in level.Structure:GetDescendants() do
+		if d:IsA("Model") and d.Name == "Pilaster" then
+			local cf, size = d:GetBoundingBox()
+			local key = ("%d,%d"):format(math.round(cf.X * 2), math.round(cf.Z * 2))
+			if not cols[key] then
+				cols[key] = {}
+				table.insert(order, key)
+			end
+			table.insert(cols[key], { m = d, y0 = cf.Y - size.Y / 2, y1 = cf.Y + size.Y / 2, x = cf.X, z = cf.Z })
+		end
+	end
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.RespectCanCollide = true
+	local dropped, pieces = 0, 0
+	for _, key in order do
+		local list = cols[key]
+		table.sort(list, function(a, b)
+			return a.y0 < b.y0
+		end)
+		local bad = false
+		for k = 2, #list do
+			bad = bad or list[k].y0 - list[k - 1].y1 > GAP
+		end
+		if not bad then
+			local ex = {}
+			for _, p in list do
+				table.insert(ex, p.m)
+			end
+			rp.FilterDescendantsInstances = ex
+			local low = list[1]
+			local r = workspace:Raycast(Vector3.new(low.x, low.y0 + 0.3, low.z), Vector3.new(0, -60, 0), rp)
+			bad = not r or low.y0 - r.Position.Y > GAP
+		end
+		if bad then
+			for _, p in list do
+				p.m:Destroy()
+				pieces += 1
+			end
+			dropped += 1
+		end
+	end
+	return ("columns: %d of %d pilaster columns dropped whole (%d pieces: floating / broken)"):format(dropped, #order, pieces)
+end
+
 function LabFit.apply(level: Instance, Layout): string
 	local old = level.Structure:FindFirstChild("LabFit")
 	if old then
@@ -893,6 +951,7 @@ function LabFit.apply(level: Instance, Layout): string
 		table.insert(out, clad(level, Layout, root))
 		table.insert(out, tidy(level))
 		table.insert(out, snap(level, Layout, furn)) -- (last: on the faces as built, after every other move)
+		table.insert(out, columns(level)) -- (after snap's pilaster drops: no stub of a column stays)
 	end)
 	undo()
 	if not ok then

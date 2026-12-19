@@ -64,5 +64,37 @@ for _, m in L:GetDescendants() do
 		end
 	end
 end
-table.insert(out, ("LAB_CORE %s %d (%d members, %d ends)"):format(if fails == 0 then "CLEAN" else "FAIL", fails, n, n * 2))
+-- wall mounts (attr WallMount: base plates, knee plates, beacons, vents, pipe clips, flanges; LookVector = away from the
+-- wall): the back face's centre within .05 of the shell wall (map3 core review C2/C3: beacons + clamp plates stood
+-- .10-.16 off it), the front face clear of it (not buried)
+local shell = {}
+for _, p in L.Structure.LabShell:GetDescendants() do
+	if p:IsA("BasePart") and Vector2.new(p.Position.X, p.Position.Z - 354).Magnitude > 55 then
+		table.insert(shell, p)
+	end
+end
+local nw = 0
+for _, m in L:GetDescendants() do
+	if not (m:IsA("BasePart") and m:GetAttribute("WallMount")) then
+		continue
+	end
+	nw += 1
+	local h = m.Size / 2
+	local function wallDist(q: Vector3): number
+		local best = math.huge
+		for _, p in shell do
+			if (p.Position - q).Magnitude < p.Size.Magnitude / 2 + 2 then
+				best = math.min(best, dist(p, q))
+			end
+		end
+		return best
+	end
+	local back = wallDist(m.CFrame * Vector3.new(0, 0, h.Z))
+	local frontIn = wallDist(m.CFrame * Vector3.new(0, 0, -h.Z)) < 0.005
+	if back > 0.05 or frontIn then
+		fails += 1
+		table.insert(out, ("OFFWALL %s/%s (%.1f, %.1f, %.1f) back gap %.2f%s"):format(m.Parent and m.Parent.Name or "?", m.Name, m.Position.X, m.Position.Y, m.Position.Z, if back == math.huge then 999 else back, if frontIn then " BURIED" else ""))
+	end
+end
+table.insert(out, ("LAB_CORE %s %d (%d members, %d ends, %d wall mounts)"):format(if fails == 0 then "CLEAN" else "FAIL", fails, n, n * 2, nw))
 return table.concat(out, "\n")

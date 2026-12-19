@@ -725,6 +725,22 @@ function Build.dress(): string
 				bcf, bsize = bm:GetBoundingBox()
 				bm:Destroy()
 			end
+			-- (map3 core review C1: a collider whose box dips into the floor it stands on (a rail's mesh to -.08 under the deck)
+			-- splits the navmesh along the deck edge: zombies went 381 studs round a 22 stud chord. Its bottom stops .05 over
+			-- the placement height)
+			local bot = (bcf * CFrame.new(0, -bsize.Y / 2, 0)).Position.Y
+			local floorY = d.c[2] + 0.05
+			if bot < floorY and floorY - bot < 0.5 and bsize.Y > 1 then
+				local top = bot + bsize.Y
+				bcf = bcf + Vector3.new(0, (floorY - bot) / 2, 0)
+				bsize = Vector3.new(bsize.X, top - floorY, bsize.Z)
+			end
+			-- (and a core ring rail's collider overhangs the deck edge by .1: it sat .1 in from the edge, and that sliver of
+			-- floor split ring +36's navmesh - only moving the collider over the edge healed it)
+			if d.k == "Rail" and d.zone == 6 then
+				local o = Vector3.new(bcf.Position.X, 0, bcf.Position.Z - 354).Unit
+				bcf = bcf - o * 0.2
+			end
 			part("Collider", m, bsize, bcf, { Transparency = 1, CanQuery = true, CanTouch = false })
 			cols += 1
 		end

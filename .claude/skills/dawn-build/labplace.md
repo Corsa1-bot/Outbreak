@@ -60,3 +60,7 @@
    spot patch. Its one-line report is the before/after number. The dump gate counts same-colour pairs
    (preship.json `zfight_same_colour`); classify the hits shell / own / kit (`Module__Module_Cn` = LabDress kit) before
    fixing. Kit exports run zfight.nudge per job before split (bw_dress_export.py, KIT=H|L|M|N), re-upload, new ids.
+15. Pass 2 additions: new dressing that is not kit placement goes in Build/LabFinish (runs before LabFit, so fit / colliders /
+   clad / snap cover it; add its name to LabFit furniture() + MapCull's Lab list). LabFit snap (last) slides wall-backed
+   furniture off pilasters onto the BUILT kit face (cuts a pilaster to a stub if no spot is clear). Every flight gets a
+   hidden `_Ramp` through its noses in CollisionGroup NavRamp (navmesh only); lab_routes STAIR lines must all be ok.

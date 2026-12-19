@@ -30,7 +30,28 @@ local function share(open: CFrame, w: number, h: number, p: BasePart): number
 	if c.Y + hy / 2 < -h / 2 + 2.5 then -- (a sill / the car's step: under knee height, walked over, not a leaf)
 		return 0
 	end
-	local ox = math.max(0, math.min(c.X + hx / 2, w / 2) - math.max(c.X - hx / 2, -w / 2))
+	local x0, x1 = c.X - hx / 2, c.X + hx / 2
+	local ax = math.abs(cf.XVector.X)
+	if ax > 0.1 and ax < 0.9 and math.abs(cf.YVector.Y) > 0.99 then
+		-- (a panel turned to the opening, e.g. the Rod Bay's 45-degree side walls by its door: its box's AABB is far
+		-- wider than the panel; clip the panel's long centre line to the opening's slab and take its real x span)
+		local long = if s.X >= s.Z then cf.XVector * s.X / 2 else cf.ZVector * s.Z / 2
+		local thin = math.min(s.X, s.Z) / 2
+		local a, b = c - long, c + long
+		local lim = 1.5 + thin
+		local t0, t1 = 0, 1
+		local dz = b.Z - a.Z
+		if math.abs(dz) > 1e-4 then
+			local ta, tb = (-lim - a.Z) / dz, (lim - a.Z) / dz
+			t0, t1 = math.max(0, math.min(ta, tb)), math.min(1, math.max(ta, tb))
+		end
+		if t1 <= t0 then
+			return 0
+		end
+		local pa, pb = a:Lerp(b, t0), a:Lerp(b, t1)
+		x0, x1 = math.min(pa.X, pb.X) - thin, math.max(pa.X, pb.X) + thin
+	end
+	local ox = math.max(0, math.min(x1, w / 2) - math.max(x0, -w / 2))
 	local oy = math.max(0, math.min(c.Y + hy / 2, h / 2) - math.max(c.Y - hy / 2, -h / 2))
 	return ox * oy / (w * h)
 end

@@ -667,7 +667,7 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 		end
 		-- a mesh side: a solid kick plate, then a weld-mesh panel (bars both ways) in a channel frame
 		solid(part("Kick", car, Vector3.new(0.14, 1.3, 2 * hw), CFrame.new(cx + ex * hw, F + 0.65, cz), PANEL, DIAMOND))
-		part("KickBand", car, Vector3.new(0.32, 0.26, 2 * hw), CFrame.new(cx + ex * hw, F + 1.17, cz), HAZ, SMOOTH)
+		part("KickBand", car, Vector3.new(0.32, 0.26, 2 * hw - 0.1), CFrame.new(cx + ex * hw, F + 1.22, cz), HAZ, SMOOTH) -- (its foot .05 over the kick's top, ends in: Z13)
 		local nb = 15
 		for k = 1, nb do
 			part("MeshV", car, Vector3.new(0.06, CH - 1.6, 0.06), CFrame.new(cx + ex * hw, F + 1.3 + (CH - 1.6) / 2, cz - hw + k * 2 * hw / (nb + 1)), STEEL)

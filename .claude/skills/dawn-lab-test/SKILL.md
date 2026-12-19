@@ -38,7 +38,7 @@ First: `vault/lessons.md` (core) + your row of its routing table. General Play t
   14.5 / 17.5 s; it hands back at ~22 s (CamOverride nil; the camera reads Scriptable after: the MCP's reset).
 - Buy doors: `workspace:SetAttribute("DevPrompt", "Buy_<door>")` (a workspace ATTRIBUTE, not a child; the prompt's parent,
   e.g. `Buy_Door_Power`; the bare door name does nothing), result in `workspace:GetAttribute("DevPromptResult")`. One door
-  per call, wait for the result before the next; Door_Server needs backup power on first (Lab.ServerZone). Vault Cell lift (map3 rework): `DevLabLift = "down" | "up"`; stand on `Structure.VaultLiftCar`
+  per call, wait for the result before the next; Door_Server needs backup power on first (Lab.ServerZone). The door currency is the player's `Points` attribute (not Money): set it in the SAME call as the buy. Walk tests: raycast down for a floor at each start point first (a start in the air or inside a prop reads as a pass). Light-clip scans: count only lamps whose parts have Transparency < 1 (the 0.4 light holders are invisible). Vault Cell lift (map3 rework): `DevLabLift = "down" | "up"`; stand on `Structure.VaultLiftCar`
   (rider dy constant, cable foot = car crosshead, floor .3 over the pit). Lab.rbxl has StreamingEnabled off (no
   RequestStreamAroundAsync). Door lamps: `LabDoorLamp` tag, green when bought.
 - Offline first: `lune run tools/tests/lab_config.luau` (round table: containment / restraints / bpm / PA).

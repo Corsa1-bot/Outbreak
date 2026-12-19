@@ -86,9 +86,9 @@ def dress_wall(name, zone, side, r, f, top, holes):
             put(WALL_LO[(tint_seed + i) % len(WALL_LO)], pos(m, f), yaw, zone, sx)
         else: fill(a, b, f, BH, WALL_LO[(tint_seed + i) % len(WALL_LO)])
         y = f + BH
-        while top - y >= 4.0:
-            h = min(BH, top - y); sy = h / BH
-            k = ('WallHi', 'WallHiPlain')[(i + round((y - f) / BH)) % 2]      # (alternating along the row and up it: no identical neighbours, pass 1 R4)
+        while top - y >= .5:                                                  # (a short top band too: plain, .04 under the ceiling - the bare strip under it, pass 2 G24)
+            h = min(BH, top - y); h = h if h >= 4.0 else h - .04; sy = h / BH
+            k = ('WallHi', 'WallHiPlain')[(i + round((y - f) / BH)) % 2] if h >= 4.0 else 'WallHiPlain'   # (alternating along the row and up it: no identical neighbours, pass 1 R4)
             if not blocked(holes, a, b, y, y + h): put(k, pos(m, y), yaw, zone, sx, sy)
             else: fill(a, b, y, h, k)
             y += BH
@@ -96,8 +96,8 @@ def dress_wall(name, zone, side, r, f, top, holes):
         u = u0 + i * w
         if i in (0, n) or any(h[0] - 1 < u < h[1] + 1 and h[2] < f + 2 for h in holes): continue
         y = f
-        while top - y >= 2.0:
-            h = min(BH, top - y)
+        while top - y >= .5:
+            h = min(BH, top - y); h = h if h >= 4.0 else h - .12          # (its +.04 caps stay under the ceiling)
             if not blocked(holes, u - 1, u + 1, y, y + h): put('Pilaster', pos(u, y), yaw, zone, 1, h / BH)
             y += BH
 
@@ -125,8 +125,8 @@ def dress_wall2(name, zone, side, r, f, top, holes, m=2.2):
     # runs, so the pilasters of the band over a door row stood off the ones under them): the lowest band's joints + every
     # jamb line cut the bands above, so a pilaster runs floor to ceiling on one line
     grid = sorted({e for h_ in holes for e in (h_[0] - m / 2, h_[1] + m / 2) if u0 + 1 < e < u1 - 1})
-    while top - y >= 4.0:
-        h = min(BH, top - y); sy = h / BH; joints = []; ri = 0                   # (ri: the bay count along the whole band, across the runs)
+    while top - y >= .5:
+        h = min(BH, top - y); h = h if h >= 4.0 else h - .04; sy = h / BH; joints = []; ri = 0   # (ri: the bay count along the whole band, across the runs; a short top band plain, pass 2 G24)
         for p, q in spans(u0, u1, y, y + h, holes, m):
             cuts = [p] + [u for u in grid if p + 3 < u < q - 3] + [q]
             for a_, b_ in zip(cuts, cuts[1:]):
@@ -137,7 +137,7 @@ def dress_wall2(name, zone, side, r, f, top, holes, m=2.2):
                 if sx < .5 or sx > 1.3:                                    # too short for a bay: one pilaster in its middle
                     put('Pilaster', pos((a_ + b_) / 2, y), yaw, zone, 1, sy); continue
                 for i in range(n):
-                    k = WALL_LO[(seed + ri) % len(WALL_LO)] if band == 0 else ('WallHi', 'WallHiPlain')[(ri + band) % 2]; ri += 1   # (no two identical neighbours along the band, across its runs: pass 1 R4)
+                    k = WALL_LO[(seed + ri) % len(WALL_LO)] if band == 0 else ('WallHi', 'WallHiPlain')[(ri + band) % 2] if h >= 4.0 else 'WallHiPlain'; ri += 1   # (no two identical neighbours along the band, across its runs: pass 1 R4)
                     put(k, pos(a_ + (i + .5) * L / n, y), yaw, zone, sx, 1 if band == 0 else sy)
                     if i: put('Pilaster', pos(a_ + i * L / n, y), yaw, zone, 1, sy); joints.append(a_ + i * L / n)
         if band == 0: grid = sorted(set(grid) | set(joints))
@@ -430,10 +430,47 @@ for (u0, u1), at_, yw in CAT_RUNS:
     for i in range(n):
         u = u0 + (i + .5) * w
         put('Rail', (u, L.CW, at_) if yw == 0 else (at_, L.CW, u), yw, 5, w / 6.0)
+# 6 the Rod Bay's two turned walls (map3 pass 2 G15: 960 + 672 sq bare - dress_wall only knew square rooms): the wall kit
+# laid along each inner face (bays + joint pilasters, a lower band, the upper bands, a plain top), Build/LabFinish adds the
+# pipe runs, the rod racks + the floor hazard bands
+def dress_line(zone, a, b, nrm, f, top, seed):
+    """the kit along a straight wall face a -> b (x, z) whose front looks along nrm (into the room), any angle"""
+    yaw = math.degrees(math.atan2(-nrm[0], -nrm[1]))
+    d = (b[0] - a[0], b[1] - a[1]); Ln = math.hypot(*d); d = (d[0] / Ln, d[1] / Ln)
+    n = max(1, round(Ln / BW)); w = Ln / n; sx = w / BW
+    def pos(u, y, out=.03): return (a[0] + d[0] * u + nrm[0] * out, y, a[1] + d[1] * u + nrm[1] * out)
+    y, band = f, 0
+    while top - y >= .5:
+        h = min(BH, top - y); h = h if h >= 4.0 else h - .04
+        for i in range(n):
+            k = WALL_LO[(seed + i) % len(WALL_LO)] if band == 0 else ('WallHi', 'WallHiPlain')[(i + band) % 2] if h >= 4.0 else 'WallHiPlain'
+            put(k, pos((i + .5) * w, y), yaw, zone, sx, 1 if band == 0 else h / BH)
+            if i: put('Pilaster', pos(i * w, y), yaw, zone, 1, (h if h >= 4.0 else h - .08) / BH)
+        y += BH; band += 1
+
+
+for o in (-L.ROD_HW, L.ROD_HW):
+    sg = 1 if o > 0 else -1
+    nrm = (-sg * L.uz, sg * L.ux)                                              # (toward the bay's centre line)
+    t1 = (L.SW_Z - L.CORE[1] + L.ux * o) / L.uz - .4                            # (where the face meets the server wall)
+    a_, b_ = L.spoke_pt(L.R_OUT + .4, o), L.spoke_pt(t1, o)
+    dress_line(6, (a_[0], a_[2]), (b_[0], b_[2]), nrm, F, L.RB_Y1, 3 if o > 0 else 6)
+
 # 7 Observatory: consoles along the glass, its screens; 9 the lift cage + platform
 for x in (-14, 0, 14):
     put('Console', (x, L.OBS_Y, 402), 180, 7, kit='M'); fx('Screen', 7, (x, L.OBS_Y + 4.2, 401.5), (5, 1.6, .2), 180)
 light(7, 'Accent', (0, L.OBS_Y + 2, 399), ACCENT[7], .8, 16, 'Point')
+# (map3 pass 2 #7: "3 consoles in a 60 x 34 room") a control room: a chair at each console, the supervisor's desk on the
+# dais (lab_layout Obs_Dais) with its chair, instrument racks on the -x wall, the coffee counter on the +x wall. Build/LabFinish
+# adds the monitors, the status board, filing cabinets, the coffee machine + the cable trays. Lanes kept: entrance (x -30..-18,
+# N wall) -> lift (x -7..7) along z 424..432, entrance -> the glass down x -24..-18, the console row z 404..407.
+orng = random.Random(77)
+for x in (-14, 0, 14):
+    put('Chair', (x + orng.uniform(-.5, .5), L.OBS_Y, 405.6), 180 + orng.uniform(-18, 18), 7, kit='N')
+put('LabBench', (0, L.OBS_Y + .45, 416.0), 180, 7, kit='M')   # (its drawers + stool on the +z side: the supervisor faces the glass)
+for z, k in ((403.2, 'Rack'), (405.9, 'Rack'), (409.1, 'RackOpen'), (412.3, 'Rack')):    # (inside the bay z 398..415: the joint pilaster at 415)
+    put(k, (-27.0, L.OBS_Y, z), 270, 7, kit='M')
+put('Counter', (28.3, L.OBS_Y, 406.5), 90, 7, kit='M')
 for k in range(6): put('LiftCage', (0, L.OBS_Y + k * 10, 447), 0, 9, kit='M')
 put('LiftPlatform', (0, L.OBS_Y, 447), 0, 9, kit='M', Hook='LiftPlatform')
 light(9, 'Main', (0, L.OBS_Y + 58, 447), MAIN, 1.4, 60, ang=60, sh=True); light(9, 'Backup', (11, L.OBS_Y + 8, 458), BACKUP, .6, 12, 'Point')

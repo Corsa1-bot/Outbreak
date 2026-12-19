@@ -452,11 +452,13 @@ local function liftGate(level: Instance, root: Instance, Layout): string
 		chevrons(fr, cf * CFrame.new(s * (w / 2 + 0.75), h / 2, face + 0.33), 1.2, h - 0.3, 0.9, "y")
 		part("Bumper", fr, Vector3.new(0.5, 0.8, 0.6), cf * CFrame.new(s * (w / 2 + 0.75), 0.4, face + 0.6), BLACK, SMOOTH)
 	end
-	part("Header", fr, Vector3.new(w + 3, 2.36, 0.6), cf * CFrame.new(0, h + 1.22, face + 0.3), DARK) -- (bottom h + .04, the lip h - .04: never on the wall's soffit)
-	part("HeaderLip", fr, Vector3.new(w + 3, 0.2, 0.8), cf * CFrame.new(0, h + 0.06, face + 0.4), CHANNEL)
-	chevrons(fr, cf * CFrame.new(0, h + 1.25, face + 0.63), w + 2.4, 0.8, 0.7, "x")
+	-- (bottom h + .04, the lip h - .04: never on the wall's soffit. Its back .65 off the wall face: the wall kit panel stands
+	-- .6 proud there; the lip .05 shorter + .05 off the header's back plane: map3 pass 2 Z12)
+	part("Header", fr, Vector3.new(w + 3, 2.36, 0.6), cf * CFrame.new(0, h + 1.22, face + 0.95), DARK)
+	part("HeaderLip", fr, Vector3.new(w + 2.9, 0.2, 0.75), cf * CFrame.new(0, h + 0.06, face + 1.075), CHANNEL)
+	chevrons(fr, cf * CFrame.new(0, h + 1.25, face + 1.28), w + 2.4, 0.8, 0.7, "x")
 	-- motor + drive on the header's top (local -X side), the beacon on the other
-	local mc = cf * CFrame.new(-4.2, h + 2.4 + 0.65, face + 0.1)
+	local mc = cf * CFrame.new(-4.2, h + 2.4 + 0.65, face + 0.95)
 	part("MotorBase", fr, Vector3.new(3.2, 0.14, 1.1), mc * CFrame.new(0, -0.58, 0), CHANNEL)
 	part("Motor", fr, Vector3.new(1.4, 1.0, 1.0), mc * CFrame.new(0.4, -0.02, 0), PAINT)
 	part("MotorCap", fr, Vector3.new(0.3, 1.04, 1.04), mc * CFrame.new(-0.42, -0.02, 0) * CFrame.Angles(0, 0, 0), CHANNEL, METAL, CYL)
@@ -469,7 +471,7 @@ local function liftGate(level: Instance, root: Instance, Layout): string
 	part("Chain", fr, Vector3.new(0.08, 0.9, 0.14), mc * CFrame.new(4.55, -0.55, 0), BLACK, SMOOTH)
 	part("JunctionBox", fr, Vector3.new(0.7, 0.8, 0.4), mc * CFrame.new(-1.5, -0.1, 0.2), PAINT)
 	rod("Cable", fr, (mc * CFrame.new(-1.5, 0.3, 0.2)).Position, (mc * CFrame.new(-1.5, 1.0, 0.25)).Position, 0.12, BLACK, SMOOTH)
-	local bc = cf * CFrame.new(5.2, h + 2.4, face + 0.25)
+	local bc = cf * CFrame.new(5.2, h + 2.4, face + 0.95)
 	part("BeaconBase", fr, Vector3.new(0.9, 0.24, 0.9), bc * CFrame.new(0, 0.12, 0), DARK)
 	for i = 0, 3 do
 		local a = math.rad(45 + i * 90)
@@ -663,7 +665,7 @@ local function kitchenWalls(root: Instance)
 	wall(Vector3.new(133.95, 0, 360), Vector3.new(133.95, 0, 390), Vector3.new(-1, 0, 0))
 	-- the pass (x 144..154, to F + 10): a steel channel frame over its reveals, the dado band carried over the lintel
 	for _, x in { 144.25, 153.75 } do
-		part("PassJamb", m, Vector3.new(0.6, 10.3, 2.3), CFrame.new(x, F + 5.15, 361), CHANNEL)
+		part("PassJamb", m, Vector3.new(0.6, 10.3, 2.4), CFrame.new(x, F + 5.15, 361), CHANNEL) -- (2.4: its faces .1 past the wainscot both sides, Z19)
 	end
 	part("PassHead", m, Vector3.new(10.1, 0.6, 2.3), CFrame.new(149, F + 10.25, 361), CHANNEL)
 	for _, z in { 362.08, 359.92 } do
@@ -709,7 +711,7 @@ local function fixtures(root: Instance, DressLayout): number
 			for i = 0, 2 do
 				part("FloodFin", m, Vector3.new(1.0, 0.06, 0.12), head * CFrame.new(0, 0.2 - i * 0.2, 0.28), CHANNEL)
 			end
-			local lens = part("Lens", m, Vector3.new(0.92, 0.52, 0.04), head * CFrame.new(0, 0, -0.26), bulbColour(l), SMOOTH)
+			local lens = part("Lens", m, Vector3.new(0.92, 0.52, 0.04), head * CFrame.new(0, 0, -0.28), bulbColour(l), SMOOTH) -- (.05 off the head's face, Z18)
 			glow(lens, main)
 			part("Visor", m, Vector3.new(1.16, 0.06, 0.34), head * CFrame.new(0, 0.37, -0.36), CHANNEL)
 		elseif l.fix == "rail" then -- a lamp clamped on a bridge's handrail, its shade over the deck (CanQuery: falls with it)

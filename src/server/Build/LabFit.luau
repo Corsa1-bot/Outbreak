@@ -14,7 +14,7 @@ local LabFit = {}
 local F = -46
 local METAL, SMOOTH = Enum.Material.Metal, Enum.Material.SmoothPlastic
 
-local WALL_BACKED = { Lockers = true, Counter = true, Vending = true, Shelving = true, KitchenRange = true, HazmatSuits = true }
+local WALL_BACKED = { Lockers = true, Counter = true, Vending = true, Shelving = true, KitchenRange = true, HazmatSuits = true, FileCabinet = true }
 local FREE = { Tank = true, TankBroken = true, LabBench = true, CafeTable = true, CafeTableTipped = true, Console = true, Crates = true,
 	Gurney = true, Barricade = true, PrepTable = true, Rack = true, RackOpen = true, Trolley = true, ServingLine = true }
 -- kit modules that ARE the walls / ceilings / fixed runs (never moved, never get a collider)
@@ -46,7 +46,11 @@ end
 -- the hidden ones (colliders, seals, smash boxes) not; returns the undo
 local function queryAll(level: Instance): () -> ()
 	local saved = {}
-	for _, p in level.Structure:GetDescendants() do
+	local list = level.Structure:GetDescendants()
+	for _, p in (level:FindFirstChild("Windows") or Instance.new("Folder")):GetDescendants() do -- (the hatches: clad keeps off them)
+		table.insert(list, p)
+	end
+	for _, p in list do
 		if p:IsA("BasePart") then
 			saved[p] = p.CanQuery
 			p.CanQuery = p.Transparency < 0.9
@@ -64,10 +68,10 @@ end
 -- the furniture models: kit props of LabDress (not FIXED) + the named own furniture of LabRework / LabExtras
 local function furniture(level: Instance): { Model }
 	local out = {}
-	for _, top in { "LabDress", "LabRework", "LabExtras" } do
+	for _, top in { "LabDress", "LabRework", "LabExtras", "LabFinish" } do
 		local f = level.Structure:FindFirstChild(top)
 		for _, m in f and f:GetDescendants() or {} do
-			if m:IsA("Model") and (WALL_BACKED[m.Name] or FREE[m.Name]) then
+			if m:IsA("Model") and (WALL_BACKED[m.Name] or FREE[m.Name] or m.Name == "Rack") then
 				table.insert(out, m)
 			end
 		end
@@ -152,6 +156,182 @@ local function fit(level: Instance, furn: { Model }): string
 		end
 	end
 	return ("fit: pulled to walls %d, pushed off walls %d (worst %.2f; over .8: %s)"):format(pulled, pushed, worst, table.concat(big, " "))
+end
+
+---------------------------------------------------------------------------------------------------------- snap
+-- (map3 pass 2 NP1-NP3: a kit re-export moved the wall faces and lockers / vending / a catwalk console stood .5-1 off them,
+-- held off by a pilaster under one end.) The LAST step: every wall-backed piece (and a console standing within 1.2 of a
+-- wall) slides along its wall (up to 3, never into another prop, a door or a stair) to where its back meets the wall's
+-- main face, not a pilaster, then touches the nearest point of the actual kit face at .05 (a dense ray grid on its back).
+local BACKABLE = { Console = true, LabBench = true, Shelving = true, Rack = true }
+local function snap(level: Instance, Layout, furn: { Model }): string
+	local S = level.Structure
+	local walls = { S:FindFirstChild("LabShell"), S:FindFirstChild("LabPolish") }
+	for _, z in (S:FindFirstChild("LabDress") or Instance.new("Folder")):GetChildren() do
+		for _, m in z:GetChildren() do
+			if FIXED[m.Name] and m.Name ~= "Rail" and m.Name ~= "AisleTile" then
+				table.insert(walls, m)
+			end
+		end
+	end
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = walls
+	local boxes = {} -- every furniture box (the free-space check)
+	for _, m in furn do
+		local cf, sz = m:GetBoundingBox()
+		boxes[m] = { c = cf.Position, h = aabb(cf, sz) }
+	end
+	local doors = {}
+	for _, d in Layout.Doors or {} do
+		table.insert(doors, { p = Vector3.new(d.pos[1], d.pos[2], d.pos[3]), w = d.w or 12 })
+	end
+	local stairs = {}
+	for _, b in Layout.Boxes do
+		if b.k == "stair" or b.k == "ramp" then
+			table.insert(stairs, { c = Vector3.new(b.c[1], b.c[2], b.c[3]), h = Vector3.new(math.max(b.s[1], b.s[3]), b.s[2], math.max(b.s[1], b.s[3])) / 2 })
+		end
+	end
+	local function blocked(m: Model, c: Vector3, h: Vector3): boolean
+		for o, b in boxes do
+			if o ~= m and math.abs(b.c.X - c.X) < b.h.X + h.X - 0.1 and math.abs(b.c.Z - c.Z) < b.h.Z + h.Z - 0.1
+				and math.abs(b.c.Y - c.Y) < b.h.Y + h.Y then
+				return true
+			end
+		end
+		for _, d in doors do -- (never in front of a doorway: the box clear of the opening by 1 + its half width)
+			local q = Vector3.new(math.clamp(d.p.X, c.X - h.X, c.X + h.X), 0, math.clamp(d.p.Z, c.Z - h.Z, c.Z + h.Z))
+			if (q - Vector3.new(d.p.X, 0, d.p.Z)).Magnitude < d.w / 2 + 1 and math.abs(d.p.Y - (c.Y - h.Y)) < 6 then
+				return true
+			end
+		end
+		for _, st in stairs do
+			if math.abs(st.c.X - c.X) < st.h.X + h.X and math.abs(st.c.Z - c.Z) < st.h.Z + h.Z and math.abs(st.c.Y - c.Y) < st.h.Y + h.Y then
+				return true
+			end
+		end
+		return false
+	end
+	local n, slid, worst, cutPil = 0, 0, 0, 0
+	local left = {}
+	for _, m in furn do
+		if not (WALL_BACKED[m.Name] or BACKABLE[m.Name]) then
+			continue
+		end
+		local b = boxes[m]
+		local c, h = b.c, b.h
+		local depthX = h.X < h.Z
+		local along = if depthX then Vector3.zAxis else Vector3.xAxis
+		local wid = if depthX then h.Z else h.X
+		local function gaps(at: Vector3, d: Vector3): { number }
+			local ext = math.abs(d.X) * h.X + math.abs(d.Z) * h.Z
+			local g = {}
+			for _, fy in { 0.12, 0.3, 0.5, 0.7, 0.88 } do
+				for _, fs in { -0.96, -0.66, -0.33, 0, 0.33, 0.66, 0.96 } do
+					local o = Vector3.new(at.X, c.Y - h.Y + math.max(0.25, h.Y * 2 * fy), at.Z) + along * wid * fs
+					local r = workspace:Raycast(o, d * (ext + 2.5), rp)
+					if r then
+						table.insert(g, (r.Position - o):Dot(d) - ext)
+					end
+				end
+			end
+			table.sort(g)
+			return g
+		end
+		-- its back: the depth side whose wall is nearer (most rays hit)
+		local back, bg
+		for _, d in (if depthX then { Vector3.xAxis, -Vector3.xAxis } else { Vector3.zAxis, -Vector3.zAxis }) do
+			local g = gaps(c, d)
+			if #g >= 12 then
+				local med = g[math.ceil(#g / 2)]
+				if not bg or med < bg then
+					back, bg = d, med
+				end
+			end
+		end
+		local limit = if WALL_BACKED[m.Name] then 2.0 else 1.2
+		if not back or bg > limit then
+			continue
+		end
+		local best, bestFloat, bestMin
+		for _, s in { 0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1, 1.25, -1.25, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3 } do
+			local at = c + along * s
+			local g = gaps(at, back)
+			if #g < 12 then
+				continue
+			end
+			local gmin, gmed = g[1], g[math.ceil(#g / 2)]
+			local fl = gmed - gmin
+			local to = at + back * (gmin - 0.05)
+			if (s == 0 or not blocked(m, to, h)) and (not best or fl < bestFloat - 0.1) then
+				best, bestFloat, bestMin = s, fl, gmin
+				if fl < 0.15 then
+					break
+				end
+			end
+		end
+		-- no spot along the wall clear of a joint pilaster (a bank of lockers wider than a bay): the pilaster's segment
+		-- behind it goes, a steel stub of it stays over the piece's top, and the piece stands on the wall panel
+		if best and bestFloat > 0.3 then
+			local at = c + along * best
+			local bc = at + back * (math.abs(back.X) * h.X + math.abs(back.Z) * h.Z + 1.0)
+			local bh = Vector3.new(if math.abs(back.X) > 0.5 then 1.0 else h.X - 0.1, h.Y, if math.abs(back.Z) > 0.5 then 1.0 else h.Z - 0.1)
+			local cut = 0
+			for _, z in (S:FindFirstChild("LabDress") or Instance.new("Folder")):GetChildren() do
+				for _, pm in z:GetChildren() do
+					if pm.Name == "Pilaster" and pm:IsA("Model") then
+						local pcf, psz = pm:GetBoundingBox()
+						local ph = aabb(pcf, psz)
+						local d = pcf.Position - bc
+						if math.abs(d.X) < ph.X + bh.X and math.abs(d.Z) < ph.Z + bh.Z and pcf.Y - ph.Y < c.Y + h.Y - 0.5 and pcf.Y + ph.Y > c.Y - h.Y + 0.5 then
+							local top, bottom = pcf.Y + ph.Y, c.Y + h.Y + 0.05
+							local big, ba = nil, 0
+							for _, q in pm:GetDescendants() do
+								if q:IsA("BasePart") and q.Size.X * q.Size.Y * q.Size.Z > ba then
+									big, ba = q, q.Size.X * q.Size.Y * q.Size.Z
+								end
+							end
+							if big and top - bottom > 0.3 then
+								local stub = Instance.new("Part")
+								stub.Name = "PilasterStub"
+								stub.Anchored, stub.CanCollide, stub.CanQuery, stub.CanTouch = true, false, false, false
+								stub.Size = Vector3.new(if math.abs(back.X) > 0.5 then ph.X * 2 - 0.1 else ph.X * 2, top - bottom, if math.abs(back.Z) > 0.5 then ph.Z * 2 - 0.1 else ph.Z * 2)
+								stub.CFrame = CFrame.new(pcf.X, (top + bottom) / 2, pcf.Z)
+								stub.Color, stub.Material, stub.MaterialVariant = big.Color, big.Material, big.MaterialVariant
+								stub.Parent = z
+							end
+							pm:Destroy()
+							cut += 1
+						end
+					end
+				end
+			end
+			if cut > 0 then
+				cutPil += cut
+				local g = gaps(at, back)
+				if #g >= 12 then
+					bestMin, bestFloat = g[1], g[math.ceil(#g / 2)] - g[1]
+				end
+			end
+		end
+		if best then
+			local move = along * best + back * (bestMin - 0.05)
+			if move.Magnitude > 0.02 then
+				m:PivotTo(m:GetPivot() + move)
+				b.c = c + move
+				n += 1
+				worst = math.max(worst, math.abs(bestMin - 0.05))
+				if best ~= 0 then
+					slid += 1
+				end
+			end
+			if bestFloat > 0.3 then
+				table.insert(left, ("%s(%d,%d,%d)%.2f"):format(m.Name, c.X, c.Y, c.Z, bestFloat))
+			end
+		end
+	end
+	return ("snap: %d wall-backed pieces onto the kit face (%d slid off a pilaster, %d pilaster segments behind a piece cut to a stub, worst depth move %.2f; still relief > .3: %s)"):format(
+		n, slid, cutPil, worst, table.concat(left, " "))
 end
 
 ------------------------------------------------------------------------------------------------------- collide
@@ -287,12 +467,12 @@ local function clad(level: Instance, Layout, out: Instance): string
 		kind[b.n] = b.k
 	end
 	local zones = {}
-	for _, z in Layout.Zones do
-		table.insert(zones, { c = Vector3.new(z.c[1], z.c[2] + z.s[2] / 2, z.c[3]), h = Vector3.new(z.s[1], z.s[2], z.s[3]) / 2, zone = z.zone })
+	for _, z in Layout.Zones do -- (a turned zone in its own frame: the Rod Bay, pass 2 G15)
+		table.insert(zones, { cf = CFrame.new(z.c[1], z.c[2] + z.s[2] / 2, z.c[3]) * CFrame.Angles(0, math.rad(z.yaw or 0), 0), h = Vector3.new(z.s[1], z.s[2], z.s[3]) / 2, zone = z.zone })
 	end
 	local function zoneAt(p: Vector3): number?
 		for _, z in zones do
-			local d = p - z.c
+			local d = z.cf:PointToObjectSpace(p)
 			if math.abs(d.X) < z.h.X and math.abs(d.Y) < z.h.Y and math.abs(d.Z) < z.h.Z then
 				return z.zone
 			end
@@ -326,6 +506,9 @@ local function clad(level: Instance, Layout, out: Instance): string
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Include
 	rp.FilterDescendantsInstances = { S }
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = { S, level:FindFirstChild("Windows") or S }
 	local panels, area, windows = 0, 0, 0
 	local FRAME = Color3.fromRGB(58, 62, 66)
 	for _, w in shell:GetDescendants() do
@@ -341,39 +524,53 @@ local function clad(level: Instance, Layout, out: Instance): string
 		if kind[w.Name] ~= "wall" or w.Transparency > 0.5 or string.match(w.Name, "^Core_") or string.match(w.Name, "VPort") then
 			continue
 		end
-		local r = w.CFrame.Rotation
-		if math.abs(r.YVector.Y) < 0.999 or (math.abs(r.XVector.X) < 0.999 and math.abs(r.XVector.Z) < 0.999) then
-			continue -- (axis-aligned walls only)
+		local wcf = w.CFrame
+		if math.abs(wcf.UpVector.Y) < 0.999 then
+			continue -- (upright walls; any yaw since pass 2: the Rod Bay's turned walls were bare, G15)
 		end
-		local h = aabb(w.CFrame, w.Size)
+		local hs = w.Size / 2
 		for _, ax in { "X", "Z" } do
-			local along = if ax == "X" then "Z" else "X"
-			local hu = if along == "X" then h.X else h.Z
+			local nvec = if ax == "X" then wcf.RightVector else wcf.LookVector
+			local uvec = if ax == "X" then wcf.LookVector else wcf.RightVector
+			local hu = if ax == "X" then hs.Z else hs.X
+			local hd = if ax == "X" then hs.X else hs.Z
 			if hu < 1 then
 				continue
 			end
 			for _, sgn in { -1, 1 } do
-				local n = if ax == "X" then Vector3.new(sgn, 0, 0) else Vector3.new(0, 0, sgn)
-				local u = if ax == "X" then Vector3.zAxis else Vector3.xAxis
-				local face = w.Position + n * (if ax == "X" then h.X else h.Z)
-				local nu, nv = math.floor(hu * 2 / CELL), math.floor(h.Y * 2 / CELL)
+				local n = nvec * sgn
+				local u = uvec
+				local face = w.Position + n * hd
+				local nu, nv = math.floor(hu * 2 / CELL), math.floor(hs.Y * 2 / CELL)
 				if nu < 2 or nv < 2 then
 					continue
 				end
 				local bare = {}
 				local any = false
+				local frot = CFrame.lookAt(Vector3.zero, n).Rotation
 				for i = 0, nu - 1 do
 					for j = 0, nv - 1 do
-						local p = face + u * (-hu + (i + 0.5) * CELL) + Vector3.new(0, -h.Y + (j + 0.5) * CELL, 0)
+						local p = face + u * (-hu + (i + 0.5) * CELL) + Vector3.new(0, -hs.Y + (j + 0.5) * CELL, 0)
 						local o = p + n * 1.5
 						if zoneAt(o) then
 							local hit = workspace:Raycast(o, -n * 1.6, rp)
 							if hit and hit.Instance == w then
-								-- open air in front (not inside another wall / a slab)
+								-- open air in front: headroom, and nothing of the dressing in the 1.4 in front of the cell, .1 round
+								-- it (a window hatch, a door frame, a pilaster's edge: the panel set never meets them, pass 2 NZ1)
 								local up = workspace:Raycast(o, Vector3.new(0, 60, 0), rp)
-								if up and (up.Position - o).Magnitude > 0.6 and not workspace:Raycast(o, n * 0.6, rp) then
-									bare[i * 100000 + j] = true
-									any = true
+								if up and (up.Position - o).Magnitude > 0.3 then
+									local hits = workspace:GetPartBoundsInBox(CFrame.new(p + n * 0.72) * frot, Vector3.new(CELL + 0.2, CELL + 0.2, 1.4), op)
+									local clear = true
+									for _, q in hits do -- (the shell round it - floor, ceiling, the next wall - is no dressing)
+										if q ~= w and q.CanQuery and q.Transparency < 0.9 and not q:IsDescendantOf(shell) then
+											clear = false
+											break
+										end
+									end
+									if clear then
+										bare[i * 100000 + j] = true
+										any = true
+									end
 								end
 							end
 						end
@@ -382,45 +579,56 @@ local function clad(level: Instance, Layout, out: Instance): string
 				if not any then
 					continue
 				end
-				-- greedy rectangles over the bare cells
-				local used = {}
+				-- the largest rectangle of bare cells first, again and again (a row-first greedy cut the stepped bare
+				-- triangles beside stairs into 1-tall strips that were then dropped as too small, pass 2 G19/G20)
 				local zn = zoneAt(face + n * 1.5) or 0
 				local L = look[zn] or { Color3.fromRGB(64, 68, 70), METAL, "" }
-				for j = 0, nv - 1 do
-					for i = 0, nu - 1 do
-						local key = i * 100000 + j
-						if bare[key] and not used[key] then
-							local i1 = i
-							while i1 + 1 < nu and bare[(i1 + 1) * 100000 + j] and not used[(i1 + 1) * 100000 + j] do
-								i1 += 1
-							end
-							local j1 = j
-							local ok = true
-							while ok and j1 + 1 < nv do
-								for ii = i, i1 do
-									if not bare[ii * 100000 + j1 + 1] or used[ii * 100000 + j1 + 1] then
-										ok = false
-										break
-									end
+				local function largest(): (number, number, number, number, number)
+					local hgt = table.create(nu, 0)
+					local best, bi0, bi1, bj0, bj1 = 0, 0, 0, 0, 0
+					for j = 0, nv - 1 do
+						for i = 0, nu - 1 do
+							hgt[i + 1] = if bare[i * 100000 + j] then hgt[i + 1] + 1 else 0
+						end
+						-- largest rectangle in the histogram (a stack)
+						local st = {}
+						for i = 1, nu + 1 do
+							local hcur = if i <= nu then hgt[i] else 0
+							local start = i
+							while #st > 0 and st[#st][2] >= hcur do
+								local top = table.remove(st) :: { number }
+								local a = top[2] * (i - top[1])
+								if a > best then
+									best, bi0, bi1, bj0, bj1 = a, top[1] - 1, i - 2, j - top[2] + 1, j
 								end
-								if ok then
-									j1 += 1
-								end
+								start = top[1]
 							end
-							for ii = i, i1 do
-								for jj = j, j1 do
-									used[ii * 100000 + jj] = true
-								end
-							end
+							table.insert(st, { start, hcur })
+						end
+					end
+					return best, bi0, bi1, bj0, bj1
+				end
+				while true do
+					local a, i, i1, j, j1 = largest()
+					if a < 2 then
+						break
+					end
+					for ii = i, i1 do
+						for jj = j, j1 do
+							bare[ii * 100000 + jj] = nil
+						end
+					end
+					do
+						do
 							-- (.06 in from the rect's edges: its sides never on the plane of the pilaster / frame that ended the bare run)
 							local W0, H0 = (i1 - i + 1) * CELL, (j1 - j + 1) * CELL
 							local W, H = W0 - 0.12, H0 - 0.12
-							if W0 < 2 or H0 < 1 or W0 * H0 < 4 then
+							if W0 * H0 < 2 or W0 < 1 or H0 < 1 then
 								continue
 							end
 							-- the panel set: an infill .06 proud, rails top + foot, stiles every ~4.5
 							local cu = -hu + (i + i1 + 1) / 2 * CELL
-							local cv = -h.Y + (j + j1 + 1) / 2 * CELL
+							local cv = -hs.Y + (j + j1 + 1) / 2 * CELL
 							local base = CFrame.lookAt(face + u * cu + Vector3.new(0, cv, 0), face + u * cu + Vector3.new(0, cv, 0) + n)
 							local m = Instance.new("Model")
 							m.Name = "Clad"
@@ -440,10 +648,12 @@ local function clad(level: Instance, Layout, out: Instance): string
 								pp("RailTop", Vector3.new(W - 0.1, 0.3, 0.14), 0, H / 2 - 0.16, 0.06 + 0.17, RAIL, METAL)
 								pp("RailFoot", Vector3.new(W - 0.1, 0.3, 0.14), 0, -H / 2 + 0.16, 0.06 + 0.17, RAIL, METAL)
 							end
-							local ns = math.max(1, math.floor(W / 4.5 + 0.5))
-							for k = 0, ns do
-								local x = -W / 2 + 0.22 + k * (W - 0.44) / ns -- (inside the infill and rail ends: no shared side plane)
-								pp("Stile", Vector3.new(0.3, math.max(0.4, H - 0.66), 0.12), x, 0, 0.06 + 0.16, RAIL, METAL)
+							if W >= 1.4 then
+								local ns = math.max(1, math.floor(W / 4.5 + 0.5))
+								for k = 0, ns do
+									local x = -W / 2 + 0.22 + k * (W - 0.44) / ns -- (inside the infill and rail ends: no shared side plane)
+									pp("Stile", Vector3.new(0.3, math.max(0.4, H - 0.66), 0.12), x, 0, 0.06 + 0.16, RAIL, METAL)
+								end
 							end
 							local zf = if zn > 0 then (out:FindFirstChild("Z" .. zn) or Instance.new("Model")) else out
 							if zf ~= out and not zf.Parent then
@@ -682,6 +892,7 @@ function LabFit.apply(level: Instance, Layout): string
 		table.insert(out, lamps(level))
 		table.insert(out, clad(level, Layout, root))
 		table.insert(out, tidy(level))
+		table.insert(out, snap(level, Layout, furn)) -- (last: on the faces as built, after every other move)
 	end)
 	undo()
 	if not ok then

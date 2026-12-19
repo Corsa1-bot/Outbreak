@@ -34,10 +34,11 @@ PAL = {
 }
 
 
-def box(name, room, kind, c, s, pal, yaw=0.0, collide=True):
-    """c = centre (x, y, z), s = size (x, y, z) in the box's own frame, yaw degrees about +Y"""
+def box(name, room, kind, c, s, pal, yaw=0.0, collide=True, pitch=0.0):
+    """c = centre (x, y, z), s = size (x, y, z) in the box's own frame, yaw degrees about +Y, then pitch about its own X"""
     m, r, g, b = PAL[pal]
-    BOXES.append(dict(n=name, room=room, k=kind, c=[round(v, 3) for v in c], s=[round(v, 3) for v in s], yaw=round(yaw, 3), m=m, col=(r, g, b), cc=collide))
+    BOXES.append(dict(n=name, room=room, k=kind, c=[round(v, 3) for v in c], s=[round(v, 3) for v in s], yaw=round(yaw, 3), m=m, col=(r, g, b), cc=collide,
+                      **({'pitch': round(pitch, 3)} if pitch else {})))
 
 
 def holes_cut(u0, u1, y0, y1, holes):
@@ -154,6 +155,16 @@ def stair(name, room_, x0, x1, z0, z1, ya, yb, axis, pal, rise=.55):
         else:
             xx0 = x0 + a if sgn > 0 else x1 - a - run
             box('%s_T%d' % (name, i), room_, 'stair', (xx0 + run / 2, (top + low) / 2, (z0 + z1) / 2), (run + .02, top - low, z1 - z0), pal)
+    # the walk surface: a hidden ramp on the line through the tread noses (map3 pass 2 N1: the navmesh had a hole across
+    # the cafe stair's middle - zombies went 886 studs round the map; a smooth ramp joins every flight's two halves)
+    lo_hi = sgn if dy > 0 else -sgn                      # +1: the flight climbs toward +axis
+    u0, u1 = (z0, z1) if axis[0] == 'z' else (x0, x1)
+    if lo_hi > 0: ua, ub, y_a, y_b = u0 - run, u1 - run, min(ya, yb), max(ya, yb)    # (one run toward the foot: the plane
+    else: ua, ub, y_a, y_b = u0 + run, u1 + run, max(ya, yb), min(ya, yb)           #  through every nose, the top tread flat)
+    ln = math.hypot(ub - ua, y_b - y_a); th = -math.atan2(y_b - y_a, ub - ua)
+    um, ym = (ua + ub) / 2 - .5 * math.sin(th), (y_a + y_b) / 2 - .5 * math.cos(th)   # (the slab hangs under the line: its centre .5 down its own up)
+    if axis[0] == 'z': box(name + '_Ramp', room_, 'ramp', ((x0 + x1) / 2, ym, um), (x1 - x0 - .1, 1, ln), pal, pitch=math.degrees(th))
+    else: box(name + '_Ramp', room_, 'ramp', (um, ym, (z0 + z1) / 2), (z1 - z0 - .1, 1, ln), pal, yaw=90, pitch=math.degrees(th))
     STAIRS.append(dict(name=name, r=(x0, x1, z0, z1), ya=ya, yb=yb, axis=axis))
 
 
@@ -490,6 +501,9 @@ def flight(name, th, rc, ya, yb, length, width=6.0, land=(True, True)):
         o = -length / 2 + run * (i + .5); top = ya + dy * (i + .5) + dy / 2
         if min(abs(top - ya), abs(top - yb)) < .03: top -= .08                     # (the tread level with the lower deck: .08 under its plane (the deck's slabs alternate 0 / -.04) - zfight; it still bridges the gap)
         box('%s_T%d' % (name, i), 'Core', 'stair', (c[0] + tang[0] * o, top - .4, c[2] + tang[1] * o), (width, .8, run + .05), 'grate', yaw=th + 90)
+    sh = -run if dy > 0 else run; th_r = -math.atan2(yb - ya, length)              # the hidden ramp through the noses (pass 2 N1)
+    o = sh - .5 * math.sin(th_r)
+    box('%s_Ramp' % name, 'Core', 'ramp', (c[0] + tang[0] * o, (ya + yb) / 2 - .5 * math.cos(th_r), c[2] + tang[1] * o), (width - .1, 1, math.hypot(length, yb - ya)), 'grate', yaw=th + 90, pitch=math.degrees(th_r))
     for k, (end, y) in enumerate(((-1, ya), (1, yb))):
         if not land[k]: continue
         o = end * (length / 2 + 2.5); p = (c[0] + tang[0] * o + math.sin(t) * 2.5, y - .32, c[2] + tang[1] * o + math.cos(t) * 2.5)   # 2.5 outward: it laps the deck's inner edge
@@ -528,6 +542,7 @@ for k, (x0, x1, ya, yb, ax) in enumerate(((-60, -52, F, F + 11.5, 'z+'), (-52, -
 for k, (za, zb, y) in enumerate(((492, 496, F + 11.5), (466, 474, F + 23), (492, 496, F + 34.5), (466, 474, OBS_Y))):
     box('ObsTower_Land%d' % k, 'ObsTower', 'floor', (-52 + (k == 3), y - .5, (za + zb) / 2), (16 + 2 * (k == 3), 1, zb - za), 'obs_floor')
 hook('ObsStair', 'ObsStair', (-54, F, 465), 180, Opens=7, Width=8, Height=10)
+box('Obs_Dais', 'Obs', 'floor', (0, OBS_Y + .225, 417), (16, .45, 7), 'obs_floor')   # the supervisor's dais (map3 pass 2 #7; Build/LabFinish edges it)
 room('ObsP1', 7, -42, -18, 465, 475, OBS_Y, OBS_Y + 12, 'obs', skip='E', holes={'S': [(-30, -18, OBS_Y, OBS_Y + 12)]}, floor_slab=False, label='Observatory Walk')
 room('ObsP2', 7, -30, -18, 434, 465, OBS_Y, OBS_Y + 12, 'obs', skip='NS', floor_slab=False)
 room('Obs', 7, OX0, OX1, OZ0, OZ1, OBS_Y, OR, 'obs', skip='S', holes={'N': [(-30, -18, OBS_Y, OBS_Y + 10), (-7, 7, OBS_Y, OBS_Y + 10)]}, label="Director's Observatory")
@@ -587,7 +602,7 @@ def abuts(b, ax, sg, bx):
 
 kept = []
 def _coplanar_pass():
-    bx = [b for b in BOXES if not b['yaw'] and b.get('shape') != 'cyl' and b['k'] not in ('glass', 'stair') and min(b['s']) > .2
+    bx = [b for b in BOXES if not b['yaw'] and b.get('shape') != 'cyl' and b['k'] not in ('glass', 'stair', 'ramp') and min(b['s']) > .2
           and not (b['room'] == 'Ante' and b['k'] in ('wall', 'ceil'))]
     n, done, moves = 0, set(), []
     for i, A_ in enumerate(bx):

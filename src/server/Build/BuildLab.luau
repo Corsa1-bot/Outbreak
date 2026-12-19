@@ -77,6 +77,19 @@ local function folder(name: string, parent: Instance): Folder
 	return f :: Folder
 end
 
+-- "NavRamp": collides with nothing (players, zombies, shots and the gate casts meet the real treads) but still bakes into
+-- the navmesh (Studio 2026-12-19: CanCollide off = NoPath, a no-collide group = the path). Services/Physics registers it too.
+local function navRamp(): string
+	local PS = game:GetService("PhysicsService")
+	if not PS:IsCollisionGroupRegistered("NavRamp") then
+		PS:RegisterCollisionGroup("NavRamp")
+	end
+	for _, g in PS:GetRegisteredCollisionGroups() do
+		PS:CollisionGroupSetCollidable("NavRamp", g.name, false)
+	end
+	return "NavRamp"
+end
+
 -- the shell: one Model per room (its walls, floors, roofs, stairs, glass), each box a Part
 local function shell(structure: Instance): (Model, number)
 	local root = Instance.new("Model")
@@ -91,6 +104,9 @@ local function shell(structure: Instance): (Model, number)
 			rooms[b.room] = m
 		end
 		local cf, size = frame(b.c, b.yaw), vec(b.s)
+		if b.pitch then
+			cf *= CFrame.Angles(math.rad(b.pitch), 0, 0)
+		end
 		local p = part(b.n, nil, size, cf)
 		if b.shape == "cyl" then -- a disc: the layout gives (thickness, dia, dia); Roblox cylinders run along X
 			p.Shape = Enum.PartType.Cylinder
@@ -108,6 +124,9 @@ local function shell(structure: Instance): (Model, number)
 			p.Color = Color3.fromRGB(b.col[1], b.col[2], b.col[3])
 		end
 		p.CanCollide = b.cc ~= false
+		if b.k == "ramp" then -- a flight's walk surface through its noses: hidden, the navmesh's (map3 pass 2 N1)
+			p.Transparency, p.CastShadow, p.CollisionGroup = 1, false, navRamp() -- (bodies + casts meet the treads)
+		end
 		-- the antechamber's shell walls + ceilings are kit H's colliders only: its backing covers every face of them, and the
 		-- two coplanar skins flickered (map3 round 3: "the vault room roof", "wall textures flicker"). lab_sky proves no gap.
 		-- (the floor too: kit H's slabs + the airlock grate cover it, and the grate sat on its plane: 409 sq z-fight)
@@ -361,7 +380,7 @@ local function windows(level: Instance): number
 			for k, v in extra or {} do
 				props[k] = v
 			end
-			return part(name, look, size, face * CFrame.new(x, y, z), props)
+			return part(name, look, size, face * CFrame.new(x, y, z + 0.05), props) -- (.05 off the wall face: never on a crossing wall's end, pass 2 Z14)
 		end
 		-- the bay frame (as deep as the kit's WallLo frame) + kick plate + top rail
 		for s = -1, 1, 2 do
@@ -755,6 +774,7 @@ function Build.dress(): string
 	local polish = require((Here :: any).LabPolish:Clone()).apply(level, Layout, DressLayout) -- stairs, lift gate, cracks, services, fixtures
 	polish ..= ", " .. require((Here :: any).LabRework:Clone()).apply(level, Layout) -- doors + signs + stripes, power, quarters, vault lift, suits
 	polish ..= ", " .. require((Here :: any).LabExtras:Clone()).apply(level, Layout) -- YOU ARE HERE boards, canteen + staff landmarks, door lights
+	polish ..= ", " .. require((Here :: any).LabFinish:Clone()).apply(level, Layout) -- pass 2: deck lamps, the Rod Bay, the Observatory, glazing
 	polish ..= ", " .. require((Here :: any).LabFit:Clone()).apply(level, Layout) -- map-wide rules last: furniture fit, colliders, devices, bare walls, coplanar faces
 	local miss = {}
 	for k in missing do

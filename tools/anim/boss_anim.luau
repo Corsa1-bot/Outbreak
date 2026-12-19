@@ -39,7 +39,8 @@ for _, n in ORDER do
 		motors[n] = { Name = n, C0 = rig[n][3], C1 = rig[n][4], Parent = true }
 	end
 end
-local SPEED = { Orderly = { 8, 13 }, HeadDoctor = { 9, 14 }, Patient = { 7, 15 }, Warden = { 9, 15 }, Behemoth = { 10, 16 }, Boulder = { 8, 12 }, Bloat = { 8, 12 }, Abom = { 11, 17 } }
+local SPEED = { Orderly = { 8, 13 }, HeadDoctor = { 9, 14 }, Patient = { 7, 15 }, Warden = { 9, 15 }, Behemoth = { 10, 16 }, Boulder = { 8, 12 }, Bloat = { 8, 12 }, Abom = { 11, 17 },
+	NightGuard = { 8, 13 }, ContainmentChief = { 9, 14 }, Overgrown = { 7, 15 }, Director = { 9, 15 } }
 
 -- the pose at t (Move/Run: the cycle at walk/run speed, phase = distance * 0.62 as the driver does)
 local function poseAt(clip: string, t: number)

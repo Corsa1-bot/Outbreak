@@ -12,11 +12,20 @@
 --          floor, a dust skirt all round, floor chunks, lamps jolt, body slam + debris, camera kick by distance;
 --        linger: he stays low, breath steaming off him (the opening).
 -- HIT: the player is thrown clear (their client owns the body), red edges, thump.
+-- THE NIGHT GUARD (Map 3, e.prop = "Baton": same server events + timings, his own look):
+-- THROW  anticipation (WindUp): his torch beam (the SpotLight on his TorchBeam marker) tightens and brightens, a cone
+--          of light sweeps the lane with his chest (BossPose ThrowBaton), the baton tip crackles ice-blue and hums,
+--        build: the sweep LOCKS onto you at Commit (lens flare + a zap), the crackle quickens while he cocks it back.
+--        climax (release): a zap, his own baton vanishes from his fist (local), a copy flies tumbling at chest height
+--          with an ice-blue ribbon off the tip, sparks spitting off it, a hum doppler past you.
+--        release (BREAK): a cold flash, an arc burst + sparks + a small spark-dust puff where it hits, PowerSparks;
+--          the dead baton drops and clatters, smoking.  linger: he draws his spare (the baton is back, a spark at it).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Fx = require(script.Parent.Parent.FX.Fx)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
 local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Kit = require(script.Parent.Kit)
@@ -31,6 +40,10 @@ local RED = Color3.fromRGB(236, 54, 46)
 local SODIUM = Color3.fromRGB(255, 196, 120)
 
 local flying = {} -- boss -> our flying copy of his gurney
+local ICE = Color3.fromRGB(150, 205, 255) -- the Night Guard's baton charge (white -> ice blue -> deep blue; never red)
+local ICE_DEEP = Color3.fromRGB(40, 110, 220)
+local Lightning = require(script.Parent.Parent.FX.Lightning)
+
 
 -- grey plaster dust blown out of a wall (dense, slow, lit by the room)
 local plaster = Kit.emitter({
@@ -102,6 +115,16 @@ local flare = Kit.emitter({
 	Lifetime = NumberRange.new(0.14, 0.2),
 	Speed = NumberRange.new(0),
 })
+-- the Night Guard's cold flare (torch lock, baton break): white -> ice blue, never the warm impact flare
+local iceFlare = Kit.emitter({
+	Texture = TEX.flare,
+	Color = ColorSequence.new(Color3.fromRGB(236, 246, 255), Color3.fromRGB(120, 190, 255)),
+	LightEmission = 1, LightInfluence = 0,
+	Size = Kit.seq(0, 5, 1, 1),
+	Transparency = Kit.seq(0, 0.1, 1, 1),
+	Lifetime = NumberRange.new(0.14, 0.2),
+	Speed = NumberRange.new(0),
+})
 -- dust kicked up by his stamping feet in the wind-up
 local stamp = Kit.emitter({
 	Texture = TEX.mist,
@@ -148,11 +171,14 @@ local function lane(e)
 	local boss = e.boss
 	local root = boss and boss:FindFirstChild("HumanoidRootPart")
 	local length, width, time, commit = e.length or 40, e.width or 4.6, e.time or 1.35, e.commit or 0.55
+	-- the Night Guard's lane (a prop throw) is ice blue, never the Orderly's red (Map 3 glow rule)
+	local guard = e.prop ~= nil
 	-- the strip drapes over the floor in 1-stud pieces (Kit.groundLine): one level strip floated over a flight below him
 	-- and read as a second, lifted stair (user 2026-12-14)
 	local strips = {}
 	for i = 1, math.ceil(length) do
-		local s = Kit.part("RamLane", Vector3.new(width * 1.5, 0.04, 1), CFrame.new(), Color3.fromRGB(26, 4, 4))
+		local s = Kit.part("RamLane", Vector3.new(width * 1.5, 0.04, 1), CFrame.new(),
+			if guard then Color3.fromRGB(4, 10, 22) else Color3.fromRGB(26, 4, 4))
 		s.Transparency = 1
 		strips[i] = s
 	end
@@ -161,7 +187,7 @@ local function lane(e)
 	local marks = {}
 	for i = 1, n do
 		for _, s in { -1, 1 } do
-			local p = Kit.part("RamMark", Vector3.new(width * 0.6, 0.05, 0.45), CFrame.new(), RED, Enum.Material.Neon)
+			local p = Kit.part("RamMark", Vector3.new(width * 0.6, 0.05, 0.45), CFrame.new(), if guard then ICE else RED, Enum.Material.Neon)
 			p.Transparency = 1
 			table.insert(marks, { p = p, i = i, s = s })
 		end
@@ -179,7 +205,7 @@ local function lane(e)
 		elseif not locked then
 			locked = true
 			for _, m in marks do
-				m.p.Color = Color3.fromRGB(255, 120, 90)
+				m.p.Color = if guard then Color3.fromRGB(215, 238, 255) else Color3.fromRGB(255, 120, 90)
 			end
 		end
 		local k = math.min(1, t / time)
@@ -335,6 +361,145 @@ local function winded(boss: Instance, puffs: number)
 	task.delay(0.3, Kit.sound, "OrderlyBreath", head, 100, 12, 0.7, 1.2)
 end
 
+-- the Night Guard's torch (BuildModels SPOTS: SpotLight "Spot" on the TorchBeam attachment) and his baton tip
+local function torchOf(boss: Instance): (Attachment?, SpotLight?)
+	local hand = boss:FindFirstChild("LeftHand")
+	local a = hand and hand:FindFirstChild("TorchBeam")
+	local l = a and a:FindFirstChild("Spot")
+	return a, l and l:IsA("SpotLight") and l or nil
+end
+local function batonTip(boss: Instance): Attachment?
+	local b = boss:FindFirstChild("Baton")
+	local a = b and b:FindFirstChild("BatonTip")
+	return a and a:IsA("Attachment") and a or nil
+end
+local function hideProp(boss: Instance, name: string, hide: boolean)
+	local p = boss:FindFirstChild(name)
+	if p then
+		for _, d in p:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = hide and 1 or 0
+			end
+		end
+	end
+end
+-- a short ice-blue arc off a point (thin forked bolt)
+local function crackle(at: () -> Vector3?, reach: number, time: number?)
+	local p0 = at()
+	if not p0 then
+		return
+	end
+	local d = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.6, 1), rng:NextNumber(-1, 1)).Unit
+	Lightning.bolt(function()
+		local p = at() or p0
+		return p, p + d * reach
+	end, { color = ICE, time = time or 0.1, width = 0.3, forks = 1, thin = true })
+end
+
+-- THE NIGHT GUARD's wind-up: the torch tightens on the lane and sweeps it, locks on at Commit; the baton crackles
+local function guardWarn(e, time: number, length: number)
+	local boss = e.boss
+	local beamAt, spot = torchOf(boss)
+	local tip = function()
+		local a = batonTip(boss)
+		return a and a.WorldPosition
+	end
+	local commit = time * (e.commit or 0.71)
+	-- the visible cone: a soft light shaft from the lens to where it lands (re-aimed every frame)
+	local host, beam, a1
+	if beamAt then
+		host = Kit.host(beamAt.WorldCFrame, time + 0.6)
+		a1 = Instance.new("Attachment")
+		a1.Parent = host
+		beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = beamAt, a1
+		beam.Texture = TEX.shaft
+		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.Color = ColorSequence.new(Color3.fromRGB(255, 240, 214))
+		beam.LightEmission, beam.LightInfluence = 0.6, 0
+		beam.Transparency = NumberSequence.new(1)
+		beam.Width0, beam.Width1 = 0.5, 6
+		beam.FaceCamera = true
+		beam.Segments = 1
+		beam.Parent = host
+	end
+	local base = spot and { spot.Brightness, spot.Angle, spot.Range }
+	local hum = boss:FindFirstChild("Baton") and Sfx.loop("ElecBuzz", boss.Baton)
+	if hum then
+		hum.Volume = 0
+		hum.RollOffMaxDistance, hum.RollOffMinDistance = 70, 8
+	end
+	local locked, nextArc, nextSpark = false, 0, 0
+	-- the hand pose alone pointed the lens at the ceiling (Play 2026-12-19): aim the torch (light + cone) down the lane,
+	-- sweeping it side to side until Commit, then dead on the lane; the attachment's own frame comes back at the end
+	local root = boss:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local rest = beamAt and beamAt.CFrame
+	local function aim(t: number)
+		if not (beamAt and root) then
+			return
+		end
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local fwd = if look.Magnitude > 0.1 then look.Unit else e.dir
+		local ang = if locked then 0 else math.sin(t * 3.4) * math.rad(28) * math.min(1, t / 0.4)
+		local o = beamAt.WorldPosition
+		local to = Vector3.new(o.X, e.from.Y + 2.6, o.Z) + CFrame.Angles(0, ang, 0):VectorToWorldSpace(fwd) * 24
+		beamAt.WorldCFrame = CFrame.lookAt(o, to)
+	end
+	Kit.timeline(time, function(u, t)
+		if not boss.Parent then
+			return
+		end
+		aim(t)
+		local k = math.min(1, t / 0.5)
+		if spot and base then
+			spot.Brightness = base[1] + (3.2 - base[1]) * k * (locked and 1 or 0.7)
+			spot.Angle = base[2] - (base[2] - 22) * k
+			spot.Range = base[3] + 8 * k
+		end
+		if beam and beamAt and a1 then
+			local o = beamAt.WorldPosition
+			local dir = beamAt.WorldCFrame.LookVector
+			local hit = workspace:Raycast(o, dir * 40, Kit.params())
+			host.CFrame = CFrame.new(hit and hit.Position or o + dir * 40)
+			beam.Transparency = NumberSequence.new(1 - (locked and 0.38 or 0.24) * k, 1)
+		end
+		if not locked and t >= commit then
+			locked = true
+			-- the lock: the lens flares, a zap, the cone snaps brighter
+			if beamAt then
+				Fx.burst(iceFlare, beamAt.WorldPosition, Vector3.yAxis, 1)
+				Kit.sound("ArcZap", beamAt.WorldPosition, 100, 10, 1.2, 0.6)
+			end
+		end
+		-- the baton tip: crackles quicken toward the release
+		if t >= nextArc then
+			local p = tip()
+			if p and Kit.near(p, 120) then
+				crackle(tip, 0.9 + 0.6 * u, 0.08 + 0.06 * u)
+				if t >= nextSpark then
+					nextSpark = t + 0.25
+					Kit.sparks(p, 2, Vector3.yAxis, 10, 0.8, ICE)
+				end
+			end
+			nextArc = t + 0.42 - 0.32 * u
+		end
+		if hum then
+			hum.Volume = 0.15 + 0.45 * u
+		end
+	end, function()
+		if beamAt and rest then
+			beamAt.CFrame = rest
+		end
+		if spot and base then
+			TweenService:Create(spot, TweenInfo.new(0.6), { Brightness = base[1], Angle = base[2], Range = base[3] }):Play()
+		end
+		if hum then
+			hum:Destroy()
+		end
+	end)
+	Kit.sound("OrderlyBreath", boss:FindFirstChild("Head"), 110, 12, 1.1, 1)
+end
+
 function Orderly.ThrowWarn(e)
 	local boss = e.boss
 	if typeof(boss) ~= "Instance" or typeof(e.from) ~= "Vector3" or typeof(e.dir) ~= "Vector3" then
@@ -344,6 +509,10 @@ function Orderly.ThrowWarn(e)
 	local base = lane(e)
 	local length = e.length or 40
 	laneLights(e.from, e.dir, length, time)
+	if e.prop then
+		guardWarn(e, time, length)
+		return
+	end
 	local root = boss:FindFirstChild("HumanoidRootPart")
 	-- the grip: the frame scrapes up off the floor, dust where it stood
 	local g = heldGurney(boss)
@@ -424,6 +593,161 @@ local function trail(g: BasePart, half: Vector3)
 	return tr
 end
 
+-- THE NIGHT GUARD's baton in flight: a copy of the one in his fist (hidden locally until he has drawn his spare)
+local function guardThrow(e)
+	local boss = e.boss
+	local src = typeof(boss) == "Instance" and boss:FindFirstChild(e.prop)
+	if not (src and src:IsA("BasePart")) then
+		return
+	end
+	local g = src:Clone()
+	for _, d in g:GetDescendants() do
+		if d:IsA("Motor6D") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			d.LocalTransparencyModifier = 0
+		end
+	end
+	g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch = true, false, false, false
+	g.Parent = Fx.folder
+	g.CFrame = e.from
+	hideProp(boss, e.prop, true)
+	task.delay(math.max(1, e.back or 3), function()
+		if boss.Parent then
+			hideProp(boss, e.prop, false)
+			local a = batonTip(boss)
+			if a then -- he draws the spare: a snap of charge at its tip
+				Kit.sparks(a.WorldPosition, 4, Vector3.yAxis, 12, 0.8, ICE)
+				Kit.sound("ArcZap", a.WorldPosition, 80, 8, 1.3, 0.4)
+			end
+		end
+	end)
+	flying[boss] = g
+	g:SetAttribute("Prop", e.prop)
+	task.delay((e.time or 1) + 3, function()
+		if flying[boss] == g then
+			flying[boss] = nil
+		end
+		g:Destroy()
+	end)
+	local root = boss:FindFirstChild("HumanoidRootPart")
+	local tipA = g:FindFirstChild("BatonTip")
+	local gripA = g:FindFirstChild("BatonGrip")
+	Kit.sound("ElecZap", g.Position, 120, 10, 1.15, 0.7)
+	if root then
+		Kit.sound("OrderlyHeave", boss:FindFirstChild("Head") or root, 140, 14, 1.25, 0.7)
+	end
+	-- an ice-blue ribbon off the tumbling tip + a thin one off the grip end
+	local tr
+	if tipA and gripA then
+		local a0 = Instance.new("Attachment")
+		a0.Position = tipA.Position:Lerp(gripA.Position, 0.15)
+		a0.Parent = g
+		tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = a0, tipA
+		tr.Color = ColorSequence.new(Color3.fromRGB(235, 248, 255), ICE)
+		tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+		tr.Lifetime = 0.14
+		tr.LightEmission, tr.LightInfluence = 1, 0
+		tr.FaceCamera = false
+		tr.Parent = g
+	end
+	local hum = Sfx.loop("ElecBuzz", g)
+	if hum then
+		hum.RollOffMaxDistance, hum.RollOffMinDistance = 80, 8
+		hum.Volume *= 0.7
+	end
+	local lag = math.clamp(workspace:GetServerTimeNow() - (e.at or workspace:GetServerTimeNow()), 0, 0.5)
+	local time = e.time or 1
+	local passed, nextSpit = false, 0
+	Kit.timeline(time, function(_, t)
+		local tt = math.min(t + lag, time)
+		if not g.Parent then
+			return
+		end
+		local cf = Pose.thrown(e, tt)
+		g.CFrame = cf
+		if t >= nextSpit then
+			nextSpit = t + 0.09
+			local p = tipA and tipA.WorldPosition or cf.Position
+			if Kit.near(p, 110) then
+				Kit.sparks(p, 1, -e.dir + Vector3.new(0, 0.4, 0), 12, 0.7, ICE)
+				if rng:NextNumber() < 0.35 then
+					crackle(function()
+						return tipA and tipA.WorldPosition or g.Position
+					end, 1.1, 0.08)
+				end
+			end
+		end
+		local d = (workspace.CurrentCamera.CFrame.Position - cf.Position).Magnitude
+		if d < 8 and not passed then
+			passed = true
+			FirstPerson.kick(-1.5, (rng:NextNumber() - 0.5) * 3, (rng:NextNumber() - 0.5) * 4)
+			Kit.sound("ArcZap", cf.Position, 60, 6, 0.9, 0.8)
+		end
+	end, function()
+		if tr then
+			tr.Enabled = false
+		end
+		if hum then
+			hum:Destroy()
+		end
+	end)
+end
+
+-- the baton hits: a cold flash, an arc burst, sparks; the dead baton drops and clatters (local physics), smoking
+local function guardBreak(g: BasePart?, e, normal: Vector3)
+	local at = e.pos
+	Kit.flash(at, ICE, 3, 16, 0.35)
+	Fx.burst(iceFlare, at, Vector3.yAxis, 1)
+	Kit.sparks(at, 14, normal + Vector3.new(0, 0.4, 0), 30, 0.7, ICE)
+	Kit.sparks(at, 6, normal, 18, 1, Color3.fromRGB(226, 240, 255))
+	for _ = 1, 3 do
+		crackle(function()
+			return at
+		end, rng:NextNumber(1.5, 3), 0.16)
+	end
+	Fx.burst(stamp, at, normal, 4)
+	if e.wall then
+		Fx.burst(plaster, at, normal, 3)
+		Impacts.cracks(at + normal * 0.03, normal, 1.4, Color3.fromRGB(28, 30, 34))
+	end
+	Kit.sound("ElecZap", at, 140, 12, 1, 0.9)
+	Kit.sound("PowerSparks", at, 120, 10, 1.1, 0.7)
+	Room.flicker(at, 18, 0.35, 0.3)
+	if g and g.Parent then
+		-- the spent baton falls out of the air and clatters
+		for _, d in g:GetDescendants() do
+			if d:IsA("Trail") or d:IsA("Sound") then
+				d:Destroy()
+			end
+		end
+		g.Anchored = false
+		g.CollisionGroup = "Gibs"
+		g.CanCollide = true
+		g.Massless = false
+		g.AssemblyLinearVelocity = normal * 8 + Vector3.new(0, 6, 0)
+		g.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-12, 12), rng:NextNumber(-6, 6), rng:NextNumber(-12, 12))
+		task.delay(0.5, Kit.sound, "GurneyBump", g, 60, 6, 1.8, 0.5)
+		local smoke = steam:Clone()
+		smoke.Rate = 6
+		smoke.Parent = g
+		smoke.Enabled = true
+		task.delay(2.5, function()
+			smoke.Enabled = false
+			if g.Parent then
+				for _, d in g:GetDescendants() do
+					if d:IsA("BasePart") then
+						TweenService:Create(d, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+					end
+				end
+			end
+		end)
+		task.delay(3.6, g.Destroy, g)
+	end
+end
+
 function Orderly.Throw(e)
 	local boss = e.boss
 	if typeof(e.from) ~= "CFrame" or typeof(e.dir) ~= "Vector3" or typeof(e.half) ~= "Vector3" then
@@ -442,6 +766,10 @@ function Orderly.Throw(e)
 		if k > 0 then
 			FirstPerson.kick(-2.5 * k, 0, (rng:NextNumber() - 0.5) * 3 * k)
 		end
+	end
+	if e.prop then
+		guardThrow(e)
+		return
 	end
 	-- our own copy of the gurney in his hands (the server drops its one a moment later)
 	local src = typeof(boss) == "Instance" and heldGurney(boss)
@@ -580,6 +908,13 @@ function Orderly.Break(e)
 	local normal = typeof(e.normal) == "Vector3" and e.normal or -e.dir
 	local g = flying[e.boss]
 	flying[e.boss] = nil
+	if e.prop or (g and g:GetAttribute("Prop")) then
+		if typeof(e.cf) == "CFrame" and g.Parent then
+			g.CFrame = e.cf
+		end
+		guardBreak(g, e, normal)
+		return
+	end
 	if g and g.Parent then
 		if typeof(e.cf) == "CFrame" then
 			g.CFrame = e.cf
@@ -604,7 +939,12 @@ end
 
 function Orderly.Hit(e)
 	local me = Players.LocalPlayer
-	if typeof(e.pos) == "Vector3" then
+	if typeof(e.pos) == "Vector3" and e.prop then
+		-- the Night Guard's baton: a shock, not a crash
+		Kit.sound("ElecZap", e.pos, 100, 8, 1.1, 0.8)
+		Kit.sparks(e.pos + Vector3.new(0, 1.5, 0), 10, Vector3.yAxis, 22, 0.9, ICE)
+		Kit.flash(e.pos + Vector3.new(0, 1.5, 0), ICE, 2.4, 12, 0.25)
+	elseif typeof(e.pos) == "Vector3" then
 		Kit.sound("GurneyBump", e.pos, 90, 8)
 		Kit.sound("OrderlyWallHit", e.pos, 120, 10, 1.2, 0.7)
 	end

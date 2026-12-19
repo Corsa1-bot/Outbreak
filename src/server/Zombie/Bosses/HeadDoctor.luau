@@ -108,7 +108,8 @@ function HeadDoctor.new(ctx)
 				return
 			end
 			local hand = model:FindFirstChild("RightHand")
-			local mark = hand and hand:FindFirstChild("SyringeThrow") -- (his own model's marker at the syringe tip)
+			local prod = model:FindFirstChild("Prod") -- (Map 3's Containment Chief: the arc balls leave his prod's tip)
+			local mark = prod and prod:FindFirstChild("ProdTip") or hand and hand:FindFirstChild("SyringeThrow") -- (his own model's marker at the syringe tip)
 			local from = mark and mark:IsA("Attachment") and mark.WorldPosition + root.CFrame.LookVector * 0.5
 				or (hand and hand.Position or root.Position + Vector3.new(0, 3, 0)) + root.CFrame.LookVector * 1.5
 			local dist = (target.Position - from).Magnitude

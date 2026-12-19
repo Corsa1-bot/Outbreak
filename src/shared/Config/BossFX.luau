@@ -42,8 +42,8 @@ K.Warden = { theme = "Keys", hue = rgb(255, 156, 66), core = rgb(255, 226, 184),
 -- MAP 3 (The Lab): own themes by KIND (their own models are on the way; parts are found by role, never by mesh name)
 K.NightGuard = { theme = "Torch", hue = rgb(255, 216, 150), core = rgb(255, 242, 214), eye = rgb(255, 222, 160),
 	weight = 0.95, mark = "scuff", breath = "vapour" }
-K.ContainmentChief = { theme = "Decon", hue = rgb(80, 228, 255), core = rgb(214, 250, 255), eye = rgb(150, 240, 255),
-	weight = 0.9, mark = "scuff" } -- (sealed suit: his back vents breathe, not a mouth)
+K.ContainmentChief = { theme = "Decon", hue = rgb(255, 176, 60), core = rgb(255, 232, 186), eye = rgb(255, 200, 120),
+	weight = 0.9, mark = "scuff" } -- (sealed suit: his back vents breathe, not a mouth; hazmat amber like his suit + abilities, lead 2026-12-19)
 K.Overgrown = { theme = "Gas", hue = rgb(164, 255, 110), core = rgb(232, 255, 204), eye = rgb(206, 255, 140),
 	weight = 0.9, mark = "wet", wet = true, breath = "spores" }
 K.Director = { theme = "Cryo", hue = rgb(176, 214, 255), core = rgb(236, 246, 255), eye = rgb(206, 228, 255), charge = rgb(110, 180, 255),

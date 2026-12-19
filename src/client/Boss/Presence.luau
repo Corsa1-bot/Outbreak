@@ -428,6 +428,21 @@ local function tip(part: BasePart): Vector3
 	return (part.CFrame * CFrame.new(0, -part.Size.Y / 2, 0)).Position
 end
 
+-- a theme that builds on a held prop or worn gear finds the model's own piece by role (kit names: Map 3 kits carry
+-- TorchBeam / ProdTip markers and tank valves), first name found wins; nil = the theme's body fallback
+local function roleOf(model: Model, names: { string }): Instance?
+	for _, n in names do
+		local d = model:FindFirstChild(n, true)
+		if d and (d:IsA("Attachment") or d:IsA("BasePart")) then
+			return d
+		end
+	end
+	return nil
+end
+local function roleAt(d: Instance): Vector3
+	return d:IsA("Attachment") and d.WorldPosition or (d :: BasePart).Position
+end
+
 -- a floor host that follows him (pools / hazes on the ground round him)
 local function floorHost(b, size: Vector3): BasePart
 	local p = Kit.part("PresenceFloor", size, CFrame.new(b.root.Position))
@@ -782,14 +797,28 @@ THEMES.Torch = {
 			return
 		end
 		local s = b.scale
-		local a0 = att(t, Vector3.new(t.Size.X * 0.22, t.Size.Y * 0.1, -t.Size.Z * 0.55), "Torch")
-		a0.Orientation = Vector3.new(-16, 0, 0) -- aimed down the corridor floor: the pool of light ahead is what reads
-		local a1 = att(t, Vector3.new(t.Size.X * 0.22, -t.Size.Y * 0.9, -t.Size.Z * 0.55 - 12 * s), "TorchEnd")
-		local light = Instance.new("SpotLight")
-		light.Name = "PresenceTorch"
-		light.Face, light.Angle, light.Range, light.Brightness, light.Shadows = Enum.NormalId.Front, 40, 30, 2.4, false
-		light.Color = b.fx.core
-		light.Parent = a0
+		-- his own hand torch when the model has one (Night Guard kit: TorchBeam marker + its SpotLight "Spot", aimed by
+		-- Boss/Orderly in the throw warn): the shaft comes out of its lens and follows its aim, no second light;
+		-- otherwise a chest torch of our own
+		local own = roleOf(b.model, { "TorchBeam" })
+		own = own and own:IsA("Attachment") and own or nil
+		local a0, a1, light, base
+		if own then
+			a0 = own
+			a1 = att(own.Parent :: BasePart, own.Position, "TorchEnd")
+			light = own:FindFirstChildOfClass("SpotLight")
+			base = light and light.Brightness or 0
+		else
+			a0 = att(t, Vector3.new(t.Size.X * 0.22, t.Size.Y * 0.1, -t.Size.Z * 0.55), "Torch")
+			a0.Orientation = Vector3.new(-16, 0, 0) -- aimed down the corridor floor: the pool of light ahead is what reads
+			a1 = att(t, Vector3.new(t.Size.X * 0.22, -t.Size.Y * 0.9, -t.Size.Z * 0.55 - 12 * s), "TorchEnd")
+			light = Instance.new("SpotLight")
+			light.Name = "PresenceTorch"
+			light.Face, light.Angle, light.Range, light.Brightness, light.Shadows = Enum.NormalId.Front, 40, 30, 2.4, false
+			light.Color = b.fx.core
+			light.Parent = a0
+			base = 2.4
+		end
 		-- the shaft: two soft layers (core + haze), still (TextureSpeed 0), fading out along the throw (Segments for the keys)
 		local beams = {}
 		for i, w in { { 0.35, 2.6, 0.72 }, { 0.8, 5.5, 0.88 } } do
@@ -810,7 +839,7 @@ THEMES.Torch = {
 			Size = seq(0, 0.06, 1, 0.04), Transparency = seq(0, 1, 0.2, 0.3, 0.8, 0.4, 1, 1), Lifetime = NumberRange.new(2, 3),
 			Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(12, 12), Drag = 0.6, EmissionDirection = Enum.NormalId.Front,
 		}, 8)
-		b.torch = { light = light, beams = beams, a1 = a1, len = 12 * s, on = 1 }
+		b.torch = { light = light, beams = beams, a1 = a1, len = 12 * s, on = 1, own = own ~= nil }
 		local nextFlick = os.clock() + 5 + poisson(6)
 		local flickUntil = 0
 		local params = Kit.params()
@@ -824,7 +853,11 @@ THEMES.Torch = {
 				flickUntil = now + rng:NextNumber(0.25, 0.45)
 			end
 			local k = tor.on * ((now < flickUntil and rng:NextNumber() < 0.55) and rng:NextNumber(0.05, 0.4) or 1)
-			light.Brightness = 2.4 * k
+			if light and (not own or k < 1 or tor.dim) then
+				-- (his own light: touched only while it stutters, then handed back, so Orderly's warn can drive it)
+				light.Brightness = base * k
+				tor.dim = own and k < 1 or nil
+			end
 			for _, x in tor.beams do
 				x[1].Transparency = seq(0, 1 - (1 - x[2]) * k, 0.35, 1 - (1 - x[2]) * 0.7 * k, 1, 1)
 			end
@@ -835,8 +868,12 @@ THEMES.Torch = {
 				local hit = workspace:Raycast(from, dir.Unit * 12 * s, params)
 				local len = hit and math.max(1.5, (hit.Position - from).Magnitude) or 12 * s
 				tor.len += (len - tor.len) * math.min(1, dt * 12)
-				a1.Position = Vector3.new(t.Size.X * 0.22, t.Size.Y * 0.1, -t.Size.Z * 0.55)
-					+ (a0.CFrame.Rotation * Vector3.new(0, 0, -1)) * tor.len
+				if own then
+					a1.WorldPosition = from + a0.WorldCFrame.LookVector * tor.len
+				else
+					a1.Position = Vector3.new(t.Size.X * 0.22, t.Size.Y * 0.1, -t.Size.Z * 0.55)
+						+ (a0.CFrame.Rotation * Vector3.new(0, 0, -1)) * tor.len
+				end
 			end
 		end)
 	end,
@@ -863,16 +900,27 @@ THEMES.Torch = {
 	end,
 }
 
--- THE CONTAINMENT CHIEF, decon: his sealed suit vents cyan-white vapour from the back in hissing puffs, a cattle prod
--- crackles at his striking hand
+-- THE CONTAINMENT CHIEF, decon: his sealed suit's air pack vents white vapour in hissing puffs, his cattle prod
+-- crackles at its head (hazmat amber)
 THEMES.Decon = {
 	aura = function(b)
 		local t = b.torso
 		local vents = {}
-		for _, x in { -0.28, 0.28 } do
-			local a = t and att(t, Vector3.new(x * t.Size.X, t.Size.Y * 0.3, t.Size.Z * 0.5))
+		for i, x in { -0.28, 0.28 } do
+			-- out of his air pack's valves (Chief kit: Left/RightTankValve, else the tank domes); a suit without tanks
+			-- vents from the torso back
+			local side = i == 1 and "Left" or "Right"
+			local gear = roleOf(b.model, { side .. "TankValve", side .. "Valve", side .. "TankDome" })
+			local a
+			if gear and gear:IsA("BasePart") and t then
+				a = att(gear, Vector3.new(0, gear.Size.Y * 0.5, 0), "PresenceVent")
+				local p = a.WorldPosition
+				a.WorldCFrame = CFrame.lookAt(p, p - (t.CFrame.UpVector * 0.8 - t.CFrame.LookVector * 0.6)) -- (Back = up + back)
+			else
+				a = t and att(t, Vector3.new(x * t.Size.X, t.Size.Y * 0.3, t.Size.Z * 0.5))
+			end
 			local e = stream(b, a, {
-				Texture = TEX.mist, Color = ColorSequence.new(Color3.fromRGB(226, 250, 255), Color3.fromRGB(120, 220, 240)),
+				Texture = TEX.mist, Color = ColorSequence.new(Color3.fromRGB(238, 240, 236), Color3.fromRGB(178, 182, 178)),
 				LightEmission = 0.2, LightInfluence = 0.15, Size = seq(0, 0.3, 1, 1.8), Transparency = seq(0, 0.55, 0.4, 0.75, 1, 1),
 				Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(3, 6), SpreadAngle = Vector2.new(14, 14), Drag = 3,
 				Acceleration = Vector3.new(0, 1.5, 0), EmissionDirection = Enum.NormalId.Back, Rotation = NumberRange.new(0, 360),
@@ -881,6 +929,7 @@ THEMES.Decon = {
 		end
 		local nextVent, nextProd = os.clock() + poisson(3), os.clock() + poisson(2)
 		local hand = b.hands[2] or b.hands[1]
+		local prod = roleOf(b.model, { "ProdTip", "ProdHead" }) -- (the prod's head: arcs leap off its prongs)
 		table.insert(b.ticks, function(_, now, near)
 			if now >= nextVent then
 				nextVent = now + 2.5 + poisson(3)
@@ -893,10 +942,10 @@ THEMES.Decon = {
 					Kit.sound("GasHiss", t, 60, 6, 1.3, 0.35)
 				end
 			end
-			if now >= nextProd and hand then
+			if now >= nextProd and (prod or hand) then
 				nextProd = now + 1 + poisson(2)
 				if near then
-					local p = tip(hand)
+					local p = prod and roleAt(prod) or tip(hand)
 					arc(p, p + rng:NextUnitVector() * 1.1 * b.scale, b.fx.hue, 0.32 * b.scale, 0.14)
 					if rng:NextNumber() < 0.5 then
 						Kit.sound("ElemArc", p, 50, 6, 1.2, 0.3)
@@ -1730,7 +1779,11 @@ function Presence.untrack(model: Model)
 		for _, x in b.torch.beams do
 			x[1]:Destroy()
 		end
-		b.torch.light:Destroy()
+		if b.torch.own then
+			b.torch.a1:Destroy() -- (his own torch light stays his)
+		elseif b.torch.light then
+			b.torch.light:Destroy()
+		end
 		b.torch = nil
 	end
 	task.delay(3, function()

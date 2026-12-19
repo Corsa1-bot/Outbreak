@@ -97,3 +97,12 @@ Screenshot one part on 2 guns (side + first person) for the user's OK BEFORE bui
 - Check (one capture per model): in Edit, clone the Build folder, `require(clone.BuildModels).preview("<Name>", cf)`,
   capture front + 3/4 LIT (save Lighting, set ClockTime 14 / Brightness 2 / Ambient+OutdoorAmbient 140 / Exposure 0, restore exactly after;
   night captures are too dark to judge), model ~60% of frame, destroy the model. Use the Studio the lead names (TestLock).
+- Map 3 set (2026-12-19, `assets/design/Map3Bosses`): the designer writes the kits directly (no canvas chat). Loop per
+  model: `sh tools/design/kit_look.sh <kit.js> <Asset> C:/<abs>/out [face,side,dark]` (Blender front + back 3/4 renders),
+  `node tools/design/kit_stats.mjs <kit.js> <Asset>` (parts, glow list, size, groups, markers, thin < 0.06) until it meets
+  the Map 2 bar; convert `sh tools/design/lab_boss_kit.sh` -> Build/LabBossKit.luau (BuildModels requires it; bump REV);
+  canvas copies via publish_files mode patch (lab-base.js imports './asylum-base.js' there) + viewer
+  `project/lab-bosses.html` (All four, vs Map 2, 40 studs, Dark). Marker names never equal a part name (TorchLens part vs
+  marker broke the lookup); a light the kit carries = a BuildModels `SPOTS` row (attachment aimed at <- from + SpotLight);
+  Lab slots stay SmoothPlastic (Fabric turned the pale coat + hazard yellow near-black). Python edits on Windows:
+  open(p, newline='') or the files turn CRLF.

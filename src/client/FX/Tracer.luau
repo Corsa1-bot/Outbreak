@@ -20,7 +20,8 @@ local MAX_TRACERS = 48
 local OWN_GAP = 0.05 -- s between our own tracers (a fast full-auto stream still reads as one per round)
 local SCOPE_ZOOM = 2.5 -- aimed through an optic at this zoom or more: no own tracer
 local TEAM_COLOR = Color3.fromRGB(255, 214, 140)
-local OWN_COLOR = Color3.fromRGB(255, 226, 170)
+local OWN_COLOR = Color3.fromRGB(226, 194, 150) -- (dimmer than the team colour: Neon glows by its colour; 255,226,170
+-- at T 0.25 read as a solid white stick, lead 2026-12-19)
 
 local flying = {} -- { part, from, dir, len, t0, dur, own? = { muzzle(), to, cam0 } }
 local spare = {}
@@ -100,7 +101,7 @@ function Tracer.own(gun: string, origin: Vector3, shots)
 		return
 	end
 	ownAt = clock
-	launch(part(0.035, OWN_COLOR, 0.25), from, to, 5, 600, { muzzle, to, cam.Position })
+	launch(part(0.026, OWN_COLOR, 0.42), from, to, 5, 600, { muzzle, to, cam.Position })
 end
 
 RunService.RenderStepped:Connect(function()

@@ -1,6 +1,6 @@
 ---
 name: dawn-load-test
-description: Measure and test DAWN loading in Studio - seconds to the lobby menu (MenuReady), ClientBooted and LoaderDone, the map-join path (DevLoad = a game server - GETTING READY, the home menu never shown), the SKIP button, and fog / tracer FX checks - in your OWN place file built from a map file + your branch's code. Use for any change to src/first (Loader, Screen), Main.client boot order, Menu / Play Flow first frames, Preload, MenuScene, or when the user says loading is slow, the menu flashes or skip is dead.
+description: Measure and test DAWN loading in Studio - seconds to the lobby menu (MenuReady), ClientBooted and LoaderDone, the map-join path (DevLoad = a game server - GETTING READY, the home menu never shown), the SKIP button, and a tracer check - in your OWN place file built from a map file + your branch's code. Use for any change to src/first (Loader, Screen), Main.client boot order, Menu / Play Flow first frames, Preload, MenuScene, or when the user says loading is slow, the menu flashes or skip is dead.
 ---
 
 First: `vault/lessons.md` (core) + rows ui / studio. General Play traps: skill `dawn-studio-test`.
@@ -31,7 +31,6 @@ First: `vault/lessons.md` (core) + rows ui / studio. General Play traps: skill `
 - Hold the loader in a TEMP Loader edit (`SKIP_AT = 1` + a 12 s hold loop before the fetch) - restore from source after.
 - Click with `user_mouse_input` `moveTo instance_path "LocalPlayer.PlayerGui.Loading.Root.Skip"` + `mouseButtonClick` once it is Visible (x/y and VirtualInputManager don't reach it). Expect `LoaderTimes.why == "skip"`.
 
-## 6. FX checks in the same place
-- Fog: join a match (`Remotes.get("Party"):FireServer("Solo","LastStop")`), server: DevGod, NoSpawns, anchor the root; list `FogFit` / `FogK` attrs on every fog holder (ok / shrunk / off counts); `FogFit.last` holds the last fit's grid (env, clear, floor) and `FogFit.probe(x, z, r, y0, y1)` lists the parts the index sees - call both from YOUR require copy (execute_luau's require is a separate module instance: refit a test part there).
-- Tracer: `LocalPlayer DevShot = CFrame` fires one real shot; a RenderStepped probe counts frames with a 0.035 Neon part under the camera and clones the first into the camera for a still.
+## 6. Tracer check in the same place
+- Tracer: `LocalPlayer DevShot = CFrame` fires one real shot; a RenderStepped probe counts frames with a 0.026 Neon part under the camera and clones the first into the camera for a still.
 - Captures go to the main checkout's `screens/load/` (untracked).

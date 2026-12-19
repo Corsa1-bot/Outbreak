@@ -161,11 +161,14 @@ local function lane(e)
 	local boss = e.boss
 	local root = boss and boss:FindFirstChild("HumanoidRootPart")
 	local length, width, time, commit = e.length or 40, e.width or 4.6, e.time or 1.35, e.commit or 0.55
+	-- the Night Guard's lane (a prop throw) is ice blue, never the Orderly's red (Map 3 glow rule)
+	local guard = e.prop ~= nil
 	-- the strip drapes over the floor in 1-stud pieces (Kit.groundLine): one level strip floated over a flight below him
 	-- and read as a second, lifted stair (user 2026-12-14)
 	local strips = {}
 	for i = 1, math.ceil(length) do
-		local s = Kit.part("RamLane", Vector3.new(width * 1.5, 0.04, 1), CFrame.new(), Color3.fromRGB(26, 4, 4))
+		local s = Kit.part("RamLane", Vector3.new(width * 1.5, 0.04, 1), CFrame.new(),
+			if guard then Color3.fromRGB(4, 10, 22) else Color3.fromRGB(26, 4, 4))
 		s.Transparency = 1
 		strips[i] = s
 	end
@@ -174,7 +177,7 @@ local function lane(e)
 	local marks = {}
 	for i = 1, n do
 		for _, s in { -1, 1 } do
-			local p = Kit.part("RamMark", Vector3.new(width * 0.6, 0.05, 0.45), CFrame.new(), RED, Enum.Material.Neon)
+			local p = Kit.part("RamMark", Vector3.new(width * 0.6, 0.05, 0.45), CFrame.new(), if guard then ICE else RED, Enum.Material.Neon)
 			p.Transparency = 1
 			table.insert(marks, { p = p, i = i, s = s })
 		end
@@ -192,7 +195,7 @@ local function lane(e)
 		elseif not locked then
 			locked = true
 			for _, m in marks do
-				m.p.Color = Color3.fromRGB(255, 120, 90)
+				m.p.Color = if guard then Color3.fromRGB(215, 238, 255) else Color3.fromRGB(255, 120, 90)
 			end
 		end
 		local k = math.min(1, t / time)

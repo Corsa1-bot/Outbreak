@@ -280,27 +280,39 @@ local function doorDress(name: string, cf: CFrame, w: number, h: number, t: numb
 				plate("StaffOnly", m, onWall((face * CFrame.new(w / 2 + 1.9, 6.2, 0)).Position, n), 2.4, 0.7, { "STAFF ONLY" }, nil, true)
 			end
 		else -- the hazard frame: two jambs + a header, yellow / black bands
+			-- (map3 fix 3, user: the SPECIMEN WING door's "glitching part on its edges": stacked yellow / black blocks
+			-- shared faces with each other, the header and the kit panels. Now one black body per member, its back .057
+			-- off the wall face (an odd step, off the kit panels' planes), and yellow sleeves with gaps between them, each
+			-- .035-.04 proud of what it wraps, its back hidden inside it: no two faces share a plane)
+			local D, back = 0.5, 0.057
+			m:SetAttribute("NoTidy", true) -- (a layered set: LabFit tidy moving one body .05 buried its sleeves)
+			local zc = side * back -- (`face` is .25 out of the wall face; the body `back` further toward its reader)
+			local HT = h + 0.7
 			for _, e in { -1, 1 } do
-				local x = e * (w / 2 + 0.31) -- (its inner face .04 into the opening: never on the reveal's plane)
-				local nseg = math.max(3, math.floor(h / 1.2))
-				for i = 0, nseg - 1 do
-					local seg = (h + 0.7) / nseg
-					part("Jamb", m, Vector3.new(0.7, seg, 0.5), face * CFrame.new(x, i * seg + seg / 2, 0), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
+				local x = e * (w / 2 + 0.31)
+				part("Jamb", m, Vector3.new(0.7, h + 0.2, D), face * CFrame.new(x, (h + 0.2) / 2, zc), BLACK, SMOOTH)
+				local nseg = math.max(3, math.floor(HT / 1.2))
+				local seg = HT / nseg
+				for i = 0, nseg - 1, 2 do
+					local y0, y1 = i * seg + 0.06, math.min((i + 1) * seg - 0.02, h - 0.2)
+					if y1 - y0 > 0.2 then
+						part("JambBand", m, Vector3.new(0.78, y1 - y0, D + 0.01), face * CFrame.new(x, (y0 + y1) / 2, zc + side * 0.035), HAZ, SMOOTH)
+					end
 				end
 			end
-			local nh = math.max(3, math.floor((w + 1.4) / 1.2))
-			for i = 0, nh - 1 do
-				local seg = (w + 1.4) / nh
-				-- (its ends .02 inside the jambs' outer faces, its top .04 over theirs, its face .03 proud: no shared plane)
-				local hs = if i == 0 or i == nh - 1 then seg - 0.02 else seg
-				local hx = -(w + 1.4) / 2 + i * seg + seg / 2 + (if i == 0 then 0.01 elseif i == nh - 1 then -0.01 else 0)
-				part("Header", m, Vector3.new(hs, 0.78, 0.5), face * CFrame.new(hx, h + 0.35, side * 0.03), if i % 2 == 0 then BLACK else HAZ, SMOOTH)
+			local HW = w + 1.4
+			part("Header", m, Vector3.new(HW + 0.04, 0.78, D + 0.01), face * CFrame.new(0, h + 0.35, zc + side * 0.035), BLACK, SMOOTH)
+			local nh = math.max(3, math.floor(HW / 1.2))
+			local seg = HW / nh
+			for i = 1, nh - 1, 2 do
+				local x0 = -HW / 2 + i * seg + 0.02
+				part("HeaderBand", m, Vector3.new(seg - 0.04, 0.92, D + 0.01), face * CFrame.new(x0 + (seg - 0.04) / 2, h + 0.35, zc + side * 0.075), HAZ, SMOOTH)
 			end
 		end
 		-- the name: a small house plate over the opening, on the wall's face
 		local nameAt = (face * CFrame.new(0, h + 1.45, 0)).Position
 		local headY = if style == "swing" then h + 0.27 else h + 0.35
-		local onHead = CFrame.lookAt((face * CFrame.new(0, headY, 0)).Position + n * (if style == "swing" then 0.16 else 0.26), (face * CFrame.new(0, headY, 0)).Position + n * 2)
+		local onHead = CFrame.lookAt((face * CFrame.new(0, headY, 0)).Position + n * (if style == "swing" then 0.16 else 0.37), (face * CFrame.new(0, headY, 0)).Position + n * 2)
 		local _, wallOver = onWall(nameAt, n)
 		local sign = doorName(m, nameAt, n, label, key, nil, onHead)
 		if not labels then -- the status lamp (red shut / green open: Services/LabLift); an opening has none
@@ -383,6 +395,7 @@ end
 -- hazard portal across the hall and a lamp; no words on it (map3 published review: fewer signs)
 local function bulkhead()
 	local m = model("Checkpoint", zroot(2))
+	m:SetAttribute("NoTidy", true)
 	local x, z0, z1, H = -66, 185, 197, 13
 	for _, z in { z0 + 1.6, z1 - 1.6 } do -- (proud of the walls' kit modules)
 		for i = 0, 9 do
@@ -391,7 +404,7 @@ local function bulkhead()
 	end
 	part("Header", m, Vector3.new(1.4, 1.6, z1 - z0), CFrame.new(x, F + H + 0.8, (z0 + z1) / 2), DARK, METAL)
 	for i = 0, 7 do
-		part("HeaderBand", m, Vector3.new(1.42, 0.5, (z1 - z0) / 8), CFrame.new(x, F + H - 0.25, z0 + (i + 0.5) * (z1 - z0) / 8), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
+		part("HeaderBand", m, Vector3.new(1.5, 0.56, (z1 - z0) / 8), CFrame.new(x, F + H - 0.32, z0 + (i + 0.5) * (z1 - z0) / 8), if i % 2 == 0 then HAZ else BLACK, SMOOTH)
 	end
 	local sl = Instance.new("SpotLight")
 	sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color = Enum.NormalId.Bottom, 110, 18, 1.2, Color3.fromRGB(200, 240, 255)
@@ -522,11 +535,27 @@ local function bunk(m: Model, cf: CFrame) -- cf: the bunk's centre on the floor,
 	end
 end
 
-local function quarters()
+-- a barricade window's landing: its bay + 1 a side, 5 deep either side of its wall (zombies climb in there: lab_routes
+-- WIN_LANDING; map3 fix 3, a moved window landed on the dorm bunks)
+local function inLanding(Layout, p: Vector3, r: number): boolean
+	for _, w in Layout.Windows or {} do
+		local alongZ = math.abs(math.sin(math.rad(w.yaw or 0))) > 0.7
+		local u, v = if alongZ then p.Z else p.X, if alongZ then p.X - w.pos[1] else p.Z - w.pos[3]
+		if u > w.bay[1] - 1 - r and u < w.bay[2] + 1 + r and math.abs(v) < 5 + r and math.abs(p.Y - w.pos[2]) < 8 then
+			return true
+		end
+	end
+	return false
+end
+
+local function quarters(Layout)
 	local m = model("Bunks", zroot(8))
 	for _, z in { 318, 325.5, 333, 340.5, 348 } do
-		bunk(m, CFrame.new(-175.4, F, z) * CFrame.Angles(0, math.rad(90), 0)) -- (posts .3 clear of the kit wall's face: pass 1 Z15)
-		bunk(m, CFrame.new(-152, F, z) * CFrame.Angles(0, math.rad(90), 0))
+		for _, x in { -175.4, -152 } do -- (posts .3 clear of the kit wall's face: pass 1 Z15)
+			if not inLanding(Layout, Vector3.new(x, F, z), 3.6) then
+				bunk(m, CFrame.new(x, F, z) * CFrame.Angles(0, math.rad(90), 0))
+			end
+		end
 	end
 	-- the shower cell (x -180..-160, z 364..392, walls to the ceiling): tiled floor + a tiled dado on its walls, three
 	-- stalls on the E wall between full partitions (7.6 tall, floor to rail), heads + pipes, drains, and ONE curtain rail
@@ -561,6 +590,101 @@ local function quarters()
 end
 
 ----------------------------------------------------------------------------------------------------- vault cell lift
+-- the Vault Cell's power feeds (map3 fix 3, user: "needs wires connecting up to it loosely across the floor to give it that
+-- important factor"): heavy cables from junction boxes / a breaker on the pit's back walls (behind the machine: never the
+-- lift landing, the vent or the machine's front), laid loose on the floor in S-curves of short flat segments, a slack loop
+-- on two of them, a collar where each plugs into the machine's base. Render-only (no collide / query / touch).
+local function powerFeeds(spot: BasePart?, sp: Vector3)
+	local PITF = -66
+	local yaw = if spot then spot.Orientation.Y else 0
+	-- the machine's frame as Services/VaultCell builds it (the spot turned 180: its front = -Z of this frame)
+	local M = CFrame.new(sp.X, PITF, sp.Z) * CFrame.Angles(0, math.rad(yaw) + math.pi, 0)
+	local feeds = model("VaultFeeds", zroot(8))
+	local RUBBER, SLEEVE_Y, SLEEVE_R = Color3.fromRGB(26, 26, 28), Color3.fromRGB(196, 150, 40), Color3.fromRGB(140, 32, 28)
+	-- (source on the wall, its normal into the pit, cable dia, sleeve colour, the plug's spot on the base in M's frame, slack;
+	-- plugs in the same angular order round the machine as their sources: the runs never cross)
+	local SRC = {
+		{ Vector3.new(-134, PITF + 3.4, 405), Vector3.new(1, 0, 0), 0.8, SLEEVE_Y, Vector3.new(1.4, 0.3, 1.9), false, "Breaker" },
+		{ Vector3.new(-134, PITF + 3.0, 414), Vector3.new(1, 0, 0), 0.6, nil, Vector3.new(2.7, 0.35, 1.0), true, "Junction" },
+		{ Vector3.new(-134, PITF + 3.0, 426), Vector3.new(1, 0, 0), 0.55, SLEEVE_R, Vector3.new(2.7, 0.3, -0.6), false, "Junction" },
+		{ Vector3.new(-126, PITF + 3.0, 400), Vector3.new(0, 0, 1), 0.7, nil, Vector3.new(-1.4, 0.35, 1.9), true, "Junction" },
+		{ Vector3.new(-120, PITF + 3.0, 400), Vector3.new(0, 0, 1), 0.5, nil, Vector3.new(-2.7, 0.3, 0.4), false, "Junction" },
+	}
+	local n = 0
+	local function seg(a: Vector3, b: Vector3, d: number, col: Color3)
+		local p = rod("Cable", feeds, a, b, d, col, Enum.Material.SmoothPlastic)
+		p.CastShadow = false
+		n += 1
+	end
+	for k, f in SRC do
+		local at, nrm, d, sleeve, plug, slack, kind = f[1], f[2], f[3], f[4], f[5], f[6], f[7]
+		local wall = onWall(at, nrm, 0.02)
+		local box = wall.Position
+		local big = kind == "Breaker"
+		local bw, bh = if big then 2.4 else 1.4, if big then 3.0 else 1.8
+		local bcf = CFrame.lookAt(box + nrm * 0.3, box + nrm * 1.3)
+		part(kind, feeds, Vector3.new(bw, bh, 0.6), bcf, Color3.fromRGB(70, 76, 72), METAL)
+		part(kind .. "Door", feeds, Vector3.new(bw - 0.3, bh - 0.3, 0.06), bcf * CFrame.new(0, 0, -0.32), Color3.fromRGB(84, 90, 86), METAL)
+		part(kind .. "Tag", feeds, Vector3.new(0.5, 0.3, 0.04), bcf * CFrame.new(0, bh / 2 - 0.35, -0.36), HAZ, SMOOTH)
+		-- the conduit drop from the box's bottom to the floor, then a gland where the cable leaves it
+		local dropTop = (bcf * CFrame.new(0, -bh / 2, 0)).Position
+		local foot = Vector3.new(dropTop.X, PITF, dropTop.Z)
+		rod("Drop", feeds, dropTop, foot + Vector3.new(0, d * 0.5 + 0.35, 0), d + 0.12, Color3.fromRGB(60, 64, 66), METAL)
+		part("Gland", feeds, Vector3.new(d + 0.35, 0.35, d + 0.35), CFrame.new(foot + Vector3.new(0, d * 0.5 + 0.2, 0)), DARK, METAL)
+		-- the run: a cubic curve from the gland out along the wall's normal to the plug, bowed sideways (an S), flat on the floor
+		local plugW = (M * CFrame.new(plug)).Position
+		local outDir = (plugW - M.Position) * Vector3.new(1, 0, 1)
+		outDir = if outDir.Magnitude > 0.01 then outDir.Unit else nrm
+		local endP = Vector3.new(plugW.X, PITF, plugW.Z) + outDir * 0.5
+		local p0 = Vector3.new(foot.X, PITF, foot.Z)
+		local L = (endP - p0).Magnitude
+		local side = Vector3.new(-nrm.Z, 0, nrm.X) * (if k % 2 == 0 then 1 else -1)
+		local c1 = p0 + nrm * (L * 0.35) + side * 2.2
+		local c2 = endP + outDir * (L * 0.35) - side * 2.0
+		local pts = {}
+		local steps = math.max(8, math.floor(L / 1.6))
+		for i = 0, steps do
+			local t = i / steps
+			local u = 1 - t
+			local q = p0 * u * u * u + c1 * 3 * u * u * t + c2 * 3 * u * t * t + endP * t * t * t
+			table.insert(pts, Vector3.new(q.X, PITF + d / 2 + 0.01 + (k - 1) * 0.004, q.Z))
+		end
+		-- a slack loop two thirds of the way along: a flat ring beside the run (it laps the run where it closes)
+		for i = 1, #pts - 1 do
+			local a, b = pts[i], pts[i + 1]
+			local col = if sleeve and (i <= 2 or i >= #pts - 2) then sleeve else RUBBER
+			seg(a, b + (b - a).Unit * (d * 0.45), d, col) -- (overlapped a little: no seam at the joints)
+			if slack and i == math.floor(#pts * 0.66) then
+				local dir = (b - a).Unit
+				local lat = Vector3.new(-dir.Z, 0, dir.X)
+				local cen = b + lat * 1.1
+				local prev = nil
+				for j = 0, 10 do
+					local t = j / 10 * math.pi * 2
+					local q = cen + (-lat * math.cos(t) + dir * math.sin(t)) * 1.1
+					q = Vector3.new(q.X, PITF + d / 2 + 0.01 + d * 0.98 * (j / 10), q.Z) -- (rising over the run where it crosses itself)
+					if prev then
+						seg(prev, q + (q - prev).Unit * (d * 0.4), d, RUBBER)
+					end
+					prev = q
+				end
+			end
+		end
+		-- the plug: a collar on the base + a strain-relief sleeve
+		local last = pts[#pts]
+		local into = (Vector3.new(plugW.X, last.Y, plugW.Z) - last)
+		into = if into.Magnitude > 0.01 then into.Unit else -outDir
+		rod("Plug", feeds, last, Vector3.new(plugW.X, last.Y, plugW.Z), d + 0.2, DARK, METAL)
+		part("Collar", feeds, Vector3.new(0.3, d + 0.5, d + 0.5), CFrame.lookAt(Vector3.new(plugW.X, last.Y, plugW.Z) - into * 0.15, Vector3.new(plugW.X, last.Y, plugW.Z) + into) * CFrame.Angles(0, math.rad(90), 0), HAZ, METAL, Enum.PartType.Cylinder)
+	end
+	for _, p in feeds:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+		end
+	end
+	return n
+end
+
 local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 	-- (map3 published review: "dont have stairs just elevator that needs the power and another sort of mini game to unlock
 	-- the elevator ... make the elevator look better its super poor quality") the shaft: guide rails + a moving counterweight
@@ -901,6 +1025,7 @@ local function vaultLift(level: Instance, hook: BasePart?, spot: BasePart?)
 	pl.Color, pl.Range, pl.Brightness = VIO, 16, 0.9
 	pl.Parent = part("RingLight", ring, Vector3.new(0.2, 0.2, 0.2), CFrame.new(sp.X, PITF + 1, sp.Z), VIO)
 	ring.RingLight.Transparency = 1
+	powerFeeds(spot, sp)
 end
 
 --------------------------------------------------------------------------------------------------------- hazmat
@@ -968,16 +1093,27 @@ local function bareWalls()
 			rod("Conduit", m, Vector3.new(c[1], F, c[2]) + o, Vector3.new(c[1], c[3], c[2]) + o, 0.22, Color3.fromRGB(70, 76, 80))
 		end
 	end
-	local levels = { { 494.9, F + 11.5, -1, "OBS STAIR  LEVEL 1" }, { 467.1, F + 23, 1, "OBS STAIR  LEVEL 2" }, { 494.9, F + 34.5, -1, "OBS STAIR  LEVEL 3" },
-		{ 467.1, 0, 1, "OBSERVATORY  >" } }
+	-- (map3 fix 3, user: "there are these boxes that don't fit? remove them ... signs stuck in wall remove them": no
+	-- junction boxes, no level plates in the tower; a caged lamp on a wall bracket over every landing lights it instead)
+	local levels = { { 495.0, F + 11.5, -1 }, { 467.0, F + 23, 1 }, { 495.0, F + 34.5, -1 }, { 467.0, 0, 1 }, { 467.0, F, 1 } }
 	for _, l in levels do
-		junction(m, Vector3.new(-50.6, l[2] + 3.2, l[1]), Vector3.new(0, 0, l[3]), l[4], COL.obs) -- (clear of the pilaster at x -47)
+		local wallAt = onWall(Vector3.new(-50.6, l[2] + 7.5, l[1] - l[3] * 1.0), Vector3.new(0, 0, l[3]), 0.02)
+		local base = wallAt.Position
+		local n = Vector3.new(0, 0, l[3])
+		local lm = model("BracketLamp", m)
+		part("WallPlate", lm, Vector3.new(0.8, 1.0, 0.12), CFrame.lookAt(base + n * 0.06, base + n * 2), DARK, METAL)
+		rod("Arm", lm, base + n * 0.1 + Vector3.new(0, 0.2, 0), base + n * 1.1 + Vector3.new(0, 0.2, 0), 0.14, STEEL)
+		rod("Drop", lm, base + n * 1.1 + Vector3.new(0, 0.27, 0), base + n * 1.1 + Vector3.new(0, -0.1, 0), 0.12, STEEL)
+		local shade = part("Shade", lm, Vector3.new(0.3, 0.8, 0.8), CFrame.new(base + n * 1.1 + Vector3.new(0, -0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(52, 56, 60), METAL, Enum.PartType.Cylinder)
+		local _ = shade
+		local lamp = glow(part("Bulb", lm, Vector3.new(0.4, 0.4, 0.4), CFrame.new(base + n * 1.1 + Vector3.new(0, -0.5, 0)), Color3.fromRGB(255, 200, 140), NEON, Enum.PartType.Ball))
+		part("Guard", lm, Vector3.new(0.04, 0.6, 0.6), CFrame.new(base + n * 1.1 + Vector3.new(0, -0.55, 0)) * CFrame.Angles(0, 0, math.rad(90)), STEEL, METAL, Enum.PartType.Cylinder)
+		local pl = Instance.new("PointLight")
+		pl.Color, pl.Range, pl.Brightness, pl.Shadows = Color3.fromRGB(255, 196, 140), 14, 0.6, false
+		pl.Parent = lamp
 	end
-	junction(m, Vector3.new(-47, F + 3.4, 467.1), Vector3.new(0, 0, 1), "OBS STAIR  GROUND", COL.obs)
-	-- the W wall beside the z- flights (F1, F3): a box mid-flight + a conduit pair up the slope
+	-- the W wall beside the z- flights (F1, F3): a conduit pair up the slope
 	for _, f in { { F + 23, F + 11.5 }, { 0, F + 34.5 } } do -- (top, foot)
-		local mid = (f[1] + f[2]) / 2
-		junction(m, Vector3.new(-44.1, mid + 3.6, 483), Vector3.new(-1, 0, 0), nil)
 		for k = 0, 1 do
 			rod("Conduit", m, Vector3.new(-44.5, f[2] + 6.5 + k * 0.5, 491), Vector3.new(-44.5, f[1] + 6.5 + k * 0.5, 475), 0.2, Color3.fromRGB(70, 76, 80))
 		end
@@ -1301,7 +1437,7 @@ function LabRework.apply(level: Instance, Layout): string
 	turbine(10, Vector3.new(-153, F, 224))
 	turbine(10, Vector3.new(-153, F, 278))
 	local pb = powerBox(level, hook("PowerSwitch"))
-	quarters()
+	quarters(Layout)
 	vaultLift(level, hook("VaultLift"), hook("VaultCellSpot"))
 	local hz = hazmat(level)
 	local wl = workLights()

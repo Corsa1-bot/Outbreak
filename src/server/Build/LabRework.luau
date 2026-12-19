@@ -233,6 +233,86 @@ local function stripe(z: number, a: Vector3, b: Vector3, color: Color3, w: numbe
 end
 
 ------------------------------------------------------------------------------------------------------------------ doors
+-- a story door's control panel (map3 published review: "the door to the inner core isn't even done (into rod bay)"): a
+-- wall box on the buyer's face beside the frame - steel bezel, a status screen (SurfaceGui "DoorScreen": Services/Lab
+-- writes SEALED / READY / OPEN), an override slot with an amber surround, a status strip, a conduit up into the wall.
+-- Its DoorPanel_<hook> part (attr PanelFor = the hook; a DevPrompt name) carries the Lab's prompt. Placed on the first clear wall spot beside the frame
+-- (pilasters, kit panels and props checked with the build's forced queries); none clear = in front of the frame's jamb.
+local SCREEN_BG, SCREEN_INK = Color3.fromRGB(12, 18, 20), Color3.fromRGB(255, 176, 70)
+local function doorPanel(m: Instance, face: CFrame, w: number, n: Vector3, hookName: string)
+	local PW, PH, PD = 1.5, 2.3, 0.42
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = { root.Parent or workspace }
+	local at: CFrame? = nil
+	for _, d in { w / 2 + 2.3, w / 2 + 3.9, w / 2 + 5.6 } do
+		for _, s in { 1, -1 } do
+			local guess = (face * CFrame.new(s * d, 4.7, 0)).Position
+			local cf, ok = onWallWide(guess, n, PW, PH)
+			if ok then
+				local hits = workspace:GetPartBoundsInBox(cf * CFrame.new(0, 0, -(PD / 2 + 0.12)), Vector3.new(PW + 0.3, PH + 0.3, PD), op)
+				local clear = true
+				for _, h in hits do
+					if h.Transparency < 0.95 then
+						clear = false
+						break
+					end
+				end
+				if clear then
+					at = cf
+					break
+				end
+			end
+		end
+		if at then
+			break
+		end
+	end
+	local fb = (face * CFrame.new(w / 2 + 2.3, 4.7, 0)).Position
+	local cf = at or CFrame.lookAt(fb, fb + n)
+	local pm = model("Panel", m)
+	-- (body back .02 off the face, bezel/screen/slot each proud of what they sit on: no shared planes)
+	part("PanelBody", pm, Vector3.new(PW, PH, PD), cf * CFrame.new(0, 0, -(PD / 2 + 0.02)), DARK, METAL)
+	local front = cf * CFrame.new(0, 0, -(PD + 0.02))
+	part("Bezel", pm, Vector3.new(1.16, 0.82, 0.06), front * CFrame.new(0, 0.55, -0.03), STEEL, METAL)
+	local scr = part("DoorScreen", pm, Vector3.new(1.0, 0.66, 0.04), front * CFrame.new(0, 0.55, -0.07), SCREEN_BG, SMOOTH)
+	scr.CastShadow = false
+	local g = Instance.new("SurfaceGui")
+	g.Name = "DoorScreen"
+	g.Face, g.LightInfluence, g.Brightness, g.MaxDistance = Enum.NormalId.Front, 0, 1.4, 70
+	g.SizingMode, g.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, 90
+	local t = Instance.new("TextLabel")
+	t.Name = "State"
+	t.Size, t.Position = UDim2.fromScale(0.9, 0.5), UDim2.fromScale(0.05, 0.1)
+	t.BackgroundTransparency, t.TextScaled, t.Font = 1, true, Enum.Font.Code
+	t.Text, t.TextColor3 = "SEALED", SCREEN_INK
+	t.Parent = g
+	local sub = Instance.new("TextLabel")
+	sub.Name = "Sub"
+	sub.Size, sub.Position = UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.05, 0.64)
+	sub.BackgroundTransparency, sub.TextScaled, sub.Font = 1, true, Enum.Font.Code
+	sub.Text, sub.TextColor3, sub.TextTransparency = "OVERRIDE LOCKED", SCREEN_INK, 0.35
+	sub.Parent = g
+	g.Parent = scr
+	-- the override slot: an amber surround, a dark throat
+	part("SlotRim", pm, Vector3.new(0.78, 0.36, 0.06), front * CFrame.new(0, -0.32, -0.03), Color3.fromRGB(170, 120, 40), METAL)
+	part("SlotThroat", pm, Vector3.new(0.6, 0.16, 0.04), front * CFrame.new(0, -0.32, -0.07), BLACK, SMOOTH)
+	local strip = glow(part("StatusStrip", pm, Vector3.new(1.1, 0.08, 0.05), front * CFrame.new(0, -0.82, -0.03), SCREEN_INK, NEON))
+	strip:SetAttribute("PanelStrip", hookName)
+	for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+		part("Screw", pm, Vector3.new(0.08, 0.08, 0.03), front * CFrame.new(c[1] * (PW / 2 - 0.13), c[2] * (PH / 2 - 0.13), -0.015), STEEL).CastShadow = false
+	end
+	-- the conduit: out of the box top, up 2.4 into a wall clip
+	local topAt = (cf * CFrame.new(0, PH / 2, -0.2)).Position
+	rod("Conduit", pm, topAt, topAt + Vector3.new(0, 2.4, 0), 0.22, Color3.fromRGB(60, 64, 70), METAL)
+	part("ConduitClip", pm, Vector3.new(0.4, 0.14, 0.34), CFrame.lookAt(topAt + Vector3.new(0, 1.8, 0), topAt + Vector3.new(0, 1.8, 0) + n) * CFrame.new(0, 0, 0.02), STEEL, METAL)
+	-- the prompt's anchor, a stride out from the screen (Services/Lab finds it by attr PanelFor)
+	local pa = part("DoorPanel_" .. hookName, pm, Vector3.new(0.6, 0.6, 0.6), front * CFrame.new(0, 0.2, -0.6), DARK)
+	pa.Transparency = 1
+	pa:SetAttribute("PanelFor", hookName)
+	return at ~= nil
+end
+
 -- cf: the opening's floor centre, LookVector into the zone it opens; w, h the opening; t the wall's thickness. A security
 -- shutter gets a hazard frame; the staff side's swing doors (style "swing") a painted architrave + a STAFF ONLY plate.
 -- Each face: the name of the area it leads into (a house plate, doorName), a status lamp (red shut / green open:
@@ -326,6 +406,9 @@ local function doorDress(name: string, cf: CFrame, w: number, h: number, t: numb
 			pl.Color, pl.Range, pl.Brightness = RED, 7, 1.0
 			pl.Parent = lamp
 			CollectionService:AddTag(lamp, "LabDoorLamp")
+		end
+		if story and side > 0 and attr == "Hook" then
+			doorPanel(m, face, w, n, name)
 		end
 		-- a caged work lamp over the opening, left of the name (always on: emergency circuit)
 		local lc = if wallOver then onWall((sign.CFrame * CFrame.new(-(sign.Size.X / 2 + 0.65), 0, 0)).Position, n) else sign.CFrame * CFrame.new(-(sign.Size.X / 2 + 0.65), 0, 0.04)

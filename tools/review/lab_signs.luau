@@ -1,13 +1,14 @@
 -- Map 3 (The Lab) sign gate, Edit mode, read-only (map3 published review: "too many signs", "so in the way", "the signs
 -- look too ai"). Every part under Level1.Structure carrying a SurfaceGui with text is a sign. Kinds:
 --   name  = DoorName / LevelPlate / StaffOnly / PowerPlate / BrakePlate / CarPlate (a door's, a landing's, a device's own
---           label: not counted), board = the boards' own parts (PlanBoard, Menu, Cork, Sheet, Header, Slip, Note),
+--           label: not counted; DoorScreen = a story door panel's live status screen, self-lit like any LCD), board = the boards' own parts (PlanBoard, Menu, Cork, Sheet, Header, Slip, Note),
 --   way   = WaySign, other = anything else with words.
 -- Gates: way + other <= 3 per zone; no sign off a wall (a ray back from its text face finds a surface within 1.5: else
 -- HANGING); no sign with a self-lit look (SurfaceGui LightInfluence < .5) except the plan boards; Oswald / the boards'
 -- fonts only. Prints "SIGNS Z<n> way a other b", "HANGING ...", "LIT ...", and "LAB_SIGNS CLEAN|FAIL n".
 local level = workspace.Map.Level1
-local NAME = { DoorName = true, LevelPlate = true, StaffOnly = true, PowerPlate = true, BrakePlate = true, CarPlate = true }
+local NAME = { DoorName = true, LevelPlate = true, StaffOnly = true, PowerPlate = true, BrakePlate = true, CarPlate = true, DoorScreen = true }
+local SCREEN = { DoorScreen = true } -- (a device's live screen: self-lit is right)
 local BOARD = { PlanBoard = true, Menu = true, Cork = true, Sheet = true, Header = true, Slip = true, Note = true }
 local NORMAL = {
 	[Enum.NormalId.Front] = Vector3.new(0, 0, -1), [Enum.NormalId.Back] = Vector3.new(0, 0, 1), [Enum.NormalId.Left] = Vector3.new(-1, 0, 0),
@@ -65,7 +66,7 @@ for _, g in level.Structure:GetDescendants() do
 			table.insert(out, ("HANGING %s '%s' %s (%s)"):format(p.Name, words:sub(1, 24), tostring(p.Position), zone))
 		end
 	end
-	if g.LightInfluence < 0.5 and p.Name ~= "PlanBoard" then
+	if g.LightInfluence < 0.5 and p.Name ~= "PlanBoard" and not SCREEN[p.Name] then
 		fails += 1
 		table.insert(out, ("LIT %s '%s' %s (self-lit: LightInfluence %.2f)"):format(p.Name, words:sub(1, 24), tostring(p.Position), g.LightInfluence))
 	end

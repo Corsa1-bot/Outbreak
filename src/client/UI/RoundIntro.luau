@@ -283,8 +283,9 @@ local caption = label({
 	AutomaticSize = Enum.AutomaticSize.X,
 	Parent = subBack,
 })
-local function subtitleText(text)
-	return ('<font color="#%s"><b>Radio:</b></font>  %s'):format(RADIO_GREEN:ToHex(), text)
+local function subtitleText(text, who: string?)
+	-- who = the line's Label (Map 3's facility PA says "PA:"), else "Radio:"
+	return ('<font color="#%s"><b>%s:</b></font>  %s'):format(RADIO_GREEN:ToHex(), who or "Radio", text)
 end
 local function showSubtitle(on)
 	local info = TweenInfo.new(SUB_FADE, Enum.EasingStyle.Quad)
@@ -390,6 +391,9 @@ local function introLine()
 	if level and level:GetAttribute("Map") == "Blackwell" then
 		return RadioConfig.Lines.Intro
 	end
+	if level and level:GetAttribute("Map") == "Lab" then
+		return RadioConfig.Lines.LabIntro -- (Map 3: Evac Command on the lab, not Last Stop's "Last until dawn")
+	end
 	return INTRO
 end
 
@@ -419,10 +423,10 @@ local function radioComm(stop, line)
 			if i > 1 then
 				TweenService:Create(caption, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { TextTransparency = 1 }):Play()
 				task.wait(0.12)
-				caption.Text = subtitleText(chunk[2])
+				caption.Text = subtitleText(chunk[2], line.Label)
 				TweenService:Create(caption, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { TextTransparency = 0 }):Play()
 			else
-				caption.Text = subtitleText(chunk[2])
+				caption.Text = subtitleText(chunk[2], line.Label)
 				showSubtitle(true)
 			end
 		end)

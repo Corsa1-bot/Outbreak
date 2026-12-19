@@ -1229,11 +1229,13 @@ local function update(dt: number)
 	local heldRim = not bornEyes and phase ~= "dead"
 	G.rim.Enabled, G.under.Enabled = lit or heldRim, lit
 	G.back.Enabled = heldRim
+	-- (chest + away are shared by the rim AND the born underlight below: map3 r25 "boss doesn't exist" - they were locals
+	-- of the rim block, so the underlight indexed a nil chest every frame after the reveal and update() died before the
+	-- boss bar, the beams and the shards)
+	local chest = w.Chest.Position
+	local away = flat(chest - workspace.CurrentCamera.CFrame.Position)
+	away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
 	if lit or heldRim then
-		local chest = w.Chest.Position
-		local cam = workspace.CurrentCamera.CFrame.Position
-		local away = flat(chest - cam)
-		away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
 		local rimAt = chest + Vector3.new(0, 26, 0) + away * 22
 		G.rimHost.CFrame = CFrame.lookAt(rimAt, chest)
 		G.rim.Brightness, G.rim.Shadows = if lit then 9 else 1.3 + 0.5 * beatPulse, lit

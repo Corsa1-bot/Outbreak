@@ -40,6 +40,7 @@ local AttachModels = require(ReplicatedStorage.Shared.Modules.AttachModels)
 local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
 local ShotMod = require(script.Parent.ShotMod)
 local ElementFX = require(script.Parent.ElementFX)
+local Tracer = require(script.Parent.Tracer)
 local Diag = require(script.Parent.Parent.Diag)
 local StepCfg = require(ReplicatedStorage.Shared.Config.Footsteps)
 
@@ -244,31 +245,10 @@ function Others.muzzle(player)
 	return player and player ~= me and muzzleOf(player.Character) or nil
 end
 
--- Tracers and flashes are pooled and moved by one per-frame loop (perf pass 2026-12-03: a teammate's shotgun made 8
--- parts + 8 tweens a shot); a low device budget keeps fewer in the air (FX/Quality).
-local MAX_TRACERS = 48
-local flying = {} -- { part, from, dir, len, t0, dur }
-local spareTracers, spareFlashes = {}, {}
-
-local function tracer(from, to)
-	local len = (to - from).Magnitude
-	if len < 0.5 or #flying >= Quality.cap(MAX_TRACERS, 12) then
-		return
-	end
-	local p = table.remove(spareTracers)
-	if not p then
-		p = Instance.new("Part")
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-		p.Material = Enum.Material.Neon
-		p.Color = Color3.fromRGB(255, 214, 140)
-	end
-	p.Size = Vector3.new(0.06, 0.06, math.min(len, 6))
-	-- a short streak flying from the muzzle to the hit
-	local dir = (to - from).Unit
-	p.CFrame = CFrame.lookAt(from + dir * p.Size.Z / 2, to)
-	p.Parent = workspace.CurrentCamera
-	table.insert(flying, { p, from, dir, len, os.clock(), clamp(len / 600, 0.04, 0.12) })
-end
+-- Flashes are pooled; tracers are FX/Tracer's pool (shared with our own rounds), moved by its one per-frame loop (perf
+-- pass 2026-12-03: a teammate's shotgun made 8 parts + 8 tweens a shot); a low device budget keeps fewer in the air.
+local tracer = Tracer.fly
+local spareFlashes = {}
 
 local function flash(at, k)
 	k = k or 1
@@ -293,28 +273,6 @@ local function flash(at, k)
 		table.insert(spareFlashes, p)
 	end)
 end
-
-RunService.RenderStepped:Connect(function()
-	if #flying == 0 then
-		return
-	end
-	local now = os.clock()
-	for i = #flying, 1, -1 do
-		local f = flying[i]
-		local p, from, dir, len = f[1], f[2], f[3], f[4]
-		local u = (now - f[5]) / f[6]
-		if u >= 1 then
-			p.Parent = nil
-			table.insert(spareTracers, p)
-			table.remove(flying, i)
-		else
-			-- the streak's centre runs from half a streak past the muzzle to half one short of the hit
-			local half = p.Size.Z / 2
-			local at = from + dir * (half + (len - 2 * half) * u)
-			p.CFrame = CFrame.lookAt(at, at + dir)
-		end
-	end
-end)
 
 -- per-character state: joints, eased weights, what we last wrote
 -- (strong keys, pruned by hand: a weak-keyed table drops an Instance key whenever Lua holds no other reference to it,

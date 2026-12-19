@@ -189,7 +189,7 @@ end)
 
 -- Game servers have no menu: show the squad wait screen instead (and again on game over).
 local function serverMode()
-	if workspace:GetAttribute("ServerMode") == "Game" then
+	if workspace:GetAttribute("ServerMode") == "Game" or Menu.isGame then
 		local wait = Arrival.build(Menu.root)
 		Menu.landing = wait
 		Menu.show(wait)

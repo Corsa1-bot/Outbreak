@@ -73,26 +73,40 @@ function Anim.new(zombie: Model, running: boolean)
 	return self
 end
 
+-- Walk / idle (user 2026-12-19: "slight animations that dont sync/reset on the zombie like its not smooth"). Every
+-- stop used to restart the walk at a RANDOM point of its cycle when it moved again, so each short stall (a hit, a
+-- crowd shove, a path swap) popped the legs to a new pose. Now: a stop only counts after STOP_HOLD s under STOP_SPEED
+-- (a blip keeps the stride going), and the walk picks up from the phase it left off at; the random phase is for the
+-- first step only (keeps a horde out of step).
+local STOP_SPEED, STOP_HOLD = 0.3, 0.3
 function Anim:_loco(speed: number)
 	if self.crawling or self.leaping then
 		return -- the client drives the crawl cycle (World/Crawlers) / the pounce (World/Leaps)
 	end
-	local moving = speed > 0.5
-	if moving ~= self.moving then
-		self.moving = moving
-		if moving then
+	if speed > 0.5 then
+		self.stillAt = nil
+		if not self.moving then
+			self.moving = true
 			self.tracks.Idle:Stop(0.25)
 			self.move:Play(0.25)
 			if self.move.Length > 0 then
-				self.move.TimePosition = math.random() * self.move.Length -- out of step with the others
+				self.move.TimePosition = self.phase or math.random() * self.move.Length
 			end
-		else
+		end
+		self.move:AdjustSpeed(math.clamp(speed / self.moveSpeed * self.pace, 0.4, 1.7))
+	elseif self.moving and speed < STOP_SPEED and not self.stillAt then
+		local mark = os.clock()
+		self.stillAt = mark
+		self.move:AdjustSpeed(0.4) -- (the slowest stride while it decides)
+		task.delay(STOP_HOLD, function()
+			if self.stillAt ~= mark or not self.moving or self.crawling or self.leaping then
+				return
+			end
+			self.moving = false
+			self.phase = self.move.TimePosition -- picked up from here on the next step
 			self.move:Stop(0.25)
 			self.tracks.Idle:Play(0.25)
-		end
-	end
-	if moving then
-		self.move:AdjustSpeed(math.clamp(speed / self.moveSpeed * self.pace, 0.4, 1.7))
+		end)
 	end
 end
 

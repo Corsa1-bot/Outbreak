@@ -23,7 +23,8 @@
 "top": -26.0,
 "skip": "WE",
 "holes": {},
-"wf": null
+"wf": null,
+"pal": "decon"
 },
 "DeconU1": {
 "zone": 2,
@@ -52,7 +53,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "decon"
 },
 "DeconC2": {
 "zone": 2,
@@ -75,7 +77,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "decon"
 },
 "DeconHub": {
 "zone": 2,
@@ -114,7 +117,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "decon"
 },
 "DeconStair": {
 "zone": 2,
@@ -170,7 +174,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "wing"
 },
 "CafeStair": {
 "zone": 4,
@@ -184,7 +189,8 @@
 "top": -24.0,
 "skip": "SW",
 "holes": {},
-"wf": null
+"wf": null,
+"pal": "cafe"
 },
 "Cafe": {
 "zone": 4,
@@ -237,7 +243,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "cafe"
 },
 "ServerHall": {
 "zone": 5,
@@ -251,7 +258,8 @@
 "top": -32.0,
 "skip": "SN",
 "holes": {},
-"wf": null
+"wf": null,
+"pal": "server"
 },
 "Server": {
 "zone": 5,
@@ -310,7 +318,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "server"
 },
 "RodBay": {
 "zone": 6,
@@ -339,7 +348,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "hall"
 },
 "Quarters": {
 "zone": 8,
@@ -385,14 +395,15 @@
 ],
 "E": [
 [
-356.1428571428571,
-362.1428571428571,
+343.0,
+349.0,
 -43.0,
 -37.0
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "quarters"
 },
 "VaultLift": {
 "zone": 8,
@@ -423,7 +434,8 @@
 ]
 ]
 },
-"wf": -66.0
+"wf": -66.0,
+"pal": "vault"
 },
 "VaultLink": {
 "zone": 8,
@@ -437,7 +449,8 @@
 "top": -22.0,
 "skip": "EW",
 "holes": {},
-"wf": null
+"wf": null,
+"pal": "vault"
 },
 "Power": {
 "zone": 10,
@@ -460,7 +473,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "power"
 },
 "ObsTower": {
 "zone": 7,
@@ -491,7 +505,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "obs"
 },
 "ObsP1": {
 "zone": 7,
@@ -514,7 +529,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "obs"
 },
 "ObsP2": {
 "zone": 7,
@@ -528,7 +544,8 @@
 "top": 12.0,
 "skip": "NS",
 "holes": {},
-"wf": null
+"wf": null,
+"pal": "obs"
 },
 "Obs": {
 "zone": 7,
@@ -557,7 +574,8 @@
 ]
 ]
 },
-"wf": null
+"wf": null,
+"pal": "obs"
 },
 "Lift": {
 "zone": 9,
@@ -571,7 +589,8 @@
 "top": 60.0,
 "skip": "S",
 "holes": {},
-"wf": null
+"wf": null,
+"pal": "obs"
 }
 },
 "stairs": [
@@ -1250,11 +1269,11 @@
 "kind": "VaultCellSpot",
 "name": "VaultCellSpot",
 "pos": [
--114.0,
+-117.0,
 -66.0,
-410.0
+420.0
 ],
-"yaw": 0,
+"yaw": 38.7,
 "attrs": {}
 },
 {

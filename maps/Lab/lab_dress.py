@@ -499,9 +499,9 @@ for x in (-134, -126): put('Lockers', (x, F, L.VZ1), 0, 8, kit='M')
 put('Crates', (-88, F, 404), 20, 8, kit='M'); put('Crates', (-128, L.PITF, 438), 0, 8, kit='M')
 for x, z in ((-104, 404), (-128, 404) ):
     light(8, 'Accent', (x + 2, L.PITF + 2, z), (170, 120, 255), .7, 14, 'Point')
-light(8, 'Backup', (-117, F + 26, 420), BACKUP, .8, 30, ang=90, fix='cage'); light(8, 'Main', (-90, F + 24, 450), MAIN, .9, 22, ang=110, fix='cage')
+light(8, 'Backup', (-122, F + 26, 426), BACKUP, .8, 30, ang=90, fix='cage'); light(8, 'Main', (-90, F + 24, 450), MAIN, .9, 22, ang=110, fix='cage')
 # (review: the pit read pitch black from the deck) a work spot on the Vault Cell + lamps down the pit walls, all on Backup
-light(8, 'Backup', (-114, F + 12, 412), (255, 214, 170), 1.3, 40, ang=60, fix='cage')
+light(8, 'Backup', (L.VC_AT[0], F + 12, L.VC_AT[1]), (255, 214, 170), 1.3, 40, ang=60, fix='cage')   # (over the Vault Cell, on a cable to the roof)
 for x, z in ((-133, 410), (-133, 430), (-101, 410), (-117, 401)):
     light(8, 'Backup', (x, L.PITF + 9, z), BACKUP, .9, 22, 'Point')
 fx('Gas', 8, (-117, L.PITF + 1, 420), (30, 2, 36), Rate=.3); fx('Sparks', 8, (-139.4, F + 11, 430), (1, 1, 1), 270, Floor=F)

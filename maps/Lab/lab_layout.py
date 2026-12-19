@@ -75,14 +75,17 @@ ROOMS = {}
 # planks, Repair prompt) and the spawns (attrs Window, Zone). Per room: (side, u near the bay wanted).
 WIN_SILL, WIN_TOP, WIN_W, POCKET_W, POCKET_D, POCKET_H = 3.0, 9.0, 6.0, 10.0, 12.0, 11.0
 WIN_SPEC = {'DeconC2': [('S', -71)], 'DeconHub': [('S', -116)], 'Wing': [('E', 252), ('W', 210)], 'Cafe': [('W', 336), ('S', 140)],
-            'Server': [('N', 74), ('W', 483)], 'Power': [('E', 280)], 'Quarters': [('E', 356), ('W', 306)], 'VaultLift': [('E', 450)]}
+            'Server': [('N', 74), ('W', 483)], 'Power': [('E', 280)], 'Quarters': [('E', 346), ('W', 306)], 'VaultLift': [('E', 450)]}
 WINDOWS = []
 BAY = 14.0                                                              # lab_dress.BW: the kit's bay width
 
 
-def bay_at(u0, u1, want):
-    """the dressing's bay (lab_dress.dress_wall: n = round(L / 14) equal bays) holding u = want -> (a, b)"""
+def bay_at(u0, u1, want, inner=False):
+    """the dressing's bay (lab_dress.dress_wall: n = round(L / 14) equal bays) holding u = want -> (a, b). inner (windows):
+    never an end bay when there are 3+: its frame (stiles at the bay's ends) met the corner wall + that wall's kit panels (map3 fix 3, user:
+    "this zombie way is partly stuck in wall" - Window_Quarters_2 in the corner bay)"""
     n = max(1, round((u1 - u0) / BAY)); w = (u1 - u0) / n; i = min(n - 1, max(0, int((want - u0) // w)))
+    if inner and n >= 3: i = min(n - 2, max(1, i))
     return u0 + i * w, u0 + (i + 1) * w
 
 
@@ -124,7 +127,7 @@ def room(name, zone, x0, x1, z0, z1, floor, roof, pal, skip='', holes=None, floo
     W = +x (west, left walking in), E = -x"""
     holes = {k: list(v) for k, v in (holes or {}).items()}
     win_plan(name, zone, (x0, x1, z0, z1), floor, holes)
-    ROOMS[name] = dict(zone=zone, r=(x0, x1, z0, z1), f=floor, top=roof, skip=skip, holes=holes, wf=wall_floor)
+    ROOMS[name] = dict(zone=zone, r=(x0, x1, z0, z1), f=floor, top=roof, skip=skip, holes=holes, wf=wall_floor, pal=pal)
     # walls stop under their own roof slab (it covers them, T over every side): never a 1-stud strip of wall on the slab's
     # edge plane / top (the Observatory's roof edge flickered against its side walls, map3-leftovers)
     y0, y1 = (wall_floor if wall_floor is not None else floor) - 1.0, roof + (0.0 if roof_slab else 1.0)
@@ -414,7 +417,10 @@ for nm, c, sz in (('S', ((PX0 + PX1) / 2, PZ0 - T / 2), (PX1 - PX0 + 2 * T, PZ0 
 # (no stair: the lift is the only way down, map3 published review; zombies come out of the vent in the pit's S wall)
 ZONES.append(dict(name='VaultPit', zone=8, c=[(PX0 + PX1) / 2, PITF, (PZ0 + PZ1) / 2], s=[PX1 - PX0, F - PITF, PZ1 - PZ0], label='Vault Cell Pit'))
 hook('VaultLift', 'VaultLift', (LIFT_C[0], PITF, LIFT_C[1]), 0, Top=F, Bottom=PITF, Width=10)
-hook('VaultCellSpot', 'VaultCellSpot', (-114.0, PITF, 410.0), 0)
+# the Vault Cell in the middle of the pit floor, its front to the lift car (map3 fix 3, user: "the vault cells position isn't
+# central"); Services/VaultCell turns the spot 180: its front = (sin yaw, cos yaw)
+VC_AT = ((PX0 + PX1) / 2, (PZ0 + PZ1) / 2)
+hook('VaultCellSpot', 'VaultCellSpot', (VC_AT[0], PITF, VC_AT[1]), round(math.degrees(math.atan2(LIFT_C[0] - VC_AT[0], LIFT_C[1] - VC_AT[1])), 1))
 # the short link to the server room (where HallC met it)
 room('VaultLink', 8, -80, -62, 446, 460, F, HR, 'vault', skip='EW', label='Vault Cell Lift')
 box('VaultLink_CornerN', 'VaultLink', 'wall', (-81, (F - 1 + F + 28) / 2, 461), (2, 29, 2), 'vault_wall')   # (the corner post between the lift room's N wall and the link's: a 2-wide slot to the void, map3 published review 'slot by the server door'; lab_sky)
@@ -663,6 +669,35 @@ def trim(sm, bg, o):
 trims, TRIMMED, SHIFTED = [], [], []
 
 
+def ceiling_seams():
+    """a side a room skips (its neighbour's wall stands there) runs to THIS room's ceiling too: where the neighbour's wall
+    stops lower (its own lower roof), a seam wall fills from the neighbour's wall top to this roof (map3 fix 3, user: "by
+    staff quarters there's a gap in the roof" - HallA's ceiling is 4 over the hub's, the hub's N wall stopped at the hub's,
+    and the strip over the Staff door looked into the dark over the hub's roof). Gate: tools/review/lab_ceiling."""
+    added = []
+    for name, R in list(ROOMS.items()):
+        if R.get('r') is None: continue
+        x0, x1, z0, z1 = R['r']; top = R['top']
+        for sd in R.get('skip', ''):
+            if sd in 'NS':
+                line = (z0 - T / 2) if sd == 'S' else (z1 + T / 2); a, b = x0, x1
+                segs = [bx for bx in BOXES if bx['k'] == 'wall' and not bx.get('yaw') and abs(bx['c'][2] - line) < .6 and bx['s'][2] <= T + .1
+                        and bx['c'][0] - bx['s'][0] / 2 < b - .1 and bx['c'][0] + bx['s'][0] / 2 > a + .1]
+            else:
+                line = (x0 - T / 2) if sd == 'E' else (x1 + T / 2); a, b = z0, z1
+                segs = [bx for bx in BOXES if bx['k'] == 'wall' and not bx.get('yaw') and abs(bx['c'][0] - line) < .6 and bx['s'][0] <= T + .1
+                        and bx['c'][2] - bx['s'][2] / 2 < b - .1 and bx['c'][2] + bx['s'][2] / 2 > a + .1]
+            if not segs: continue
+            wtop = max(bx['c'][1] + bx['s'][1] / 2 for bx in segs)
+            if top - wtop < .3: continue
+            pal = R.get('pal') or 'hall'
+            c = ((a + b) / 2, (wtop + top) / 2, line) if sd in 'NS' else (line, (wtop + top) / 2, (a + b) / 2)
+            s_ = (b - a, top - wtop, T) if sd in 'NS' else (T, top - wtop, b - a)
+            box('%s_Seam%s' % (name, sd), name, 'wall', c, s_, pal + '_wall'); added.append('%s_Seam%s %.1f' % (name, sd, top - wtop))
+    return added
+
+
+print('ceiling seams', ceiling_seams())
 print('coplanar shell faces stepped back', _coplanar_pass(), 'shifted', SHIFTED, 'both abutted', len(kept), 'trimmed', len(TRIMMED), [k for k in TRIMMED if 'Roof' in k][:6])
 for b_ in BOXES:                                                              # (kit H's obs slab ends on x -24: this roof's end on that plane flickered, pass 1 Z3)
     if b_['n'] == 'DeconC1_Roof' and b_['c'][0] + b_['s'][0] / 2 > -24.06: d_ = b_['c'][0] + b_['s'][0] / 2 + 24.06; b_['s'][0] -= d_; b_['c'][0] -= d_ / 2
@@ -693,7 +728,48 @@ for rn, sd, want, weapon in WB_SPEC:
     WALLBUYS.append(dict(weapon=weapon, pos=[round(v, 3) for v in p], n=[into[0], 0, into[1]], where='%s %s wall, bay %.1f..%.1f' % (rn, sd, a, b)))
 
 
+def window_clear(margin=.5, kit=1.0):
+    """every barricade's frame span (its bay a..b along the wall) + margin, from the wall face to kit + .4 into the room, at
+    window height, clear of every wall box standing ACROSS it (a corner wall, a partition) - the kit's panels on that wall
+    stand `kit` off it, so the span keeps margin + kit off its face (map3 fix 3; Studio gate tools/review/lab_windows)"""
+    bad = []
+    for w in WINDOWS:
+        sd, (a, b) = w['side'], w['bay']; x, f, z = w['pos']
+        into = {'N': (0, -1), 'S': (0, 1), 'W': (-1, 0), 'E': (1, 0)}[sd]
+        for bx in BOXES:
+            if bx['k'] != 'wall' or bx['n'].startswith(w['name']) or bx.get('yaw'): continue
+            cx, cy, cz = bx['c']; sx, sy, sz = bx['s']
+            if cy - sy / 2 > f + WIN_TOP - .3 or cy + sy / 2 < f + WIN_SILL + .3: continue
+            if sd in 'NS':
+                if sx >= sz: continue                                          # (along the window's own wall)
+                lo, hi = cx - sx / 2 - kit, cx + sx / 2 + kit
+                d0, d1 = (cz - sz / 2 - z) * into[1], (cz + sz / 2 - z) * into[1]
+            else:
+                if sz >= sx: continue
+                lo, hi = cz - sz / 2 - kit, cz + sz / 2 + kit
+                d0, d1 = (cx - sx / 2 - x) * into[0], (cx + sx / 2 - x) * into[0]
+            if max(d0, d1) < .1 or min(d0, d1) > kit + .4: continue
+            if lo < b + margin and hi > a - margin: bad.append((w, lo - margin, hi + margin, bx['n']))
+    return bad
+
+
+def window_fit():
+    """a frame that meets a cross wall shrinks round its opening (symmetric: the hatch is drawn centred on it) to clear it;
+    one that can't keep its plates (bay < 9.5) is a layout error: move it (WIN_SPEC)"""
+    moved = []
+    for w, lo, hi, n in window_clear():
+        a, b = w['bay']; u = w['pos'][0] if w['side'] in 'NS' else w['pos'][2]
+        half = min(u - a, b - u)
+        if hi <= u: half = min(half, u - hi)
+        elif lo >= u: half = min(half, lo - u)
+        else: half = 0
+        if 2 * half < 9.5: raise SystemExit('window %s: its frame meets %s and cannot shrink round its opening: move it in WIN_SPEC' % (w['name'], n))
+        w['bay'] = [round(u - half, 3), round(u + half, 3)]; moved.append('%s %.1f' % (w['name'], 2 * half))
+    return moved
+
+
 if __name__ == '__main__':
+    print('window frames shrunk clear of a cross wall', window_fit(), 'still clipping', len(window_clear()))
     HERE = os.path.dirname(os.path.abspath(__file__))
     # the preship gate's play volume (maps/Lab/preship.json zfight_zones): every zone box, a yawed one as its bounding box
     anc = []

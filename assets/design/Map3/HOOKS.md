@@ -67,7 +67,7 @@ Doors/viewports/boards/PAs/bridges/clamps/anchors/crane: the part CENTRE is the 
 | RodBayDoor | RodBayDoor | (80, -46, 435) | 0 | Opens=6, Width=24.0, Height=16 |
 | PA_RodBay | PA | (63.64, -26, 417.64) | 0 | Zone=6 |
 | VaultLift | VaultLift | (-105, -66, 435) | 0 | Top=-46.0, Bottom=-66.0, Width=10 |
-| VaultCellSpot | VaultCellSpot | (-114, -66, 410) | 0 |  |
+| VaultCellSpot | VaultCellSpot | (-117, -66, 420) | 38.7 |  |
 | ViewportE | Viewport | (-76.3, -36, 354) | 90 | Dir=E |
 | PowerSwitch | PowerSwitch | (-176.6, -46, 250.75) | 270 |  |
 | Bridge1 | Bridge | (28.284, -46, 382.284) | 45 | Id=1, Length=32.4, Width=8 |
@@ -215,7 +215,7 @@ out in the void. Floor point = the opening's centre on the wall's inner face; ya
 | Window_Cafe_2 | 4 | (144, -46, 290) | 0 |
 | Window_Server_1 | 5 | (68.929, -46, 496) | 180 |
 | Window_Server_2 | 5 | (130, -46, 488.5) | 270 |
-| Window_Quarters_1 | 8 | (-180, -46, 359.143) | 90 |
+| Window_Quarters_1 | 8 | (-180, -46, 346) | 90 |
 | Window_Quarters_2 | 8 | (-82, -46, 306.571) | 270 |
 | Window_VaultLift_1 | 8 | (-140, -46, 453.4) | 90 |
 | Window_Power_1 | 10 | (-180, -46, 277.75) | 90 |

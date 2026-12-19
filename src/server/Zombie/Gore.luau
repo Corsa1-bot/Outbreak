@@ -1,9 +1,7 @@
 -- Dismemberment: limbs soak up damage and come off where they're hit. Losing a leg makes a crawler.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
-local Surface = require(ReplicatedStorage.Shared.Modules.Surface)
 local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 local Ragdoll = require(ReplicatedStorage.Shared.Modules.Ragdoll)
 local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
@@ -15,10 +13,32 @@ local LEGS = { LeftUpperLeg = true, LeftLowerLeg = true, RightUpperLeg = true, R
 
 local SOFT = "rbxasset://textures/particles/smoke_main.dds"
 local rng = Random.new()
-local HANDBACK = 2.5 -- s a killer's client simulates the corpse / cut piece before the server takes it back
+local HANDBACK = 2.5 -- s a killer's client simulates the corpse before the server takes it back
 
 local Gore = {}
-Gore.lastGib = nil -- the piece the latest sever threw (main-slot melee flings it harder: Services/Combat)
+Gore.lastGib = nil -- the name of the piece the latest sever took off (main-slot melee: Services/Combat)
+Gore.heavy = false -- set round a Big melee swing's Damage.apply: the cut piece is thrown hard (Services/Combat)
+
+-- Anything that changes a zombie's assembly (a joint gone, a stump welded on) hands its root back to AUTOMATIC network
+-- ownership, and next to a player that means the player's client: the zombie stood still on every screen until
+-- Zombie/Mover took it back (user 2026-12-19: "the zombie freezes for a split second when shooting it"; measured: one
+-- client-owned spell per hit, ~19 frames each). Take it back at once, and again next frame (the reset lands when the
+-- assembly is rebuilt); Mover also checks every frame.
+local function claim(zombie: Model)
+	local root = zombie:FindFirstChild("HumanoidRootPart")
+	local hum = zombie:FindFirstChildOfClass("Humanoid")
+	if not (root and hum and hum.Health > 0) then
+		return
+	end
+	local function own()
+		if root.Parent and not root.Anchored and root:GetNetworkOwnershipAuto() then
+			pcall(root.SetNetworkOwner, root, nil)
+		end
+	end
+	own()
+	task.defer(own)
+end
+Gore.claim = claim
 
 -- which body piece a hit part belongs to ("Head", "LeftUpperArm", ...), or nil
 function Gore.piece(part: BasePart): string?
@@ -106,9 +126,13 @@ function Gore.loosen(motor: Motor6D)
 	motor:Destroy()
 end
 
--- owner = the player whose hit cut it: their client draws (and owns) the flying piece, picking up from its own instant
--- copy (World/Ragdolls)
-function Gore.sever(zombie: Model, pieceName: string, dir: Vector3, owner: Player?)
+-- A piece comes off. The server only takes it away (stump + bleed on the body); the flying piece is drawn by every
+-- client on its own (FX/BloodGibs) from the ZombieFX "Sever" event, cloned from that client's own view of the body the
+-- moment the event lands (it is fired BEFORE the parts go, on the reliable remote: same stream as the removal). The
+-- server used to throw the real parts: a server-simulated assembly that showed up on screens late and stood still for
+-- most of its first 0.8 s (measured 27-33 of 48 frames, 2026-12-19). The killer's instant copy (World/Ragdolls) keeps
+-- its own piece instead.
+function Gore.sever(zombie: Model, pieceName: string, dir: Vector3, _owner: Player?)
 	local piece = zombie:FindFirstChild(pieceName)
 	local joint = piece and jointOf(piece)
 	if not joint then
@@ -132,106 +156,43 @@ function Gore.sever(zombie: Model, pieceName: string, dir: Vector3, owner: Playe
 			end
 		end
 	end
-
-	joint:Destroy()
-	local gib = Instance.new("Model")
-	gib.Name = zombie.Name .. "_" .. pieceName
-	for _, p in chain do
-		for _, m in p:GetChildren() do
-			if m:IsA("Motor6D") then
-				Gore.loosen(m)
-			end
-		end
-		p.Parent = gib
-		p.CanCollide = true
-		p.CanQuery = false
-		p.Massless = false
-		p.CollisionGroup = "Gibs"
-	end
+	local accessories = {}
 	for _, acc in zombie:GetChildren() do
 		local handle = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
 		local weld = handle and handle:FindFirstChildWhichIsA("JointInstance")
 		if weld and (found[weld.Part0] or found[weld.Part1]) then
-			acc.Parent = gib
+			table.insert(accessories, acc)
 		end
 	end
-	gib.Parent = gibFolder()
 
-	stump(body, at, out, width)
-	stump(piece, at, -out, width)
-	bleed(body, at, out, 1)
-	bleed(piece, at, -out, 0.5)
-
-	pcall(piece.SetNetworkOwner, piece, nil)
-	Gore.lastGib = piece
-	local mass = piece.AssemblyMass
+	local heavy = Gore.heavy
 	local kick = dir * rng:NextNumber(18, 30) + Vector3.new(0, rng:NextNumber(12, 20), 0) + out * 8
-	piece:ApplyImpulse(kick * mass)
-	piece:ApplyAngularImpulse(rng:NextUnitVector() * mass * rng:NextNumber(4, 9))
-	task.delay(12, function()
-		gib:Destroy()
-	end)
-
-	Remotes.get("Gore"):FireAllClients({ zombie = zombie, part = body, pos = at, normal = out, limb = pieceName, severed = true })
-	if owner then
-		-- after the throw: the server's kick is in the piece's velocity when the owner's client takes it on
-		pcall(piece.SetNetworkOwner, piece, owner)
-		zombie:SetAttribute("GibOwner_" .. pieceName, owner.UserId)
-		task.delay(HANDBACK, function()
-			if piece.Parent then
-				pcall(piece.SetNetworkOwner, piece, nil) -- back to the server once it has flown (Gore.ragdoll)
-			end
-		end)
+	if heavy then
+		kick += dir * 45 + Vector3.new(0, 22, 0) -- a Big melee swing throws it off hard, away from the swing
 	end
+	local names = {}
+	for _, p in chain do
+		table.insert(names, p.Name)
+	end
+	Remotes.get("ZombieFX"):FireAllClients({
+		kind = "Sever", zombie = zombie, limb = pieceName, parts = names, part = body, pos = at, normal = out,
+		kick = kick, spin = rng:NextUnitVector() * rng:NextNumber(4, 9), heavy = heavy or nil,
+	})
+
+	joint:Destroy()
+	for _, acc in accessories do
+		acc:Destroy()
+	end
+	for _, p in chain do
+		p:Destroy()
+	end
+	stump(body, at, out, width)
+	bleed(body, at, out, 1)
+	Gore.lastGib = pieceName
+	claim(zombie)
 	if LEGS[pieceName] then
 		zombie:SetAttribute("Crawler", true)
 	end
-end
-
--- Snap the hit joint away from the shot, then let it settle back.
-local resting = {}
-local function flinch(motor: Motor6D?, dir: Vector3, strength: number)
-	if not motor or not motor.Part0 then
-		return
-	end
-	local base = resting[motor] or motor.C0
-	resting[motor] = base
-	local away = motor.Part0.CFrame:VectorToObjectSpace(dir)
-	local kick = CFrame.Angles(-away.Z * strength, rng:NextNumber(-0.25, 0.25), away.X * strength)
-	motor.C0 = base * kick
-	local back = TweenService:Create(motor, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { C0 = base })
-	back.Completed:Once(function()
-		if resting[motor] == base then
-			resting[motor] = nil
-		end
-	end)
-	back:Play()
-end
-
--- A dark wound patch where the bullet went in, so you can see a limb getting chewed up.
-local function wound(part: BasePart, pos: Vector3, dir: Vector3, progress: number)
-	-- `part` is a hit box; the wound goes on the body you see, or nowhere
-	local model = part:FindFirstAncestorOfClass("Model")
-	local at, normal, seen = Surface.body(model, pos, dir)
-	if not at or not seen then
-		return
-	end
-	pos, dir = at, -normal
-	if (part:GetAttribute("Wounds") or 0) >= (model:GetAttribute("Boss") and 14 or 4) then
-		return
-	end
-	part:SetAttribute("Wounds", (part:GetAttribute("Wounds") or 0) + 1)
-	local s = 0.22 + 0.25 * math.min(progress, 1)
-	local w = Instance.new("Part")
-	w.Name = "Wound"
-	w.Size = Vector3.new(s * rng:NextNumber(0.8, 1.3), s, 0.06)
-	w.CFrame = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi))
-	w.Color = rng:NextNumber() < 0.5 and Color3.fromRGB(72, 10, 9) or Color3.fromRGB(46, 5, 5)
-	w.Material = Enum.Material.SmoothPlastic
-	w.Reflectance = 0.15
-	w.CanCollide, w.CanQuery, w.CanTouch, w.Massless = false, false, false, true
-	w.Parent = part
-	weldTo(w, seen)
 end
 
 -- Armoured zombies: the helmet parts (named Helmet*) come off as one loose piece.
@@ -276,6 +237,7 @@ function Gore.knockHelmet(zombie: Model, dir: Vector3)
 	task.delay(10, function()
 		gib:Destroy()
 	end)
+	claim(zombie)
 end
 
 -- Takes off a random limb that's still attached (Splatter upgrade).
@@ -295,9 +257,8 @@ end
 -- the head only comes off on a kill. Returns true if this hit took the head off.
 function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolean, pos: Vector3, dir: Vector3, player: Player?, kind: string?): boolean
 	if zombie:GetAttribute("Boss") then
-		-- the boss keeps his limbs (his pose is animated as a whole); he just bleeds
-		Remotes.get("Gore"):FireAllClients({ zombie = zombie, part = part, pos = pos, normal = -dir, severed = false, progress = 0.7 })
-		wound(part, pos, dir, 0.7)
+		-- the boss keeps his limbs (his pose is animated as a whole); he just bleeds (the wound mark: FX/Blood)
+		Remotes.get("Gore"):FireAllClients({ zombie = zombie, part = part, pos = pos, normal = -dir, severed = false, progress = 0.7, wound = 0.7 })
 		return false
 	end
 	local pieceName = PIECE[part.Name]
@@ -314,24 +275,22 @@ function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolea
 			progress = math.max(progress, 1)
 		end
 	end
-	Remotes.get("Gore"):FireAllClients({
-		zombie = zombie, part = part, pos = pos, normal = -dir, limb = pieceName, severed = false, progress = progress,
-	})
-	if not piece then
-		flinch(jointOf(part), dir, 0.35)
-		wound(part, pos, dir, 0.4)
-		return false
-	end
-	local cut = killing or progress >= 1
+	local cut = piece ~= nil and (killing or progress >= 1)
 	if cut and pieceName == "Head" and zombie:GetAttribute("KeepHead") then
 		cut = false -- a melee blade is lodged in it (Services/Combat): it yanks free instead
 	end
+	-- blood, the wound mark and the flinch are drawn by the clients (FX/Blood, World/ZombieFlinch): the server used to weld a
+	-- wound part on and tween the joint's C0 here, and that weld handed the zombie to the shooter's client every hit.
+	-- by = the shooter: their client already flinched it the frame they fired (Combat/Gun)
+	Remotes.get("Gore"):FireAllClients({
+		zombie = zombie, part = part, pos = pos, normal = -dir, limb = pieceName, severed = false, by = player and player.UserId,
+		progress = progress, wound = if pieceName == "Head" then 0.3 elseif piece then progress else 0.4,
+		flinch = if cut then nil elseif not piece then 0.35 elseif pieceName == "Head" then 0.5 else 0.9,
+	})
 	if cut then
 		Gore.sever(zombie, pieceName, dir, killing and player or nil)
 		return pieceName == "Head"
 	end
-	flinch(jointOf(piece), dir, pieceName == "Head" and 0.5 or 0.9)
-	wound(part, pos, dir, pieceName == "Head" and 0.3 or progress)
 	return false
 end
 

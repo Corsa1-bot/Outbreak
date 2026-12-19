@@ -24,5 +24,6 @@
 - Vault stat multipliers round Mag / Pellets / Reserve to whole rounds (Reserve x1.25 showed "262.5").
 - Melee (kind "knife") gets head x Zombies.MeleeHeadMult; HitConfirm carries head = the server's zone call on every hit; UI/Hitmarker paints it red (Theme.Headshot).
 - Main-slot melee head hits stick-and-pull or dismember; slot-3 knives don't.
+- Hitreg (user 2026-12-19, "compromises for ping"): the server rarely refused a shot; what felt bad was the hitmarker / number waiting a round trip (330-370 ms at lag 0.15). Combat/HitPredict shows marker + number + flinch the frame you fire (Kill maths lower bound); UI/Hitmarker + FX/DamageNumbers listen to HitPredict, never HitConfirm; a refusal (HitReject, or no word in 1.5 s) takes the number back. The server judges vs Zombie/Rewind history (Fire carries GetServerTimeNow; window = max(ping, 2x uplink) + 0.1, cap 0.4 s, OBB pad 3) so anchored leaps/vaults count too. Studio GetNetworkPing ignores IncomingReplicationLag: stamp the send time.
 - Distant shots: FX/DistantShot crossfades from ~50 studs into a pooled low-passed + reverb copy, sound-speed delayed, to 400 studs (no licensed distant takes exist).
 - Mystery box TAKE: draw NOT YOURS for non-buyers, never a client Enabled toggle.

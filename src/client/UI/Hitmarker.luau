@@ -7,7 +7,7 @@ local TweenService = game:GetService("TweenService")
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local gui = require(script.Parent.Hud)
-local Net = require(script.Parent.Parent.Net)
+local HitPredict = require(script.Parent.Parent.Combat.HitPredict)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Settings = require(script.Parent.Parent.Settings)
 
@@ -73,17 +73,18 @@ local function deathSound(head: boolean)
 	end
 end
 
-Net.on("HitConfirm", function(info)
-	local kind = type(info) == "table" and info.kind or "hit"
-	local head = type(info) == "table" and info.head == true
+-- One marker (+ its ticks unless `quiet`: the predicted one already played them).
+local function mark(kind: string, head: boolean, object: boolean?, quiet: boolean?)
 	local kill = kind ~= "hit"
 	if Settings.get("HitSound") then
-		Sfx.play("HitTick")
-		if head then
-			Sfx.play("HeadTick")
-		elseif os.clock() - lastBody >= BODY_GAP and not (type(info) == "table" and info.object) then -- (a door is no body)
-			lastBody = os.clock()
-			Sfx.play("BodyHit")
+		if not quiet then
+			Sfx.play("HitTick")
+			if head then
+				Sfx.play("HeadTick")
+			elseif os.clock() - lastBody >= BODY_GAP and not object then -- (a door is no body)
+				lastBody = os.clock()
+				Sfx.play("BodyHit")
+			end
 		end
 		if kill then
 			deathSound(head)
@@ -119,6 +120,22 @@ Net.on("HitConfirm", function(info)
 			table.insert(fades, sf)
 		end
 	end
+end
+
+-- the frame you fire (Combat/HitPredict): a plain or head marker with its ticks, before the server's word
+HitPredict.shown:Connect(function(e)
+	mark("hit", e.head == true)
+end)
+
+-- the server's word (HitConfirm via HitPredict): a hit we already showed stays as it is; a kill, or a head hit we showed
+-- as a body hit, redraws it (no second tick); a hit we never predicted (area guns, melee) shows in full
+HitPredict.confirmed:Connect(function(info, p)
+	local kind = info.kind or "hit"
+	local head = info.head == true
+	if p and kind == "hit" and (p.head or not head) then
+		return -- (a body pellet of a shot we showed as a headshot never downgrades it)
+	end
+	mark(kind, head, info.object ~= nil, p ~= nil)
 end)
 
 return holder

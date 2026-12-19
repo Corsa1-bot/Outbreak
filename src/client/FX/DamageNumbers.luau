@@ -12,7 +12,7 @@ local RunService = game:GetService("RunService")
 local Theme = require(script.Parent.Parent.UI.Theme)
 local new = require(script.Parent.Parent.UI.New)
 local gui = require(script.Parent.Parent.UI.Hud)
-local Net = require(script.Parent.Parent.Net)
+local HitPredict = require(script.Parent.Parent.Combat.HitPredict)
 local Settings = require(script.Parent.Parent.Settings)
 
 local DamageNumbers = {}
@@ -145,15 +145,53 @@ function DamageNumbers.show(zombie, pos: Vector3, amount: number, head: boolean)
 	end
 end
 
-Net.on("HitConfirm", function(info)
-	if type(info) ~= "table" or typeof(info.pos) ~= "Vector3" or type(info.damage) ~= "number" or info.damage < 0.5 then
+-- Predicted (Combat/HitPredict): the number shows the frame you fire, from the client's own lower-bound maths; each
+-- server HitConfirm for those pellets then swaps its share for the server's real damage, a refused pellet takes its
+-- share back (the label hides at 0). Hits nobody predicted (area guns, melee, bosses) show the server's number.
+local function retext(e)
+	if e.p.use ~= e.use or not e.p.active then
+		return -- gone, or the pool label went to another number meanwhile
+	end
+	if e.amount < 0.5 then
+		e.p.active = false
+		e.p.label.Visible = false
+		live -= 1
 		return
 	end
-	if not Settings.get("Hitmarkers") then
+	e.p.label.Text = tostring(math.floor(e.amount + 0.5))
+end
+
+HitPredict.shown:Connect(function(e)
+	if type(e.damage) ~= "number" or e.damage < 0.5 or not Settings.get("Hitmarkers") then
+		return
+	end
+	local p, use = DamageNumbers.fly(e.pos, tostring(math.floor(e.damage + 0.5)), if e.head then STYLE.head else STYLE.body)
+	e.prediction.entry = { p = p, use = use, amount = e.damage }
+end)
+
+HitPredict.confirmed:Connect(function(info, pred)
+	if typeof(info.pos) ~= "Vector3" or type(info.damage) ~= "number" then
+		return
+	end
+	local entry = pred and pred.entry
+	if entry and pred.per then
+		entry.amount += info.damage - pred.per
+		retext(entry)
+		return
+	end
+	if info.damage < 0.5 or not Settings.get("Hitmarkers") then
 		return
 	end
 	local zombie = if typeof(info.zombie) == "Instance" then info.zombie else nil
 	DamageNumbers.show(zombie, info.pos, info.damage, info.head == true)
+end)
+
+HitPredict.rejected:Connect(function(pred)
+	local entry = pred.entry
+	if entry and pred.per then
+		entry.amount -= pred.per
+		retext(entry)
+	end
 end)
 
 return DamageNumbers

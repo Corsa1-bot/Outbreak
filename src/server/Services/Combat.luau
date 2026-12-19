@@ -9,6 +9,7 @@ local Survivors = require(script.Parent.Survivors)
 local Upgrades = require(script.Parent.Upgrades)
 local Damage = require(script.Parent.Parent.Zombie.Damage)
 local Gore = require(script.Parent.Parent.Zombie.Gore)
+local Rewind = require(script.Parent.Parent.Zombie.Rewind)
 local Blast = require(script.Parent.Blast)
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
@@ -310,7 +311,32 @@ local function shootableHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 	Shootables.damage(player, target, cfg.Damage * share * scale * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult"), hitPos)
 end
 
-local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
+-- Studio numbers (skill dawn-hit-bench): with workspace DevHit on, the workspace attr HitStats counts zombie hits taken /
+-- refused by reason and the biggest rewind used
+local hitStats = { ok = 0, aim = 0, far = 0, wall = 0, maxAgo = 0, maxMiss = 0 }
+local function hitStat(key: string, player: Player?, zombie: Model?, ago: number?, miss: number?)
+	hitStats[key] += 1
+	if ago then
+		hitStats.maxAgo = math.max(hitStats.maxAgo, ago)
+		hitStats.maxMiss = math.max(hitStats.maxMiss, miss or 0)
+	end
+	if key ~= "ok" and player and zombie then
+		-- the shooter's client already showed this hit (hitmarker, damage number): it takes them back (UI/Hitmarker)
+		Remotes.get("HitReject"):FireClient(player, { zombie = zombie, why = key })
+	end
+	if workspace:GetAttribute("DevHit") then
+		workspace:SetAttribute("HitStats", string.format("ok=%d aim=%d far=%d wall=%d maxAgo=%.2f maxMiss=%.2f",
+			hitStats.ok, hitStats.aim, hitStats.far, hitStats.wall, hitStats.maxAgo, hitStats.maxMiss))
+	end
+end
+
+-- How far off the hit part a client's hit point may land once the zombie is put back where the shooter saw it
+-- (Zombie/Rewind): the drawn pose isn't the server's (a swing tween, the clip's phase), so a little room; bosses pose on
+-- the clients (Modules/BossPose) and swing wide.
+local PAD, BOSS_PAD = 3, 8
+
+-- back = how far back the shooter saw the world (Rewind.window); nil = judged now + the old speed allowance
+local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale, back)
 	if typeof(hit) ~= "Instance" or typeof(hitPos) ~= "Vector3" or not hit:IsA("BasePart") then
 		return false
 	end
@@ -318,26 +344,29 @@ local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 		shootableHit(player, cfg, name, origin, dir, hit, hitPos, scale) -- the bunker door (Services/Shootables)
 		return false
 	end
+	local owner = Damage.zombieOf(hit)
 	local to = hitPos - origin
 	if to.Magnitude > cfg.Range or to.Magnitude < 0.01 or to.Unit:Dot(dir) < 0.97 then
 		ClientLog.reject(player, "aim")
+		hitStat("aim", player, owner)
 		return false
 	end
-	-- the shooter saw the zombie up to ~a round trip + the interpolation buffer ago: a running one has moved on since
-	-- (co-op desync 2026-12-03: hits on runners were thrown away on a laggy connection). Allow its speed x 0.35 s.
-	local moved = math.min(hit.AssemblyLinearVelocity.Magnitude * 0.35, 12)
-	local owner = Damage.zombieOf(hit)
-	if owner and owner:GetAttribute("Boss") ~= nil then
-		moved = 12 -- (he leaps anchored, velocity 0, and his limbs swing wide)
-	end
-	if (hit.Position - hitPos).Magnitude > hit.Size.Magnitude + 5 + moved then
+	-- the shooter saw the zombie a round trip + the interpolation buffer ago (co-op desync 2026-12-03: hits on runners were
+	-- thrown away on a laggy connection): judge the hit point against where its part stood back then (Zombie/Rewind)
+	local boss = owner and owner:GetAttribute("Boss") ~= nil
+	local root = owner and owner:FindFirstChild("HumanoidRootPart")
+	local miss, ago = Rewind.miss(hit, hitPos, back or Rewind.MAX, root)
+	if miss > (if boss then math.max(BOSS_PAD, hit.Size.Magnitude * 0.5) else PAD) then
 		ClientLog.reject(player, "hitFar")
+		hitStat("far", player, owner, ago, miss)
 		return false
 	end
 	if workspace:Raycast(origin, to * 0.97, mapParams()) then
 		ClientLog.reject(player, "wall")
+		hitStat("wall", player, owner)
 		return false
 	end
+	hitStat("ok", nil, nil, ago, miss)
 	local f = cfg.Falloff
 	local share = f and 1 - (1 - f[3]) * math.clamp((to.Magnitude - f[1]) / (f[2] - f[1]), 0, 1) or 1
 	local damage = cfg.Damage * share * scale * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult")
@@ -454,7 +483,7 @@ end
 -- shots = { {dir, hit?, hitPos?, hit2?, hitPos2?, hit3?, hitPos3?, ...}, ... }: one entry per pellet; hitN = the
 -- zombies the bullet carried on into (Penetration guns: up to Penetration more, each x PenDamage again).
 -- Area guns (Projectile / Chain / Cone) send one entry {dir, hit?, hitPos?}; the server decides who is hit.
-local function onFire(player, name, origin, shots)
+local function onFire(player, name, origin, shots, sentAt)
 	local cfg = gun(name) and Gunsmith.cfg(player, name) -- (attachments: range / falloff)
 	if not cfg or typeof(origin) ~= "Vector3" or type(shots) ~= "table" or #shots < 1 or #shots > (cfg.Pellets or 1) then
 		ClientLog.reject(player, "badShot")
@@ -526,6 +555,7 @@ local function onFire(player, name, origin, shots)
 		toOthers(player, { shooter = player, gun = name, origin = origin, ends = ends, area = area and true or nil })
 	end
 	local scale = mag == 1 and Upgrades.stat(player, "LastRoundMult") or 1
+	local back = Rewind.window(player, sentAt) -- (sentAt = the client's GetServerTimeNow() as it fired: Combat/Gun)
 	if cfg.Projectile or cfg.Chain or cfg.Cone then
 		local s = shots[1]
 		local dir = type(s) == "table" and s[1]
@@ -550,7 +580,7 @@ local function onFire(player, name, origin, shots)
 			local function land(): boolean
 				local z = typeof(hit) == "Instance" and Damage.zombieOf(hit)
 				local hum = z and z:FindFirstChildOfClass("Humanoid")
-				return hum ~= nil and hum.Health > 0 and bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
+				return hum ~= nil and hum.Health > 0 and bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale, back)
 			end
 			local piece = typeof(hit) == "Instance" and Shootables.of(hit)
 			local struck = not piece and land()
@@ -575,7 +605,7 @@ local function onFire(player, name, origin, shots)
 		local dir = type(s) == "table" and s[1]
 		if typeof(dir) == "Vector3" and dir.Magnitude > 0.5 then
 			dir = dir.Unit
-			local first = bulletHit(player, cfg, name, origin, dir, s[2], s[3], scale)
+			local first = bulletHit(player, cfg, name, origin, dir, s[2], s[3], scale, back)
 			if not first and typeof(s[3]) == "Vector3" and typeof(s[2]) == "Instance" and not s[2]:IsDescendantOf(workspace.Zombies) then
 				ElementPerks.ricochet(player, name, origin, dir, s[3], cfg.Range) -- (Vault Cell tier II Ricochet)
 			end
@@ -594,7 +624,7 @@ local function onFire(player, name, origin, shots)
 				seen[z] = true
 				prevDist = d
 				mult *= cfg.PenDamage or 1
-				if not bulletHit(player, cfg, name, origin, dir, h, hp, mult) then
+				if not bulletHit(player, cfg, name, origin, dir, h, hp, mult, back) then
 					break
 				end
 			end
@@ -773,9 +803,11 @@ local function onMelee(player, name, hits, move)
 						zombie:SetAttribute("KeepHead", true)
 					end
 					Gore.lastGib = nil
+					Gore.heavy = big and not boss -- a piece this swing cuts off is thrown hard (the clients draw it: FX/BloodGibs)
 					-- heavy melees keep up with late rounds: at least OneShot x a normal zombie's max health a hit
 					local dealt = bladeDamage(player, name, cfg, zombie, hum, damage, m and m.Mult or 1, pos)
 					Damage.apply(player, hit, dealt, "knife", pos, dir, Kill.knock(cfg, big), Elements.armour(player, name))
+					Gore.heavy = false
 					zombie:SetAttribute("KeepHead", nil)
 					local killed = hum.Health <= 0
 					bladeLanded(player, name, cfg, zombie, hum, dealt, dir, root, piece == "Head", seen)
@@ -786,15 +818,15 @@ local function onMelee(player, name, hits, move)
 					elseif big and not boss then
 						local gib = Gore.lastGib
 						if not gib and not killed and piece and piece:match("Arm$") and math.random() < 0.5 then
-							Gore.sever(zombie, piece, dir) -- a heavy blow takes the arm off a live one
+							Gore.heavy = true -- a heavy blow takes the arm off a live one, thrown off hard
+							Gore.sever(zombie, piece, dir)
+							Gore.heavy = false
 							gib = Gore.lastGib
 						end
-						if gib and gib.Parent then
-							-- thrown off hard, away from the swing
-							gib:ApplyImpulse((dir * 45 + Vector3.new(0, 22, 0)) * gib.AssemblyMass)
+						if gib then
 							Remotes.get("Knife"):FireClient(player, { kind = "Sever", pos = pos, head = piece == "Head" })
 						end
-					elseif not boss and Gore.lastGib and Gore.lastGib.Parent then
+					elseif not boss and Gore.lastGib then
 						-- a killing cut took something off anyway (Gore): the player still hears and feels it
 						Remotes.get("Knife"):FireClient(player, { kind = "Sever", pos = pos, head = piece == "Head" })
 					end
@@ -934,6 +966,7 @@ local function onDowned(player)
 end
 
 function Combat.start()
+	Rewind.start()
 	Remotes.get("Fire").OnServerEvent:Connect(onFire)
 	Remotes.get("Knife").OnServerEvent:Connect(onKnife)
 	Remotes.get("Reload").OnServerEvent:Connect(onReload)

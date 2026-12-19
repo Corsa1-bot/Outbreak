@@ -91,7 +91,9 @@ end
 local function goal(): ({ string }, string)
 	local _, kind = carried()
 	local c = kind and CARRY[kind]
-	if c and (kind ~= "Keycard" or state:GetAttribute("LiftPower")) then
+	-- (the rod's crane is behind the Rod Bay door: while that is shut the shared goal marks its panel first)
+	local bayShut = state:GetAttribute("Door_RodBayDoor") == "sealed" or state:GetAttribute("Door_RodBayDoor") == "ready"
+	if c and (kind ~= "Keycard" or state:GetAttribute("LiftPower")) and (kind ~= "Rod" or not bayShut) then
 		return { c.goal }, c.text
 	end
 	local list = {}

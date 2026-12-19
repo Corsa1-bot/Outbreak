@@ -28,14 +28,18 @@ local P = {
 local LEGS = {
 	{ "spawn", "airlock" }, { "airlock", "obsbay" }, { "obsbay", "c1" }, { "c1", "u1" }, { "u1", "c2" }, { "c2", "land" }, { "land", "wing" },
 	{ "c1", "hub" }, { "wing", "rig" }, { "wing", "wingW" }, { "wingW", "cafeStair" }, { "cafeStair", "cafe" }, { "cafe", "kitchen" },
-	{ "cafe", "srvHall" }, { "srvHall", "server" }, { "server", "t3" }, { "server", "catwalk" }, { "server", "rodBay" }, { "rodBay", "ring0" },
-	{ "ring0", "collar" }, { "ring0", "ring0S" }, { "ring0S", "bridge3" }, { "ring0", "corePit" }, { "ring0S", "foot18" }, { "foot18", "ring18" }, { "ring18", "ring36" },
-	{ "ring36", "lever18" }, { "server", "vlink" }, { "vlink", "vliftW" }, { "vliftW", "vliftN" }, { "vliftN", "carTop" }, { "vliftN", "pit" },
+	{ "cafe", "srvHall" }, { "srvHall", "server" }, { "server", "t3" }, { "server", "catFoot" }, { "catFoot", "catwalk" }, { "server", "rodBay" }, { "rodBay", "ring0" },
+	{ "ring0", "collar" }, { "ring0", "ring0S" }, { "ring0S", "bridge3" }, { "ring0", "corePit" }, { "ring0S", "foot18" }, { "foot18", "ring18" }, { "ring18", "foot36" }, { "foot36", "ring36" },
+	{ "ring36", "lever18" }, { "server", "vlink" }, { "vlink", "vliftW" }, { "vliftW", "vliftN" }, { "vliftN", "carTop" },
 	{ "pit", "carFoot" }, { "pit", "vcell" }, { "vliftW", "vliftS" }, { "vliftS", "quarters" }, { "quarters", "canteen" }, { "quarters", "bunks" },
-	{ "bunks", "shower" }, { "quarters", "hallA" }, { "hallA", "hub" }, { "hub", "power" }, { "power", "lever" }, { "power", "powerN" }, { "powerN", "hallA" },
+	{ "bunks", "shower" }, { "quarters", "hallA" }, { "hallA", "hub" }, { "hallA", "power" }, { "power", "lever" }, { "power", "powerN" }, { "powerN", "hallA" },
 	{ "server", "tower" }, { "tower", "towerLo" }, { "towerLo", "towerMid" }, { "towerMid", "towerHi" }, { "towerHi", "towerTop" }, { "towerTop", "p1" }, { "p1", "obs" }, { "obs", "lift" },
 }
 local level = workspace.Map.Level1
+-- (legs that go by a flight run via its foot: the 3x length rule below measures each leg against its straight line)
+P.catFoot = Vector3.new(-26, F, 449)
+local f36 = level.Structure.LabShell:FindFirstChild("Core_Flight36E_L1", true) :: BasePart? -- (L1 = its landing on ring 18: L0 is the top)
+P.foot36 = if f36 then f36.Position + Vector3.new(0, 0.4, 0) else P.ring18
 local off = {}
 for _, d in level.Structure:GetDescendants() do
 	if d:IsA("BasePart") and d.CanCollide and (d.Name == "Seal" or d:FindFirstAncestor("Shutter")) then
@@ -49,7 +53,7 @@ local fails, out = 0, {}
 local wlist = level:FindFirstChild("Windows") and level.Windows:GetChildren() or {}
 for _, w in wlist do
 	P[w.Name] = w.Inside.Position - Vector3.new(0, 3, 0)
-	table.insert(LEGS, { w.Name, "spawn" })
+	table.insert(LEGS, { w.Name, "spawn", reach = true }) -- (reachability: a window's way to the spawn is long by design)
 	local face = CFrame.lookAt(w.Inside.Position, w.Outside.Position)
 	local op = OverlapParams.new()
 	op.FilterType = Enum.RaycastFilterType.Exclude
@@ -77,11 +81,88 @@ for _, leg in LEGS do
 	if good and #wps > 0 and (wps[#wps].Position - (b - Vector3.new(0, 3, 0))).Magnitude > 6 then
 		good = false
 	end
-	if not good then
+	-- a path that exists but runs the long way round is a fail too (map3 pass 2 N1: the cafe stair's navmesh had a hole and
+	-- wingW -> cafeStair "succeeded" at 888 studs round the whole map): over 3x the straight distance
+	local straight = (b - a).Magnitude
+	local long = good and not leg.reach and len > 3 * math.max(straight, 8)
+	if not good or long then
 		fails += 1
 	end
-	table.insert(out, ("ROUTE %s %s -> %s (%d wp, %.0f)"):format(good and "ok" or "FAIL", leg[1], leg[2], #wps, len))
+	table.insert(out, ("ROUTE %s %s -> %s (%d wp, %.0f, straight %.0f)"):format(if long then "FAIL(long)" elseif good then "ok" else "FAIL", leg[1], leg[2], #wps, len, straight))
 	task.wait()
+end
+-- every flight (the shell's stair treads, Layout kind stair, grouped by name): the agent climbs it foot -> top in under 2x
+-- the straight distance (each flight on its own: a hole in one stair's navmesh shows here even when a detour exists)
+do
+	local groups = {}
+	for _, p in level.Structure.LabShell:GetDescendants() do
+		local g = p:IsA("BasePart") and p:GetAttribute("Kind") == "stair" and string.match(p.Name, "^(.+)_T%d+$")
+		if g then
+			groups[g] = groups[g] or {}
+			table.insert(groups[g], p)
+		end
+	end
+	for g, list in groups do
+		if #list < 4 then
+			continue
+		end
+		local function top(p: BasePart): number
+			return p.Position.Y + p.Size.Y / 2
+		end
+		table.sort(list, function(x, y)
+			return top(x) < top(y)
+		end)
+		local lo, hi = list[1], list[#list]
+		local dir = (hi.Position - lo.Position) * Vector3.new(1, 0, 1)
+		dir = dir.Unit
+		local a = Vector3.new(lo.Position.X, top(lo), lo.Position.Z) - dir * 3.5 + Vector3.new(0, 3, 0)
+		local b = Vector3.new(hi.Position.X, top(hi), hi.Position.Z) + dir * 3.5 + Vector3.new(0, 3, 0)
+		local path = PathfindingService:CreatePath({ AgentRadius = 1.8, AgentHeight = 5.5, AgentCanJump = false, WaypointSpacing = 4 })
+		pcall(function()
+			path:ComputeAsync(a, b)
+		end)
+		local wps = path.Status == Enum.PathStatus.Success and path:GetWaypoints() or {}
+		local len = 0
+		for i = 2, #wps do
+			len += (wps[i].Position - wps[i - 1].Position).Magnitude
+		end
+		local straight = (b - a).Magnitude
+		local good = #wps > 0 and (wps[#wps].Position - (b - Vector3.new(0, 3, 0))).Magnitude < 6 and len < 2 * straight
+		if not good then
+			fails += 1
+		end
+		table.insert(out, ("STAIR %s %s foot -> top (%d wp, %.0f, straight %.0f)"):format(if good then "ok" else "FAIL", g, #wps, len, straight))
+		task.wait()
+	end
+end
+-- (map3 published review) no way into the pit but the lift (the back stair is gone), and the power station only through
+-- the staff side: from the hub it is two doors and a long walk (a direct door would make it ~40)
+do
+	local path = PathfindingService:CreatePath({ AgentRadius = 1.8, AgentHeight = 5.5, AgentCanJump = false, WaypointSpacing = 4 })
+	pcall(function()
+		path:ComputeAsync(P.vliftN + Vector3.new(0, 3, 0), P.pit + Vector3.new(0, 3, 0))
+	end)
+	local wps = path.Status == Enum.PathStatus.Success and path:GetWaypoints() or {}
+	if #wps > 0 and (wps[#wps].Position - P.pit).Magnitude < 6 then
+		fails += 1
+		table.insert(out, "ROUTE FAIL the pit is walkable from the deck (the lift must be the only way)")
+	else
+		table.insert(out, "ROUTE ok no walk into the pit (lift only)")
+	end
+	local p2 = PathfindingService:CreatePath({ AgentRadius = 1.8, AgentHeight = 5.5, AgentCanJump = false, WaypointSpacing = 4 })
+	pcall(function()
+		p2:ComputeAsync(P.hub + Vector3.new(0, 3, 0), P.power + Vector3.new(0, 3, 0))
+	end)
+	local w2 = p2.Status == Enum.PathStatus.Success and p2:GetWaypoints() or {}
+	local len = 0
+	for i = 2, #w2 do
+		len += (w2[i].Position - w2[i - 1].Position).Magnitude
+	end
+	local okLen = len > 90
+	if not okLen then
+		fails += 1
+	end
+	table.insert(out, ("ROUTE %s hub -> power is the long way (%.0f, needs > 90)"):format(if okLen then "ok" else "FAIL", len))
 end
 for d in off do
 	d.CanCollide = true

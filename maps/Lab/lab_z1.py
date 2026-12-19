@@ -542,7 +542,7 @@ def bay():
     a.b((1.6, 1.0, 1.4), (dx + 3.1, dy, zm + 2.0), IR(.26), .04); a.t([(dx + 3.9, dy, zm + 2.0), (dx + 4.6, dy + .4, zm + 2.0), (XR + 8.0, TOP - .2, zm + 2.2)], .06, IR(.3), 5)
     for x, z, st in ((-5.0, ZB1 + 6.0, 'ok'), (1.5, ZB1 + 12.0, 'broken'), (-5.0, ZA0 - 6.0, 'hang'), (12.0, ZA0 - 5.0, 'ok')): pendant(a, x, TOP - 7.6, z, rng, st)
     catwalk(P, 'W', rng); catwalk(P, 'E', rng); hoist(P, rng)
-    a.b((XL - XR + 2.4, .6, ZA0 - ZB1), (0, F - .3, zm), pc(.36))                                                          # floor: poured bays, one patched, a drain
+    a.b((XL - XR + 2.4, .6, ZA0 - ZB1), (0, F - .34, zm), pc(.36))   # (top F - .04: under the poured bays' F + .03, the gate's zfight)                                                          # floor: poured bays, one patched, a drain
     for i in range(4):
         for j in range(2):
             x0 = XR + i * 12.0; z0 = ZB1 + j * (ZA0 - ZB1) / 2
@@ -774,34 +774,76 @@ def obs():
     NW = 5
     for i in range(1, NW): nw.b((.5, y1 - y0, .6), (x0 + i * (x1 - x0) / NW, (y0 + y1) / 2, -.1), ST(.38))
     for i in range(NW):
-        u0, u1 = x0 + i * (x1 - x0) / NW + .25, x0 + (i + 1) * (x1 - x0) / NW - .25
-        if i != 3: nw.b((u1 - u0, y1 - y0, .1), ((u0 + u1) / 2, (y0 + y1) / 2, .45), GL(.62, i))
+        # each pane fills its opening and tucks .1 into the frame / mullion channel, mid-depth in the frame (z .05-.15: no
+        # face on a frame face). Map3 round 3: "the glass on the windows by spawn isnt on properly some gaps in the sides"
+        # (the panes stopped .25 short of the outer frame and sat behind it, coplanar with the shell's glass)
+        u0 = x0 - .1 if i == 0 else x0 + i * (x1 - x0) / NW + .15
+        u1 = x1 + .1 if i == NW - 1 else x0 + (i + 1) * (x1 - x0) / NW - .15
+        ya, yb = y0 - .1, y1 + .1
+        if i != 3: nw.b((u1 - u0, yb - ya, .1), ((u0 + u1) / 2, (ya + yb) / 2, .1), GL(.62, i))
         else:                                                                                                              # one pane cracked through, a shard left in the frame
-            hx(nw, [(u0, y0, .45), (u1, y0, .45), (u0, y0 + 3.2, .45), (u1, y0 + 1.6, .45), (u0, y0, .5), (u1, y0, .5), (u0, y0 + 3.2, .5)], GL(.62, i))
-            hx(nw, [(u0, y1, .45), (u0 + 2.2, y1, .45), (u0, y1 - 2.6, .45), (u0, y1, .5), (u0 + 2.2, y1, .5)], GL(.62, i))
+            hx(nw, [(u0, ya, .05), (u1, ya, .05), (u0, ya + 3.3, .05), (u1, ya + 1.7, .05), (u0, ya, .15), (u1, ya, .15), (u0, ya + 3.3, .15)], GL(.62, i))
+            hx(nw, [(u0, yb, .05), (u0 + 2.2, yb, .05), (u0, yb - 2.7, .05), (u0, yb, .15), (u0 + 2.2, yb, .15)], GL(.62, i))
         for y in (y0 + .2, y1 - .2): nw.b((u1 - u0, .12, .12), ((u0 + u1) / 2, y, .3), DK(.06))
     nw.b((x1 - x0 + 2.6, 2.0, 2.0), ((x0 + x1) / 2, y1 + 1.6, -1.0), ST(.28), .06)                                           # shutter box + slats part down + guides
     for k in range(5): nw.b((x1 - x0 + .2, .5, .12), ((x0 + x1) / 2, y1 - .1 - k * .52, -1.6), ST(.3 + (k % 2) * .03))
     for s in (-1, 1): nw.b((.3, y1 - y0 + 2.0, .4), (s * (x1 - x0 + .6) / 2, (y0 + y1) / 2 + 1.0, -1.6), ST(.4))
-    c = At(P, 0, F, ZE - .2, 0); cw = x1 - x0 - 4.0                                                                        # the console
-    hx(c, [(x, y, -d) for x in (-cw / 2, cw / 2) for y, d in ((0, .2), (0, 2.6), (2.5, 2.8), (3.3, 1.7), (3.3, .2))], ST(.3))
-    for i in range(int(cw / 2.1)):
-        u = -cw / 2 + 1.1 + i * 2.1
-        if i % 3 == 1: dial(At(P, u, F + 2.95, ZE - .2 - 2.25, 0), 0, 0, 0, .32, rng, ST(.5))
+    # the observation console (map3 round 3: "in spawn room these controls need way more work"): a plinth + kick recess, a
+    # panelled body with louvred service doors, a sloped work top with a rubber lip, a low instrument riser under the
+    # window (dead CRT screens, button banks, gauges, red lamps), keyboards, log sheets, a clipboard, a mug, a handset on
+    # its cord, two swivel chairs pushed back. Local: x along the wall, y up from the floor, -z out into the room.
+    c = At(P, 0, F, ZE - .2, 0); cw = x1 - x0 - 4.0; nm = int(cw / 2.1); mw = cw / nm
+    c.b((cw - .6, .32, 1.9), (0, .16, -1.15), DK(.08))                                                                    # plinth (the kick recess in front)
+    c.b((cw, 2.25, 2.25), (0, 1.445, -1.325), ST(.3), .03)                                                                # the body
+    hx(c, [(x, y, -d) for x in (-cw / 2 - .1, cw / 2 + .1) for y, d in ((2.55, 2.72), (2.69, 2.72), (2.95, 1.28), (2.81, 1.28))], ST(.36))   # the sloped top
+    c.b((cw + .2, .16, .12), (0, 2.6, -2.76), DK(.06))                                                                    # rubber lip
+    hx(c, [(x, y, -d) for x in (-cw / 2, cw / 2) for y, d in ((2.8, .2), (2.8, 1.32), (3.86, .92), (3.86, .2))], ST(.27))  # the riser
+    sl = math.radians(21); ny, nz = math.sin(sl), -math.cos(sl)                                                           # riser face normal (y, z)
+    def rf(u, t, out):                                                                                                   # a point on the riser face
+        y = 2.8 + t * 1.06; z = -(1.32 - t * .4)
+        return (u, y + ny * out, z + nz * out)
+    for i in range(nm):
+        u = -cw / 2 + mw * (i + .5)
+        c.b((mw - .25, 1.75, .06), (u, 1.42, -2.49), ST(.34))                                                             # a service door, proud of the body
+        for k in range(4): c.b((mw * .5, .06, .05), (u, .75 + k * .16, -2.53), DK(.06))                                    # its louvres
+        c.b((.08, .35, .08), (u + mw / 2 - .35, 1.7, -2.55), ST(.55))                                                     # its pull
+        kind = ('screen', 'buttons', 'gauges', 'buttons', 'screen', 'switches')[(i + 1) % 6]
+        if kind == 'screen':
+            c.b((1.6, .82, .1), rf(u, .5, .06), ST(.22), .03, (-21, 0, 0)); c.b((1.3, .6, .03), rf(u, .5, .12), GL(.12, i), 0, (-21, 0, 0))
+        elif kind == 'buttons':
+            c.b((1.7, .8, .05), rf(u, .5, .03), DK(.1), 0, (-21, 0, 0))
+            for r_ in range(3):
+                for q in range(6):
+                    sh = RD(.8) if (i + q + r_) % 7 == 0 else HZ(.6) if (q + r_) % 5 == 0 else LT(.7) if r_ == 0 else ST(.5)
+                    c.c(.07, .06, rf(u - .62 + q * .25, .25 + r_ * .25, .08), sh, 8, (69, 0, 0))
+        elif kind == 'gauges':
+            for q in range(3):
+                x_, y_, z_ = rf(u - .55 + q * .55, .5, .02); dial(At(P, 0, F, ZE - .2, 0), x_, y_, z_, .22, rng, ST(.5))
         else:
-            c.b((1.3, .1, .8), (u, 3.33, -1.1), DK(.08))
-            for q in range(4): c.c(.09, .08, (u - .45 + q * .3, 3.42, -1.0), (RD(.8) if (i + q) % 5 == 0 else ST(.5)), 8)
-            if i % 4 == 0: c.b((.5, .6, .06), (u, 3.7, -.5), DK(.05), 0, (-15, 0, 0)); c.b((.6, .7, .04), (u, 3.7, -.47), ST(.4), 0, (-15, 0, 0))
-    for k in range(4): c.b((.9, .05, 1.2), (-9 + k * 5.4 + rng.uniform(-.5, .5), 3.36, -.9), LT(.82), 0, (0, rng.uniform(-30, 30), 0))
+            c.b((1.7, .8, .05), rf(u, .5, .03), ST(.4), 0, (-21, 0, 0))
+            for q in range(5): c.b((.06, .22, .06), rf(u - .6 + q * .3, .5, .14), ST(.6), 0, (-40 + (q % 2) * 40, 0, 0))
+        if i % 4 == 1: c.c(.1, .08, rf(u + .78, .85, .06), RD(.85), 10, (69, 0, 0))                                      # a red status lamp
+        if i % 2 == 0:                                                                                                   # a keyboard on the top
+            c.b((1.3, .08, .5), (u, 2.82, -2.0), DK(.08), 0, (12, 0, 0))
+            for q in range(3): c.b((1.15, .03, .1), (u, 2.87 - q * .02, -1.88 - q * .12), LT(.55), 0, (12, 0, 0))
+    for k in range(5): c.b((.85, .02, 1.15), (-cw / 2 + 2.6 + k * 6.3 + rng.uniform(-.6, .6), 2.84, -1.75), LT(.82, k), 0, (12, rng.uniform(-35, 35), 0))   # log sheets
+    c.b((.9, .05, 1.25), (5.2, 2.86, -1.7), CV(.35), 0, (12, 18, 0)); c.b((.5, .06, .12), (5.1, 2.89, -1.2), ST(.6), 0, (12, 18, 0))   # clipboard
+    c.c(.16, .34, (-7.6, 3.0, -1.6), LT(.7), 12); c.c(.12, .02, (-7.6, 3.17, -1.6), DK(.05), 12)                            # a mug
+    c.b((.25, .2, .95), (11.2, 2.92, -1.5), DK(.1), .04, (12, 0, 0)); c.t([(11.2, 2.9, -1.0), (11.0, 2.2, -2.9), (11.4, 1.0, -3.0)], .03, DK(.06), 5)   # handset + cord
     for k in range(3): c.t([(-cw / 2 + 2 + k * 6, 0, -2.4), (-cw / 2 + 2.3 + k * 6, 0.05, -3.4), (-cw / 2 + 3.4 + k * 6, .05, -3.9)], .07, WIRE[k](), 5)
+    for cx, dz, yw in ((-5.5, 4.2, 25), (6.5, 4.6, -40)):                                                                # two swivel chairs, pushed back
+        ch = At(P, cx, F, ZE - .2 - dz, yw)
+        for k in range(5):
+            t = math.radians(k * 72); ch.b((.9, .09, .12), (math.cos(t) * .45, .18, math.sin(t) * .45), DK(.08), 0, (0, -k * 72, 0)); ch.c(.09, .14, (math.cos(t) * .88, .08, math.sin(t) * .88), DK(.05), 8, (90, 0, 0))
+        ch.c(.07, 1.1, (0, .75, 0), ST(.55), 8); ch.c(.15, .3, (0, .5, 0), DK(.1), 8)
+        ch.b((1.5, .28, 1.4), (0, 1.42, 0), CV(.22), .1); ch.b((1.4, .08, 1.3), (0, 1.27, 0), DK(.08))
+        ch.b((1.4, 1.55, .22), (0, 2.45, .78), CV(.22), .1, (-8, 0, 0)); ch.b((.12, .9, .12), (0, 1.8, .74), ST(.5))
+        for e in (-1, 1): ch.b((.12, .5, .12), (e * .72, 1.75, .2), ST(.5)); ch.b((.18, .1, .8), (e * .72, 2.0, .1), DK(.1))
     dw = wall(P, 'W', XR)                                                                                                    # the decon door (zone 2)
     for u_ in (d0 - .4, d1 + .4): dw.b((.8, D2H + .6, .6), (u_, F + (D2H + .6) / 2, -.3), IR(.22), .05); stripes(dw, u_ - .38, u_ + .38, F + .3, F + D2H + .2, .6, .64)
     dw.b((d1 - d0 + 1.6, 1.0, .6), ((d0 + d1) / 2, F + D2H + .5, -.3), IR(.22)); stripes(dw, d0 - .7, d1 + .7, F + D2H + .1, F + D2H + .9, .6, .64)
-    for s in (-1, 1):
-        uc = (d0 + d1) / 2 + s * (d1 - d0) / 4; dw.b(((d1 - d0) / 2 - .04, D2H - .1, .4), (uc, F + (D2H - .1) / 2, 0), LT(.6, s + 3), .04)
-        dw.b((.6, 3.4, .1), (uc - s * .7, F + 7.6, -.22), GL(.45)); dw.b((.9, 3.7, .08), (uc - s * .7, F + 7.6, -.2), ST(.4))
-        dw.b((.12, 1.0, .14), (uc - s * 1.4, F + 4.4, -.25), ST(.58))
-        for k in range(3): dw.b(((d1 - d0) / 2 - .5, .08, .06), (uc, F + 1.0 + k * .35, -.22), ST(.4))
+    # (no door leaves baked here: the buy door's own shutter is the door. Map3 published review: "the first door stays there
+    # when opened" - a modelled double door stood in the opening and never moved)
     panel(dw, d1 + 1.9, F + 4.8, rng, 'keypad')
     lamp(dw, (d0 + d1) / 2, F + D2H + 1.6, RD(.85))
     NXc, NZc = int((XL - XR) / 3.0), int((z1 - z0) / 3.0); zc0 = z0 + ((z1 - z0) - NZc * 3.0) / 2
@@ -813,14 +855,14 @@ def obs():
             xa, za = XR + i * 3.0, zc0 + j * 3.0
             if (i, j) in gone: continue
             if (i, j) in ((9, 1), (4, 5)): a.b((2.9, .08, 2.9), (xa + 1.5, LOW - 1.3, za + 1.5), LT(.42), 0, (36, 0, 8)); continue
-            a.b((2.9, .08, 2.9), (xa + 1.5, LOW + .1, za + 1.5), LT(.44 + rng.uniform(-.07, .05), i * 9 + j))
+            a.b((2.9, .08, 2.9), (xa + 1.5, LOW + .08, za + 1.5), LT(.44 + rng.uniform(-.07, .05), i * 9 + j))   # (tops .02 under the grid's)
     for i, j in gone:                                                                                                      # above the holes: the slab, cables and a duct down
         xa, za = XR + i * 3.0 + 1.5, zc0 + j * 3.0 + 1.5
         for q in range(3): a.t([(xa - .8 + q * .8, LOW + 3, za), (xa - .4 + q * .9, LOW - 1.5 - q * 1.2, za + .4), (xa - .2 + q * .7, LOW - 2.4 - q * 1.6, za + .2)], .07, WIRE[q](), 5)
     a.b((XL - XR, 1.6, 2.4), (0, LOW + 2.6, (z0 + z1) / 2), ST(.3))
     for z in (z0 + 5.0, z1 - 5.0):
         for x in (-12.0, 12.0): a.b((1.4, .3, 3.6), (x, LOW - .16, z), ST(.36)); a.b((1.2, .05, 3.3), (x, LOW - .32, z), GL(.42))
-    a.b((XL - XR + 2.4, .6, z1 - z0), (0, F - .3, (z0 + z1) / 2), pc(.34)); a.b((XL - XR + 2.4, 1.0, z1 - z0 + 1.2), (0, TOP + .5, (z0 + z1) / 2), pc(.2))
+    a.b((XL - XR + 2.4, .6, z1 - z0), (0, F - .34, (z0 + z1) / 2), pc(.34)); a.b((XL - XR + 2.4, 1.0, z1 - z0 + 1.2), (0, TOP + .5, (z0 + z1) / 2), pc(.2))
     for i in range(int((XL - XR) / 6.0)): a.b((6.0 - .06, .1, z1 - z0 - .06), (XR + 3.0 + i * 6.0, F - .02, (z0 + z1) / 2), LT(.36 + (i % 2) * .03, i))   # epoxy floor in bays
     tx, tz = 13.0, ZW1 + 10.0                                                                                               # the smashed specimen tank
     a.add(at(lathe([(0, 0), (2.9, 0), (2.9, .7), (2.5, .9), (2.5, 1.5), (0, 1.5)], 22), (tx, F, tz)), ST(.34), True)

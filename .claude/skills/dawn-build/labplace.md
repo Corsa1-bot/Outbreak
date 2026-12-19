@@ -48,3 +48,19 @@
 12. New set pieces while no cloud-place Studio is free (no mesh uploads): build them from Parts in `Build/LabRework`
    (render-only unless solid()), reuse an already uploaded model by InsertService:LoadAsset in Edit into
    ServerStorage.LabExtra (Map 1's hazmat suits). Generated Luau tables stay < 200k chars (a Studio Source cap): compact lua().
+13. Scans after every Lab rebuild (map3 round 3; Edit, each `loadstring(HttpGet tools/review/<x>.luau)()`, run in a task.spawn
+   + poll a _G string): lab_sky (rays to sky/void, kit seams filtered), lab_props (prop OBB overlaps/floating), lab_signs
+   (signs per zone), lab_doorleaf (no closed leaf in a bought opening), lab_drops, lab_routes, sweep. Then the dump zfight
+   (step 11) and `python maps/Lab/lab_z1_colliders.py` (kit H furniture -> Build/LabZ1Colliders, rerun after a kit H change).
+   lab_layout prints "coplanar shell faces stepped back N": the pass that keeps shell faces off each other's planes.
+   Play walk test for colliders: hum:MoveTo into a desk/crate/chair and log where the root stops.
+14. Map-wide fixes (map3 pass 1): a review finding is fixed as a RULE in Build/LabFit (runs last in BuildLab.dress: devices
+   behind furniture/stairs go, furniture fit to walls, one collider per furniture model, lamps .3 off walls, bare shell faces
+   clad, coplanar own faces .05 proud/behind) or in the generator (lab_layout trims/shifts, lab_dress variants), never a
+   spot patch. Its one-line report is the before/after number. The dump gate counts same-colour pairs
+   (preship.json `zfight_same_colour`); classify the hits shell / own / kit (`Module__Module_Cn` = LabDress kit) before
+   fixing. Kit exports run zfight.nudge per job before split (bw_dress_export.py, KIT=H|L|M|N), re-upload, new ids.
+15. Pass 2 additions: new dressing that is not kit placement goes in Build/LabFinish (runs before LabFit, so fit / colliders /
+   clad / snap cover it; add its name to LabFit furniture() + MapCull's Lab list). LabFit snap (last) slides wall-backed
+   furniture off pilasters onto the BUILT kit face (cuts a pilaster to a stub if no spot is clear). Every flight gets a
+   hidden `_Ramp` through its noses in CollisionGroup NavRamp (navmesh only); lab_routes STAIR lines must all be ok.

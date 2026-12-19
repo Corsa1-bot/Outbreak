@@ -2,8 +2,6 @@
 -- World/LabGuide; the lift ending: World/LabEnding). Only when ReplicatedStorage.Lab attr On (Level1 Map = "Lab").
 --   news (remote "Lab"): toasts / banners + chimes for every step, the per-player "needs" notes;
 --   lying items (Level1.LabItems) turn + hum (World/PickupSpin; outlines: World/ItemGlow);
---   CONTAINMENT boards: a SurfaceGui on every Board hook (Level1.LabHooks, Kind "Board"): CONTAINMENT n%, a bar,
---     RESTRAINTS n/6 (attrs Containment / Restraints), cold cyan -> amber -> red as it falls;
 --   the heartbeat: a sub-bass lub-dub (Config/Sounds LowHeart) at attr Bpm, louder by round; a spike at the backup
 --     switchover (SwitchAt); STOPS after round 24 (HeartStopAt) for Config.Heart.Silence s; round 25 opens on one beat
 --     at full volume;
@@ -19,7 +17,6 @@ local Config = require(ReplicatedStorage.Shared.Config.Lab)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Notice = require(script.Parent.Parent.UI.Notice)
 local VaultBanner = require(script.Parent.Parent.UI.VaultBanner)
-local Theme = require(script.Parent.Parent.UI.Theme)
 local new = require(script.Parent.Parent.UI.New)
 local Net = require(script.Parent.Parent.Net)
 local PickupSpin = require(script.Parent.PickupSpin)
@@ -27,7 +24,6 @@ local PickupSpin = require(script.Parent.PickupSpin)
 local player = Players.LocalPlayer
 local RED = Color3.fromRGB(198, 36, 32)
 local CYAN = Color3.fromRGB(150, 236, 255)
-local AMBER = Color3.fromRGB(255, 176, 84)
 
 local Lab = {}
 local state: Folder
@@ -77,7 +73,7 @@ local function onNews(data)
 		Notice.toast(("UPLOAD %d/3 COMPLETE"):format(data.n or 0), false)
 		Sfx.play("KeyPickup")
 	elseif k == "Ring" then
-		banner("UPLOAD COMPLETE", "THE BLAST DOOR OPENS", "THE EAST LONG HALL CLOSES THE RING")
+		banner("UPLOAD COMPLETE", "ALL THREE UPLOADS IN", "THE REACTOR ROD IS NEXT")
 	elseif k == "RodOpen" then
 		Notice.toast("THE ROD BAY IS OPEN", false)
 	elseif k == "Lower" then
@@ -104,54 +100,8 @@ local function onNews(data)
 	end
 end
 
--- ---------------------------------------------------------------- the containment boards
-local boards = {}
-
-local function boardColor(pct: number): Color3
-	if pct >= 60 then
-		return CYAN
-	elseif pct >= 25 then
-		return AMBER
-	end
-	return RED
-end
-
-local function makeBoard(hook: BasePart)
-	local gui = new("SurfaceGui", {
-		Name = "LabBoard", Adornee = hook, Face = Enum.NormalId.Front, LightInfluence = 0, Brightness = 1.6,
-		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 40, AlwaysOnTop = false, ResetOnSpawn = false,
-		ZOffset = 1, Parent = player:WaitForChild("PlayerGui"),
-	})
-	local bg = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 12, 16), BackgroundTransparency = 0.1, BorderSizePixel = 0, Parent = gui })
-	local function line(y: number, h: number, font: Font): TextLabel
-		return new("TextLabel", {
-			BackgroundTransparency = 1, Position = UDim2.fromScale(0.06, y), Size = UDim2.fromScale(0.88, h), TextScaled = true,
-			FontFace = font, TextColor3 = CYAN, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = bg,
-		})
-	end
-	local title = line(0.06, 0.16, Theme.Body)
-	title.Text = "CONTAINMENT"
-	local pct = line(0.22, 0.38, Theme.Font)
-	local track = new("Frame", { Position = UDim2.fromScale(0.06, 0.64), Size = UDim2.fromScale(0.88, 0.07), BackgroundColor3 = Color3.fromRGB(30, 38, 44), BorderSizePixel = 0, Parent = bg })
-	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, BackgroundColor3 = CYAN, Parent = track })
-	local rest = line(0.76, 0.16, Theme.Body)
-	table.insert(boards, { gui = gui, pct = pct, fill = fill, rest = rest, title = title })
-end
-
-local function drawBoards()
-	local c = state:GetAttribute("Containment") or 100
-	local r = state:GetAttribute("Restraints") or Config.ClampCount
-	local col = boardColor(c)
-	for _, b in boards do
-		b.pct.Text = ("%d%%"):format(c)
-		b.pct.TextColor3 = col
-		b.title.TextColor3 = col
-		b.fill.Size = UDim2.fromScale(math.clamp(c / 100, 0, 1), 1)
-		b.fill.BackgroundColor3 = col
-		b.rest.Text = ("RESTRAINTS %d/%d"):format(r, Config.ClampCount)
-		b.rest.TextColor3 = if r < Config.ClampCount then RED else col
-	end
-end
+-- (the CONTAINMENT / RESTRAINTS wall boards are gone: the user, Map 3 published review, "this weird text shown across the
+-- map, remove this". Containment + restraints stay on the server + radio / HUD.)
 
 -- ---------------------------------------------------------------- the heartbeat
 local function beat(vol: number)
@@ -296,28 +246,29 @@ function Lab.start()
 			PickupSpin.watch(items)
 		end
 	end)
-	task.spawn(function()
-		local hooks = level:WaitForChild("LabHooks", 30)
-		if not hooks then
+	state:GetAttributeChangedSignal("BreachAt"):Connect(onBreach)
+	-- the Vault Cell lift's HOIST BRAKES (Services/LabLift): a clunk at each brake thrown, a hiss as they clamp back on
+	local CollectionService = game:GetService("CollectionService")
+	local seenBrake = {}
+	local function brake(m: Instance)
+		if seenBrake[m] then -- (MapCull parks + returns the zone: the tag fires again)
 			return
 		end
-		local made = {}
-		local function add(h: Instance)
-			if h:IsA("BasePart") and h:GetAttribute("Kind") == "Board" and not made[h] then
-				made[h] = true
-				makeBoard(h)
-				drawBoards()
+		seenBrake[m] = true
+		local at = m:FindFirstChild("Housing")
+		m:GetAttributeChangedSignal("Thrown"):Connect(function()
+			if m:GetAttribute("Thrown") then
+				Sfx.play("BreakerClunk", at and at.Position)
 			end
-		end
-		for _, h in hooks:GetDescendants() do
-			add(h)
-		end
-		hooks.DescendantAdded:Connect(add) -- (streamed in late)
-		drawBoards()
-	end)
-	state:GetAttributeChangedSignal("Containment"):Connect(drawBoards)
-	state:GetAttributeChangedSignal("Restraints"):Connect(drawBoards)
-	state:GetAttributeChangedSignal("BreachAt"):Connect(onBreach)
+		end)
+		m:GetAttributeChangedSignal("ResetAt"):Connect(function()
+			Sfx.play("GasHiss", at and at.Position)
+		end)
+	end
+	for _, m in CollectionService:GetTagged("LabLiftBrake") do
+		brake(m)
+	end
+	CollectionService:GetInstanceAddedSignal("LabLiftBrake"):Connect(brake)
 	collectLights()
 	applyPower()
 	-- lights that stream in later join their group on the next sweep

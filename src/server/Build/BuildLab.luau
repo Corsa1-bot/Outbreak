@@ -77,6 +77,19 @@ local function folder(name: string, parent: Instance): Folder
 	return f :: Folder
 end
 
+-- "NavRamp": collides with nothing (players, zombies, shots and the gate casts meet the real treads) but still bakes into
+-- the navmesh (Studio 2026-12-19: CanCollide off = NoPath, a no-collide group = the path). Services/Physics registers it too.
+local function navRamp(): string
+	local PS = game:GetService("PhysicsService")
+	if not PS:IsCollisionGroupRegistered("NavRamp") then
+		PS:RegisterCollisionGroup("NavRamp")
+	end
+	for _, g in PS:GetRegisteredCollisionGroups() do
+		PS:CollisionGroupSetCollidable("NavRamp", g.name, false)
+	end
+	return "NavRamp"
+end
+
 -- the shell: one Model per room (its walls, floors, roofs, stairs, glass), each box a Part
 local function shell(structure: Instance): (Model, number)
 	local root = Instance.new("Model")
@@ -91,6 +104,9 @@ local function shell(structure: Instance): (Model, number)
 			rooms[b.room] = m
 		end
 		local cf, size = frame(b.c, b.yaw), vec(b.s)
+		if b.pitch then
+			cf *= CFrame.Angles(math.rad(b.pitch), 0, 0)
+		end
 		local p = part(b.n, nil, size, cf)
 		if b.shape == "cyl" then -- a disc: the layout gives (thickness, dia, dia); Roblox cylinders run along X
 			p.Shape = Enum.PartType.Cylinder
@@ -100,11 +116,23 @@ local function shell(structure: Instance): (Model, number)
 		if b.k == "glass" then
 			p.Material, p.Color, p.Transparency, p.Reflectance = Enum.Material.SmoothPlastic, GLASS, 0.74, 0.16
 			p.CastShadow = false
+			if b.n == "Ante_WinGlass" then -- (the spawn window: kit H's panes are the glass; this stays the collider only, else
+				p.Transparency = 1 --  two glass layers fought: map3 round 3)
+			end
 		else
 			p.Material = (Enum.Material :: any)[b.m]
 			p.Color = Color3.fromRGB(b.col[1], b.col[2], b.col[3])
 		end
 		p.CanCollide = b.cc ~= false
+		if b.k == "ramp" then -- a flight's walk surface through its noses: hidden, the navmesh's (map3 pass 2 N1)
+			p.Transparency, p.CastShadow, p.CollisionGroup = 1, false, navRamp() -- (bodies + casts meet the treads)
+		end
+		-- the antechamber's shell walls + ceilings are kit H's colliders only: its backing covers every face of them, and the
+		-- two coplanar skins flickered (map3 round 3: "the vault room roof", "wall textures flicker"). lab_sky proves no gap.
+		-- (the floor too: kit H's slabs + the airlock grate cover it, and the grate sat on its plane: 409 sq z-fight)
+		if b.room == "Ante" and (b.k == "wall" or b.k == "ceil" or b.n == "Ante_Floor") and b.n ~= "Ante_Vault" and b.n ~= "Ante_LeafA" then
+			p.Transparency, p.CastShadow = 1, false
+		end
 		p.Parent = m
 		if i % 400 == 0 then
 			task.wait()
@@ -144,7 +172,10 @@ local function shutter(target: Model, cf: CFrame, w: number, h: number)
 	local sh = (h - 0.4) / n
 	for i = 1, n do
 		local y = 0.4 + (i - 0.5) * sh
-		part("Slat" .. i, leaf, Vector3.new(w + 0.6, sh - 0.06, 0.32), cf * CFrame.new(0, y, 0), {
+		-- (alternate slats sit .07 apart in depth: rolled up they fold into the head over each other, and two slats on one
+		-- plane flickered - map3 round 3 "part glitch at the door frames")
+		local dz = if i % 2 == 0 then 0.035 else -0.035
+		part("Slat" .. i, leaf, Vector3.new(w + 0.6 - (i % 2) * 0.04, sh - 0.06, 0.32 - (i % 2) * 0.03), cf * CFrame.new(0, y, dz), {
 			Material = Enum.Material.DiamondPlate, Color = SHUTTER:Lerp(Color3.new(0, 0, 0), (i % 3) * 0.04), CanCollide = false,
 		})
 	end
@@ -152,12 +183,58 @@ local function shutter(target: Model, cf: CFrame, w: number, h: number)
 	leaf.Parent = target
 end
 
+-- the staff side's doors (map3 published review: "staff quarters needs new doors as it blends with power station"): a
+-- painted swing pair (Unlocks "Swing": each leaf turns on its hinge = its pivot, SwingDir +1 / -1, into the zone it opens).
+-- Per leaf: a sage-painted slab with a steel edge, a wired-glass vision panel in a bead, a push plate, a kick plate.
+local PAINT, BEAD, WIRE = Color3.fromRGB(118, 134, 122), Color3.fromRGB(84, 92, 88), Color3.fromRGB(40, 42, 44)
+local function swingPair(target: Model, cf: CFrame, w: number, h: number)
+	local lw, lh, t = w / 2 - 0.06, h - 0.12, 0.35
+	for _, side in { -1, 1 } do -- -1: the hinge on the left (local -X), the leaf runs +X
+		local leaf = Instance.new("Model")
+		leaf.Name = "Leaf" .. (if side < 0 then "L" else "R")
+		leaf:SetAttribute("Open", "Swing")
+		leaf:SetAttribute("SwingDir", -side)
+		leaf:SetAttribute("SwingAngle", 96)
+		local hinge = cf * CFrame.new(side * w / 2, 0, 0)
+		local function at(u: number, y: number, z: number): CFrame -- u from the hinge along the leaf
+			return hinge * CFrame.new(-side * u, y, z)
+		end
+		local props = { Material = Enum.Material.SmoothPlastic, Color = PAINT, CanCollide = false }
+		part("Slab", leaf, Vector3.new(lw, lh, t), at(lw / 2 + 0.03, 0.06 + lh / 2, 0), props)
+		part("Edge", leaf, Vector3.new(0.12, lh, t + 0.04), at(lw - 0.03, 0.06 + lh / 2, 0), { Material = Enum.Material.Metal, Color = BEAD, CanCollide = false })
+		local gx, gy = lw * 0.5, 0.06 + lh * 0.66
+		for _, f in { -1, 1 } do
+			local face = f * (t / 2 + 0.02)
+			part("Kick", leaf, Vector3.new(lw - 0.3, 0.9, 0.04), at(lw / 2 + 0.03, 0.55, face), { Material = Enum.Material.Metal, Color = Color3.fromRGB(150, 154, 156), CanCollide = false })
+			for _, e in { { 0, 1.75, 1.55, 0.14 }, { 0, -1.75, 1.55, 0.14 }, { 0.71, 0, 0.14, 3.64 }, { -0.71, 0, 0.14, 3.64 } } do
+				part("Bead", leaf, Vector3.new(e[3], e[4], 0.06), at(gx + e[1], gy + e[2], face), { Material = Enum.Material.SmoothPlastic, Color = BEAD, CanCollide = false })
+			end
+			if f < 0 then -- the push plate on the side it swings away from (the buyer's side reads PUSH)
+				part("PushPlate", leaf, Vector3.new(0.5, 1.6, 0.04), at(lw - 0.55, 4.4, -face), { Material = Enum.Material.Metal, Color = Color3.fromRGB(170, 174, 176), CanCollide = false })
+			end
+		end
+		part("Glass", leaf, Vector3.new(1.3, 3.4, 0.08), at(gx, gy, 0), { Material = Enum.Material.SmoothPlastic, Color = GLASS, Transparency = 0.45, CanCollide = false, CastShadow = false })
+		for k = -2, 2 do -- the wire mesh in it
+			part("Wire", leaf, Vector3.new(1.28, 0.03, 0.1), at(gx, gy + k * 0.62, 0), { Color = WIRE, CanCollide = false, CastShadow = false })
+		end
+		for k = -1, 1 do
+			part("Wire", leaf, Vector3.new(0.03, 3.38, 0.1), at(gx + k * 0.4, gy, 0), { Color = WIRE, CanCollide = false, CastShadow = false })
+		end
+		leaf.WorldPivot = hinge
+		leaf.Parent = target
+	end
+end
+
 local function doors(structure: Instance, buyables: Instance): number
 	for _, d in Layout.Doors do
 		local cf = frame(d.pos, d.yaw)
 		local target = Instance.new("Model")
 		target.Name = d.name
-		shutter(target, cf, d.w, d.h)
+		if d.style == "swing" then
+			swingPair(target, cf, d.w, d.h)
+		else
+			shutter(target, cf, d.w, d.h)
+		end
 		part("Seal", target, Vector3.new(d.w, d.h, 1), cf + Vector3.new(0, d.h / 2, 0), { Transparency = 1, CanQuery = false })
 		target:SetAttribute("Kind", d.kind)
 		target:SetAttribute("Cost", d.cost)
@@ -303,7 +380,7 @@ local function windows(level: Instance): number
 			for k, v in extra or {} do
 				props[k] = v
 			end
-			return part(name, look, size, face * CFrame.new(x, y, z), props)
+			return part(name, look, size, face * CFrame.new(x, y, z + 0.05), props) -- (.05 off the wall face: never on a crossing wall's end, pass 2 Z14)
 		end
 		-- the bay frame (as deep as the kit's WallLo frame) + kick plate + top rail
 		for s = -1, 1, 2 do
@@ -326,8 +403,8 @@ local function windows(level: Instance): number
 					if i % 2 == 0 then Color3.fromRGB(176, 140, 46) else Color3.fromRGB(40, 40, 38), Enum.Material.SmoothPlastic)
 			end
 		end
-		p("Sill", Vector3.new(2 * W_HALF + 1.2, 0.6, 1.1), 0, W_SILL - 0.3, 0.45, WFRAME)
-		p("Head", Vector3.new(2 * W_HALF + 1.2, 0.6, 1.1), 0, W_TOP + 0.3, 0.45, WFRAME)
+		p("Sill", Vector3.new(2 * W_HALF + 1.28, 0.6, 1.1), 0, W_SILL - 0.26, 0.45, WFRAME) -- (.04 over the shell's cut: no shared plane)
+		p("Head", Vector3.new(2 * W_HALF + 1.28, 0.6, 1.1), 0, W_TOP + 0.26, 0.45, WFRAME)
 		-- bolts on the sill + head ends
 		for _, b in { { -1, W_SILL - 0.3 }, { 1, W_SILL - 0.3 }, { -1, W_TOP + 0.3 }, { 1, W_TOP + 0.3 } } do
 			local bolt = p("Bolt", Vector3.new(0.12, 0.3, 0.3), b[1] * (W_HALF + 0.3), b[2], 1.05, WFRAME, Enum.Material.Metal,
@@ -344,7 +421,7 @@ local function windows(level: Instance): number
 		planks.Parent = m
 		for i = 1, 6 do
 			local y = W_SILL + 0.6 + (i - 1) * ((W_TOP - W_SILL - 1.2) / 5)
-			local home = face * CFrame.new(0, y, 0.35) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-4, 4)))
+			local home = face * CFrame.new(0, y, 0.35 + (i % 2) * 0.05) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-4, 4))) -- (tilted neighbours cross: never one plane)
 			local pl = part("Plank" .. i, planks, Vector3.new(6.0, 0.85, 0.3), home, {
 				Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(132 + rng:NextInteger(-12, 12), 104, 74), CanCollide = false,
 			})
@@ -503,7 +580,7 @@ function Build.build(opts: { keepDress: boolean? }?): string
 end
 
 -- the Vault Antechamber (LabZ1's kit H) into the Lab: LabZ1.apply, then its stand-in wing goes (the Specimen Wing is
--- the real one here). imported = InsertService:LoadAsset(116746085835762) in Edit.
+-- the real one here). imported = InsertService:LoadAsset(113398254720919) in Edit.
 function Build.antechamber(imported: Instance?): string
 	local level = workspace.Map.Level1
 	if imported then
@@ -697,6 +774,8 @@ function Build.dress(): string
 	local polish = require((Here :: any).LabPolish:Clone()).apply(level, Layout, DressLayout) -- stairs, lift gate, cracks, services, fixtures
 	polish ..= ", " .. require((Here :: any).LabRework:Clone()).apply(level, Layout) -- doors + signs + stripes, power, quarters, vault lift, suits
 	polish ..= ", " .. require((Here :: any).LabExtras:Clone()).apply(level, Layout) -- YOU ARE HERE boards, canteen + staff landmarks, door lights
+	polish ..= ", " .. require((Here :: any).LabFinish:Clone()).apply(level, Layout) -- pass 2: deck lamps, the Rod Bay, the Observatory, glazing
+	polish ..= ", " .. require((Here :: any).LabFit:Clone()).apply(level, Layout) -- map-wide rules last: furniture fit, colliders, devices, bare walls, coplanar faces
 	local miss = {}
 	for k in missing do
 		table.insert(miss, k)
@@ -706,7 +785,7 @@ function Build.dress(): string
 end
 
 -- load + assemble the kits (Edit): Build.kits()
-Build.KIT_IDS = { L = 122849151958468, M = 76864965665476, N = 128321597935042 } -- assets/ids.md
+Build.KIT_IDS = { L = 81868556678449, M = 113667487674250, N = 73634722658038 } -- assets/ids.md
 function Build.kits(): string
 	local InsertService = game:GetService("InsertService")
 	local Remodel = require((Here :: any).Remodel)

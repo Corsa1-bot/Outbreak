@@ -743,6 +743,7 @@ if run('facing'):
 if run('zfight') and CFG.get('zfight'):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import zfight as ZF
+    ZF.SAME = bool(CFG.get('zfight_same_colour'))
     OB2I = {ob.name: it for it in INST for ob in it.objs}
     ZSRC = ZF.collect([ob for it in INST for ob in it.objs])
     skip_zf = rx(CFG.get('zfight_skip'))

@@ -401,6 +401,9 @@ local function build()
 	G.under = light(G.underHost, Color3.fromRGB(255, 140, 60), 55, 2.5, "SpotLight")
 	G.under.Angle, G.under.Face = 60, Enum.NormalId.Front
 	G.rim.Enabled, G.under.Enabled = false, false
+	G.backHost = host(CFrame.new(G.C))
+	G.back = light(G.backHost, Color3.fromRGB(140, 195, 225), 22, 0.9)
+	G.back.Enabled = false
 	-- the map's column glass (transparent parts round the column), pushed toward clear while held
 	G.glass = {}
 	local l1 = level1()
@@ -1218,14 +1221,24 @@ local function update(dt: number)
 	-- ---- the reveal's boss light (born): a cool rim from above/behind (away from the camera) + an amber underlight from
 	-- the pit, so the dark wet body reads as volume, not flat grey; veins pulse on a fast agitated beat
 	local lit = bornEyes and phase ~= "dead"
-	G.rim.Enabled, G.under.Enabled = lit, lit
-	if lit then
+	-- (map3 pass 2 V3, lead's call: held, it read as a lumpy dark glitch through the viewports) a faint cold rim from
+	-- above + behind, away from the camera, and a soft cold backlight inside the column on its far side: a lit specimen
+	-- silhouette, still dark
+	local heldRim = not bornEyes and phase ~= "dead"
+	G.rim.Enabled, G.under.Enabled = lit or heldRim, lit
+	G.back.Enabled = heldRim
+	if lit or heldRim then
 		local chest = w.Chest.Position
 		local cam = workspace.CurrentCamera.CFrame.Position
 		local away = flat(chest - cam)
 		away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
 		local rimAt = chest + Vector3.new(0, 26, 0) + away * 22
 		G.rimHost.CFrame = CFrame.lookAt(rimAt, chest)
+		G.rim.Brightness, G.rim.Shadows = if lit then 9 else 1.3 + 0.5 * beatPulse, lit
+		G.rim.Color = if lit then Color3.fromRGB(170, 215, 255) else Color3.fromRGB(150, 200, 230)
+		G.backHost.CFrame = CFrame.new(Vector3.new(G.C.X, chest.Y - 4, G.C.Z) + away * (G.colR - 3))
+	end
+	if lit then
 		local underAt = Vector3.new(chest.X, math.max(G.C.Y + 2, chest.Y - 30), chest.Z) - away * 10
 		G.underHost.CFrame = CFrame.lookAt(underAt, chest + Vector3.new(0, 8, 0))
 		local beat = (0.5 + 0.5 * math.sin(t * math.pi * 2 * 1.25)) ^ 10

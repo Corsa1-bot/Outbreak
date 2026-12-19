@@ -63,7 +63,7 @@ local function rod(name: string, parent: Instance, a: Vector3, b: Vector3, d: nu
 end
 
 -- ===================================================================================================== the catwalk stairs
-local function stair(root: Instance, shell: Instance?, name: string, list: { any })
+local function stair(root: Instance, shell: Instance?, name: string, list: { any }, doors: { any }?)
 	table.sort(list, function(a, b)
 		return a.c[3] < b.c[3]
 	end)
@@ -119,13 +119,27 @@ local function stair(root: Instance, shell: Instance?, name: string, list: { any
 	local L = (zb - za) / math.cos(ang)
 	local zs = z0 + (F - under(z0)) / k -- where the bottom edge meets the floor
 	local H = under(zb) - F
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = { shell :: Instance }
 	for _, side in { -1, 1 } do
 		local xw = if side < 0 then x0 - 0.12 else x1 + 0.12
+		-- a side against a wall: its stringer, cladding + rail come from stairWalls (here they were inside the wall)
+		local zc = (z0 + z1) / 2
+		local walled = false
+		for _, p in (if shell then workspace:GetPartBoundsInBox(CFrame.new(xw + side * 0.3, nose(zc) + 3, zc), Vector3.new(0.3, 1, 2), op) else {}) do
+			if not string.find(p.Name, "Flight") then
+				walled = true
+			end
+		end
+		if walled then
+			continue
+		end
 		local c = Vector3.new(xw, centre((za + zb) / 2), (za + zb) / 2)
 		local cf = CFrame.lookAt(c, c + dir)
 		part("StringerWeb", m, Vector3.new(0.18, D, L), cf, CHANNEL)
 		for _, e in { -1, 1 } do
-			part("StringerFlange", m, Vector3.new(0.5, 0.12, L), cf * CFrame.new(side * 0.2, e * (D / 2 - 0.06), 0), CHANNEL)
+			part("StringerFlange", m, Vector3.new(0.5, 0.12, L - 0.1), cf * CFrame.new(side * 0.2, e * (D / 2 - 0.01), 0), CHANNEL) -- (.05 past the web: never its top plane, pass 1)
 		end
 		part("FootShoe", m, Vector3.new(0.7, 0.14, 1.2), CFrame.new(xw + side * 0.1, F + 0.07, z0 + 0.1), DARK)
 		local wedge = Instance.new("WedgePart")
@@ -147,6 +161,18 @@ local function stair(root: Instance, shell: Instance?, name: string, list: { any
 		local xp = xw + side * 0.18
 		local np = 8
 		local pa, pb = z0 + 0.4, zb - 0.25
+		-- a side that a door opens off (the cafe stair's top: Door_Cafe) stops short of its jamb (map3 published review:
+		-- the handrail ran across the cafe doorway; tools/review/lab_doorleaf)
+		for _, d in doors or {} do
+			local across = math.abs(math.sin(math.rad(d.yaw))) > 0.7 -- (the opening's plane runs along z)
+			if across and math.abs(d.pos[1] - xw) < 2.5 then
+				local lo, hi = d.pos[3] - d.w / 2, d.pos[3] + d.w / 2
+				if hi > pa and lo < pb then
+					pb = math.min(pb, lo - 0.4)
+					np = math.max(3, math.floor(8 * (pb - pa) / (zb - 0.25 - pa)))
+				end
+			end
+		end
 		for i = 0, np - 1 do
 			local zp = pa + (pb - pa) * i / (np - 1)
 			local yb = nose(zp) + 0.35
@@ -154,7 +180,8 @@ local function stair(root: Instance, shell: Instance?, name: string, list: { any
 			part("PostFoot", m, Vector3.new(0.34, 0.1, 0.34), CFrame.new(xp, yb + 0.05, zp), DARK)
 		end
 		local function railAt(h: number): (Vector3, Vector3)
-			return Vector3.new(xp, nose(pa - 0.12) + 0.35 + h, pa - 0.12), Vector3.new(xp, nose(zb) + 0.35 + h, zb)
+			local e = math.min(zb, pb + 0.25)
+			return Vector3.new(xp, nose(pa - 0.12) + 0.35 + h, pa - 0.12), Vector3.new(xp, nose(e) + 0.35 + h, e)
 		end
 		local ra, rb = railAt(3.15)
 		rod("Handrail", m, ra, rb, 0.22, HAZ, SMOOTH)
@@ -163,10 +190,10 @@ local function stair(root: Instance, shell: Instance?, name: string, list: { any
 	end
 	-- the back plate under the catwalk (the space under it is open)
 	local hb = tops[n] - 0.8 - F
-	part("BackPlate", m, Vector3.new(x1 - x0 + 0.5, hb, 0.08), CFrame.new(xm, F + hb / 2, z1 + 0.05), Color3.fromRGB(44, 47, 52))
+	part("BackPlate", m, Vector3.new(x1 - x0 + 0.5, hb, 0.08), CFrame.new(xm, F + hb / 2, z1 + 0.1), Color3.fromRGB(44, 47, 52))
 	for i = 1, 2 do
 		local x = x0 + (x1 - x0) * i / 3
-		part("BackRib", m, Vector3.new(0.26, hb, 0.1), CFrame.new(x, F + hb / 2, z1 + 0.13), CHANNEL)
+		part("BackRib", m, Vector3.new(0.26, hb, 0.1), CFrame.new(x, F + hb / 2, z1 + 0.2), CHANNEL)
 	end
 end
 
@@ -184,8 +211,155 @@ local function stairs(level: Instance, root: Instance, Layout): number
 	local n = 0
 	for name, list in groups do
 		if #list >= 2 then
-			stair(root, shell, name, list)
+			stair(root, shell, name, list, Layout.Doors)
 			n += 1
+		end
+	end
+	return n
+end
+
+-- ===================================================================================================== stair walls
+-- map3 round 3 ("the stair side-wall dressing intersects the flights", "cafe stair full rework"): a flight between two
+-- walls gets, on each wall: a steel stringer channel on the wall (its top .35 over the noses), a diamond-plate wainscot
+-- with a steel dado cap parallel to the flight, framed lab panels stepping up from the cap to STAIR_UP over the flight's
+-- top (where lab_dress's kit bays start) or the ceiling, and a wall-bracketed yellow handrail. A door in the wall: every
+-- run passes under its sill or stops .4 short of its jamb (the cafe's door at the top).
+local STAIR_UP = 4.5 -- (lab_dress STAIR_UP: the kit bays start this far over the flight's top)
+local function stairWalls(level: Instance, root: Instance, Layout): number
+	local shell = level.Structure:FindFirstChild("LabShell")
+	if not shell then
+		return 0
+	end
+	local groups = {}
+	for _, b in Layout.Boxes do
+		local name = string.match(b.n, "^(CafeStair_Flight)_T%d+$") or string.match(b.n, "^(DeconStair_Flight)_T%d+$")
+		if name then
+			groups[name] = groups[name] or {}
+			table.insert(groups[name], b)
+		end
+	end
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = { shell }
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { shell }
+	local INFILL, FRAMEC = Color3.fromRGB(78, 82, 80), Color3.fromRGB(56, 60, 62)
+	local n = 0
+	for name, list in groups do
+		table.sort(list, function(a, b)
+			return a.c[3] < b.c[3]
+		end)
+		local m = model(name .. "_Walls", root)
+		local x0, x1 = list[1].c[1] - list[1].s[1] / 2, list[1].c[1] + list[1].s[1] / 2
+		local sz, st, szz, szt, cnt, top = 0, 0, 0, 0, #list, -math.huge
+		for _, b in list do
+			local z, t = b.c[3], b.c[2] + b.s[2] / 2
+			sz, st, szz, szt = sz + z, st + t, szz + z * z, szt + z * t
+			top = math.max(top, t)
+		end
+		local k = (cnt * szt - sz * st) / (cnt * szz - sz * sz)
+		local a0 = (st - k * sz) / cnt
+		local dy = math.abs(k * (list[2].c[3] - list[1].c[3]))
+		local function nose(z: number): number
+			return a0 + k * z + dy / 2
+		end
+		local zA, zB = list[1].c[3] - list[1].s[3] / 2, list[#list].c[3] + list[#list].s[3] / 2
+		local ytop = top + STAIR_UP
+		local ang = math.atan(k)
+		local cs = math.cos(ang)
+		local dir = Vector3.new(0, math.sin(ang), cs)
+		for _, side in { -1, 1 } do
+			local face = if side < 0 then x0 else x1
+			local zc = (zA + zB) / 2
+			local walled = false
+			for _, p in workspace:GetPartBoundsInBox(CFrame.new(face + side * 0.4, nose(zc) + 3, zc), Vector3.new(0.3, 1, 2), op) do
+				if not string.find(p.Name, "Flight") then
+					walled = true
+				end
+			end
+			if not walled then
+				continue
+			end
+			local function X(d: number): number -- d off the wall face, into the flight
+				return face - side * d
+			end
+			local holes = {}
+			for _, d in Layout.Doors do
+				if math.abs(math.sin(math.rad(d.yaw))) > 0.7 and math.abs(d.pos[1] - face) < 2.5 then
+					table.insert(holes, { lo = d.pos[3] - d.w / 2, hi = d.pos[3] + d.w / 2, y = d.pos[2] })
+				end
+			end
+			local function span(h: number): (number, number) -- the run of an element whose top is h over the noses
+				local za, ze = zA, zB
+				for _, o in holes do
+					if o.hi > za and o.lo < ze and k > 0 then
+						local zs = (o.y - 0.05 - h - a0 - dy / 2) / k -- where its top reaches the door's sill
+						if zs < ze then
+							ze = math.max(zs, o.lo - 0.4)
+						end
+					end
+				end
+				return za, ze
+			end
+			local function sloped(nm: string, h0: number, hh: number, d0: number, d1: number, color: Color3, mat: Enum.Material?)
+				-- a box parallel to the flight: its bottom edge h0 over the noses, hh tall (square to the slope), d0..d1 off the wall
+				local za, ze = span(h0 + hh / cs)
+				if ze - za < 1 then
+					return
+				end
+				local zm = (za + ze) / 2
+				local c = Vector3.new(X((d0 + d1) / 2), nose(zm) + h0 + (hh / 2) / cs, zm)
+				part(nm, m, Vector3.new(d1 - d0, hh, (ze - za) / cs), CFrame.lookAt(c, c + dir), color, mat)
+			end
+			sloped("Stringer", 0.35 - 1.5 / cs, 1.5, 0, 0.3, CHANNEL)
+			local H = 3.4
+			sloped("Wainscot", 0.35, H, 0.04, 0.2, PLATE, DIAMOND)
+			sloped("DadoCap", 0.35 + H / cs, 0.25, 0.04, 0.34, STEEL)
+			-- the panels: 3-wide columns, each from under the cap (at its low end) to ytop / the ceiling
+			local capTop = 0.35 + (H + 0.25) / cs
+			local PW = 3.0
+			local ncol = math.floor((zB - zA) / PW)
+			local z = zA + ((zB - zA) - ncol * PW) / 2
+			for _ = 1, ncol do
+				local za, zb = z, z + PW
+				z += PW
+				local blocked = false
+				for _, o in holes do
+					if o.hi + 0.4 > za and o.lo - 0.4 < zb then
+						blocked = true
+					end
+				end
+				local zm = (za + zb) / 2
+				local hit = workspace:Raycast(Vector3.new(X(1.5), nose(zm) + 2, zm), Vector3.new(0, 80, 0), rp)
+				local yt = math.min(ytop, if hit then hit.Position.Y - 0.05 else ytop)
+				local yb = math.min(nose(za), nose(zb)) + capTop - 0.6 -- (tucked behind the wainscot + cap)
+				if blocked or yt - yb < 1.2 then
+					continue
+				end
+				part("PanelInfill", m, Vector3.new(0.06, yt - yb, PW - 0.1), CFrame.new(X(0.05), (yt + yb) / 2, zm), INFILL, SMOOTH) -- (its ends tucked into the stiles: pass 1 Z7)
+				part("PanelStile", m, Vector3.new(0.105, yt - yb, 0.22), CFrame.new(X(0.0875), (yt + yb) / 2, za + 0.13), FRAMEC)
+				local y = yt - 0.15
+				while y > yb + 0.5 do
+					part("PanelRail", m, Vector3.new(0.09, 0.2, PW - 0.3), CFrame.new(X(0.075), y, zm + 0.02), FRAMEC)
+					y -= 4.6
+				end
+				n += 1
+			end
+			-- the handrail on wall brackets, 3.1 over the noses
+			local ra, re = span(3.3)
+			if re - ra > 2 then
+				local a = Vector3.new(X(0.62), nose(ra + 0.3) + 3.1, ra + 0.3)
+				local b = Vector3.new(X(0.62), nose(re - 0.3) + 3.1, re - 0.3)
+				rod("WallRail", m, a, b, 0.2, HAZ, SMOOTH)
+				local nb = math.max(2, math.floor((re - ra) / 4.5) + 1)
+				for i = 0, nb - 1 do
+					local zz = ra + 0.8 + (re - ra - 1.6) * i / (nb - 1)
+					local yy = nose(zz) + 3.1
+					part("RailBracket", m, Vector3.new(0.46, 0.12, 0.12), CFrame.new(X(0.43), yy - 0.05, zz), STEEL)
+					part("RailRose", m, Vector3.new(0.06, 0.4, 0.4), CFrame.new(X(0.23), yy - 0.05, zz), DARK, METAL, CYL)
+				end
+			end
 		end
 	end
 	return n
@@ -278,11 +452,13 @@ local function liftGate(level: Instance, root: Instance, Layout): string
 		chevrons(fr, cf * CFrame.new(s * (w / 2 + 0.75), h / 2, face + 0.33), 1.2, h - 0.3, 0.9, "y")
 		part("Bumper", fr, Vector3.new(0.5, 0.8, 0.6), cf * CFrame.new(s * (w / 2 + 0.75), 0.4, face + 0.6), BLACK, SMOOTH)
 	end
-	part("Header", fr, Vector3.new(w + 3, 2.4, 0.6), cf * CFrame.new(0, h + 1.2, face + 0.3), DARK)
-	part("HeaderLip", fr, Vector3.new(w + 3, 0.2, 0.8), cf * CFrame.new(0, h + 0.1, face + 0.4), CHANNEL)
-	chevrons(fr, cf * CFrame.new(0, h + 1.25, face + 0.63), w + 2.4, 0.8, 0.7, "x")
+	-- (bottom h + .04, the lip h - .04: never on the wall's soffit. Its back .65 off the wall face: the wall kit panel stands
+	-- .6 proud there; the lip .05 shorter + .05 off the header's back plane: map3 pass 2 Z12)
+	part("Header", fr, Vector3.new(w + 3, 2.36, 0.6), cf * CFrame.new(0, h + 1.22, face + 0.95), DARK)
+	part("HeaderLip", fr, Vector3.new(w + 2.9, 0.2, 0.75), cf * CFrame.new(0, h + 0.06, face + 1.075), CHANNEL)
+	chevrons(fr, cf * CFrame.new(0, h + 1.25, face + 1.28), w + 2.4, 0.8, 0.7, "x")
 	-- motor + drive on the header's top (local -X side), the beacon on the other
-	local mc = cf * CFrame.new(-4.2, h + 2.4 + 0.65, face + 0.1)
+	local mc = cf * CFrame.new(-4.2, h + 2.4 + 0.65, face + 0.95)
 	part("MotorBase", fr, Vector3.new(3.2, 0.14, 1.1), mc * CFrame.new(0, -0.58, 0), CHANNEL)
 	part("Motor", fr, Vector3.new(1.4, 1.0, 1.0), mc * CFrame.new(0.4, -0.02, 0), PAINT)
 	part("MotorCap", fr, Vector3.new(0.3, 1.04, 1.04), mc * CFrame.new(-0.42, -0.02, 0) * CFrame.Angles(0, 0, 0), CHANNEL, METAL, CYL)
@@ -295,7 +471,7 @@ local function liftGate(level: Instance, root: Instance, Layout): string
 	part("Chain", fr, Vector3.new(0.08, 0.9, 0.14), mc * CFrame.new(4.55, -0.55, 0), BLACK, SMOOTH)
 	part("JunctionBox", fr, Vector3.new(0.7, 0.8, 0.4), mc * CFrame.new(-1.5, -0.1, 0.2), PAINT)
 	rod("Cable", fr, (mc * CFrame.new(-1.5, 0.3, 0.2)).Position, (mc * CFrame.new(-1.5, 1.0, 0.25)).Position, 0.12, BLACK, SMOOTH)
-	local bc = cf * CFrame.new(5.2, h + 2.4, face + 0.25)
+	local bc = cf * CFrame.new(5.2, h + 2.4, face + 0.95)
 	part("BeaconBase", fr, Vector3.new(0.9, 0.24, 0.9), bc * CFrame.new(0, 0.12, 0), DARK)
 	for i = 0, 3 do
 		local a = math.rad(45 + i * 90)
@@ -471,7 +647,7 @@ local function kitchenWalls(root: Instance)
 			return CFrame.new(a + t * u + Vector3.new(0, y, 0) + n * z) * cf0.Rotation
 		end
 		part("Wainscot", m, Vector3.new(L, 7.0, 0.1), at(L / 2, F + 4.0, 0.05), tile, Enum.Material.CeramicTiles)
-		part("KickStrip", m, Vector3.new(L, 0.5, 0.14), at(L / 2, F + 0.25, 0.07), STEEL)
+		part("KickStrip", m, Vector3.new(L, 0.5, 0.14), at(L / 2, F + 0.29, 0.07), STEEL)
 		part("CapRail", m, Vector3.new(L, 0.22, 0.22), at(L / 2, F + 7.6, 0.11), STEEL)
 		part("DadoBand", m, Vector3.new(L, 0.4, 0.06), at(L / 2, F + 11.2, 0.03), seam)
 		local u = 4.6
@@ -489,7 +665,7 @@ local function kitchenWalls(root: Instance)
 	wall(Vector3.new(133.95, 0, 360), Vector3.new(133.95, 0, 390), Vector3.new(-1, 0, 0))
 	-- the pass (x 144..154, to F + 10): a steel channel frame over its reveals, the dado band carried over the lintel
 	for _, x in { 144.25, 153.75 } do
-		part("PassJamb", m, Vector3.new(0.6, 10.3, 2.3), CFrame.new(x, F + 5.15, 361), CHANNEL)
+		part("PassJamb", m, Vector3.new(0.6, 10.3, 2.4), CFrame.new(x, F + 5.15, 361), CHANNEL) -- (2.4: its faces .1 past the wainscot both sides, Z19)
 	end
 	part("PassHead", m, Vector3.new(10.1, 0.6, 2.3), CFrame.new(149, F + 10.25, 361), CHANNEL)
 	for _, z in { 362.08, 359.92 } do
@@ -535,7 +711,7 @@ local function fixtures(root: Instance, DressLayout): number
 			for i = 0, 2 do
 				part("FloodFin", m, Vector3.new(1.0, 0.06, 0.12), head * CFrame.new(0, 0.2 - i * 0.2, 0.28), CHANNEL)
 			end
-			local lens = part("Lens", m, Vector3.new(0.92, 0.52, 0.04), head * CFrame.new(0, 0, -0.26), bulbColour(l), SMOOTH)
+			local lens = part("Lens", m, Vector3.new(0.92, 0.52, 0.04), head * CFrame.new(0, 0, -0.28), bulbColour(l), SMOOTH) -- (.05 off the head's face, Z18)
 			glow(lens, main)
 			part("Visor", m, Vector3.new(1.16, 0.06, 0.34), head * CFrame.new(0, 0.37, -0.36), CHANNEL)
 		elseif l.fix == "rail" then -- a lamp clamped on a bridge's handrail, its shade over the deck (CanQuery: falls with it)
@@ -566,6 +742,48 @@ local function fixtures(root: Instance, DressLayout): number
 				local a = math.rad(i * 90)
 				part("Guard", m, Vector3.new(0.04, 0.6, 0.04), CFrame.new(at.X + math.cos(a) * 0.32, at.Y, at.Z + math.sin(a) * 0.32), STEEL)
 			end
+		end
+		n += 1
+	end
+	return n
+end
+
+-- ===================================================================================================== hall troffers
+-- the kit bay's troffer lens sits 3.3 off its centre (baked in the mesh): in a hall one bay wide the lights ran down one
+-- side (map3 round 3: "roof lights are not centered in the hallways"). Hall bays (attr Hall, lab_dress) hide the baked
+-- lens and get a part-built troffer on the hall's centre line, lit where the layout put a light (centred there too).
+local function hallTroffers(level: Instance, root: Instance, DressLayout): number
+	local dress = level.Structure:FindFirstChild("LabDress")
+	if not dress then
+		return 0
+	end
+	local m = model("HallTroffers", root)
+	local n = 0
+	for _, bay in dress:GetDescendants() do
+		if not (bay:IsA("Model") and bay.Name == "CeilBay" and bay:GetAttribute("Hall")) then
+			continue
+		end
+		local lens = bay:FindFirstChild("BwDressLabKitCeilBay_C5")
+		if not (lens and lens:IsA("BasePart")) then
+			continue
+		end
+		lens.Transparency = 1
+		local cf = bay:GetPivot()
+		local l = cf:ToObjectSpace(lens.CFrame)
+		local c = cf * CFrame.new(l.X, 0, 0)
+		local lit, main = false, false
+		for _, L in DressLayout.Lights do
+			local p = Vector3.new(L.pos[1], L.pos[2], L.pos[3])
+			local q = (c * CFrame.new(0, -3.6, 0)).Position
+			if (Vector3.new(p.X, 0, p.Z) - Vector3.new(q.X, 0, q.Z)).Magnitude < 2.5 and math.abs(p.Y - q.Y) < 1.5 then
+				lit, main = true, L.group == "Main"
+			end
+		end
+		-- housing .06 up into the ceiling (no face on the bay's underside), the lens proud of the housing
+		part("TrofferHousing", m, Vector3.new(lens.Size.X + 0.5, 0.16, lens.Size.Z + 0.5), c * CFrame.new(0, -3.38, 0), DARK)
+		local ln = part("TrofferLens", m, Vector3.new(lens.Size.X, 0.06, lens.Size.Z), c * CFrame.new(0, -3.48, 0), if lit then (if main then Color3.fromRGB(232, 238, 255) else Color3.fromRGB(255, 176, 96)) else lens.Color, SMOOTH)
+		if lit then
+			glow(ln, main)
 		end
 		n += 1
 	end
@@ -659,13 +877,22 @@ local function vportLiners(level: Instance, root: Instance): number
 		local function slab(nm: string, size: Vector3, u: number, y: number, sink: number, color: Color3, mat: Enum.Material?)
 			part(nm, m, size, cf0 * CFrame.new(u, y, zs * (size.Z / 2 - sink)), color, mat)
 		end
-		local k = math.max(1, math.floor((L - 2) / 3.6))
-		for i = 0, k do
-			slab("VPRib", Vector3.new(0.5, H - 1.6, 0.35), -L / 2 + 1 + (L - 2) * i / k, 0.3, 0.02, CHANNEL)
+		-- (map3 pass 1 V6: the liner runs from .05 proud of the room wall's face (over the wall's own jamb, T 2: the joint
+		-- was a coplanar seam) to .1 short of the glass end; never a plane shared with the wall or the glass)
+		local glass = shell:FindFirstChild((name:gsub("Side%-?1$", "Glass")), true) :: BasePart?
+		local gs = if glass then math.sign((glass.Position - p.Position):Dot(along)) else 1
+		if gs == 0 then
+			gs = 1
 		end
-		slab("VPKick", Vector3.new(L - 0.2, 0.9, 0.14), 0, bottom + 0.45, 0.04, DARK, DIAMOND)
-		slab("VPBand", Vector3.new(L - 0.2, 0.3, 0.22), 0, bottom + H * 0.45, 0.03, STEEL)
-		slab("VPHead", Vector3.new(L - 0.2, 0.5, 0.3), 0, H / 2 - 0.5, 0.05, CHANNEL)
+		local ua, ub = -gs * (L / 2 + 2.05), gs * (L / 2 - 0.1)
+		local uc, LL = (ua + ub) / 2, math.abs(ub - ua)
+		local k = math.max(1, math.floor((LL - 2) / 3.6))
+		for i = 0, k do
+			slab("VPRib", Vector3.new(0.5, H - 1.6, 0.35), uc - LL / 2 + 1 + (LL - 2) * i / k, 0.3, 0.02, CHANNEL)
+		end
+		slab("VPKick", Vector3.new(LL, 0.9, 0.14), uc, bottom + 0.45, 0.04, DARK, DIAMOND)
+		slab("VPBand", Vector3.new(LL, 0.3, 0.22), uc, bottom + H * 0.45, 0.03, STEEL)
+		slab("VPHead", Vector3.new(LL, 0.5, 0.3), uc, H / 2 - 0.5, 0.05, CHANNEL)
 		n += 1
 	end
 	return n
@@ -676,17 +903,36 @@ end
 -- the junction box over them). Per bay, seeded by its position, each spot keeps its device or gets one of four covers
 -- built over it (a cabinet, a dead screen, a blank access plate, a grille; the junction box: a round can, a pull box, a
 -- dead bulkhead lamp). Spots beside wall-buys, hooks or a prop keep theirs. Parented per zone (LabPolish.Z<n>: MapCull).
-local KIT_MOD = { WallLoA = true, WallLoB = true, WallLoC = true, WallHi = true, WallHiPlain = true, Pilaster = true, CeilBay = true,
-	Duct = true, Rail = true, RingBrace = true, ColBand = true, Clamp = true, AisleTile = true, CableTray = true }
-local SPOTS = {
-	WallLoA = { { -2.6, 6.4, "D", 2 }, { 1.4, 6.4, "D", 1 }, { 2.4, 8.75, "J", 2 } },
-	WallLoB = { { -2.6, 6.4, "D", 2 }, { 2.4, 8.75, "J", 2 } },
-	WallLoC = { { 2.4, 8.75, "J", 2 } },
-}
-local function wallDevices(level: Instance, root: Instance): string
+local KIT_MOD = { WallLoA = true, WallLoB = true, WallLoC = true, WallLoD = true, WallLoE = true, WallHi = true, WallHiPlain = true,
+	Pilaster = true, CeilBay = true, Duct = true, Rail = true, RingBrace = true, ColBand = true, Clamp = true, AisleTile = true, CableTray = true }
+-- map3 pass 1: kit L bays carry NO baked device now (a device kind on 38-66 bays map-wide read as copy-paste: "about 5 bays
+-- per kind"). Every WallLo variant offers the same three spots: D (the tile field), P (a tall unit over the dado), J (on
+-- the conduit). A few devices go map-wide: 9 kinds, at most CAP each, none twice in a room, the hose cabinet once per room
+-- (HOSE_MAX map-wide), never within GAP of another device, never the same kind within NEIGH_R. The rest stay plain bays.
+local SPOT3 = { { -2.6, 6.4, "D" }, { 1.4, 5.45, "P" }, { 2.4, 8.75, "J" } }
+local SPOTS = { WallLoA = SPOT3, WallLoB = SPOT3, WallLoC = SPOT3, WallLoD = SPOT3, WallLoE = SPOT3 }
+local KINDS = { { "D", 1 }, { "D", 2 }, { "D", 3 }, { "D", 4 }, { "P", 1 }, { "P", 2 }, { "J", 1 }, { "J", 2 }, { "J", 3 } }
+local CAP, HOSE_MAX, GAP, NEIGH_R = 6, 6, 9, 40
+local PHONES_KEPT = { Vector3.new(-116, -46, 200), Vector3.new(150, -46, 376) }
+local function wallDevices(level: Instance, root: Instance, Layout): string
 	local dress = level.Structure:FindFirstChild("LabDress")
 	if not dress then
 		return "devices 0"
+	end
+	local keepPhone = {}
+	for _, t in PHONES_KEPT do
+		local best, bd = nil, math.huge
+		for _, m in dress:GetDescendants() do
+			if m:IsA("Model") and m.Name == "WallLoB" then
+				local d = (m:GetPivot().Position - t).Magnitude
+				if d < bd then
+					best, bd = m, d
+				end
+			end
+		end
+		if best then
+			keepPhone[best] = true
+		end
 	end
 	local keepOut: { Vector3 } = {}
 	local ok, buys = pcall(function()
@@ -714,6 +960,11 @@ local function wallDevices(level: Instance, root: Instance): string
 			end
 		end
 	end
+	for _, bx in Layout.Boxes do -- (a flight + the headroom over it: no device on a bay a stair crosses, pass 1 Z16)
+		if (string.match(bx.n, "Flight") or string.match(bx.n, "_T%d+$")) and (bx.yaw or 0) == 0 then
+			table.insert(boxes, { c = Vector3.new(bx.c[1], bx.c[2] + 4, bx.c[3]), h = Vector3.new(bx.s[1] / 2 + 0.6, bx.s[2] / 2 + 4, bx.s[3] / 2 + 0.6) })
+		end
+	end
 	local function blocked(c: Vector3, half: number): boolean
 		for _, q in keepOut do
 			if (q - c).Magnitude < 3.8 then
@@ -729,7 +980,34 @@ local function wallDevices(level: Instance, root: Instance): string
 		return false
 	end
 	local zones: { [string]: Model } = {}
-	local counts = { keep = 0, cover = 0, blocked = 0 }
+	local counts = { keep = 0, cover = 0, blocked = 0, phones = 0 }
+	local placed: { { p: Vector3, z: string, key: string } } = {}
+	local function near(p: Vector3, z: string, key: string, r: number): boolean
+		for _, q in placed do
+			if q.key == key and q.z == z and (q.p - p).Magnitude < r then
+				return true
+			end
+		end
+		return false
+	end
+	-- the room a spot is in: the shell floor box under it (Layout.Boxes, kind floor, top within 14 below)
+	local floors = {}
+	for _, bx in Layout.Boxes do
+		if bx.k == "floor" and (bx.yaw or 0) == 0 then
+			table.insert(floors, bx)
+		end
+	end
+	local function roomOf(p: Vector3): string
+		for _, bx in floors do
+			local top = bx.c[2] + bx.s[2] / 2
+			if math.abs(p.X - bx.c[1]) <= bx.s[1] / 2 and math.abs(p.Z - bx.c[3]) <= bx.s[3] / 2 and p.Y >= top and p.Y - top < 14 then
+				return bx.room
+			end
+		end
+		return "?"
+	end
+	-- candidates: every spot of every bay, in a seeded shuffle (spread map-wide, the same every build)
+	local cands = {}
 	for _, z in dress:GetChildren() do
 		for _, wl in z:GetChildren() do
 			local spots = SPOTS[wl.Name]
@@ -740,30 +1018,121 @@ local function wallDevices(level: Instance, root: Instance): string
 			local sx = if base then base.Size.X / 14 else 1
 			local pv = wl:GetPivot()
 			for i, sp in spots do
-				local u, y, kind, keepW = sp[1] * sx, sp[2], sp[3], sp[4]
-				local at = pv * CFrame.new(u, y, 0)
+				local at = pv * CFrame.new(sp[1] * sx, sp[2], 0)
 				local p = at.Position
-				local rng = Random.new(math.floor(p.X * 7 + p.Z * 13 + p.Y * 3) * 31 + i)
-				local pick = rng:NextInteger(1, keepW + (if kind == "D" then 4 else 3))
-				if pick <= keepW then
-					counts.keep += 1
-					continue
-				end
-				if blocked(p + pv.LookVector * 0.4, if kind == "D" then 1.4 else 0.8) then
-					counts.blocked += 1
-					continue
-				end
-				local zm = zones[z.Name]
+				table.insert(cands, { at = at, p = p, kind = sp[3], wl = wl, z = z.Name, key = (math.floor(p.X * 7.3 + p.Z * 13.1 + p.Y * 3.7) * 7919 + i * 104729) % 1000003 })
+			end
+		end
+	end
+	table.sort(cands, function(a, b)
+		return a.key < b.key
+	end)
+	local used: { [string]: number } = {}
+	local roomKinds: { [string]: boolean } = {}
+	local hoses = 0
+	local chosen = {}
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	for _, c in cands do
+		local p = c.p
+		local close = false
+		for _, q in placed do
+			if (q.p - p).Magnitude < GAP then
+				close = true
+				break
+			end
+		end
+		if close then
+			continue
+		end
+		if blocked(p + c.at.LookVector * 0.4, if c.kind == "D" then 1.4 else 0.8) then
+			counts.blocked += 1
+			continue
+		end
+		local room = roomOf(p)
+		local best, bu = nil, math.huge
+		for _, kv in KINDS do
+			local key = kv[1] .. kv[2]
+			local n = used[key] or 0
+			if kv[1] ~= c.kind or n >= CAP or roomKinds[room .. key] or near(p, c.z, key, NEIGH_R) then
+				continue
+			end
+			if key == "P1" and hoses >= HOSE_MAX then
+				continue
+			end
+			if n < bu then
+				best, bu = kv, n
+			end
+		end
+		if not best then
+			continue
+		end
+		-- flush: the bay's visible face behind the device (the kit face, not the shell's: "risers buried 0.4 into walls"),
+		-- the median of 5 rays over its footprint; the device's back then sits .05 into it
+		local parts = {}
+		for _, d in c.wl:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(parts, d)
+			end
+		end
+		local was = {}
+		for i, d in parts do
+			was[i] = d.CanQuery
+			d.CanQuery = true
+		end
+		rp.FilterDescendantsInstances = { c.wl }
+		local deps = {}
+		for _, o in { { 0, 0 }, { -0.7, -0.7 }, { 0.7, -0.7 }, { -0.7, 0.7 }, { 0.7, 0.7 } } do
+			local org = (c.at * CFrame.new(o[1], o[2], -3)).Position
+			local r = workspace:Raycast(org, -c.at.LookVector * 4, rp)
+			table.insert(deps, if r then 3 - (org - r.Position).Magnitude else 0)
+		end
+		for i, d in parts do
+			d.CanQuery = was[i]
+		end
+		table.sort(deps)
+		local key = best[1] .. best[2]
+		used[key] = (used[key] or 0) + 1
+		roomKinds[room .. key] = true
+		if key == "P1" then
+			hoses += 1
+		end
+		table.insert(placed, { p = p, z = c.z, key = key })
+		table.insert(chosen, { at = c.at * CFrame.new(0, 0, -deps[3]), kind = best[1], v = best[2], z = c.z })
+	end
+	for _, ch in chosen do
+		do
+			do
+				local at, kind, v = ch.at, ch.kind, ch.v
+				local zm = zones[ch.z]
 				if not zm then
-					zm = model(z.Name, root)
-					zones[z.Name] = zm
+					zm = model(ch.z, root)
+					zones[ch.z] = zm
 				end
 				local dm = model("WallDevice", zm)
-				local v = pick - keepW
+				dm:SetAttribute("Face", at.LookVector) -- (LabFit: the way it faces, into the room)
 				local function b(nm: string, size: Vector3, x: number, yy: number, zz: number, color: Color3, mat: Enum.Material?, shape: Enum.PartType?, rot: CFrame?)
 					return part(nm, dm, size, at * CFrame.new(x, yy, -zz) * (rot or CFrame.identity), color, mat, shape)
 				end
-				if kind == "D" then
+				if kind == "P" then -- over the phone + its hanging handset (y -2.55 .. +2.55 round the spot)
+					if v == 1 then -- a fire-hose cabinet: a muted red box, a glazed door, the hose reel's shadow behind it
+						b("HoseCab", Vector3.new(1.9, 5.1, 0.82), 0, 0, 0.41 - 0.05, Color3.fromRGB(112, 44, 38))
+						b("HoseDoor", Vector3.new(1.66, 4.0, 0.04), 0, 0.3, 0.79, Color3.fromRGB(128, 52, 44))
+						b("HoseGlass", Vector3.new(1.2, 1.9, 0.02), 0, 0.75, 0.84, Color3.fromRGB(30, 34, 36), SMOOTH)
+						b("HoseReel", Vector3.new(0.3, 1.2, 1.2), 0, 0.75, 0.6, Color3.fromRGB(150, 120, 70), SMOOTH, CYL, CFrame.Angles(0, math.rad(90), 0))
+						b("HoseHandle", Vector3.new(0.08, 0.5, 0.1), 0.7, 0.2, 0.84, STEEL)
+						b("HosePlate", Vector3.new(1.3, 0.4, 0.02), 0, -1.95, 0.815, Color3.fromRGB(212, 204, 180), SMOOTH)
+					else -- a riser duct: a grey sheet casing floor-ward, seams + a stencilled access hatch
+						b("Riser", Vector3.new(1.7, 5.1, 0.78), 0, 0, 0.39 - 0.05, Color3.fromRGB(84, 88, 88))
+						for k = -1, 1 do
+							b("Seam", Vector3.new(1.78, 0.06, 0.02), 0, k * 1.6, 0.76, DARK, SMOOTH)
+						end
+						b("Hatch", Vector3.new(1.1, 1.3, 0.04), 0, 0.6, 0.80, Color3.fromRGB(94, 98, 98))
+						for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+							b("Bolt", Vector3.new(0.06, 0.12, 0.12), c[1] * 0.45, 0.6 + c[2] * 0.55, 0.84, STEEL, METAL, CYL, CFrame.Angles(0, math.rad(90), 0))
+						end
+					end
+				elseif kind == "D" then
 					if v == 1 then -- a steel cabinet: body, inset door, handle, louvres, a small plate
 						b("Cabinet", Vector3.new(2.5, 2.6, 0.72), 0, 0, 0.36 - 0.05, Color3.fromRGB(56, 60, 62))
 						b("Door", Vector3.new(2.28, 2.38, 0.04), 0, 0, 0.69, Color3.fromRGB(66, 70, 72))
@@ -798,18 +1167,32 @@ local function wallDevices(level: Instance, root: Instance): string
 					elseif v == 2 then -- a bigger pull box, lid on four screws
 						b("PullBox", Vector3.new(1.4, 1.5, 0.7), 0, 0, 0.35 - 0.05, Color3.fromRGB(50, 54, 56))
 						b("Lid", Vector3.new(1.26, 1.36, 0.04), 0, 0, 0.73, Color3.fromRGB(60, 64, 66))
-					else -- a dead bulkhead lamp: base, caged glass dome
-						b("LampBase", Vector3.new(1.3, 1.3, 0.4), 0, 0, 0.2 - 0.05, DARK)
-						b("Dome", Vector3.new(0.5, 1.0, 1.0), 0, 0, 0.45, Color3.fromRGB(120, 124, 116), SMOOTH, CYL, CFrame.Angles(0, math.rad(90), 0))
-						b("CageV", Vector3.new(0.06, 1.08, 0.06), 0, 0, 0.71, STEEL)
-						b("CageH", Vector3.new(1.08, 0.06, 0.06), 0, 0, 0.72, STEEL)
+					else -- an isolator switch: a grey box, a yellow rotary handle on a red collar, a cream label
+						-- (map3 round 3: the old dead bulkhead lamp - a black square + a dome under a cross cage - read as "a black
+						-- box with an open lid" on the wall pipe: reworked)
+						b("Isolator", Vector3.new(1.3, 1.4, 0.55), 0, 0, 0.275 - 0.05, Color3.fromRGB(104, 108, 106))
+						b("IsoCollar", Vector3.new(0.08, 0.62, 0.62), 0, 0.1, 0.54, Color3.fromRGB(150, 50, 40), SMOOTH, CYL, CFrame.Angles(0, math.rad(90), 0))
+						b("IsoHandle", Vector3.new(0.22, 0.7, 0.16), 0, 0.1, 0.64, HAZ, SMOOTH, nil, CFrame.Angles(0, 0, math.rad(35)))
+						b("IsoLabel", Vector3.new(0.8, 0.22, 0.02), 0, -0.48, 0.55, Color3.fromRGB(212, 204, 180), SMOOTH)
+					end
+				end
+				if kind ~= "J" then -- its feed: a conduit drop from its top up to the bay's run (y 8.75)
+					local top = if kind == "D" then 1.3 else 2.55
+					local yTop = 8.75 - (if kind == "D" then 6.4 else 5.45)
+					if yTop - top > 0.15 then
+						b("Drop", Vector3.new(0.16, yTop - top, 0.16), 0, (top + yTop) / 2, 0.14, CHANNEL, METAL)
 					end
 				end
 				counts.cover += 1
 			end
 		end
 	end
-	return ("devices kept %d, covered %d, kept by a neighbour %d"):format(counts.keep, counts.cover, counts.blocked)
+	local kinds = {}
+	for k, n in used do
+		table.insert(kinds, k .. "=" .. n)
+	end
+	table.sort(kinds)
+	return ("devices %d (%s), blocked %d"):format(counts.cover, table.concat(kinds, " "), counts.blocked)
 end
 
 -- ======================================================================================== the core's floor-level bridges
@@ -876,14 +1259,16 @@ function LabPolish.apply(level: Instance, Layout, DressLayout): string
 	services(root, "Svc_KitS", Vector3.new(136.6, F + 14.5, 362), Vector3.new(143.5, F + 14.5, 362), Vector3.new(0, 0, 1), 1.0, {}, 14)
 	services(root, "Svc_KitE", Vector3.new(136, F + 14.5, 373.4), Vector3.new(136, F + 14.5, 362.6), Vector3.new(1, 0, 0), 1.0, {}, 15)
 	kitchenWalls(root)
+	local nsw = stairWalls(level, root, Layout)
 	local nf = fixtures(root, DressLayout)
+	nf += hallTroffers(level, root, DressLayout)
 	local nz = z1Lights(level)
 	local settled = z1Settle(level)
 	local nb = bridgeRails(level, root)
 	local nv = vportLiners(level, root)
-	local dev = wallDevices(level, root)
+	local dev = wallDevices(level, root, Layout)
 	root.Parent = level.Structure
-	return ("stairs %d, %s, cracks %d, fixtures %d, z1 lights %d (settled %d), bridge rails %d, viewport liners %d, %s"):format(ns, gate, nc, nf, nz, settled, nb, nv, dev)
+	return ("stairs %d (wall panels %d), %s, cracks %d, fixtures %d, z1 lights %d (settled %d), bridge rails %d, viewport liners %d, %s"):format(ns, nsw, gate, nc, nf, nz, settled, nb, nv, dev)
 end
 
 return LabPolish

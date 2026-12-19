@@ -18,7 +18,7 @@ LookVector = (-sin yaw, 0, -cos yaw): yaw 0 faces -Z (south), 180 faces +Z (nort
 | Rod Bay (6) | spoke at 45 deg (from +Z toward +X), 24 clear, from the core wall to the server room S wall |
 | Observatory (7) | floor y 0, roof 14, x -30..30, z 398..432 (glass front at z 397 over the core); stair tower x -60..-44, z 466..496 |
 | Staff block (8) | floor -46, roof -22; Staff Hall x -124..-110 z 219..300, Quarters x -180..-82 z 300..392, Vault Cell Lift x -140..-82 z 394..460 (pit -66), link x -80..-62 z 446..460 |
-| Power Station (10) | floor -46, roof -6; x -180..-126 z 190..298; bought from Decon Control, a door to the Staff Hall |
+| Power Station (10) | floor -46, roof -6; x -180..-126 z 190..298; bought from the Staff Hall only (Door_PowerHall); Decon Control sees it through a window |
 | Freight Lift (9) | shaft x -13..13, z 434..460, from y 0 up |
 
 ## Level1.LabHooks (invisible anchored parts, CanCollide/CanQuery off; attr `Kind` + the attrs below)
@@ -64,11 +64,10 @@ Doors/viewports/boards/PAs/bridges/clamps/anchors/crane: the part CENTRE is the 
 | ViewportN | Viewport | (0, -33, 430.3) | 180 | Dir=N |
 | PerkServer | PerkSpot | (128, -46, 466) | 90 |  |
 | BoxServer | BoxSpot | (-36, -46, 444) | 270 |  |
-| RodBayDoor | RodBayDoor | (77.172, -46, 431.172) | 45 | Opens=6, Width=24.0, Height=16 |
+| RodBayDoor | RodBayDoor | (80, -46, 435) | 0 | Opens=6, Width=24.0, Height=16 |
 | PA_RodBay | PA | (63.64, -26, 417.64) | 0 | Zone=6 |
 | VaultLift | VaultLift | (-105, -66, 435) | 0 | Top=-46.0, Bottom=-66.0, Width=10 |
 | VaultCellSpot | VaultCellSpot | (-114, -66, 410) | 0 |  |
-| BlastDoorEast | BlastDoorEast | (-117, -46, 218) | 180 | Opens=8, Width=14, Height=14 |
 | ViewportE | Viewport | (-76.3, -36, 354) | 90 | Dir=E |
 | PowerSwitch | PowerSwitch | (-176.6, -46, 250.75) | 270 |  |
 | Bridge1 | Bridge | (28.284, -46, 382.284) | 45 | Id=1, Length=32.4, Width=8 |
@@ -76,12 +75,12 @@ Doors/viewports/boards/PAs/bridges/clamps/anchors/crane: the part CENTRE is the 
 | Bridge3 | Bridge | (-28.284, -46, 325.716) | 225 | Id=3, Length=32.4, Width=8 |
 | Bridge4 | Bridge | (-28.284, -46, 382.284) | 315 | Id=4, Length=32.4, Width=8 |
 | CoreCentre | CoreCentre | (0, -70, 354) | 0 | Radius=16.0, PitY=-70.0, Ring0=-46.0, Ring18=-28.0, Ring36=-10.0, Roof=44.0 |
-| Clamp1 | Clamp | (8.5, -56, 368.722) | 210 | Id=1 |
-| Clamp2 | Clamp | (17, -40, 354) | 270 | Id=2 |
-| Clamp3 | Clamp | (8.5, -24, 339.278) | 330 | Id=3 |
-| Clamp4 | Clamp | (-8.5, -56, 339.278) | 390 | Id=4 |
-| Clamp5 | Clamp | (-17, -40, 354) | 450 | Id=5 |
-| Clamp6 | Clamp | (-8.5, -24, 368.722) | 510 | Id=6 |
+| Clamp1 | Clamp | (12.021, -56, 366.021) | 225 | Id=1 |
+| Clamp2 | Clamp | (16.421, -40, 349.6) | 285 | Id=2 |
+| Clamp3 | Clamp | (4.4, -24, 337.579) | 345 | Id=3 |
+| Clamp4 | Clamp | (-12.021, -56, 341.979) | 405 | Id=4 |
+| Clamp5 | Clamp | (-16.421, -40, 358.4) | 465 | Id=5 |
+| Clamp6 | Clamp | (-4.4, -24, 370.421) | 525 | Id=6 |
 | ChainAnchor1 | ChainAnchor | (61.5, -27, 354) | 90 | Id=1 |
 | ChainAnchor2 | ChainAnchor | (-61.5, -27, 354) | 270 | Id=2 |
 | RodSlot | RodSlot | (14.849, -46, 368.849) | 45 |  |
@@ -115,20 +114,22 @@ Doors/viewports/boards/PAs/bridges/clamps/anchors/crane: the part CENTRE is the 
 
 CoolantRig has child Attachments `Socket1..3` (local x -2.6, 0, +2.6, y +0.5). PlayerSpawn: (0, -46, 140) facing +Z.
 
-## Buy doors (Blackwell contract: `Structure.<Name>` Model with a `Shutter` leaf (Open = "Roll") + `Seal`, attrs Kind/Cost;
+## Buy doors (Blackwell contract: `Structure.<Name>` Model with a `Shutter` leaf (Open = "Roll") or swing leaves + `Seal`, attrs Kind/Cost;
 `Buyables.Buy_<Name>` with the ProximityPrompt (Kind, Cost, Label), attrs Target, Opens)
 
 | Name | Opens | Cost | Floor point | Yaw (faces the zone it opens) | Size |
 |---|---|---|---|---|---|
 | Door_Decon | 2 | 750 | (-25, -46, 191) | 90 | 8 x 12 |
 | Door_Wing | 3 | 1000 | (-40, -66, 202.2) | 180 | 12 x 12 |
-| Door_Cafe | 4 | 1000 | (83, -46, 304) | 270 | 12 x 12 |
+| Door_Cafe | 4 | 1000 | (83, -46, 313) | 270 | 12 x 12 |
 | Door_Server | 5 | 1250 | (118, -46, 391) | 180 | 12 x 12 |
 | Door_VaultLink | 8 | 1000 | (-61, -46, 453) | 90 | 12 x 12 |
-| Door_PowerHall | 8 | 1000 | (-125, -46, 266) | 270 | 8 x 12 |
-| Door_Power | 10 | 750 | (-127, -46, 211) | 90 | 8 x 12 |
+| Door_Staff | 8 | 750 | (-117, -46, 218) | 180 | 10 x 11 |
+| Door_PowerHall | 10 | 750 | (-125, -46, 266) | 90 | 8 x 12 |
 
-Story doors are NOT bought: BlastDoorEast (8), RodBayDoor (6), ObsStair (7), LiftDoor (9) are hooks; the map builds their
+Door_Staff is a swing pair (`style = "swing"`: two `Leaf` models, Open = "Swing", SwingDir +-1; hinge = the pivot).
+
+Story doors are NOT bought: RodBayDoor (6), ObsStair (7), LiftDoor (9) are hooks; the map builds their
 door models closed + a collider (`Structure.Story_<Hook>`, attr `Opens`); the objective system opens them with
 `Unlocks.openZone(n)` and hides/animates `Story_<Hook>` (its `Leaf` model slides; `Seal` = the collider).
 
@@ -188,16 +189,16 @@ door models closed + a collider (`Structure.Story_<Hook>`, attr `Opens`); the ob
 | Spawn_Z8_20 | 8 | (-88, -46, 452) |  |
 | Spawn_Z8_21 | 8 | (-172, -46, 312) |  |
 | Spawn_Z8_22 | 8 | (-100, -46, 386) |  |
-| Spawn_Z8_23 | 8 | (-104, -66, 404) |  |
-| Spawn_Z10_24 | 10 | (-176, -46, 196) |  |
-| Spawn_Z10_25 | 10 | (-140, -46, 294) |  |
-| Spawn_Z6_26 | 6 | (-21.205, -46, 295.739) |  |
-| Spawn_Z6_27 | 6 | (-53.694, -46, 385) |  |
-| Spawn_Z6_28 | 6 | (34.641, -70, 334) |  |
-| Spawn_Z6_29 | 6 | (-37.588, -70, 340.319) |  |
-| Spawn_Z6_30 | 6 | (70.711, -46, 419.054) |  |
-| Spawn_Z7_31 | 7 | (-24, 0, 428) |  |
-| Spawn_Z7_32 | 7 | (24, 0, 428) |  |
+| Spawn_Z10_23 | 10 | (-176, -46, 196) |  |
+| Spawn_Z10_24 | 10 | (-140, -46, 294) |  |
+| Spawn_Z6_25 | 6 | (-21.205, -46, 295.739) |  |
+| Spawn_Z6_26 | 6 | (-53.694, -46, 385) |  |
+| Spawn_Z6_27 | 6 | (34.641, -70, 334) |  |
+| Spawn_Z6_28 | 6 | (-37.588, -70, 340.319) |  |
+| Spawn_Z6_29 | 6 | (70.711, -46, 419.054) |  |
+| Spawn_Z7_30 | 7 | (-24, 0, 428) |  |
+| Spawn_Z7_31 | 7 | (24, 0, 428) |  |
+| Spawn_Z8_Pit | 8 | (-112, -66, 402.5) |  |
 
 ## Barricade windows (`Level1.Windows`: Maps 1/2 contract, Services/Windows) + their spawns
 
@@ -214,7 +215,7 @@ out in the void. Floor point = the opening's centre on the wall's inner face; ya
 | Window_Cafe_2 | 4 | (144, -46, 290) | 0 |
 | Window_Server_1 | 5 | (68.929, -46, 496) | 180 |
 | Window_Server_2 | 5 | (130, -46, 488.5) | 270 |
-| Window_Quarters_1 | 8 | (-180, -46, 385.429) | 90 |
+| Window_Quarters_1 | 8 | (-180, -46, 359.143) | 90 |
 | Window_Quarters_2 | 8 | (-82, -46, 306.571) | 270 |
 | Window_VaultLift_1 | 8 | (-140, -46, 453.4) | 90 |
 | Window_Power_1 | 10 | (-180, -46, 277.75) | 90 |

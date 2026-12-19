@@ -19,6 +19,8 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 GAP, AREA, TARGET, CELL, MAXMOVE = .03, .02, .04, 2.0, .2
+SAME = False                                         # count same-colour pairs between DIFFERENT objects too (preship zfight_same_colour: two
+                                                     # same-colour slabs with different UV tiling still flicker in Roblox - map3 pass 1 Z1, 72 sq)
 MOVES = []                                           # (mesh, world offset, verts moved, where) of the last nudge()
 
 
@@ -152,7 +154,7 @@ def find(srcs, skip=lambda name: False, vis=None, loose=False):
                     done.add(pr)
                     A, B = TRI[i], TRI[j]
                     if A[0] == B[0] and A[1] == B[1]: continue                  # one primitive
-                    if A[5] == B[5]: continue                                   # one colour: identical pixels
+                    if A[5] == B[5] and not (SAME and A[0] != B[0]): continue   # one colour: identical pixels (in one object)
                     if A[3].dot(B[3]) < .995 or abs(A[4] - B[4]) >= GAP: continue
                     ar, c2 = _overlap(A[2], B[2])
                     if ar <= 1e-4: continue

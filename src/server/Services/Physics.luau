@@ -44,6 +44,13 @@ function Physics.start()
 	PhysicsService:CollisionGroupSetCollidable("BulletPass", "PlayerWall", false)
 	PhysicsService:CollisionGroupSetCollidable("BulletPass", "Ghost", false)
 	BulletPass.apply(workspace.Map.Level1.Structure)
+	-- "NavRamp" (Map 3's hidden flight ramps, Build/BuildLab): baked into the navmesh, collides with nothing
+	if not PhysicsService:IsCollisionGroupRegistered("NavRamp") then
+		PhysicsService:RegisterCollisionGroup("NavRamp")
+	end
+	for _, g in PhysicsService:GetRegisteredCollisionGroups() do
+		PhysicsService:CollisionGroupSetCollidable("NavRamp", g.name, false)
+	end
 	-- props zombies slip through when they clip them (Modules/ZombiePass): ZombiePass = Default without Zombies, PassAll =
 	-- BulletPass without Zombies; ZombieSight = what the walkers' sight casts meet (the world + those props, no bodies)
 	for _, g in { "Zombies", "Ghost", "ZombieBlock" } do

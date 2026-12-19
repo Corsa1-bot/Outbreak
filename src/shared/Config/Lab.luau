@@ -8,14 +8,15 @@ local Lab = {}
 -- ---------------------------------------------------------------- the run
 Lab.FinalRound = 25 -- the breakout: a team that falls here plays it again (workspace Hardcore = true: game over)
 -- zones (PLAN hooks contract): 1 Antechamber, 2 Decon, 3 Specimen, 4 Cafeteria, 5 Server, 6 Rod Bay + Core,
--- 7 Observatory, 8 East Long Hall, 9 Lift. Sealed = no buyable opens them; the chain does (Services/Lab).
-Lab.Sealed = { 5, 6, 7, 8, 9 }
+-- 7 Observatory, 8 Staff Quarters, 9 Lift, 10 Power Station. Sealed = no buyable opens them; the chain does (Services/Lab).
+-- (map3 published review: the staff side is bought early, Decon -> Door_Staff -> Door_PowerHall, so 8 is not sealed)
+Lab.Sealed = { 5, 6, 7, 9 }
 Lab.ServerZone = 5 -- its buyable door works once backup power is on (before: "NEEDS BACKUP POWER")
 -- the Server Room door's price when the map's buyable carries no Cost of its own
 Lab.Costs = { ServerDoor = 1500 }
 
 Lab.ZoneNames = { "VAULT ANTECHAMBER", "DECON HALLS", "SPECIMEN WING", "CAFETERIA", "SERVER ROOM", "REACTOR CORE",
-	"OBSERVATORY", "EAST LONG HALL", "FREIGHT LIFT" }
+	"OBSERVATORY", "STAFF QUARTERS", "FREIGHT LIFT", "POWER STATION" }
 
 -- the map's light groups by power state (client World/Lab): any instance under Level1 with attr LightGroup = one of
 -- these names has its Lights (Point / Spot / Surface) switched on or off with ReplicatedStorage.Lab attr LabPower
@@ -56,7 +57,7 @@ Lab.Upload = {
 	Radius = 20, -- studs from the terminal (3D): nobody standing in it = the upload pauses (progress kept)
 	-- the push: zombies on top of the round at the start and at each At share of the upload
 	Push = { Base = 5, PerPlayer = 3, Gap = 0.6, At = { 0, 0.5 } },
-	OpensRing = 3, -- this many uploads done = BlastDoorEast opens (zone 8: the ring loop closes)
+	OpensRing = 3, -- this many uploads done = the ring beat (the rod stage; a BlastDoorEast hook, if a layout has one, opens)
 }
 
 -- ---------------------------------------------------------------- r11-14: the reactor rod + the core defence
@@ -134,7 +135,7 @@ Lab.PA = {
 	Code = "Access code accepted. Server terminals ready for upload.",
 	Upload1 = "Upload one of three complete.",
 	Upload2 = "Upload two of three complete.",
-	Ring = "Upload complete. East Long Hall blast door open.",
+	Ring = "Upload complete. All three uploads are in.",
 	Rod = "Reactor rod recovered. Rod Bay unsealed.",
 	Lower = "Rod lowering. Hold the core until the reactor stabilises.",
 	Full = "Full power. Containment field at maximum.",

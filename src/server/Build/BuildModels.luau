@@ -66,9 +66,8 @@ local MAT = {
 	Coat = Enum.Material.Fabric, CoatWear = Enum.Material.Fabric,
 	-- Map 3 hazmat suits (LabKit): the suit + its grime are cloth (the worked-mesh pass folds and rags them)
 	Canvas = Enum.Material.Fabric, CanvasDirty = Enum.Material.Fabric,
-	-- Map 3 bosses (LabBossKit): duty uniforms, the lab coat + suit are cloth; the Overgrown's wet skin is finish()ed
-	Navy = Enum.Material.Fabric, NavyDark = Enum.Material.Fabric, LabCoat = Enum.Material.Fabric, LabCoatDirty = Enum.Material.Fabric,
-	Suit = Enum.Material.Fabric, HazYellow = Enum.Material.Fabric, HazDark = Enum.Material.Fabric, Torch = Enum.Material.Metal,
+	-- (Map 3 bosses, LabBossKit: every slot flat SmoothPlastic like the Map 2 set: Fabric turned the pale lab coat and the
+	-- hazard yellow near-black; the Overgrown's wet skin is finish()ed)
 	-- MeleeKit blades + fittings (the rest of its slots stay SmoothPlastic)
 	BladeSteel = Enum.Material.Metal, BladeEdge = Enum.Material.Metal, Hamon = Enum.Material.Metal, Silver = Enum.Material.Metal,
 	Gold = Enum.Material.Metal, Ito = Enum.Material.Fabric, Paracord = Enum.Material.Fabric, Tape = Enum.Material.Fabric,

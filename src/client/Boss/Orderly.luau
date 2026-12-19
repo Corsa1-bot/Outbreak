@@ -417,10 +417,26 @@ local function guardWarn(e, time: number, length: number)
 		hum.RollOffMaxDistance, hum.RollOffMinDistance = 70, 8
 	end
 	local locked, nextArc, nextSpark = false, 0, 0
+	-- the hand pose alone pointed the lens at the ceiling (Play 2026-12-19): aim the torch (light + cone) down the lane,
+	-- sweeping it side to side until Commit, then dead on the lane; the attachment's own frame comes back at the end
+	local root = boss:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local rest = beamAt and beamAt.CFrame
+	local function aim(t: number)
+		if not (beamAt and root) then
+			return
+		end
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local fwd = if look.Magnitude > 0.1 then look.Unit else e.dir
+		local ang = if locked then 0 else math.sin(t * 3.4) * math.rad(28) * math.min(1, t / 0.4)
+		local o = beamAt.WorldPosition
+		local to = Vector3.new(o.X, e.from.Y + 2.6, o.Z) + CFrame.Angles(0, ang, 0):VectorToWorldSpace(fwd) * 24
+		beamAt.WorldCFrame = CFrame.lookAt(o, to)
+	end
 	Kit.timeline(time, function(u, t)
 		if not boss.Parent then
 			return
 		end
+		aim(t)
 		local k = math.min(1, t / 0.5)
 		if spot and base then
 			spot.Brightness = base[1] + (3.2 - base[1]) * k * (locked and 1 or 0.7)
@@ -458,6 +474,9 @@ local function guardWarn(e, time: number, length: number)
 			hum.Volume = 0.15 + 0.45 * u
 		end
 	end, function()
+		if beamAt and rest then
+			beamAt.CFrame = rest
+		end
 		if spot and base then
 			TweenService:Create(spot, TweenInfo.new(0.6), { Brightness = base[1], Angle = base[2], Range = base[3] }):Play()
 		end

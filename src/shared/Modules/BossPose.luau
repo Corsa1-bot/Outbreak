@@ -206,7 +206,8 @@ STYLE.NightGuard = style({ mass = 1.15, recover = 1.1, lag = 0.8, bend = 1.1,
 		headStab = 0.95, width = 0.15 } })
 -- THE CONTAINMENT CHIEF: the inflated suit: a wide, rolling, careful walk, arms held out from the puffed body, the hood
 -- (and so the head) turning with the chest, the air pack's weight pulling him upright
-STYLE.ContainmentChief = style({ mass = 1.25, recover = 1.2, lag = 1.1, bend = 0.9,
+-- (sweepLow 18: with the arms held out the sweep tip passed 6.5 over the floor, over a player's head; sweep_bench 3.46)
+STYLE.ContainmentChief = style({ mass = 1.25, recover = 1.2, lag = 1.1, bend = 0.9, sweepLow = 18,
 	posture = pair(pair({ Waist = { 4, 0, 0 }, Neck = { -2, 0, 0 } }, "Shoulder", 4, 0, 16), "Elbow", 18, 0, 0),
 	idle = { rate = 1.2, depth = 1.6, shift = 0.14 },
 	gait = { cycle = 7.5, stance = 0.64, lift = 0.45, drop = 0.12, bob = 0.2, runBob = 0.3, roll = 9, shift = 0.3, yaw = 5, chest = 5,
@@ -214,7 +215,7 @@ STYLE.ContainmentChief = style({ mass = 1.25, recover = 1.2, lag = 1.1, bend = 0
 		headStab = 0.55, width = 0.35 } })
 -- THE OVERGROWN: a hunched mass too heavy for itself: the head low and forward, the overgrown left club arm hanging
 -- low and swinging late, the body dropping onto each step, a twitch through it; it leads (and sweeps) with the club
-STYLE.Overgrown = style({ mass = 1.35, recover = 1.3, lag = 1.3, twitch = 0.5, mirror = true, bend = 0.8, sweepLow = 12,
+STYLE.Overgrown = style({ mass = 1.35, recover = 1.3, lag = 1.3, twitch = 0.5, mirror = true, bend = 0.8, sweepLow = -6, -- (12 drove the long club arm into the floor: -6 = tip 3.0)
 	posture = { Waist = { -20, 0, -4 }, Neck = { 16, 0, 6 }, LeftShoulder = { 8, 0, -12 }, RightShoulder = { 6, 0, 8 },
 		LeftElbow = { 12, 0, 0 }, RightElbow = { 30, 0, 0 } },
 	idle = { rate = 1.7, depth = 1.8, shift = 0.16 },

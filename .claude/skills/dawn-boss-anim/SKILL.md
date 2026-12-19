@@ -1,6 +1,6 @@
 ---
 name: dawn-boss-anim
-description: Make or rework a DAWN boss animation (BossPose clips - walk/run, smash, sweep, slam/leap, roar, hit, stun, charge, breach, death - or a new boss's style) so it reads heavy and alive, never rigid or mirror-identical - measure first with the lune bench on every boss's own rig, spline keys + per-boss style, planted-feet knees, server hit timing kept, then one Play hit check and a real-speed video per boss. Use for any boss pose / clip / style change or when the user says a boss moves stiffly, identically or "squats".
+description: Make or rework a DAWN boss animation (BossPose clips - walk/run, smash, sweep, slam/leap, roar, hit, stun, charge, breach, death - or a new boss's style) so it reads heavy and alive, never rigid or mirror-identical - measure first with the lune bench on every boss's own rig, spline keys + per-boss style, planted-feet knees, server hit timing kept, then one Play hit check and a real-speed video per boss. Use for any boss pose / clip / style change or when the user says a boss moves stiffly, identically or "squats". Also the boss mesh pass (worked meshes from a kit: boss_meshes, upload, BossMeshKit, rig re-extract, section 4b).
 ---
 
 First: `vault/lessons.md` (core) + the "Zombies, bosses" row (lessons/zombies.md "Bosses", review/anim.md E32-E36).
@@ -75,6 +75,23 @@ waddle, Abom low forward predator.
    (trim each to its first walking frame; drawtext fontfile=C\\:/Windows/Fonts/arialbd.ttf for the labels).
 6. Contact sheets to judge it yourself: `ffmpeg -i x.mp4 -vf "fps=3,crop=...,scale=300:-1,tile=8x4" -frames:v 1 sheet.jpg`.
 7. `_G.BB.stop()`, stop the Play you started, clear TestLock (leave TestNext for the next agent).
+
+## 4b. Mesh pass (worked meshes on a new/redesigned boss kit; Map 3 2026-12-19)
+1. Kit -> rows: `sh tools/design/lab_boss_kit.sh`, `lune run tools/design/lab_source.luau boss` (source/joints.txt).
+2. `tools/design/boss_meshes.py`: add the model to ARM_IN (pulls wide arms in; hit boxes follow), keep-lists for every
+   name an ability/Presence looks up (LAB_KEEP; Neon + prop groups stay by themselves), Lab slots -> LAB_KIND. Run it:
+   <=40k tris a boss, <=20k a mesh. Over: LAB_CELL (bigger cells), lite lathe, fewer small kit pieces.
+3. Look offline first: `boss_poses.luau` KIND + `boss_view.py` MODELS, then
+   `blender -b --factory-startup --python tools/design/boss_view.py -- <abs.png> both|new <Models> Rest|Walk <yaw>`.
+4. `MESH=BossMesh python tools/design/zombie_glb.py glb <approved remodel folder>/<x>.glb <Model>` (one GLB per boss,
+   only new shapes), Open Cloud upload via open_cloud_invoke from a CLOUD-place Studio (a local file has no asset scope),
+   poll the operation. Own place: LoadAsset each id, MeshParts' MeshId -> "name number" lines, PostAsync them to a
+   dual-stack (`::`, V6ONLY 0) one-shot python relay on a free port (Studio's "localhost" may hit someone's IPv6 server)
+   -> `zombie_glb.py learn ids.txt` -> `zombie_glb.py kit` (BossMeshKit). Ids in assets/ids.md.
+5. `place_merge.luau` your code into a copy of the boss place, bake from a Build clone, re-extract the rigs
+   (armIn moved the shoulders) into `boss_rigs.luau`, prop_bench 0 (an armIn change can shift a clip: fix the kit).
+6. Play: DevSpawn each boss, check names on the client model, DevShot hits (other bosses block shots: move them off),
+   lineup = baked clones on a slab with a RenderStepped camera (live bosses get pulled back by the watchdog).
 
 ## 5. Ship
 luaucheck BossPose, lessons/review lines + log, `python tools/vault/size.py`, merge origin/main, PR (lanes never merge).

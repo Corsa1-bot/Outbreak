@@ -6,7 +6,8 @@ local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local BossPose = luau.load(fs.readFile("src/shared/Modules/BossPose.luau"), { environment = setmetatable({ CFrame = CFrame, Vector3 = Vector3 }, { __index = _G }) })()
-local KIND = { Boss = "Behemoth", BossBoulder = "Boulder", BossBloat = "Bloat", BossAbom = "Abom", OrderlyBoss = "Orderly", HeadDoctorBoss = "HeadDoctor", PatientBoss = "Patient", WardenBoss = "Warden" }
+local KIND = { Boss = "Behemoth", BossBoulder = "Boulder", BossBloat = "Bloat", BossAbom = "Abom", OrderlyBoss = "Orderly", HeadDoctorBoss = "HeadDoctor", PatientBoss = "Patient", WardenBoss = "Warden",
+	NightGuardBoss = "NightGuard", ContainmentChiefBoss = "ContainmentChief", OvergrownBoss = "Overgrown", DirectorBoss = "Director" }
 local SHOTS = { Rest = { "Move", 0, 0, 0 }, Walk = { "Move", 0.35, 1, 0 }, Run = { "Move", 0.2, 1, 1 }, Run2 = { "Move", 0.5, 1, 1 }, Smash = { "Smash", 0.72 }, SmashHit = { "Smash", 0.95 }, Slam = { "Slam", 0.56 }, SlamUp = { "Slam", 1.0 }, Roar = { "Roar", 1.0 }, Sweep = { "Sweep", 0.6 }, Sweep2 = { "Sweep", 1.0 } }
 local motors = {}
 local function cf(s)

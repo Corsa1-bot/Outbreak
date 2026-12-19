@@ -190,13 +190,13 @@ function DirectorBoss(THREE) {
   ];
   crown.forEach((c, i) => {
     C(u, 'CrownSocket' + i, 'Chrome', 0.26, 0.3, c[0], c[1], c[2], Math.PI / 2, 0, 0);
-    hose(u, 'Crown' + i, 'Cable', 0.2, [[c[0], c[1], c[2] + 0.1], [c[3], c[4], c[5]], [c[6], c[7], c[8]], [c[9], c[10], c[11]]], 'SteelDark', 0.45);
+    hose(u, 'Crown' + i, 'Cable', 0.2, [[c[0], c[1], c[2] + 0.1], [c[3], c[4], c[5]], [c[6], c[7], c[8]], [c[9], c[10], c[11]]], 'SteelDark', 0.8);
     C(u, 'CrownPlug' + i, 'Chrome', 0.25, 0.36, c[9], c[10], c[11]);
     if (i === 4) S(u, 'CrownLight', 'Reactor', 0.14, c[9], c[10] + 0.22, c[11]); // the echo: one live plug on top
     else B(u, 'CrownPin' + i, 'Brass', 0.08, 0.24, 0.08, c[9], c[10] + 0.26, c[11]);
   });
   // the two skull cables: from the plate's top up into the sockets in the back of his head
-  for (const s of [-1, 1]) hose(u, N(s) + 'SkullCable', 'Cable', 0.12, [[s * 0.2, 1.7, 1.85], [s * 0.3, 2.55, 1.35], [s * 0.35, 2.95, 0.75]], 'SteelDark', 0.4);
+  for (const s of [-1, 1]) hose(u, N(s) + 'SkullCable', 'Cable', 0.12, [[s * 0.2, 1.7, 1.85], [s * 0.3, 2.55, 1.35], [s * 0.35, 2.95, 0.75]], 'SteelDark', 0.7);
   X(u, 'CrownTop', 0, 5.4, 1.75);
 
   // ---------------------------------------------------------------- LowerTorso: belt, coat hips, a tablet on the belt
@@ -348,8 +348,8 @@ function DirectorBoss(THREE) {
   // (behind the left hip, clear of the arm swing: in front of it the coil went 0.67 into the sleeve on the Quake and the
   // clip into the jacket on the sweep, review 2026-12-19)
   const kr = T.G(root, 'KeyRing'), c = [-2.62, 5.2, 1.12], r = 0.8; // (0.17 out + back: the coil grazed the thigh 0.21 in the hook stances)
-  B(kr, 'RingClip', 'SteelDark', 0.4, 0.34, 0.14, -1.75, 7.15, 1.2);
-  rod(kr, 'RingStrap', 'Cable', 0.08, [-1.8, 7.0, 1.15], [-2.45, 5.95, 1.17]);
+  B(kr, 'RingClip', 'SteelDark', 0.4, 0.34, 0.14, -1.86, 7.0, 1.2); // (0.11 out + 0.15 down: 0.10 into the waistcoat on the Roar lean, bench 2026-12-19)
+  rod(kr, 'RingStrap', 'Cable', 0.08, [-1.9, 6.86, 1.15], [-2.45, 5.95, 1.17]);
   X(kr, 'KeyRing', ...c);
   bake(kr, c, [0, 0.45, 0], (k) => {
     for (let j = 0; j < 3; j++) { // three loops of cable, a little apart

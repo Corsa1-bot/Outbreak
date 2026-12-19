@@ -30,7 +30,7 @@ Read your row in full: build to the same review checklist the reviewer judges by
 | Gun / attachment / optic model or fit | weapons, viewmodel, studio | dawn-design-part, dawn-attachment-check (new guns: gun-designer) | weapons | gunsmith |
 | Reloads, arms, viewmodel, melee, poses | viewmodel, melee, studio | dawn-studio-test (tools/anim gates) | anim | anim-lab |
 | Camera, movement, abilities | camera, code | dawn-studio-test | feel | - |
-| UI, HUD, menus, shop, customise | ui | dawn-studio-test | ui | shop |
+| UI, HUD, menus, shop, customise, loading | ui | dawn-studio-test (load stages, skip: dawn-load-test) | ui | shop |
 | Sounds, voice | sound | dawn-sound-pick, dawn-voice-lines | feel | - |
 | VFX, effects, effect lights | vfx | dawn-vfx, dawn-vaultcell-test, dawn-gun-dress | vfx | - |
 | Skins, gloves, cosmetics | cosmetics, ui | dawn-weapon-skins | ui | shop |

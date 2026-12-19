@@ -170,7 +170,9 @@ function MenuScene.start(Menu)
 	game:GetService("ReplicatedFirst"):SetAttribute("MenuFocus", MenuScene.ORIGIN)
 	RunService.RenderStepped:Connect(function(dt)
 		-- on while the menu is open (home or a page; pages cover it with their backdrop)
+		-- a game server's menu is the arrival / results page (its own backdrop): the scene only for the home screen there
 		local want = player:GetAttribute("InMenu") == true
+			and not (Menu and Menu.isGame and Menu.page() ~= nil)
 		setActive(want)
 		if not active then
 			return

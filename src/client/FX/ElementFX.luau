@@ -549,6 +549,9 @@ end
 function ElementFX.own(gun: string, origin: Vector3, shots)
 	local el = ElementFX.of(player, gun)
 	if not el or not shots[1] then
+		if not el then
+			require(script.Parent.Tracer).own(gun, origin, shots) -- a plain gun: the shared plain tracer
+		end
 		return
 	end
 	local clock = os.clock()

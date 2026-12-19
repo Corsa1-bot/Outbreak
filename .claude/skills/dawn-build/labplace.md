@@ -36,9 +36,9 @@
    DevMockSave removed, `workspace.StreamingEnabled = false` (a new place streams; the Lab was built and culled unstreamed),
    `BuildModels.bake()` (require the ORIGINAL module: a clone can't reach its siblings), and the box/crow meshes rebuilt
    from their MeshIds with `AssetService:CreateMeshPartAsync` (dumped as JSON from a place that has them). Publish: bring that
-   Studio window to the front (taskbar thumbnail), click the viewport, Alt+P (the new File menu has no Publish; save_place only
+   Studio window to the front (taskbar thumbnail), click the viewport, Alt+P or File > Publish (2026-12-19: File has Publish again; a RE-publish shows NO dialog, so no confirmation; save_place only
    saves a version); the "Manage audience" dialog after it = published, close it with Done. A RE-transfer only swaps
-   workspace.Map (Models, meshes, Lighting, kits stay): ~1.1 MB rbxm, 2 chunks, LoadAsset into nil, old Map destroyed per child.
+   workspace.Map (Models, meshes, Lighting, kits stay): ~1.1 MB rbxm, 2 chunks, LoadAsset into nil, old Map destroyed per child; register collision group NavRamp (collides with nothing) in the cloud place too.
 11. Offline flicker gate on an interior Studio-built map (map3-leftovers): `python maps/Lab/lab_dump_recv.py` (port 34993,
    background), then in Edit `loadstring(HttpGet tools/review/lab_dump.luau)()` (every visible Level1 part + each mesh's
    triangles via EditableMesh; use `localhost`, Studio refuses 127.0.0.1) -> `blender -b --factory-startup --python

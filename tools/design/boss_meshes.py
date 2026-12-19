@@ -11,10 +11,20 @@ import zombie_joints as zj
 D = 'assets/design/BossMesh/'
 CELL = 0.4
 # studs the arms (hit boxes + shoulder joints too) sit closer, so the shoulder is in the body, not beside it
-ARM_IN = dict(Boss=0.5, BossBoulder=0.4, BossBloat=0.35, BossAbom=0.5, OrderlyBoss=0.4, HeadDoctorBoss=0.28, PatientBoss=0.85, WardenBoss=0.4)
+ARM_IN = dict(Boss=0.5, BossBoulder=0.4, BossBloat=0.35, BossAbom=0.5, OrderlyBoss=0.4, HeadDoctorBoss=0.28, PatientBoss=0.85, WardenBoss=0.4,
+              NightGuardBoss=0.35, ContainmentChiefBoss=0.4, OvergrownBoss=0.55, DirectorBoss=0.3)  # Map 3 (2026-12-19): a model not listed here is skipped
 SWELL = dict(PatientBoss=0.5)  # his shoulder was a ball joint: the arm itself thickens into it now
 LIMBS = {a + b for a in ('Left', 'Right') for b in ('UpperArm', 'LowerArm', 'Hand', 'UpperLeg', 'LowerLeg', 'Foot')} | {'Head', 'UpperTorso', 'LowerTorso'}
 KEEP = re.compile(r'Eye|Tooth|Teeth|Fang|Tusk|^Mouth|Pupil|^Core|^WeakSpot|Lens|Mirror|Dial|Gauge|Needle')
+# Map 3 Lab bosses: parts their code finds by name stay parts (Presence / Boss/Chief: the air pack's valves + domes)
+LAB = ('NightGuardBoss', 'ContainmentChiefBoss', 'OvergrownBoss', 'DirectorBoss')
+LAB_CELL = dict(NightGuardBoss=1.1, ContainmentChiefBoss=1.2, OvergrownBoss=1.2, DirectorBoss=1.5)  # coarser grid: the 40k tri budget
+LAB_KEEP = re.compile(r'TankValve|TankDome|^(Left|Right)Valve$')
+# Lab kits are SmoothPlastic slots: the slot (source.txt field 12) says what a piece is made of
+LAB_KIND = dict(cloth='HazYellow HazDark HazHood Tape LabCoat LabCoatDirty Suit Bandage Navy NavyDark Cloth Vest Hivis Rust Gown Smock Scrub',
+                hard='Chrome Steel SteelDark Brass Rubber Polymer Glove Leather VestEdge Visor Torch Cable',
+                fibre='Growth', bone='Bone Teeth')
+LAB_KIND = {sl: k for k, v in LAB_KIND.items() for sl in v.split()}
 JOINTBALL = re.compile(r'Elbow|Knee|Shoulder|Hock|Knuckle')
 CLOTH = re.compile(r'Shirt|Coat|Sleeve|Trouser|Sweatpant|Pants|Cuff|Jacket|Gown|Rag|Apron|Collar|Lapel|Flap|Chest|Belly|Hump|Trap|Shoulder|Deltoid|Slab|Hem|Skirt|Bib|Pocket|Placket|Strip|Cap|Hunch|Elbow')
 CLOTH_BOSS = {'OrderlyBoss': 'd', 'HeadDoctorBoss': 'd', 'PatientBoss': 'd', 'WardenBoss': 'd'}  # dressed ones: pale / coat coloured blocks are cloth
@@ -36,6 +46,10 @@ def noise(p, f, s=0):  # value noise 0..1
 def lum(c): return sum(int(c[i:i+2], 16) for i in (0, 2, 4)) / 765
 def kind(model, q):
     n, m, c = q['name'], q['mat'], q['c']
+    if model in LAB:
+        if min(q['size']) < 0.1 and not re.search('Coat|Skirt|Rag|Gown|Apron|Tail|Flap|Tatter|Smock', n): return 'thin'
+        if re.search('Boot|Shoe|Sole', n): return 'hard'
+        return LAB_KIND.get(q['slot'], 'cloth' if m == 'Fabric' else 'hard' if m in ('Leather', 'Metal') else 'skin')
     if m == 'Slate': return 'rock'
     if m in ('Leather', 'Metal', 'DiamondPlate'): return 'hard'
     if m == 'Fabric': return 'cloth'
@@ -58,14 +72,15 @@ def axis(h, b, cell):
     return [-h] + [(-1 + 2 * i / n) * (h - b) for i in range(n + 1)] + [h]
 
 BEVEL = dict(BossBloat=0.34, Boss=0.2)  # big soft bodies: rounder edges
-def block(q, K, others, warp, soft=0):  # rounded, subdivided box in limb space -> triangles (P, shade)
+def block(q, K, others, warp, soft=0, cellk=1):  # rounded, subdivided box in limb space -> triangles (P, shade)
     h = np.array(q['size']) / 2; R, C = q['R'], q['C']; least = h.min(); thin = int(np.argmin(h))
     sheet = K == 'cloth' and least <= 0.09 and sorted(h)[1] > 0.2
     b = min(0.075 if K in ('cloth', 'skin', 'fibre', 'muscle', 'sinew') else 0.1 if K == 'rock' else 0.035, least * 0.55)
     if soft and K in ('skin', 'muscle') and least > 0.4: b = min(soft, least * 0.5)
     big = sorted(h)[1] > 0.22 and K in ('cloth', 'skin', 'fibre', 'muscle', 'sinew', 'rock')
-    cell = (CELL * (0.8 if K in ('fibre', 'sinew') else 1.15 if K == 'rock' else 1)) if big else 99
+    cell = (CELL * cellk * (0.8 if K in ('fibre', 'sinew') else 1.15 if K == 'rock' else 1)) if big else 99
     ax = [axis(h[a], b, cell if not (a == thin and sheet) else 99) for a in range(3)]
+    if cellk != 1 and not big and sorted(h)[1] < 0.16: ax = [[-h[a], h[a]] for a in range(3)]  # Lab: a tiny piece (bolt, stitch, rim) is a plain box
     if K == 'fibre' or K == 'sinew': ax[1] = axis(h[1], b, 0.75) if big else ax[1]  # long strands: fine across, coarse along
     N = [len(a) - 1 for a in ax]; V = {}
     amp = {'cloth': 0.085, 'skin': 0.1, 'fibre': 0.075, 'muscle': 0.11, 'sinew': 0.06, 'rock': 0.13}.get(K, 0) * min(1, least / 0.45) if big else 0
@@ -132,10 +147,14 @@ def block(q, K, others, warp, soft=0):  # rounded, subdivided box in limb space 
                     for x, y, z in ((0, 1, 2), (0, 2, 3)): out.append((np.array([c[x][0], c[y][0], c[z][0]]), np.array([c[x][1], c[y][1], c[z][1]]) * f))
     return out
 
-def lathe(q, others, warp):  # balls and cylinders that are not glow
+def lathe(q, others, warp, lite=False):  # balls and cylinders that are not glow
     h = np.array(q['size']) / 2; out = []; n = 12
-    if q['sh'] == 'Cylinder': prof = [(-1, 0), (-1, 0.86), (-0.86, 1), (0.86, 1), (1, 0.86), (1, 0)]
-    else: prof = [(math.cos(math.pi * k / 7) * -1, math.sin(math.pi * k / 7)) for k in range(8)]
+    r = max(sorted(h)[:2]) if q['sh'] == 'Cylinder' else h.max()
+    if lite: n = 12 if r > 0.45 else 8 if r > 0.16 else 6  # Lab bosses (hundreds of bolts + cable links): fewer sides on small ones
+    if q['sh'] == 'Cylinder': prof = [(-1, 0), (-1, 0.86), (-0.86, 1), (0.86, 1), (1, 0.86), (1, 0)] if not lite or r > 0.16 else [(-1, 0), (-1, 1), (1, 1), (1, 0)]
+    else:
+        rings = 7 if not lite or r > 0.3 else 4
+        prof = [(math.cos(math.pi * k / rings) * -1, math.sin(math.pi * k / rings)) for k in range(rings + 1)]
     P = [[q['R'] @ (np.array([x, r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n)]) * h) + q['C'] for k in range(n)] for x, r in prof]
     for a in range(len(prof) - 1):
         for k in range(n):
@@ -153,15 +172,16 @@ def main():
         else:
             R, C = cf(f[7]); BR, BC = body[f[1]][f[2]][1:]
             s = np.array([float(v) for v in f[6].split(',')])
-            parts.setdefault(f[1], []).append(dict(limb=f[2], name=f[3], sh=f[4], mesh=f[5] == '1', size=s, h=s / 2, vol=float(np.prod(s)), R=BR.T @ R, C=BR.T @ (C - BC), c=f[8], mat=f[9], tr=float(f[10])))
+            parts.setdefault(f[1], []).append(dict(limb=f[2], name=f[3], sh=f[4], mesh=f[5] == '1', size=s, h=s / 2, vol=float(np.prod(s)), R=BR.T @ R, C=BR.T @ (C - BC), c=f[8], mat=f[9], tr=float(f[10]), slot=f[11] if len(f) > 11 else ''))
     for l in open(D + 'joints.txt'):
         m, j, p0, p1, c0, c1 = l.strip().split('|'); piv[m, j] = (cf(c0), cf(c1), p0)
     geo, kit, total = {}, {}, 0
     for name, ps in parts.items():
+        if name not in ARM_IN: continue
         row = dict(armIn=ARM_IN[name], neck=None, meshes=[], keeps=[]); seen = {}; groups = {}
         for q in ps:
             k = (q['limb'], q['name']); seen[k] = seen.get(k, 0) + 1; q['n'] = seen[k]
-            q['keep'] = q['limb'] not in LIMBS or q['mesh'] or q['tr'] > 0 or q['sh'] not in ('Block', 'Ball', 'Cylinder') or q['mat'] in ('Neon', 'Glass', 'ForceField') or bool(KEEP.search(q['name']))
+            q['keep'] = q['limb'] not in LIMBS or q['mesh'] or q['tr'] > 0 or q['sh'] not in ('Block', 'Ball', 'Cylinder') or q['mat'] in ('Neon', 'Glass', 'ForceField') or bool(KEEP.search(q['name'])) or (name in LAB and bool(LAB_KEEP.search(q['name'])))
         def ankle(limb):  # the foot turns well in front of the shin: the shin leans to that point, so the two never part
             pv = piv[name, limb.replace('LowerLeg', 'Ankle')][0][1]; legs = [o for o in ps if o['limb'] == limb and not o['keep'] and o['sh'] == 'Block' and o['h'][1] > 0.4 and o['h'][0] > 0.2]
             low = min(legs, key=lambda o: o['C'][1] - o['h'][1]); hd = low['h'][2]; dz = pv[2] - low['C'][2]
@@ -189,9 +209,9 @@ def main():
             if q['sh'] == 'Ball' and JOINTBALL.search(q['name']) and 'Boil' not in q['name']:  # no ball joints
                 if 'Shoulder' in q['name']: continue
                 q = dict(q, size=q['size'] * [0.92, 0.84, 0.88], h=q['h'] * [0.92, 0.84, 0.88]); t = block(q, 'bone' if lum(q['c']) > .5 else 'skin', others, warp)
-            elif q['sh'] != 'Block': t = lathe(q, others, warp)
-            else: t = block(q, kind(name, q), others, warp, BEVEL.get(name, 0) if 'Torso' in q['limb'] else 0)
-            coat = name in ('WardenBoss', 'HeadDoctorBoss') and q['name'].startswith('Coat') and (name == 'WardenBoss' or q['limb'].endswith('Leg')) and 'Button' not in q['name'] and 'Grime' not in q['name']
+            elif q['sh'] != 'Block': t = lathe(q, others, warp, name in LAB)
+            else: t = block(q, kind(name, q), others, warp, BEVEL.get(name, 0) if 'Torso' in q['limb'] else 0, LAB_CELL.get(name, 1))
+            coat = name in ('WardenBoss', 'HeadDoctorBoss', 'DirectorBoss') and q['name'].startswith('Coat') and (name != 'HeadDoctorBoss' or q['limb'].endswith('Leg')) and 'Button' not in q['name'] and 'Grime' not in q['name']
             free = 'Scythe' in q['name']  # a blade runs past the wrist on purpose
             if t: groups.setdefault((q['limb'], ('Coat' if coat else 'Blade' if free else '') + q['c'] + q['mat'], q['c'], q['mat']), []).extend(t)
         tris = 0

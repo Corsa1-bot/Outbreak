@@ -5,7 +5,7 @@
 // cables rise behind his head in a fan (the crown: his silhouette). In his right fist, a reactor CABLE he ripped out of
 // the wall: armoured, ribbed, a heavy coupling head with live contacts (his club). On his left hip a coiled cable with a
 // grab clamp (his hook). Under it all a corpse: grey skin, sunken face, a torn cheek, cable burns.
-// Weak spot: the implant (ONE glowing `Core`, Reactor glow); echoes = the eyes, the coupling contacts, 1 crown socket.
+// Weak spot: the implant (ONE glowing `Core`, Reactor glow); echoes = the eyes, the one live coupling contact, 1 crown socket.
 // Proportions = the Warden's (he runs the Warden brain + clips: Quake two-handed club, Hook whirl, gates).
 // Box/Cylinder/Sphere only; 15 R15 groups (local) + root-space `KeyClub` (RightHand motor) and `KeyRing` (LowerTorso
 // motor) groups, named as the Warden's so the brain, client and BossPose find them. Brief: brief-director.md.

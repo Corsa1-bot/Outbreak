@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outbreak — The Lab bosses</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
+    "three/addons/controls/OrbitControls.js": "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js"
+  }
+}
+</script>
+<style>
+  html, body { margin: 0; background: #0b0f12; color: #c4ccd0; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+  three-d-stage:not(:defined) { visibility: hidden; }
+  .bar { position: fixed; top: 16px; left: 16px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: calc(100vw - 32px); }
+  .bar h1 { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; margin: 0 12px 0 0; color: #7f9198; font-weight: 600; }
+  .bar button { font: inherit; font-size: 12px; padding: 7px 12px; background: #151b1f; color: #c4ccd0; border: 1px solid #2b363c; border-radius: 4px; cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: #c4ccd0; color: #0e1316; border-color: #c4ccd0; }
+  .info { position: fixed; left: 16px; bottom: 16px; z-index: 5; font-size: 11px; color: #6f7f86; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="bar"><h1>The Lab bosses</h1><div id="models" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+  <span style="width:16px"></span><div id="views" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
+<div class="info" id="info"></div>
+<three-d-stage name="Lab" background="#0b0f12" autorotate></three-d-stage>
+<script src="three-d-stage.js"></script>
+<script type="module">
+  // Viewer for the Map 3 boss kits (repo: assets/design/Map3Bosses). Each kit exports KIT = { <Name>: (THREE) => Group }.
+  // "All four" stands the Lab set side by side; "vs Map 2" puts the boss beside the Map 2 boss whose brain it runs
+  // (they must read as different bosses); "Dark" drops the lights so only the glows read (the lights-out test).
+  const FILES = {
+    NightGuardBoss: 'lab-nightguard-kit.js', ContainmentChiefBoss: 'lab-chief-kit.js',
+    OvergrownBoss: 'lab-overgrown-kit.js', DirectorBoss: 'lab-director-kit.js',
+  };
+  const PAIR = {
+    NightGuardBoss: ['asylum-orderly-kit.js', 'OrderlyBoss'], ContainmentChiefBoss: ['asylum-doctor-kit.js', 'HeadDoctorBoss'],
+    OvergrownBoss: ['asylum-patient-kit.js', 'PatientBoss'], DirectorBoss: ['asylum-warden-kit.js', 'WardenBoss'],
+  };
+  const stage = document.querySelector('three-d-stage');
+  const { THREE } = await stage.ready;
+  const info = document.getElementById('info');
+  const VIEWS = {
+    'All four': { cam: [0, 9, -46], tgt: [0, 6.5, 0], spin: false, all: true },
+    Turntable: { cam: [0, 7, -22], tgt: [0, 6, 0], spin: true },
+    Front: { cam: [0, 7, -20], tgt: [0, 6, 0], spin: false },
+    'Three-quarter': { cam: [-13, 9, -14], tgt: [0, 6, 0], spin: false },
+    Side: { cam: [-20, 7, 0], tgt: [0, 6, 0], spin: false },
+    Back: { cam: [0, 8, 20], tgt: [0, 6, 0], spin: false },
+    '40 studs': { cam: [0, 6, -40], tgt: [0, 6, 0], spin: false },
+    'vs Map 2': { cam: [4, 9, -30], tgt: [0, 6, 0], spin: false, pair: true },
+    Dark: { cam: [-13, 9, -14], tgt: [0, 6, 0], spin: false, dark: true },
+  };
+  const load = async (file) => (await import('./' + file + '?v=' + Date.now())).KIT;
+  const q = new URLSearchParams(location.search);
+  let model = q.get('m') || localStorage.getItem('lab-model') || 'NightGuardBoss';
+  let view = localStorage.getItem('lab-view') || 'All four';
+  function stats(obj) {
+    let meshes = 0, glow = 0;
+    obj.traverse(o => { if (o.isMesh) { meshes++; if (o.material.emissiveIntensity > 0 && o.material.emissive.getHex()) glow++; } });
+    return [meshes, glow, new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3())];
+  }
+  async function show() {
+    localStorage.setItem('lab-model', model); localStorage.setItem('lab-view', view);
+    const v = VIEWS[view] || VIEWS.Front;
+    let shown, text;
+    try {
+      if (v.all) {
+        shown = new THREE.Group();
+        const names = Object.keys(FILES);
+        for (let i = 0; i < names.length; i++) {
+          const o = (await load(FILES[names[i]]))[names[i]](THREE);
+          o.position.x = (i - 1.5) * 14; shown.add(o);
+        }
+        text = 'left to right (from the front): ' + names.join(', ');
+      } else {
+        const obj = (await load(FILES[model]))[model](THREE);
+        const [m, g, s] = stats(obj);
+        shown = obj;
+        text = `${model} — ${m} parts (${g} glowing) · ${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} studs`;
+        if (v.pair) {
+          shown = new THREE.Group(); shown.add(obj);
+          try {
+            const [f, n] = PAIR[model];
+            const other = (await load(f))[n](THREE);
+            other.position.x = -Math.max(9, s.x / 2 + 6); shown.add(other);
+            text += ` · beside the Map 2 ${n} (same brain)`;
+          } catch (e) { text += ' · (Map 2 pair missing: ' + e.message + ')'; }
+        }
+      }
+    } catch (e) { info.textContent = model + ': ' + e.message; return; }
+    if (v.dark) {
+      shown.traverse(o => { if (o.isMesh && !(o.material.emissiveIntensity > 0 && o.material.emissive.getHex())) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.12); } });
+      text += ' · dark: only the glows should read';
+    }
+    stage.setObject(shown);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      stage._camera.position.set(...v.cam); stage._controls.target.set(...v.tgt);
+      stage._controls.autoRotate = v.spin; stage._controls.update();
+    }));
+    info.textContent = text;
+    for (const b of document.querySelectorAll('#models button')) b.setAttribute('aria-pressed', b.textContent === model);
+    for (const b of document.querySelectorAll('#views button')) b.setAttribute('aria-pressed', b.textContent === view);
+  }
+  for (const m of Object.keys(FILES)) { const b = document.createElement('button'); b.textContent = m; b.onclick = () => { model = m; if (view === 'All four') view = 'Front'; show(); }; document.getElementById('models').appendChild(b); }
+  for (const n of Object.keys(VIEWS)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { view = n; show(); }; document.getElementById('views').appendChild(b); }
+  window.__show = (m, vw) => { if (m) model = m; if (vw) view = vw; return show(); };
+  show();
+</script>
+</body>
+</html>

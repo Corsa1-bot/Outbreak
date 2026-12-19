@@ -44,6 +44,12 @@ lune run tools/anim/boss_anim.luau <BossPose> dump <Kind> Smash out.json  # + to
   ahead ~0.8). `... iv` = IV stand clearance over every clip (0 touching); `ivdbg <clip> <t>` for one frame.
 - A prop held in a fist is solved per frame (BossPose.ivSolve, client driver), never a rigid weld; Studio overlap checks
   need CanQuery on the clone's parts and a control that really reports a hit.
+- Map 3 (2026-12-19): a held weapon (baton, prod, cable club) sweeps with the FREE arm (`sweepLeft`, sweepLow follows
+  the sweeping side; negative sweepLow lifts a long arm out of the floor). No offline bench checks props vs the body: in
+  Play scan every prop part vs body parts + floor over walk / sweep / throw / quake / lunge landing (review E38). A club
+  frame comes from the kit's KeyGrip/KeyTip/KeyBit markers (`BossPose.clubOf`); keep a tail behind the fist short (the
+  overhead raise drives it into the head). A new rig: extract its Motor6Ds into `boss_rigs.luau` (execute_luau over a
+  `Build.preview` model) + its SPEED row in boss_anim + its sweeping arm sizes in sweep_bench.
 
 ## 3. Per-boss style (STYLE table)
 mass (pelvis depth), recover (stays down after the hit), lag (overlap), bend (x forward waist bend so the fists meet the

@@ -72,3 +72,10 @@ First: `vault/lessons.md` (core) + the Zombies row (lessons/zombies.md + code.md
 ## 5. Test (big work: numbers + one capture per type, then one reviewer pass)
 - Join Blackwell solo, `DevGod`, `NoSpawns` on, spawn the type near you, log its numbers (heals, charge hits, wake
   cause, drop time), one capture of its look and one of its cue. A stand-in look is fine until its model lands.
+- A map BOSS on an existing brain (Map 3, Config/BossLab `from(base, over)`): own `ModelKey` (Models.Zombies.<key>,
+  built from a kit), own BossPose STYLE, client looks branched on `boss:GetAttribute("BossKind")` inside the base's client
+  module, the base's timings + damage untouched. A thrown held prop instead of the gurney = `Throw.Prop / Clip / Half /
+  Height` (server Orderly; the Throw event carries `back` for when the held one reappears). Test in your OWN rojo-built
+  place: `tools/tests/lab_stub_rig.luau` (+ a lit room), player parts in CollisionGroup "Players" (else the throw's
+  clear-path cast hits your own torso), a server "keeper" that resets range for ranged moves; screen captures lag
+  ~0.7-1 s, so fast moves = video_capture + imageio ffmpeg contact sheets.

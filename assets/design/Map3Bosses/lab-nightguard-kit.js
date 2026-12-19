@@ -204,7 +204,7 @@ function NightGuardBoss(THREE) {
     C(k, 'TorchBody', 'Torch', 0.22, 2.3, 0, -0.25, -0.35, PI2, 0, 0);
     [0.25, 0.05, -0.15].forEach((z, i) => C(k, 'TorchKnurl' + i, 'SteelDark', 0.24, 0.08, 0, -0.25, z, PI2, 0, 0));
     C(k, 'TorchTail', 'SteelDark', 0.25, 0.22, 0, -0.25, 0.85, PI2, 0, 0);
-    B(k, 'TorchLanyard', 'Tape', 0.08, 0.5, 0.08, 0, -0.55, 0.95);
+    // (no lanyard: it hung 0.7-1.1 studs through the floor in the throw follow-through and the lunge landing)
     C(k, 'TorchNeck', 'Torch', 0.28, 0.3, 0, -0.25, -1.55, PI2, 0, 0);
     C(k, 'TorchHead', 'Torch', 0.36, 0.55, 0, -0.25, -1.9, PI2, 0, 0);
     C(k, 'TorchBezel', 'Steel', 0.4, 0.12, 0, -0.25, -2.2, PI2, 0, 0);

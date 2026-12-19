@@ -6,10 +6,11 @@ import { PAL, tools, rig, eyes, lit, N, xf, bar, arc, seam, BEHEMOTH_D } from '.
 // Lab slots. Glows (one family per boss, never red): Code (ice blue, the Night Guard's access-code reader),
 // Hazard (amber, the Containment Chief's suit + beacon), Spore (sick yellow-green, the Overgrown), Reactor (cold cyan,
 // the Director's implant, Subject Zero's colour). Membrane = the Overgrown's wet see-through skin (game: SmoothPlastic,
-// Transparency + Reflectance, BuildModels finish()); WetSkin = glossy (Reflectance).
+// Transparency + Reflectance, BuildModels finish()); WetSkin = glossy (Reflectance). (Navy/Vest lifted 2026-12-19:
+// the first set read as a black blob at 40 studs in a dim room, the Warden-coat lesson)
 Object.assign(PAL, {
-  Navy: [0x2c3444, 0.9, 0], NavyDark: [0x1d222c, 0.95, 0], Vest: [0x24272b, 0.8, 0], VestEdge: [0x3a3f45, 0.85, 0],
-  Hivis: [0xb9bdb3, 0.6, 0.1], Torch: [0x3b3e42, 0.4, 0.5],
+  Navy: [0x3a4558, 0.9, 0], NavyDark: [0x283040, 0.95, 0], Vest: [0x3a414b, 0.8, 0], VestEdge: [0x525a64, 0.85, 0],
+  Hivis: [0xd6dcd4, 0.6, 0.1], Torch: [0x3b3e42, 0.4, 0.5],
   HazYellow: [0xd6a417, 0.85, 0], HazDark: [0x86671c, 0.95, 0], HazHood: [0xd9d7cb, 0.7, 0], Tape: [0x2a2a28, 0.9, 0],
   Membrane: [0x8fb09c, 0.15, 0.05], Inner: [0x34402f, 0.6, 0], WetSkin: [0x7d8c78, 0.25, 0.05], WetSkinDark: [0x515e4d, 0.35, 0.05], Tube: [0xa9b6b2, 0.35, 0], Growth: [0x5d6b3e, 0.9, 0],
   LabCoat: [0xc4c9cb, 0.9, 0], LabCoatDirty: [0x8b918d, 1, 0], Suit: [0x2c2f36, 0.85, 0], Cable: [0x1f2124, 0.7, 0],

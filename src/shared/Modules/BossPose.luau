@@ -207,7 +207,8 @@ STYLE.NightGuard = style({ mass = 1.15, recover = 1.1, lag = 0.8, bend = 1.1,
 -- THE CONTAINMENT CHIEF: the inflated suit: a wide, rolling, careful walk, arms held out from the puffed body, the hood
 -- (and so the head) turning with the chest, the air pack's weight pulling him upright
 -- (sweepLow 18: with the arms held out the sweep tip passed 6.5 over the floor, over a player's head; sweep_bench 3.46)
-STYLE.ContainmentChief = style({ mass = 1.25, recover = 1.2, lag = 1.1, bend = 0.9, sweepLow = 18,
+-- (sweepLeft: the prod hand swept the prod through his own shoulders, review 2026-12-19; the free hand sweeps)
+STYLE.ContainmentChief = style({ mass = 1.25, recover = 1.2, lag = 1.1, bend = 0.9, sweepLow = 18, sweepLeft = true,
 	posture = pair(pair({ Waist = { 4, 0, 0 }, Neck = { -2, 0, 0 } }, "Shoulder", 4, 0, 16), "Elbow", 18, 0, 0),
 	idle = { rate = 1.2, depth = 1.6, shift = 0.14 },
 	gait = { cycle = 7.5, stance = 0.64, lift = 0.45, drop = 0.12, bob = 0.2, runBob = 0.3, roll = 9, shift = 0.3, yaw = 5, chest = 5,
@@ -1274,9 +1275,11 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 			if anim == "Sweep" and st.sweepLow then
 				-- a tall rig sweeps lower (the arm angled down, the waist folded) so it meets a player's chest
 				local env = smooth((t - 0.3) / 0.3) * (1 - smooth((t - 1.05) / 0.35))
-				local arm = st.mirror and c.LeftShoulder or c.RightShoulder
+				-- (the sweeping arm: sweepLeft too, not only mirror)
+				local left = st.mirror or st.sweepLeft
+				local arm = left and c.LeftShoulder or c.RightShoulder
 				if arm then
-					arm[3] = (arm[3] or 0) - st.sweepLow * env * (st.mirror and -1 or 1)
+					arm[3] = (arm[3] or 0) - st.sweepLow * env * (left and -1 or 1)
 				end
 				c.Waist = c.Waist or {}
 				c.Waist[1] = (c.Waist[1] or 0) - st.sweepLow * 0.5 * env

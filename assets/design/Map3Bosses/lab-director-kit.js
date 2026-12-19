@@ -180,10 +180,11 @@ function DirectorBoss(THREE) {
   const kc = T.G(root, 'KeyClub');
   bake(rh, grip, rot, (k) => {
     // the tail behind the fist: a frayed end, copper strands splayed (it was ripped out of a wall socket)
-    C(k, 'KeyCableTail', 'Cable', 0.24, 1.6, 0, 1.05, 0);
+    // (short: a 1.6 tail went 0.77 into his skull on the overhead Quake raise, review 2026-12-19)
+    C(k, 'KeyCableTail', 'Cable', 0.24, 0.6, 0, 0.55, 0);
     [[0.12, 0.1], [-0.12, 0.05], [0.04, -0.14], [-0.06, 0.15]].forEach(([x, z], i) =>
-      rod(k, 'KeyStrand' + i, 'Brass', 0.045, [x * 0.5, 1.8, z * 0.5], [x * 2.6, 2.3 + (i % 2) * 0.15, z * 2.6]));
-    C(k, 'KeyCableFerrule', 'SteelDark', 0.28, 0.2, 0, 1.75, 0);
+      rod(k, 'KeyStrand' + i, 'Brass', 0.045, [x * 0.5, 0.95, z * 0.5], [x * 2.2, 1.25 + (i % 2) * 0.1, z * 2.2]));
+    C(k, 'KeyCableFerrule', 'SteelDark', 0.28, 0.16, 0, 0.88, 0);
     // the armoured length in the fist and out to the head (ribbed: the armour rings)
     C(k, 'KeyCable', 'Cable', 0.24, 2.1, 0, -0.75, 0);
     for (let i = 0; i < 4; i++) C(k, 'KeyArmour' + i, 'SteelDark', 0.29, 0.12, 0, -0.5 - i * 0.36, 0);
@@ -192,10 +193,9 @@ function DirectorBoss(THREE) {
     C(k, 'KeyHead', 'SteelDark', 0.48, 0.75, 0, -2.3, 0);
     C(k, 'KeyHeadBand', 'HazYellow', 0.5, 0.14, 0, -2.2, 0);
     C(k, 'KeyHeadFace', 'Chrome', 0.42, 0.12, 0, -2.7, 0);
-    for (let i = 0; i < 3; i++) {
-      const a = i * 2 * Math.PI / 3;
-      B(k, 'KeyContact' + i, 'Reactor', 0.1, 0.3, 0.1, Math.cos(a) * 0.22, -2.85, Math.sin(a) * 0.22);
-    }
+    // one live contact glows (glow budget: core + crown + this + eyes); the two prongs beside it are bare steel
+    B(k, 'KeyContact', 'Reactor', 0.14, 0.32, 0.14, 0, -2.86, 0);
+    for (let i = 0; i < 2; i++) B(k, 'KeyProng' + i, 'Chrome', 0.08, 0.28, 0.08, (i * 2 - 1) * 0.2, -2.84, 0);
     B(k, 'KeyBitLug', 'SteelDark', 0.3, 0.55, 0.4, 0, -2.3, -0.55); // a side lug: the club's "bit" side
     B(k, 'KeyLugBolt', 'Chrome', 0.32, 0.14, 0.14, 0, -2.2, -0.7);
     X(k, 'KeyGrip', 0, 0, 0);
@@ -236,9 +236,11 @@ function DirectorBoss(THREE) {
   }
 
   // ---------------------------------------------------------------- KEY RING (the hook): a coiled cable + grab clamp at the left hip
-  const kr = T.G(root, 'KeyRing'), c = [-2.75, 5.1, -1.35], r = 0.85;
-  B(kr, 'RingClip', 'SteelDark', 0.4, 0.34, 0.14, -1.9, 7.15, -1.55);
-  rod(kr, 'RingStrap', 'Cable', 0.08, [-1.95, 7.0, -1.5], [-2.55, 5.95, -1.4]);
+  // (behind the left hip, clear of the arm swing: in front of it the coil went 0.67 into the sleeve on the Quake and the
+  // clip into the jacket on the sweep, review 2026-12-19)
+  const kr = T.G(root, 'KeyRing'), c = [-2.45, 5.2, 0.95], r = 0.8;
+  B(kr, 'RingClip', 'SteelDark', 0.4, 0.34, 0.14, -1.75, 7.15, 1.2);
+  rod(kr, 'RingStrap', 'Cable', 0.08, [-1.8, 7.0, 1.15], [-2.3, 5.95, 1.0]);
   X(kr, 'KeyRing', ...c);
   bake(kr, c, [0, 0.45, 0], (k) => {
     for (let j = 0; j < 3; j++) { // three loops of cable, a little apart

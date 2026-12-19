@@ -400,7 +400,11 @@ function Kit.sparks(pos: Vector3, count: number, dir: Vector3, speed: number, sp
 		trail.LightEmission, trail.LightInfluence = 1, 0
 		trail.FaceCamera = true
 		trail.WidthScale = NumberSequence.new(1, 0.2)
-		trail.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, color or Color3.fromRGB(255, 244, 214)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 120, 40)) })
+		-- a passed colour keeps its own family (the Night Guard's ice-blue sparks came out salmon: review 2026-12-19); only the
+		-- default hot-metal sparks cool to orange
+		local tail = if color then color:Lerp(Color3.new(0, 0, 0), 0.45) else Color3.fromRGB(255, 120, 40)
+		local body = if color then color else Color3.fromRGB(255, 220, 160):Lerp(Color3.fromRGB(255, 70, 30), 0.4)
+		trail.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, color or Color3.fromRGB(255, 244, 214)), ColorSequenceKeypoint.new(1, tail) })
 		trail.Transparency = NumberSequence.new(0, 1)
 		trail.Parent = p
 		local v = (dir + rng:NextUnitVector() * spread).Unit * speed * rng:NextNumber(0.6, 1.2)
@@ -419,7 +423,7 @@ function Kit.sparks(pos: Vector3, count: number, dir: Vector3, speed: number, sp
 			v += Vector3.new(0, -70, 0) * dt
 			at = nextAt
 			p.CFrame = CFrame.lookAt(at, at + v)
-			trail.Color = ColorSequence.new(Color3.fromRGB(255, 220, 160):Lerp(Color3.fromRGB(255, 70, 30), 0.4))
+			trail.Color = ColorSequence.new(body, tail)
 		end, function()
 			trail:Destroy()
 			a0:Destroy()

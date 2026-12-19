@@ -115,6 +115,16 @@ local flare = Kit.emitter({
 	Lifetime = NumberRange.new(0.14, 0.2),
 	Speed = NumberRange.new(0),
 })
+-- the Night Guard's cold flare (torch lock, baton break): white -> ice blue, never the warm impact flare
+local iceFlare = Kit.emitter({
+	Texture = TEX.flare,
+	Color = ColorSequence.new(Color3.fromRGB(236, 246, 255), Color3.fromRGB(120, 190, 255)),
+	LightEmission = 1, LightInfluence = 0,
+	Size = Kit.seq(0, 5, 1, 1),
+	Transparency = Kit.seq(0, 0.1, 1, 1),
+	Lifetime = NumberRange.new(0.14, 0.2),
+	Speed = NumberRange.new(0),
+})
 -- dust kicked up by his stamping feet in the wind-up
 local stamp = Kit.emitter({
 	Texture = TEX.mist,
@@ -457,7 +467,7 @@ local function guardWarn(e, time: number, length: number)
 			locked = true
 			-- the lock: the lens flares, a zap, the cone snaps brighter
 			if beamAt then
-				Fx.burst(flare, beamAt.WorldPosition, Vector3.yAxis, 1)
+				Fx.burst(iceFlare, beamAt.WorldPosition, Vector3.yAxis, 1)
 				Kit.sound("ArcZap", beamAt.WorldPosition, 100, 10, 1.2, 0.6)
 			end
 		end
@@ -690,9 +700,9 @@ end
 local function guardBreak(g: BasePart?, e, normal: Vector3)
 	local at = e.pos
 	Kit.flash(at, ICE, 3, 16, 0.35)
-	Fx.burst(flare, at, Vector3.yAxis, 1)
+	Fx.burst(iceFlare, at, Vector3.yAxis, 1)
 	Kit.sparks(at, 14, normal + Vector3.new(0, 0.4, 0), 30, 0.7, ICE)
-	Kit.sparks(at, 6, normal, 18, 1, Color3.fromRGB(255, 236, 200))
+	Kit.sparks(at, 6, normal, 18, 1, Color3.fromRGB(226, 240, 255))
 	for _ = 1, 3 do
 		crackle(function()
 			return at

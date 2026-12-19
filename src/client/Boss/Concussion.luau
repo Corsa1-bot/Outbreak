@@ -72,9 +72,11 @@ local function onStun()
 	end
 	-- StunPower / StunTint: the Hollow's roar stuns softer (you still see the fight) and cold
 	local p = player:GetAttribute("StunPower") or 1
-	if player:GetAttribute("StunTint") == "Sedate" then
+	local tintKind = player:GetAttribute("StunTint")
+	if tintKind == "Sedate" or tintKind == "Legs" then
 		-- the Head Doctor's syringes: only the legs (the sedated screen is Boss/HeadDoctor; a dose top-up must not ring the
-		-- ears or kick the camera every 0.4 s in a cloud)
+		-- ears or kick the camera every 0.4 s in a cloud). "Legs": held by the Map 3 bosses (Chief foam, Overgrown web:
+		-- their own client modules draw it)
 		stunFrom = os.clock() < stunUntil and stunFrom or os.clock()
 		stunUntil = os.clock() + left
 		return

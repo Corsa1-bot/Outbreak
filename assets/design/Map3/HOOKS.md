@@ -75,12 +75,12 @@ Doors/viewports/boards/PAs/bridges/clamps/anchors/crane: the part CENTRE is the 
 | Bridge3 | Bridge | (-28.284, -46, 325.716) | 225 | Id=3, Length=32.4, Width=8 |
 | Bridge4 | Bridge | (-28.284, -46, 382.284) | 315 | Id=4, Length=32.4, Width=8 |
 | CoreCentre | CoreCentre | (0, -70, 354) | 0 | Radius=16.0, PitY=-70.0, Ring0=-46.0, Ring18=-28.0, Ring36=-10.0, Roof=44.0 |
-| Clamp1 | Clamp | (8.5, -56, 368.722) | 210 | Id=1 |
-| Clamp2 | Clamp | (17, -40, 354) | 270 | Id=2 |
-| Clamp3 | Clamp | (8.5, -24, 339.278) | 330 | Id=3 |
-| Clamp4 | Clamp | (-8.5, -56, 339.278) | 390 | Id=4 |
-| Clamp5 | Clamp | (-17, -40, 354) | 450 | Id=5 |
-| Clamp6 | Clamp | (-8.5, -24, 368.722) | 510 | Id=6 |
+| Clamp1 | Clamp | (12.021, -56, 366.021) | 225 | Id=1 |
+| Clamp2 | Clamp | (16.421, -40, 349.6) | 285 | Id=2 |
+| Clamp3 | Clamp | (4.4, -24, 337.579) | 345 | Id=3 |
+| Clamp4 | Clamp | (-12.021, -56, 341.979) | 405 | Id=4 |
+| Clamp5 | Clamp | (-16.421, -40, 358.4) | 465 | Id=5 |
+| Clamp6 | Clamp | (-4.4, -24, 370.421) | 525 | Id=6 |
 | ChainAnchor1 | ChainAnchor | (61.5, -27, 354) | 90 | Id=1 |
 | ChainAnchor2 | ChainAnchor | (-61.5, -27, 354) | 270 | Id=2 |
 | RodSlot | RodSlot | (14.849, -46, 368.849) | 45 |  |
@@ -121,7 +121,7 @@ CoolantRig has child Attachments `Socket1..3` (local x -2.6, 0, +2.6, y +0.5). P
 |---|---|---|---|---|---|
 | Door_Decon | 2 | 750 | (-25, -46, 191) | 90 | 8 x 12 |
 | Door_Wing | 3 | 1000 | (-40, -66, 202.2) | 180 | 12 x 12 |
-| Door_Cafe | 4 | 1000 | (83, -46, 304) | 270 | 12 x 12 |
+| Door_Cafe | 4 | 1000 | (83, -46, 313) | 270 | 12 x 12 |
 | Door_Server | 5 | 1250 | (118, -46, 391) | 180 | 12 x 12 |
 | Door_VaultLink | 8 | 1000 | (-61, -46, 453) | 90 | 12 x 12 |
 | Door_Staff | 8 | 750 | (-117, -46, 218) | 180 | 10 x 11 |
@@ -215,7 +215,7 @@ out in the void. Floor point = the opening's centre on the wall's inner face; ya
 | Window_Cafe_2 | 4 | (144, -46, 290) | 0 |
 | Window_Server_1 | 5 | (68.929, -46, 496) | 180 |
 | Window_Server_2 | 5 | (130, -46, 488.5) | 270 |
-| Window_Quarters_1 | 8 | (-180, -46, 385.429) | 90 |
+| Window_Quarters_1 | 8 | (-180, -46, 359.143) | 90 |
 | Window_Quarters_2 | 8 | (-82, -46, 306.571) | 270 |
 | Window_VaultLift_1 | 8 | (-140, -46, 453.4) | 90 |
 | Window_Power_1 | 10 | (-180, -46, 277.75) | 90 |

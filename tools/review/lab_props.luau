@@ -5,7 +5,7 @@
 -- "LAB_PROPS CLEAN|FAIL n". (map3 published review: "a prop stuck in the trays", "the showers rack is floating")
 local level = workspace.Map.Level1
 local S = level.Structure
-local FIXED = { WallLoA = true, WallLoB = true, WallLoC = true, WallHi = true, WallHiPlain = true, Pilaster = true, CeilBay = true,
+local FIXED = { WallLoA = true, WallLoB = true, WallLoC = true, WallLoD = true, WallLoE = true, WallHi = true, WallHiPlain = true, Pilaster = true, CeilBay = true,
 	Duct = true, Rail = true, RingBrace = true, ColBand = true, Clamp = true, AisleTile = true, LiftCage = true, LiftPlatform = true,
 	CableTray = true, DeconArch = true }
 -- wall / ceiling hung kinds: not "floating" if a wall stands within 1.2 of their box (or a ceiling over a ceiling kind)

@@ -561,7 +561,7 @@ function Build.build(opts: { keepDress: boolean? }?): string
 end
 
 -- the Vault Antechamber (LabZ1's kit H) into the Lab: LabZ1.apply, then its stand-in wing goes (the Specimen Wing is
--- the real one here). imported = InsertService:LoadAsset(128704030913430) in Edit.
+-- the real one here). imported = InsertService:LoadAsset(113398254720919) in Edit.
 function Build.antechamber(imported: Instance?): string
 	local level = workspace.Map.Level1
 	if imported then
@@ -755,6 +755,7 @@ function Build.dress(): string
 	local polish = require((Here :: any).LabPolish:Clone()).apply(level, Layout, DressLayout) -- stairs, lift gate, cracks, services, fixtures
 	polish ..= ", " .. require((Here :: any).LabRework:Clone()).apply(level, Layout) -- doors + signs + stripes, power, quarters, vault lift, suits
 	polish ..= ", " .. require((Here :: any).LabExtras:Clone()).apply(level, Layout) -- YOU ARE HERE boards, canteen + staff landmarks, door lights
+	polish ..= ", " .. require((Here :: any).LabFit:Clone()).apply(level, Layout) -- map-wide rules last: furniture fit, colliders, devices, bare walls, coplanar faces
 	local miss = {}
 	for k in missing do
 		table.insert(miss, k)
@@ -764,7 +765,7 @@ function Build.dress(): string
 end
 
 -- load + assemble the kits (Edit): Build.kits()
-Build.KIT_IDS = { L = 122849151958468, M = 76864965665476, N = 128321597935042 } -- assets/ids.md
+Build.KIT_IDS = { L = 81868556678449, M = 113667487674250, N = 73634722658038 } -- assets/ids.md
 function Build.kits(): string
 	local InsertService = game:GetService("InsertService")
 	local Remodel = require((Here :: any).Remodel)

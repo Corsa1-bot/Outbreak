@@ -27,12 +27,12 @@ LENS = lambda b=.97, s=0: S('tile', base=b, up=0, jit=0, seed=s)           # tro
 BW, BH = 14.0, 10.0                                                         # a wall bay: 14 wide, a band 10 tall
 
 
-def dado(a, rng, gone=-1, vent=False):
+def dado(a, rng, gone=-1, vent=False, vent_k=1):
     """0..4.4: kick plate, two steel panel modules, a chair rail"""
     a.b((BW, .6, .3), (0, .3, -.15), IR(.18), .03)
     a.b((BW, 3.6, .1), (0, 2.4, -.05), SS(.34))
     for k, u in enumerate((-3.45, 3.45)):
-        if vent and k == 1:                                                 # a louvred return-air grille in the dado
+        if vent and k == vent_k:                                                 # a louvred return-air grille in the dado
             a.b((6.6, 3.0, .2), (u, 2.35, -.2), ST(.3), .03); a.b((6.0, 2.5, .05), (u, 2.35, -.12), DK(.06))
             for q in range(9): a.b((5.9, .12, .26), (u, 1.25 + q * .28, -.25), ST(.36), 0, (-35, 0, 0))
             continue
@@ -40,7 +40,7 @@ def dado(a, rng, gone=-1, vent=False):
     a.b((BW, .32, .42), (0, 4.24, -.21), ST(.44), .04)
 
 
-def recess(a, rng, lost=.06, kinds=('switch',), claws=False):
+def recess(a, rng, lost=.06, kinds=(), claws=False, jb=False):
     """4.4..10: the recessed tiled field between cast concrete lips (.7 proud), the services run inside it"""
     for e in (-1, 1): a.b((1.3, 5.6, .7), (e * 6.35, 7.2, -.35), pc(.4), .06)
     a.b((BW, .62, .7), (0, 9.69, -.35), pc(.4), .06); a.b((BW, .12, .5), (0, 4.46, -.25), pc(.34))
@@ -51,17 +51,19 @@ def recess(a, rng, lost=.06, kinds=('switch',), claws=False):
             if rng.random() < lost: continue                               # a tile gone: the dark bed shows
             a.b((1.34, 1.19, .07), (u, y, -.075), LT(rng.uniform(.5, .62), i + j * 8), .015)
     run(a, -5.6, 5.6, 8.75, .12, .085, IR(.3), 1.8)
-    jbox(a, 2.4, 8.75, rng, .22)
+    if jb: jbox(a, 2.4, 8.75, rng, .22)
     for k, kind in enumerate(kinds):
         u = -2.6 + k * 4.0
         drop(a, u, 8.6, 6.9, .2); {'switch': switchbox, 'gauges': gauges, 'placard': placard, 'intercom': intercom, 'breaker': breaker}[kind](a, u, 6.4, rng, .12)
     if claws: claw(a, -1.5, 6.6, 3.2, -.16, rng, 4)
 
 
-def wall_lo(tag, seed, gone=-1, vent=False, lost=.06, kinds=('switch',), claws=False):
+def wall_lo(tag, seed, gone=-1, vent=False, lost=.06, kinds=(), claws=False, vent_k=1):
+    # (map3 pass 1: no device baked into a bay any more - the switch / gauges / placard / intercom / breaker / junction box
+    # were on every one of 751 bays ("each wall device kind on about 5 bays map-wide"): LabPolish.wallDevices places a few)
     def fn():
         P = Prop(N_ + 'LabKitWallLo' + tag); a = At(P, 0, 0, 0); rng = random.Random(seed)
-        dado(a, rng, gone, vent); recess(a, rng, lost, kinds, claws); return P
+        dado(a, rng, gone, vent, vent_k); recess(a, rng, lost, kinds, claws); return P
     fn.__name__ = 'wall_lo_' + tag; return fn
 
 
@@ -168,6 +170,7 @@ def clamp():
     return P
 
 
-JOBS_KIT = [(kit(wall_lo('A', 11, kinds=('switch', 'gauges'))), 6), (kit(wall_lo('B', 23, vent=True, kinds=('placard', 'intercom'))), 6),
-            (kit(wall_lo('C', 37, gone=0, lost=.3, kinds=('breaker',), claws=True)), 6), (kit(wall_hi), 4), (kit(lambda: wall_hi(False)), 3), (kit(pilaster), 3),
+JOBS_KIT = [(kit(wall_lo('A', 11)), 6), (kit(wall_lo('B', 23, vent=True)), 6),
+            (kit(wall_lo('C', 37, gone=0, lost=.3, claws=True)), 6), (kit(wall_lo('D', 41, vent=True, vent_k=0, lost=.12)), 6),
+            (kit(wall_lo('E', 53, gone=1, lost=.18)), 6), (kit(wall_hi), 4), (kit(lambda: wall_hi(False)), 3), (kit(pilaster), 3),
             (kit(ceil_bay), 6), (kit(duct), 3), (kit(rail), 4), (kit(ring_brace), 3), (kit(col_band), 3), (kit(clamp), 5)]

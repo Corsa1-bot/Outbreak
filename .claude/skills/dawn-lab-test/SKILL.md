@@ -36,8 +36,9 @@ First: `vault/lessons.md` (core) + your row of its routing table. General Play t
   (each runs the steps before it). `state` prints `[Lab] STATE ...` (every attr).
 - The ride alone (Client): `DevLabRide = "play"` (local, no win); sample camera Y + the LabEnding gui at 0.5 / 6 / 12 /
   14.5 / 17.5 s; it hands back at ~22 s (CamOverride nil; the camera reads Scriptable after: the MCP's reset).
-- Buy doors: `DevPrompt = "Buy_<door>"` (the prompt's parent, e.g. `Buy_Door_Power`; the bare door name does nothing),
-  check `DevPromptResult`. Vault Cell lift (map3 rework): `DevLabLift = "down" | "up"`; stand on `Structure.VaultLiftCar`
+- Buy doors: `workspace:SetAttribute("DevPrompt", "Buy_<door>")` (a workspace ATTRIBUTE, not a child; the prompt's parent,
+  e.g. `Buy_Door_Power`; the bare door name does nothing), result in `workspace:GetAttribute("DevPromptResult")`. One door
+  per call, wait for the result before the next; Door_Server needs backup power on first (Lab.ServerZone). Vault Cell lift (map3 rework): `DevLabLift = "down" | "up"`; stand on `Structure.VaultLiftCar`
   (rider dy constant, cable foot = car crosshead, floor .3 over the pit). Lab.rbxl has StreamingEnabled off (no
   RequestStreamAroundAsync). Door lamps: `LabDoorLamp` tag, green when bought.
 - Offline first: `lune run tools/tests/lab_config.luau` (round table: containment / restraints / bpm / PA).

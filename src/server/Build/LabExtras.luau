@@ -100,7 +100,7 @@ local function bay(level: Instance, near: Vector3, n: Vector3?): (CFrame?, numbe
 	local dress = level.Structure:FindFirstChild("LabDress")
 	local best, bd = nil, 18
 	for _, m in dress and dress:GetDescendants() or {} do
-		if m:IsA("Model") and (m.Name == "WallLoA" or m.Name == "WallLoB") then
+		if m:IsA("Model") and string.match(m.Name, "^WallLo") then
 			local p = m:GetPivot().Position
 			local d = Vector2.new(p.X - near.X, p.Z - near.Z).Magnitude
 			if d < bd and math.abs(p.Y - near.Y) < 4 and (not n or m:GetPivot().LookVector:Dot(n) > 0.9) then
@@ -321,7 +321,7 @@ local function trolleys(boxes: { { any } }): number
 end
 
 -- kit props (LabDress, not walls / ceilings) whose box overlaps a piece of this pass's furniture go
-local FIXED = { WallLoA = true, WallLoB = true, WallLoC = true, WallHi = true, WallHiPlain = true, Pilaster = true, CeilBay = true, Duct = true,
+local FIXED = { WallLoA = true, WallLoB = true, WallLoC = true, WallLoD = true, WallLoE = true, WallHi = true, WallHiPlain = true, Pilaster = true, CeilBay = true, Duct = true,
 	Rail = true, RingBrace = true, ColBand = true, Clamp = true, AisleTile = true, LiftCage = true, LiftPlatform = true }
 local function clearProps(level: Instance, boxes: { { any } }): number
 	local dress = level.Structure:FindFirstChild("LabDress")

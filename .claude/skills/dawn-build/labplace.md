@@ -54,3 +54,9 @@
    (step 11) and `python maps/Lab/lab_z1_colliders.py` (kit H furniture -> Build/LabZ1Colliders, rerun after a kit H change).
    lab_layout prints "coplanar shell faces stepped back N": the pass that keeps shell faces off each other's planes.
    Play walk test for colliders: hum:MoveTo into a desk/crate/chair and log where the root stops.
+14. Map-wide fixes (map3 pass 1): a review finding is fixed as a RULE in Build/LabFit (runs last in BuildLab.dress: devices
+   behind furniture/stairs go, furniture fit to walls, one collider per furniture model, lamps .3 off walls, bare shell faces
+   clad, coplanar own faces .05 proud/behind) or in the generator (lab_layout trims/shifts, lab_dress variants), never a
+   spot patch. Its one-line report is the before/after number. The dump gate counts same-colour pairs
+   (preship.json `zfight_same_colour`); classify the hits shell / own / kit (`Module__Module_Cn` = LabDress kit) before
+   fixing. Kit exports run zfight.nudge per job before split (bw_dress_export.py, KIT=H|L|M|N), re-upload, new ids.

@@ -74,7 +74,7 @@ ROOMS = {}
 # planks, Repair prompt) and the spawns (attrs Window, Zone). Per room: (side, u near the bay wanted).
 WIN_SILL, WIN_TOP, WIN_W, POCKET_W, POCKET_D, POCKET_H = 3.0, 9.0, 6.0, 10.0, 12.0, 11.0
 WIN_SPEC = {'DeconC2': [('S', -71)], 'DeconHub': [('S', -116)], 'Wing': [('E', 252), ('W', 210)], 'Cafe': [('W', 336), ('S', 140)],
-            'Server': [('N', 74), ('W', 483)], 'Power': [('E', 280)], 'Quarters': [('E', 384), ('W', 306)], 'VaultLift': [('E', 450)]}
+            'Server': [('N', 74), ('W', 483)], 'Power': [('E', 280)], 'Quarters': [('E', 356), ('W', 306)], 'VaultLift': [('E', 450)]}
 WINDOWS = []
 BAY = 14.0                                                              # lab_dress.BW: the kit's bay width
 
@@ -146,7 +146,7 @@ def stair(name, room_, x0, x1, z0, z1, ya, yb, axis, pal, rise=.55):
     L = (z1 - z0) if axis[0] == 'z' else (x1 - x0); run = L / n; sgn = 1 if axis[1] == '+' else -1
     low = min(ya, yb) - 1.0
     for i in range(n):
-        top = ya + dy * (i + 1)
+        top = ya + dy * (i + 1) if dy > 0 else ya + dy * i         # (a flight going down starts level with its floor: no .54 drop at its head, map3 pass 1 T2)
         a = i * run
         if axis[0] == 'z':
             zz0 = z0 + a if sgn > 0 else z1 - a - run
@@ -196,7 +196,7 @@ box('Ante_Ceil', A, 'ceil', (0, -17.5, 161.5), (52, 1, 85), 'fill')
 for z0, z1 in ((152, 154), (178, 180)):                               # pressure walls A + B: a 13 x 14 doorway
     for i, (a, b, p, q) in enumerate(holes_cut(-24, 24, F, -18, [(-6.5, 6.5, F, F + 14)])):
         box('Ante_P%d_%d' % (z0, i), A, 'wall', ((a + b) / 2, (p + q) / 2, (z0 + z1) / 2), (b - a, q - p, z1 - z0), 'fill')
-box('Ante_LeafA', A, 'wall', (5.2, F + 7, 153), (2.6, 14, 1.0), 'fill')   # the jammed outer leaf's 2.6 at the +X jamb
+box('Ante_LeafA', A, 'wall', (5.2, F + 7.025, 153), (2.6, 13.95, 1.0), 'fill')   # (.05 off the kit's floor plane)   # the jammed outer leaf's 2.6 at the +X jamb
 for s in (-1, 1):                                                     # the airlock chamber is 22 wide: filler both sides
     box('Ante_LockFill%d' % s, A, 'wall', (s * 17.5, (F - 18) / 2, 166), (13, 28, 24), 'fill')
 box('Ante_LockCeil', A, 'ceil', (0, -27.5, 166), (22, 1, 24), 'fill')
@@ -228,7 +228,7 @@ ROOMS['DeconStair'] = dict(zone=2, r=(ST_X0, ST_X1, 153, 202), f=F, top=DR)
 ZONES.append(dict(name='DeconStair', zone=2, c=[(ST_X0 + ST_X1) / 2, F - 20, 177.5], s=[ST_X1 - ST_X0, DR - F + 20, 49], label='Decon Halls'))
 for sd, x, sg, hl in (('E', ST_X0, -1, [(153, 165, F, DR)]), ('W', ST_X1, 1, [])):     # its side walls stop under c1's slab
     wall_x('DeconStair_W%sHi' % sd, 'DeconStair', 151, 183, x, F - 21, DR + 1, hl, 'decon_wall', sg)
-    wall_x('DeconStair_W%sLo' % sd, 'DeconStair', 183, 202, x, F - 21, F - 1, [], 'decon_wall', sg)
+    wall_x('DeconStair_W%sLo' % sd, 'DeconStair', 183, 201.9, x, F - 21, F - 1, [], 'decon_wall', sg)   # (.1 short of the Wing wall it meets: map3 pass 1 Z6)
 wall_z('DeconStair_WS', 'DeconStair', ST_X0 - T, ST_X1 + T, 153, F - 1, DR + 1, [], 'decon_wall', -1)
 box('DeconStair_Landing', 'DeconStair', 'floor', ((ST_X0 + ST_X1) / 2, F - .5, 158), (12, 1, 10), 'decon_floor')
 stair('DeconStair_Flight', 'DeconStair', ST_X0, ST_X1, 163, 200, F, F - 20, 'z+', 'decon_floor')
@@ -270,14 +270,16 @@ light(3, 'Main', (0, WR - 1.5, 236), (205, 225, 255), 1.0, 24, 'Spot', shadows=T
 # =====================================================================================================  zone 4 Cafeteria
 CX0, CX1, CZ0, CZ1 = 84.0, 164.0, 290.0, 390.0
 CR = F + 22
-room('CafeStair', 4, 70, 82, 272, 310, WF, CR, 'cafe', skip='SW', floor_slab=False, label='Cafeteria Stair')
+# (map3 pass 1 T1: the door sat beside the flight's top 8 steps, only 4 of its 12 over the landing: the walk stopped
+# at the landing's end wall. Now a 14-deep landing past the top tread and the whole door over it, 1 clear of the flight)
+room('CafeStair', 4, 70, 82, 272, 320, WF, CR, 'cafe', skip='SW', floor_slab=False, label='Cafeteria Stair')
 stair('CafeStair_Flight', 'CafeStair', 70, 82, 272, 306, WF, F, 'z+', 'cafe_floor')
-box('CafeStair_Top', 'CafeStair', 'floor', (76, F - .5, 308), (12, 1, 4), 'cafe_floor')
-wall_x('CafeStair_WWlo', 'CafeStair', 290, 310, 82, WF - 1, F - 1, [], 'cafe_wall', 1)   # (under the cafe floor beside the flight: the cafe's wall starts at its floor; lab_sky)
+box('CafeStair_Top', 'CafeStair', 'floor', (76, F - .5, 313), (12, 1, 14), 'cafe_floor')
+wall_x('CafeStair_WWlo', 'CafeStair', 290, 320, 82, WF - 1, F - 1, [], 'cafe_wall', 1)   # (under the cafe floor beside the flight: the cafe's wall starts at its floor; lab_sky)
 box('CafeStair_Under', 'CafeStair', 'floor', (76, WF - .5, 289), (12, 1, 34), 'cafe_floor')   # (the floor under the flight: its open risers showed the void, map3 published review 'sky beside the cafe stair'; lab_sky)
 wall_x('CafeStair_WW', 'CafeStair', 272, 290, 82, WF - 1, CR, [], 'cafe_wall', 1)    # (its +x side south of the cafe: was open to the void, map3 published review)
 room('Cafe', 4, CX0, CX1, CZ0, CZ1, F, CR, 'cafe', roof_slab=False,
-     holes={'E': [(298, 310, F, F + 12), (CORE[1] - VPW, CORE[1] + VPW, F + 2, F + 18)], 'N': [(112, 124, F, F + 12)]}, label='Cafeteria')
+     holes={'E': [(307, 319, F, F + 12), (CORE[1] - VPW, CORE[1] + VPW, F + 2, F + 18)], 'N': [(112, 124, F, F + 12)]}, label='Cafeteria')
 # the roof: the dropped ceiling broken open to +34 over the middle (x 104..144, z 320..360)
 for nm, (x0, x1, z0, z1) in (('S', (CX0 - T, CX1 + T, CZ0 - T, 320)), ('N', (CX0 - T, CX1 + T, 360, CZ1 + T)), ('E', (CX0 - T, 104, 320, 360)), ('W', (144, CX1 + T, 320, 360))):
     box('Cafe_Roof' + nm, 'Cafe', 'ceil', ((x0 + x1) / 2, CR + .5, (z0 + z1) / 2), (x1 - x0, 1, z1 - z0), 'cafe_ceil')
@@ -293,7 +295,7 @@ for s in (-1, 1): box('Cafe_VPortSide%d' % s, 'Cafe', 'wall', ((VWX + 82) / 2, F
 box('Cafe_VPortGlass', 'Cafe', 'glass', (CORE[0] + R_OUT + .3, F + 10, CORE[1]), (.3, 16, 2 * VPW), 'glass')
 box('Cafe_VPortSill', 'Cafe', 'floor', ((VWX + 82) / 2, F + 1.52, CORE[1]), (82 - VWX, 1.04, 2 * VPW + 2), 'vport_sill')   # (.04 over the core wall's cut: never its plane)
 box('Cafe_VPortHead', 'Cafe', 'wall', ((VWX + 82) / 2, F + 18.48, CORE[1]), (82 - VWX, 1.04, 2 * VPW + 2), 'vport')
-door('Door_Cafe', 4, 1000, (83.0, F, 304), 270, 12, 12)
+door('Door_Cafe', 4, 1000, (83.0, F, 313), 270, 12, 12)
 hook('Viewport', 'ViewportW', (CORE[0] + R_OUT + .3, F + 10, CORE[1]), 270, Dir='W')
 hook('BoxSpot', 'BoxCafe', (124, F, 340), 0)
 hook('CoolantSpot', 'CoolantC', (150, F, 380), 0, Spot='C')
@@ -316,7 +318,6 @@ room('Server', 5, SX0, SX1, SZ0, SZ1, F, SR, 'server', roof_slab=False,
 TX0, TX1, TZ0, TZ1 = -60.0, -44.0, 466.0, 496.0                       # the stair tower in the server's NE corner (zone 7)
 box('Server_RoofA', 'Server', 'ceil', ((SX0 - T + TX1 + T) / 2, SR + 2, (SZ0 - T + TZ0 - T) / 2), (TX1 - SX0 + 2 * T, 4, TZ0 - SZ0), 'server_ceil')
 box('Server_RoofB', 'Server', 'ceil', ((TX1 + T + SX1 + T) / 2, SR + 1.98, (SZ0 + SZ1) / 2), (SX1 - TX1, 3.96, SZ1 - SZ0 + 2 * T), 'server_ceil')
-box('ServerHall_Roof', 'ServerHall', 'ceil', (118, F + 14.5, 413), (16, 1, 42), 'server_ceil')
 door('Door_Server', 5, 1250, (118, F, 391), 180, 12, 12)
 # the N viewport reveal (z 430..434) under T3
 VNZ = CORE[1] + R_OUT * math.cos(math.radians(VP)) - .3
@@ -437,7 +438,7 @@ def seg_holes(th0, th1):
     def inside(c, ha): return abs((mid - c + 180) % 360 - 180) < ha
     for th, (y0, y1) in VPORTS.items():
         if inside(th, VP): out.append((y0, y1))
-    if inside(ROD_TH, VP): out.append((F - .06, RB_Y1 + .06))   # (off the bay's floor top / roof underside: no coplanar faces)
+    if inside(ROD_TH, VP): out.append((F - .14, RB_Y1 + .06))   # (off the bay's floor top / roof underside / the ring deck's two levels, odd segments .04 further: no coplanar faces)
     if inside(0, OBS_HA): out.append((OBS_Y - 1, OBS_Y + 15))
     return out
 
@@ -447,6 +448,7 @@ for i in range(NSEG):
     ys = [(PIT - 1, CROOF + 1)]
     for h0, h1 in seg_holes(th0, th1): ys = [q for p_, r_ in ys for q in ((p_, min(r_, h0)), (max(p_, h1), r_)) if q[1] - q[0] > .05]
     c = polar(rm, th)
+    if i % 2: ys = [(y0 + .04, y1 - .04) for y0, y1 in ys]   # (neighbours overlap at the joints: their tops / cut edges .04 apart, pass 1 zfight)
     for j, (y0, y1) in enumerate(ys): box('Core_Wall_%d_%d' % (i, j), 'Core', 'wall', (c[0], (y0 + y1) / 2, c[2]), (w, y1 - y0, R_OUT - R_IN), 'core_wall', yaw=th)
 box('Core_Pit', 'Core', 'floor', (CORE[0], PIT - 1, CORE[1]), (2, 2 * R_OUT, 2 * R_OUT), 'core_floor'); BOXES[-1]['shape'] = 'cyl'
 box('Core_Roof', 'Core', 'ceil', (CORE[0], CROOF + 1, CORE[1]), (2, 2 * R_OUT + 2, 2 * R_OUT + 2), 'core_ceil'); BOXES[-1]['shape'] = 'cyl'
@@ -454,17 +456,27 @@ box('Core_Roof', 'Core', 'ceil', (CORE[0], CROOF + 1, CORE[1]), (2, 2 * R_OUT + 
 
 def ring(name, y, r0, r1, n, pal='grate'):
     for i in range(n):
-        th = (i + .5) * 360 / n; w = 2 * r1 * math.tan(math.pi / n) + .1; c = polar((r0 + r1) / 2, th, y - .4)
-        box('%s_%d' % (name, i), 'Core', 'floor', c, (w, .8 - (i % 2) * .02, r1 - r0), pal, yaw=th)
+        # (every other slab's top .04 down: neighbours overlap at their wedge joints, and two same-colour tops within .03
+        # flicker too - the gate counts same-colour pairs since pass 1. Bridges stand .04 over the deck, landings .08)
+        th = (i + .5) * 360 / n; w = 2 * r1 * math.tan(math.pi / n) + .1; c = polar((r0 + r1) / 2, th, y - .4 - (i % 2) * .04)
+        box('%s_%d' % (name, i), 'Core', 'floor', c, (w, .8, r1 - r0), pal, yaw=th)
 
 
 ring('Core_Ring0', RING0, 56, R_IN + .5, 48)
+# (map3 pass 1 V4/V5: a ring deck crossing a viewport's glass height read as a wide dark band across the window: a steel
+# transom on the glass at each deck line, the window reads as two panes)
+for b_ in [b for b in BOXES if b['k'] == 'glass' and 'VPort' in b['n']]:
+    g0, g1 = b_['c'][1] - b_['s'][1] / 2, b_['c'][1] + b_['s'][1] / 2
+    for y_ in (RING0, RING18, RING36):
+        if g0 + 1 < y_ - .4 < g1 - 1:
+            s_ = list(b_['s']); th_ = min(range(3), key=lambda k: s_[k]); s_[th_] = .7; s_[1] = 1.6
+            box(b_['n'].replace('Glass', 'Transom%d' % int(-y_)), b_['room'], 'wall', (b_['c'][0], y_ - .4, b_['c'][2]), s_, 'vport')
 ring('Core_Ring18', RING18, 60, R_IN + .5, 48)
 ring('Core_Ring36', RING36, 60, R_IN + .5, 48)
 ring('Core_Collar', RING0, COL_R, COL_R + 8, 24)
 BRIDGE_TH = (45, 135, 225, 315)
 for k, th in enumerate(BRIDGE_TH):
-    r0, r1 = COL_R + 7.8, 56.2; c = polar((r0 + r1) / 2, th, RING0 - .42)
+    r0, r1 = COL_R + 7.8, 56.2; c = polar((r0 + r1) / 2, th, RING0 - .36)
     box('Core_Bridge%d' % (k + 1), 'Core', 'floor', c, (8, .8, r1 - r0), 'grate', yaw=th)
     hook('Bridge', 'Bridge%d' % (k + 1), polar((r0 + r1) / 2, th, RING0), th, Id=k + 1, Length=round(r1 - r0, 2), Width=8)
 
@@ -476,24 +488,27 @@ def flight(name, th, rc, ya, yb, length, width=6.0, land=(True, True)):
     n = int(math.ceil(abs(yb - ya) / .55)); dy = (yb - ya) / n; run = length / n
     for i in range(n):
         o = -length / 2 + run * (i + .5); top = ya + dy * (i + .5) + dy / 2
-        if abs(top - min(ya, yb)) < .03: top -= .05                     # (the tread level with the lower deck: .05 under its plane - zfight; it still bridges the gap)
+        if min(abs(top - ya), abs(top - yb)) < .03: top -= .08                     # (the tread level with the lower deck: .08 under its plane (the deck's slabs alternate 0 / -.04) - zfight; it still bridges the gap)
         box('%s_T%d' % (name, i), 'Core', 'stair', (c[0] + tang[0] * o, top - .4, c[2] + tang[1] * o), (width, .8, run + .05), 'grate', yaw=th + 90)
     for k, (end, y) in enumerate(((-1, ya), (1, yb))):
         if not land[k]: continue
-        o = end * (length / 2 + 2.5); p = (c[0] + tang[0] * o + math.sin(t) * 2.5, y - .42, c[2] + tang[1] * o + math.cos(t) * 2.5)   # 2.5 outward: it laps the deck's inner edge
+        o = end * (length / 2 + 2.5); p = (c[0] + tang[0] * o + math.sin(t) * 2.5, y - .32, c[2] + tang[1] * o + math.cos(t) * 2.5)   # 2.5 outward: it laps the deck's inner edge
         box('%s_L%d' % (name, k), 'Core', 'floor', p, (width + 8, .8, 5.2), 'grate', yaw=th + 90)
     STAIRS.append(dict(name=name, th=th, rc=rc, ya=ya, yb=yb, L=length))
 
 
 flight('Core_FlightPitW', 90, 52.0, PIT, RING0, 44, land=(False, True))       # pit <-> ring 0 (west + east)
 flight('Core_FlightPitE', 270, 52.0, RING0, PIT, 44, land=(True, False))
-flight('Core_Flight18S', 160, 52.5, RING0, RING18, 34)                         # ring 0 -> +18 (rc 52.5: the agent clears ring 18's inner edge over the top half)
-flight('Core_Flight18N', 340, 52.5, RING18, RING0, 34)
-flight('Core_Flight36W', 110, 56.0, RING18, RING36, 34)                        # +18 -> +36
-flight('Core_Flight36E', 250, 56.0, RING36, RING18, 34)
+# (map3 pass 1 V3: the high +36 flights sit mid-quadrant (50 / 230), never over a viewport's sightline: Flight36W at 110
+# was the lumpy dark shape across the top of the cafe viewport. The 18 flights' feet lap a bridge (135) or stand alone on
+# the ring edge: a foot landing a stud from another flight's landing left an unrailed slot - lab_drops)
+flight('Core_Flight18S', 155, 52.5, RING0, RING18, 34)                         # ring 0 -> +18 (rc 52.5: the agent clears ring 18's inner edge over the top half)
+flight('Core_Flight18N', 325, 52.5, RING18, RING0, 34)
+flight('Core_Flight36W', 50, 56.0, RING18, RING36, 34)                         # +18 -> +36
+flight('Core_Flight36E', 230, 56.0, RING36, RING18, 34)
 hook('CoreCentre', 'CoreCentre', (CORE[0], PIT, CORE[1]), 0, Radius=COL_R, PitY=PIT, Ring0=RING0, Ring18=RING18, Ring36=RING36, Roof=CROOF)
 for k in range(6):
-    th = k * 60 + 30; y = PIT + 14 + (k % 3) * 16
+    th = k * 60 + 45; y = PIT + 14 + (k % 3) * 16                         # (15 off every viewport axis: an axial clamp arm, seen end-on, was a black block on the column - pass 1 V1/V2)
     hook('Clamp', 'Clamp%d' % (k + 1), polar(COL_R + 1.0, th, y), th + 180, Id=k + 1)
 for k, th in enumerate((90, 270)): hook('ChainAnchor', 'ChainAnchor%d' % (k + 1), polar(61.5, th, RING18 + 1), th, Id=k + 1)
 hook('RodSlot', 'RodSlot', polar(COL_R + 5, ROD_TH, RING0), ROD_TH)
@@ -506,7 +521,7 @@ light(6, 'Main', polar(COL_R + 2, 0, PIT + 1), (80, 210, 255), 3, 60, 'Spot', sh
 OX0, OX1, OZ0, OZ1 = -30.0, 30.0, 398.0, 432.0
 OR = OBS_Y + 14
 room('ObsTower', 7, TX0, TX1, TZ0, TZ1, F, OR, 'obs', skip='NE', holes={'S': [(-58, -50, F, F + 10)], 'W': [(466, 474, OBS_Y, OBS_Y + 10)]}, label='Observatory Stair')
-box('ObsTower_NHi', 'ObsTower', 'wall', ((TX0 - T + TX1 + T) / 2, (SR + OR + 1) / 2, TZ1 + T / 2), (TX1 - TX0 + 2 * T, OR + 1 - SR, T), 'obs_wall')
+box('ObsTower_NHi', 'ObsTower', 'wall', ((TX0 - T + TX1 + T) / 2, (SR + OR + 1) / 2, TZ1 + T / 2 - .05), (TX1 - TX0 + 2 * T, OR + 1 - SR, T - .1), 'obs_wall')   # (.1 off the server's N wall plane)
 box('ObsTower_EHi', 'ObsTower', 'wall', (TX0 - T / 2 - .02, (SR + OR + 1) / 2, (TZ0 + TZ1 + T) / 2), (T - .04, OR + 1 - SR, TZ1 - TZ0 + T), 'obs_wall')
 for k, (x0, x1, ya, yb, ax) in enumerate(((-60, -52, F, F + 11.5, 'z+'), (-52, -44, F + 11.5, F + 23, 'z-'), (-60, -52, F + 23, F + 34.5, 'z+'), (-52, -44, F + 34.5, OBS_Y, 'z-'))):
     stair('ObsTower_F%d' % k, 'ObsTower', x0, x1, 474, 492, ya, yb, ax, 'obs_floor')
@@ -525,7 +540,7 @@ hook('PerkSpot', 'PerkObs', (-28.0, OBS_Y, 410), 270)
 light(7, 'Main', (0, OR - 1, 420), (255, 214, 170), 1.2, 14, 'Spot', face='Bottom', angle=90)
 
 # =====================================================================================================  zone 9 Freight Lift
-room('Lift', 9, -13, 13, 434, 460, OBS_Y, OBS_Y + 60, 'obs', skip='S', floor_slab=False, label='Freight Lift')
+room('Lift', 9, -13.05, 13.05, 434, 460, OBS_Y, OBS_Y + 60, 'obs', skip='S', floor_slab=False, label='Freight Lift')
 hook('LiftPlatform', 'LiftPlatform', (0, OBS_Y, 447), 180, Width=22, Depth=22)
 hook('LiftDoor', 'LiftDoor', (0, OBS_Y, 433), 180, Width=14, Height=10)
 hook('LiftTop', 'LiftTop', (0, OBS_Y + 60, 447), 180)
@@ -589,16 +604,57 @@ def _coplanar_pass():
                     sm = A_ if A_['s'][o[0]] * A_['s'][o[1]] < B_['s'][o[0]] * B_['s'][o[1]] else B_
                     # (never open a slit: a face that a neighbour abuts on its plane stays; then the other box steps back)
                     if abuts(sm, ax, sg, bx): sm = B_ if sm is A_ else A_
-                    if abuts(sm, ax, sg, bx): kept.append((A_['n'], B_['n'])); continue
+                    if abuts(sm, ax, sg, bx): kept.append((A_['n'], B_['n'])); trims.append((A_, B_, o)); continue
                     key = (id(sm), ax, sg)
                     if key in done: continue                                   # (each face steps back once)
                     done.add(key); moves.append((sm, ax, sg)); n += 1
     for sm, ax, sg in moves:                                                   # (applied after the scan: every pair sees the plan's planes)
         sm['s'][ax] = round(sm['s'][ax] - .04, 3); sm['c'][ax] = round(sm['c'][ax] - sg * .02, 3)
+    # both faces abutted (two roofs over a hall junction: 72 sq, map3 pass 1 Z1): cut the overlap off one box instead, where
+    # the other covers it across the whole cut (no hole opens)
+    # (a box that covered a cut is never cut itself afterwards: cut against a cover that was then cut, a hole opened -
+    # the ObsP1 roof let the sky in, pass 1 lab_sky)
+    cover = set()
+    for A_, B_, o in trims:
+        for sm, bg in sorted(((A_, B_), (B_, A_)), key=lambda p: p[0]['s'][o[0]] * p[0]['s'][o[1]]):
+            if id(sm) in cover: continue
+            if trim(sm, bg, o): TRIMMED.append(sm['n']); cover.add(id(bg)); break
+        else:
+            # (no clean cut: two roofs / floors over a junction - the smaller one moves .05 off the shared plane, away from
+            # the room: a ceiling up, a floor down; it still overlaps the other in plan, no slit opens)
+            ax = [k for k in range(3) if k not in o][0]
+            if ax == 1 and A_['k'] == B_['k'] and A_['k'] in ('ceil', 'floor') and id(A_) not in cover and id(B_) not in cover:
+                sm = min((A_, B_), key=lambda b: b['s'][0] * b['s'][2])
+                sm['c'][1] = round(sm['c'][1] + (.05 if sm['k'] == 'ceil' else -.05), 3); SHIFTED.append(sm['n']); cover.add(id(sm))
     return n
 
 
-print('coplanar shell faces stepped back', _coplanar_pass(), 'left (both faces abutted)', len(kept), kept[:8])
+def trim(sm, bg, o):
+    for k, k2 in ((o[0], o[1]), (o[1], o[0])):
+        ls, hs = sm['c'][k] - sm['s'][k] / 2, sm['c'][k] + sm['s'][k] / 2
+        lb, hb = bg['c'][k] - bg['s'][k] / 2, bg['c'][k] + bg['s'][k] / 2
+        # (the strip cut off must lie inside bg on BOTH other axes, the faces' normal too: a wall end only 2 thick had a
+        # whole 28-wide roof strip cut over it - the sky came in, pass 1 lab_sky)
+        if not all(bg['c'][q] - bg['s'][q] / 2 <= sm['c'][q] - sm['s'][q] / 2 + .01 and bg['c'][q] + bg['s'][q] / 2 >= sm['c'][q] + sm['s'][q] / 2 - .01
+                   for q in range(3) if q != k): continue
+        ol, oh = max(ls, lb), min(hs, hb)
+        if ol <= ls + .01 and oh < hs - .5: lo, hi = oh, hs
+        elif oh >= hs - .01 and ol > ls + .5: lo, hi = ls, ol
+        else: continue
+        sm['c'][k] = round((lo + hi) / 2, 3); sm['s'][k] = round(hi - lo, 3); return True
+    return False
+
+
+trims, TRIMMED, SHIFTED = [], [], []
+
+
+print('coplanar shell faces stepped back', _coplanar_pass(), 'shifted', SHIFTED, 'both abutted', len(kept), 'trimmed', len(TRIMMED), [k for k in TRIMMED if 'Roof' in k][:6])
+for b_ in BOXES:                                                              # (kit H's obs slab ends on x -24: this roof's end on that plane flickered, pass 1 Z3)
+    if b_['n'] == 'DeconC1_Roof' and b_['c'][0] + b_['s'][0] / 2 > -24.06: d_ = b_['c'][0] + b_['s'][0] / 2 + 24.06; b_['s'][0] -= d_; b_['c'][0] -= d_ / 2
+
+
+_dup = [n_ for n_ in {b['n'] for b in BOXES} if sum(1 for b in BOXES if b['n'] == n_) > 1]
+assert not _dup, 'two shell boxes share a name (the build makes both: a coplanar copy, pass 1): %s' % _dup
 
 
 # =====================================================================================================  export

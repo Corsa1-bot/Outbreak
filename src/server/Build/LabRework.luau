@@ -514,6 +514,9 @@ local function bunk(m: Model, cf: CFrame) -- cf: the bunk's centre on the floor,
 		part("Pillow", m, Vector3.new(2.2, 0.4, 1.0), cf * CFrame.new(0, y + 0.8, -2.6), Color3.fromRGB(196, 194, 184), SMOOTH)
 	end
 	part("GuardRail", m, Vector3.new(0.15, 0.15, 6.8), cf * CFrame.new(1.5, 5.6, 0), FR)
+	-- one collider box for the whole bunk (only the frames collided: the posts + ladder let you walk into its ends, pass 1 C6)
+	local col = solid(part("BunkCollider", m, Vector3.new(3.4, 6.4, 7.2), cf * CFrame.new(0, 3.2, 0), FR))
+	col.Transparency = 1
 	for i = 0, 3 do
 		part("Ladder", m, Vector3.new(0.15, 0.12, 1.0), cf * CFrame.new(1.55, 1.8 + i * 0.85, 2.8), FR)
 	end
@@ -522,7 +525,7 @@ end
 local function quarters()
 	local m = model("Bunks", zroot(8))
 	for _, z in { 318, 325.5, 333, 340.5, 348 } do
-		bunk(m, CFrame.new(-176.1, F, z) * CFrame.Angles(0, math.rad(90), 0))
+		bunk(m, CFrame.new(-175.4, F, z) * CFrame.Angles(0, math.rad(90), 0)) -- (posts .3 clear of the kit wall's face: pass 1 Z15)
 		bunk(m, CFrame.new(-152, F, z) * CFrame.Angles(0, math.rad(90), 0))
 	end
 	-- the shower cell (x -180..-160, z 364..392, walls to the ceiling): tiled floor + a tiled dado on its walls, three
@@ -542,7 +545,7 @@ local function quarters()
 		part("Head", s, Vector3.new(0.3, 0.9, 0.9), CFrame.new(-178.4, F + 7.45, z) * CFrame.Angles(0, 0, math.rad(-20)), STEEL, METAL, CYL)
 		part("Valve", s, Vector3.new(0.3, 0.6, 0.6), CFrame.new(-179.55, F + 4, z), Color3.fromRGB(120, 124, 120), METAL, CYL)
 		part("Drain", s, Vector3.new(0.05, 0.8, 0.8), CFrame.new(-177.2, F + 0.07, z) * CFrame.Angles(0, 0, math.rad(90)), BLACK, DIAMOND, CYL)
-		part("Partition", s, Vector3.new(D, 7.6, 0.18), CFrame.new(-180 + D / 2, F + 3.8, Z0 + i * wide), PART, SMOOTH)
+		solid(part("Partition", s, Vector3.new(D, 7.6, 0.18), CFrame.new(-180 + D / 2, F + 3.8, Z0 + i * wide), PART, SMOOTH)) -- (a wall: it collides, pass 1 C4)
 		part("PartitionCap", s, Vector3.new(D, 0.12, 0.26), CFrame.new(-180 + D / 2, F + 7.66, Z0 + i * wide), STEEL)
 		-- the curtain of this stall, half drawn (bunched to one side), on rings
 		for k = 0, 2 do
@@ -1259,7 +1262,8 @@ local function propColliders(level: Instance, Layout): string
 				math.abs(r.XVector.Z) * sz.X + math.abs(r.YVector.Z) * sz.Y + math.abs(r.ZVector.Z) * sz.Z)
 			local y0 = cf.Position.Y - h.Y / 2
 			local hh = math.max(h.Y, 3.0) -- (3 tall even for a tipped one: a humanoid steps over anything under ~2 - Play walk test)
-			local p = solid(part("ChairCollider", m, Vector3.new(h.X * 0.85, hh, h.Z * 0.85), CFrame.new(cf.Position.X, y0 + hh / 2, cf.Position.Z), Color3.new(), SMOOTH))
+			-- (the footprint = the mesh box less .1 a side: at 85% a tipped chair let the player 1.0 into it, pass 1 C7)
+			local p = solid(part("ChairCollider", m, Vector3.new(math.max(0.5, h.X - 0.2), hh, math.max(0.5, h.Z - 0.2)), CFrame.new(cf.Position.X, y0 + hh / 2, cf.Position.Z), Color3.new(), SMOOTH))
 			p.Transparency = 1
 			nc += 1
 		end

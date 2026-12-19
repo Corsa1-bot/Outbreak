@@ -13,7 +13,7 @@ from lab_layout import CORE, R_IN, PIT, RING0, RING18, RING36, CROOF, COL_R, pol
 
 DRESS, PARTS, LIGHTS, FX = [], [], [], []
 BW, BH = 14.0, 10.0
-WALL_LO = ('WallLoA', 'WallLoB', 'WallLoA', 'WallLoC', 'WallLoA', 'WallLoB')   # (no two neighbours the same, the wrap too: map3 round 3 'pure repeats')
+WALL_LO = ('WallLoA', 'WallLoD', 'WallLoB', 'WallLoE', 'WallLoA', 'WallLoC', 'WallLoD', 'WallLoB', 'WallLoE')   # (5 kit variants, no device baked in: pass 1)   # (no two neighbours the same, the wrap too: map3 round 3 'pure repeats')
 rng = random.Random(3)
 # per-zone tint on the architecture kit (the props keep their own colours): decon clinical, wing cold, cafe warm, server dark
 TINT = {1: (1, 1, 1), 2: (1.12, 1.12, 1.1), 3: (.86, .94, .98), 4: (1.08, 1.0, .9), 5: (.7, .76, .82), 6: (.9, .92, .92), 7: (.78, .8, .86),
@@ -25,7 +25,7 @@ ACCENT = {2: (170, 120, 255), 3: (60, 220, 200), 4: (255, 196, 140), 5: (60, 200
 
 def put(k, c, yaw=0.0, zone=0, sx=1.0, sy=1.0, kit='L', sz=1.0, **attrs):
     if k == 'Pilaster':   # .04 over + under its band: its caps never share the modules' band planes (preship zfight)
-        t_ = math.radians(yaw); c = (c[0] - .07 * math.sin(t_), c[1] - .04, c[2] - .07 * math.cos(t_)); sy = sy + .08 / BH   # (+.07 proud: .04 still met the WallLo frame, round 3)
+        t_ = math.radians(yaw); c = (c[0] - .12 * math.sin(t_), c[1] - .04, c[2] - .12 * math.cos(t_)); sy = sy + .08 / BH   # (+.12 proud: .07 still met the WallHi frame, pass 1: 198 pairs)
     if k == 'Lockers':    # their backs sat on the wall modules' face (preship zfight; map3 round 3 "lockers stuck in wall"): .3 off
         t_ = math.radians(yaw); c = (c[0] - .3 * math.sin(t_), c[1], c[2] - .3 * math.cos(t_))
     DRESS.append(dict(k=k, kit=kit, c=[round(v, 3) for v in c], yaw=round(yaw % 360, 3), sx=round(sx, 3), sy=round(sy, 3), sz=round(sz, 3), zone=zone, attrs=attrs or None))
@@ -88,7 +88,7 @@ def dress_wall(name, zone, side, r, f, top, holes):
         y = f + BH
         while top - y >= 4.0:
             h = min(BH, top - y); sy = h / BH
-            k = 'WallHi' if y < f + BH + 1 else 'WallHiPlain'
+            k = ('WallHi', 'WallHiPlain')[(i + round((y - f) / BH)) % 2]      # (alternating along the row and up it: no identical neighbours, pass 1 R4)
             if not blocked(holes, a, b, y, y + h): put(k, pos(m, y), yaw, zone, sx, sy)
             else: fill(a, b, y, h, k)
             y += BH
@@ -126,7 +126,7 @@ def dress_wall2(name, zone, side, r, f, top, holes, m=2.2):
     # jamb line cut the bands above, so a pilaster runs floor to ceiling on one line
     grid = sorted({e for h_ in holes for e in (h_[0] - m / 2, h_[1] + m / 2) if u0 + 1 < e < u1 - 1})
     while top - y >= 4.0:
-        h = min(BH, top - y); sy = h / BH; joints = []
+        h = min(BH, top - y); sy = h / BH; joints = []; ri = 0                   # (ri: the bay count along the whole band, across the runs)
         for p, q in spans(u0, u1, y, y + h, holes, m):
             cuts = [p] + [u for u in grid if p + 3 < u < q - 3] + [q]
             for a_, b_ in zip(cuts, cuts[1:]):
@@ -137,7 +137,7 @@ def dress_wall2(name, zone, side, r, f, top, holes, m=2.2):
                 if sx < .5 or sx > 1.3:                                    # too short for a bay: one pilaster in its middle
                     put('Pilaster', pos((a_ + b_) / 2, y), yaw, zone, 1, sy); continue
                 for i in range(n):
-                    k = WALL_LO[(seed + i) % len(WALL_LO)] if band == 0 else 'WallHi' if band == 1 else 'WallHiPlain'
+                    k = WALL_LO[(seed + ri) % len(WALL_LO)] if band == 0 else ('WallHi', 'WallHiPlain')[(ri + band) % 2]; ri += 1   # (no two identical neighbours along the band, across its runs: pass 1 R4)
                     put(k, pos(a_ + (i + .5) * L / n, y), yaw, zone, sx, 1 if band == 0 else sy)
                     if i: put('Pilaster', pos(a_ + i * L / n, y), yaw, zone, 1, sy); joints.append(a_ + i * L / n)
         if band == 0: grid = sorted(set(grid) | set(joints))
@@ -174,6 +174,7 @@ def dress_ceiling(name, zone, r, f, lit=True):
     x0, x1, z0, z1 = r; W, D = x1 - x0, z1 - z0
     along_x = W >= D
     nu, nv = max(1, round((W if along_x else D) / BW)), max(1, round((D if along_x else W) / BW))
+    if lit and (D if along_x else W) <= 24: nv = 1                          # (a hall up to 24 wide: one bay across, its light on the centre line - pass 1 L6-L8)
     su, sv = (W if along_x else D) / nu / BW, (D if along_x else W) / nv / BW
     if min(su, sv) < .7: return
     yaw = 0 if along_x else 90
@@ -204,12 +205,28 @@ def dress_ceiling(name, zone, r, f, lit=True):
             if y is not None: put('Duct', (x, y - .06, z), 90 if along_x else 0, zone, 1, 1, sz=su if along_x else sv)
 
 
+# every stair flight is lit along its run (map3 pass 1 L9: the decon flight's ceiling was a flat dark slab): two caged
+# lamps over it, 1/3 and 2/3 down, 1.5 under whatever ceiling is above that tread
+def stair_lights():
+    for s_ in L.STAIRS:
+        zone_ = L.ROOMS[s_['name'].split('_')[0]]['zone'] if s_['name'].split('_')[0] in L.ROOMS else None
+        if zone_ is None or not s_['name'].endswith('Flight'): continue
+        x0, x1, z0, z1 = s_['r']
+        for t in (1 / 3, 2 / 3):
+            x, z = ((x0 + x1) / 2, z0 + t * (z1 - z0)) if s_['axis'][0] == 'z' else (x0 + t * (x1 - x0), (z0 + z1) / 2)
+            lo = s_['ya'] + (s_['yb'] - s_['ya']) * (t if s_['axis'][1] == '+' else 1 - t)
+            ys = [b['c'][1] - b['s'][1] / 2 for b in CEILS if abs(x - b['c'][0]) < b['s'][0] / 2 and abs(z - b['c'][2]) < b['s'][2] / 2]
+            ys = [y for y in ys if y > lo + 6]
+            if ys: light(zone_, 'Backup', (x, min(ys) - 1.5, z), BACKUP, .8, 24, ang=110, fix='cage')
+
+
 # a wall beside a flight (map3 round 3: "the stair side-wall dressing intersects the flights"): its kit bays start STAIR_UP
 # over the flight's top; under them Build/LabPolish stairWalls lays the stringer, wainscot, stepped panels + wall rail
 STAIR_UP = 4.5
 def stair_top(nm): s_ = next(q for q in L.STAIRS if q['name'] == nm); return max(s_['ya'], s_['yb']) + STAIR_UP
 STAIR_WALL = {('CafeStair', 'E'): stair_top('CafeStair_Flight'), ('CafeStair', 'N'): L.F}   # (N: the top landing's wall)
 
+stair_lights()
 for name, R in L.ROOMS.items():
     if not R.get('r') or R['zone'] in (1, 6) or name in ('Lift', 'DeconStair'): continue   # (the stair shaft runs under both corridors)
     r, f, top = R['r'], R['f'], R['top']; holes = R.get('holes') or {}; skip = R.get('skip', '')
@@ -219,7 +236,8 @@ for name, R in L.ROOMS.items():
         (dress_wall2 if (name, sd) in WALL2 else dress_wall)(name, R['zone'], sd, r, STAIR_WALL.get((name, sd), f0), top, holes.get(sd, []))
 # the cafe stair's +x wall (no room wall: CafeStair_WW), over its flight; its door (Door_Cafe) cut out
     dress_ceiling(name, R['zone'], r, f)
-dress_wall('CafeStair', 4, 'W', L.ROOMS['CafeStair']['r'], stair_top('CafeStair_Flight'), L.ROOMS['CafeStair']['top'], [(298.0, 310.0, L.F, L.F + 12)])
+dress_wall('CafeStair', 4, 'W', L.ROOMS['CafeStair']['r'], stair_top('CafeStair_Flight'), L.ROOMS['CafeStair']['top'],
+           [(d_['pos'][2] - d_['w'] / 2, d_['pos'][2] + d_['w'] / 2, L.F, L.F + d_['h']) for d_ in L.DOORS if d_['name'] == 'Door_Cafe'])   # (from the door: pass 1 moved it)
 
 dress_wall2('DeconHub', 2, 'W', (-126.0, -106.0, 165.0, 217.0), L.F, L.DR, [(185, 197, L.F, L.F + 12)])   # the hub's W wall (Decon_HubLine)
 
@@ -227,8 +245,8 @@ dress_wall2('DeconHub', 2, 'W', (-126.0, -106.0, 165.0, 217.0), L.F, L.DR, [(185
 HOLE_TH = (0, 45, 90, 180, 270)
 BRIDGE_TH_ = (45, 135, 225, 315)
 def near(th, lst, d): return any(abs((th - t + 180) % 360 - 180) < d for t in lst)
-FLIGHTS = [(90, 52, 44, (RING0,)), (270, 52, 44, (RING0,)), (160, 52.5, 34, (RING0, RING18)), (340, 52.5, 34, (RING0, RING18)),
-           (110, 56, 34, (RING18, RING36)), (250, 56, 34, (RING18, RING36))]
+FLIGHTS = [(90, 52, 44, (RING0,)), (270, 52, 44, (RING0,)), (155, 52.5, 34, (RING0, RING18)), (325, 52.5, 34, (RING0, RING18)),
+           (50, 56, 34, (RING18, RING36)), (230, 56, 34, (RING18, RING36))]   # (= lab_layout's flights: pass 1 moved them off the viewport axes)
 for ry, rin in ((RING0, 56.0), (RING18, 60.0), (RING36, 60.0)):
     chord = 2 * (rin + .3) * math.sin(math.radians(2.5))
     for k in range(72):
@@ -251,7 +269,7 @@ for k in range(18):                                                            #
 # the containment column: 32 across, bolted bands, 12 steel ribs, tinted panels (collide: nobody walks into the cage)
 for k in range(7): put('ColBand', (CORE[0], PIT + 4 + k * 18, CORE[1]), 0, 6)
 for k in range(12):
-    th = k * 30; c = polar(COL_R + .55, th, (PIT + CROOF) / 2); steel('ColRib_%d' % k, 6, c, (1.12, CROOF - PIT, 1.02), th)   # (.04 inside the clamps' bore faces)
+    th = k * 30 + 15; c = polar(COL_R + .55, th, (PIT + CROOF) / 2); steel('ColRib_%d' % k, 6, c, (1.12, CROOF - PIT, 1.02), th)   # (.04 inside the clamps' bore faces)
 for k in range(12):                                                            # the panes between the ribs
     th = k * 30 + 15; c = polar(COL_R * math.cos(math.radians(15)), th, (PIT + CROOF) / 2)
     glass('ColPane_%d' % k, 6, c, (2 * COL_R * math.sin(math.radians(15)) - 1.0, CROOF - PIT, .4), th)

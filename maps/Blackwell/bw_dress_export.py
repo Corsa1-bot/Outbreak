@@ -38,6 +38,10 @@ def split(ob, limit):
 
 
 SV, SF = [], []
+NUDGED = [0, 0]
+ZF = None
+if KIT in 'HLMN' and not os.environ.get('ZF_OFF'):
+    sys.path.insert(0, os.path.join(HERE, '..', '_gate')); import zfight as ZF
 
 
 def seat(cards):
@@ -59,11 +63,14 @@ def seat(cards):
 
 for fn, lim in jobs:
     P = fn(); TRIS += P.tris; n0 = len(SV); SV += [tuple(v) for v in P.solid.V]; SF += [tuple(n0 + k for k in f) for f in P.solid.F]; before = set(bpy.data.objects); G.to_kit(P, sc.collection)
-    for ob in [o for o in bpy.data.objects if o not in before]: split(ob, lim)
+    new = [o for o in bpy.data.objects if o not in before]
+    if ZF and new:                                                         # the Lab kits: one module's coplanar faces stepped apart BEFORE the split (the atlas UV is the colour; map3 pass 1: 977 kit-internal pairs)
+        per, left = ZF.nudge(new, log=lambda *a: None); NUDGED[0] += sum(per.values()); NUDGED[1] += len(left)
+    for ob in new: split(ob, lim)
 for o in sc.objects: o.select_set(o in done)
 bpy.context.view_layer.objects.active = done[0]
 bpy.ops.export_scene.gltf(filepath=OUT + '/BlackwellDress%s.glb' % KIT, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_texcoords=True, export_normals=True, export_materials='EXPORT')
-print('PARTS', len(PARTS), 'TRIS', TRIS); assert len(PARTS) <= 100
+print('PARTS', len(PARTS), 'TRIS', TRIS, 'NUDGED', NUDGED[0], 'LEFT', NUDGED[1]); assert len(PARTS) <= 100
 if KIT in 'DEF':                                                             # rounding tints cloth pink, green and blue by turns: back to one worn canvas
     cell = [sum(c) / 3 for n, (m, c, _) in PARTS.items() if m == 'Fabric' and 'CellWalls' in n]; mean = sum(cell) / max(1, len(cell))
     for n, (m, c, p) in list(PARTS.items()):

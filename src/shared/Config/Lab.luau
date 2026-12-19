@@ -86,6 +86,17 @@ Lab.Bosses = { NightGuard = "Code", ContainmentChief = "Rod", Overgrown = "Obs",
 Lab.Tiers = { [1] = "Code", [2] = "Rod", [3] = "Obs", [4] = "Keycard" }
 -- where a tier's boss comes in (a LabHooks Kind; no hook = the map's usual boss entry)
 Lab.BossSpawn = { [2] = "RodBayDoor", [3] = "TankBig", [4] = "ObsStair" }
+-- the story doors (map3 published review: "the door to the inner core isn't even done"): a control panel beside each
+-- (Build/LabRework doorPanel: attr PanelFor = the hook) says SEALED + what opens it; its boss's death makes it READY
+-- (amber lamp, the guide marks it), a hold at the panel rolls it up (alarm + shutter sounds); the next round start opens
+-- a READY door nobody opened (never a soft lock). Boss = who opens it (the SEALED toast).
+Lab.StoryDoors = {
+	RodBayDoor = { Zone = 6, Name = "ROD BAY", Open = "OPEN THE ROD BAY", Hold = 1.2, Sealed = "SEALED: THE CONTAINMENT CHIEF CARRIES THE ROD BAY OVERRIDE (ROUND 10)" },
+	ObsStair = { Zone = 7, Name = "OBSERVATORY STAIR", Open = "OPEN THE OBSERVATORY STAIR", Hold = 1.2, Sealed = "SEALED: THE SPECIMEN IN THE BIG TANK TRIPPED THE LOCKDOWN (ROUND 15)" },
+}
+-- the round 10 entrance (Services/Lab bossSpot): the Rod Bay shutter rolls up, the Chief stands in its mouth (Out studs
+-- from the door plane, facing the room), it rolls down Hold s later
+Lab.ChiefEntrance = { Rise = 1.3, Out = 4.6, Hold = 4.5 }
 Lab.Breakout = {
 	Trickle = { Every = 9, Base = 2, PerPlayer = 1 }, -- zombies keep coming (out of the Rod Bay) while the giant lives
 }
@@ -125,34 +136,46 @@ Lab.Breach = {
 	Zones = { 2, 3, 4, 5, 6, 8, 10 }, -- open ones only
 }
 
--- ---------------------------------------------------------------- the PA (merged into Config/Radio as Lab<key>)
--- Each plays once a match through the radio panel (UI/RoundIntro.radio: subtitle + crackle; the voice clips are a
--- TODO: dawn-voice-lines, keys RadioLab<key> in Config/Sounds). Text only = the subtitle carries it.
+-- ---------------------------------------------------------------- the radio (merged into Config/Radio as Lab<key>)
+-- Each plays once a match through the radio panel (UI/RoundIntro.radio: subtitle + crackle). Two voices (script:
+-- assets/design/Map3/RADIO.md): Evac Command (the Map 1/2 radio man) for objectives + the round-start calls, the lab PA
+-- (a facility voice) for containment / system calls. Voiced in Config/Radio (Lab<key>, clips RadioLab<key>); a key
+-- here without a voiced line still plays as a subtitle (paLine). Keep the texts in step with the clips.
 Lab.PA = {
 	Nominal = "Containment nominal. Coolant reserves low. Recover three coolant cells.",
-	Cells = "Coolant rig charged. Throw the backup switch at the rig.",
-	Backup = "Backup power online. Server Room access restored.",
-	Code = "Access code accepted. Server terminals ready for upload.",
-	Upload1 = "Upload one of three complete.",
-	Upload2 = "Upload two of three complete.",
-	Ring = "Upload complete. All three uploads are in.",
-	Rod = "Reactor rod recovered. Rod Bay unsealed.",
+	Cells = "That's three cells in the rig. Throw the backup switch right beside it.",
+	Backup = "Lights are back. The server room door will open for you now.",
+	Code = "That's the guard's access code. Take it to the server terminals and start the uploads.",
+	Upload1 = "First upload's in. Two terminals to go.",
+	Upload2 = "Second one's done. One more.",
+	Ring = "All three uploads are in. Next it wants the reactor rod... and the Containment Chief is carrying it.",
+	Rod = "The Chief's down. Grab the reactor rod, then open the Rod Bay at its panel.",
+	RodOpen = "Rod Bay's open. Get that rod up to the crane on the top ring.",
 	Lower = "Rod lowering. Hold the core until the reactor stabilises.",
-	Full = "Full power. Containment field at maximum.",
-	Obs = "Specimen breach contained. Observatory access unsealed.",
-	Clamp1 = "Warning. Restraint failure. Five of six holding.",
+	Full = "Full power! The Vault Cell's live... and something in the big tank just woke up.",
+	Obs = "The thing from the tank is dead, and the observatory stair unlocked. Open it at its panel.",
+	ObsOpen = "You're into the observatory. The Director runs this place... and he holds the lift keycard.",
 	Cut = "Reactor cables severed. Containment field on backup.",
-	Keycard = "Director's keycard recovered. The freight lift has no power.",
-	Reroute = "Lift power rerouting. Containment priority overridden.",
+	Keycard = "You've got his keycard. But the lift has no power... the column is draining all of it.",
+	Clamp1 = "Warning. Restraint failure. Five of six holding.",
+	Reroute = "Lift power rerouted. Containment priority overridden.",
 	Clamp3 = "Restraint failure. Three of six holding.",
 	Evacuate = "Containment critical. All personnel, evacuate.",
 	Clamp5 = "One restraint holding.",
 	Breakout = "Containment failure. Subject Zero is loose.",
-	LiftPower = "Lift power restored. Freight lift on standby.",
+	Fight = "It's loose! Shoot the chain anchors on the middle ring... then drop the rod on it.",
+	LiftPower = "It's down! The lift's got power. Keycard in, and everybody on!",
 	Breach = "Containment breach. Specimen release detected.",
+	Amb3 = "Hear that heartbeat? It's coming from the core. Don't hang around the glass.",
+	Amb8 = "We're watching the lab feed. Whatever's in that column is watching you back.",
+	Amb12 = "Keep moving. Every round you're down there, containment slips a little more.",
+	Amb17 = "Those restraints won't hold forever. When it breaks out, you'll need everything you've got.",
 }
--- round -> PA key said at that round's start (once a match each)
-Lab.RoundPA = { [1] = "Nominal", [19] = "Clamp1", [21] = "Reroute", [22] = "Clamp3", [23] = "Evacuate", [24] = "Clamp5", [25] = "Breakout" }
+-- round -> key said at that round's start (once a match each): PA containment calls + Evac Command's ambient calls
+Lab.RoundPA = {
+	[1] = "Nominal", [3] = "Amb3", [8] = "Amb8", [12] = "Amb12", [17] = "Amb17",
+	[19] = "Clamp1", [21] = "Reroute", [22] = "Clamp3", [23] = "Evacuate", [24] = "Clamp5", [25] = "Breakout",
+}
 
 -- a radio line for Config/Radio from PA text (no voice clip yet: ~16 chars a second)
 function Lab.paLine(text: string)

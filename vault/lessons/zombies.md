@@ -1,7 +1,8 @@
 # Lessons: zombies, bosses, ragdolls, rounds, spawns
 
 ## Movement + ownership
-- Zombies near a player went CLIENT-owned (ownership resets to auto when an assembly changes): Mover re-claims every 0.5 s (SetNetworkOwner(nil) when auto).
+- Zombies near a player went CLIENT-owned (ownership resets to auto when an assembly changes): the "freeze on hit" (user 2026-12-19) was every wound weld / limb sever handing the root to the shooter for ~0.3 s (174 owned frames / 20 s bench). Mover re-claims EVERY frame (0.13 us a zombie) and Gore.claim right after any joint change; never add server parts/welds/joint tweens to a live zombie per hit (wounds + flinch are client: FX/Blood, World/ZombieFlinch in PreSimulation). Measure: tools/review/hit_bench.luau ownedFrames = 0.
+- Walk clips (Zombie/Anim._loco): a stop needs speed < 0.3 for 0.3 s and the walk resumes at its saved phase; restarting at a random TimePosition on every stop/go read as "animation resets". Posture variety = C0 offsets per zombie on the shared clip (+ random phase and pace).
 - Never write a server-owned, unanchored root's CFrame on the client every frame (the boss crawled/froze then jumped; walking zombies froze on screen). Visual-only changes go on joints (Root Motor6D Transform); only ANCHORED roots (leaps) may be drawn from a shared curve. World/ZombieSmooth draws boss leaps only.
 - A/B smoothness: count frames each on-screen walking root moves, probed at RenderPriority.Last, player teleported away (/open first) so the horde keeps walking.
 - The boss's one colliding box is ~3x2x2 at HipHeight ~4: it meets things 3-6 studs up and steps onto anything lower; never too wide for doors.
@@ -17,7 +18,7 @@
 ## Bodies + kills
 - NEVER hide some of a character's parts for perf (LocalTransparencyModifier): merged drawing breaks (60 -> 4 fps, draw calls up). Bodies stay whole at every distance; a zombie is ~77 parts, placing and shadowing it is the cost.
 - Kills read at once: no stagger; the shooter's client runs the server's kill maths (Shared/Modules/Kill) and swaps in a local ragdoll the same frame (World/Ragdolls); the server ragdolls and gives the corpse to the killer (RagdollOwner). Ragdoll calls pause after 2 undos in 10 s or ping > 300 ms (a laggy link made an invisible horde pop up).
-- Posture variety = C0 offsets per zombie on the shared clip (+ random phase and pace).
+- Severed limbs fly on CLIENTS (FX/BloodGibs from ZombieFX "Sever", fired before the joint dies, cut from the client's own Motor6D): a server gib stalled mid-air while ownership changed hands (56-69% of its first 0.8 s). The killer's predicted ragdoll adopts its own flying gib (BloodGibs.claim) so no limb doubles.
 - BallSocketConstraint twist sign = +X rotation of Attachment1 vs Attachment0; R15 attachments have identity rotation (knee bend negative, elbow / hip flex positive); UpperAngle never limits bends about X.
 - Corpse piles: lifetime shrinks with bodies within 14 studs (Config.Zombies.CorpsePile), 24-body map cap.
 

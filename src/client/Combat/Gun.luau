@@ -17,6 +17,7 @@ local MotionBlur = require(script.Parent.Parent.FX.MotionBlur)
 local Aim = require(script.Parent.Aim)
 local Movement = require(script.Parent.Movement)
 local Ragdolls = require(script.Parent.Parent.World.Ragdolls)
+local HitPredict = require(script.Parent.HitPredict)
 local Diag = require(script.Parent.Parent.Diag)
 
 local player = Players.LocalPlayer
@@ -268,6 +269,7 @@ end
 -- what a shot looks and feels like here (viewmodel, recoil, impacts) and the instant ragdoll: none of it may stop the gun
 local function afterShot(mag, cam, shots, results)
 	call("ragdoll", Ragdolls.shot, name, cfg, cam.Position, shots) -- a kill goes limp this frame (World/Ragdolls)
+	call("predict", HitPredict.shot, name, cfg, cam.Position, shots) -- hitmarker, damage number, flinch this frame
 	call("fire", Viewmodel.fire, mag == 0)
 	streak += 1
 	-- x1.5 on every gun (user 2026-12-04: "a little bit of recoil for all the guns ... not much" x1.3; 2026-12-05 "add more
@@ -318,7 +320,8 @@ local function shoot(now, inBurst)
 		local dir = cone(cam)
 		shots[i], results[i] = cast(cam.Position, dir)
 	end
-	Net.fire("Fire", name, cam.Position, shots)
+	-- (the server time it left: the server judges the hit where this client saw the zombie, Zombie/Rewind)
+	Net.fire("Fire", name, cam.Position, shots, workspace:GetServerTimeNow())
 	call("afterShot", afterShot, mag, cam, shots, results)
 	call("element", ElementFX.own, name, cam.Position, shots) -- a Vault Cell element's tracers + shot layer
 	if mag == 0 then

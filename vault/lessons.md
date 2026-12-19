@@ -25,12 +25,12 @@ Read your row in full: build to the same review checklist the reviewer judges by
 |---|---|---|---|---|
 | Studio test / measuring / upload | studio | dawn-studio-test (Map 3 chain: dawn-lab-test) | the area's | smoke |
 | Server, data, Robux, net, perf, Luau | code | dawn-ship | feel | - |
-| Zombies, bosses, rounds, spawns, ragdolls | zombies, code | dawn-studio-test (tools/review/crowd_test.luau); boss poses: dawn-boss-anim; Map 3 core giant: dawn-lab-core | feel, anim (boss poses) | - |
+| Zombies, bosses, rounds, spawns, ragdolls | zombies, code | dawn-studio-test (tools/review/crowd_test.luau); hits / gore / ping / freeze: dawn-hit-bench; boss poses: dawn-boss-anim; Map 3 core giant: dawn-lab-core | feel, anim (boss poses) | - |
 | Map, props, lighting, colliders, bunker, stations | map, studio (+ map-building.md, preship.md) | dawn-build (rules.md first; models via roblox-map-builder) | map | bunker |
 | Gun / attachment / optic model or fit | weapons, viewmodel, studio | dawn-design-part, dawn-attachment-check (new guns: gun-designer) | weapons | gunsmith |
 | Reloads, arms, viewmodel, melee, poses | viewmodel, melee, studio | dawn-studio-test (tools/anim gates) | anim | anim-lab |
 | Camera, movement, abilities | camera, code | dawn-studio-test | feel | - |
-| UI, HUD, menus, shop, customise | ui | dawn-studio-test | ui | shop |
+| UI, HUD, menus, shop, customise, loading | ui | dawn-studio-test (load stages, skip: dawn-load-test) | ui | shop |
 | Sounds, voice | sound | dawn-sound-pick, dawn-voice-lines | feel | - |
 | VFX, effects, effect lights | vfx | dawn-vfx, dawn-vaultcell-test, dawn-gun-dress | vfx | - |
 | Skins, gloves, cosmetics | cosmetics, ui | dawn-weapon-skins | ui | shop |

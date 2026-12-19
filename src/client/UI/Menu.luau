@@ -2,6 +2,7 @@
 -- Other modules hook in: Menu.on("SETTINGS", fn) wires a button (unwired ones say COMING SOON),
 -- Menu.show(page) swaps the home screen for a full-screen page (nil = home), Menu.close()/open() fade.
 local Players = game:GetService("Players")
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
@@ -158,6 +159,11 @@ for i, name in { "PLAY", "CUSTOMIZE", "SKILLS", "SETTINGS", "SHOP", "QUIT" } do
 	b.Modal = name == "PLAY"
 	b.Activated:Connect(function()
 		Sfx.play("MenuClick")
+		-- the menu shows before the rest of the client has booted (Client/Main): a page still loading opens when it lands
+		local t = os.clock()
+		while not handlers[name] and not ReplicatedFirst:GetAttribute("ClientBooted") and os.clock() - t < 5 do
+			task.wait()
+		end
 		if handlers[name] then
 			handlers[name]()
 			return
@@ -274,6 +280,15 @@ end
 
 player:SetAttribute("InMenu", true)
 
+-- a game server never shows the lobby home (user 2026-12-19: "shows player a broken main menu screen then the ready
+-- screen"): plain backdrop until UI/Play/Flow puts its arrival page up (same boot step, Client/Main)
+-- (Studio: workspace attr DevLoad = true plays this game-server path)
+Menu.isGame = workspace:GetAttribute("ServerMode") == "Game"
+	or (game:GetService("RunService"):IsStudio() and workspace:GetAttribute("DevLoad") == true)
+if Menu.isGame then
+	left.Visible, right.Visible, homeShade.Visible, bg.Visible = false, false, false, true
+end
+
 Menu.gui = gui
 Menu.root = root -- the safe area: pages go in here
 Menu.home = left -- home-screen column (hidden on pages); small extras can sit under the buttons
@@ -308,6 +323,11 @@ function Menu.show(page)
 			TweenService:Create(content, Theme.Fade, { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 		end
 	end
+end
+
+-- the page shown now (nil = the home screen)
+function Menu.page()
+	return current
 end
 
 function Menu.close()

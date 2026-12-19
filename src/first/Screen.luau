@@ -162,6 +162,7 @@ function Screen.new(map: { Name: string?, Image: string? }?, static: boolean?)
 		TextSize = 28,
 		TextColor3 = KHAKI,
 		Visible = false,
+		Modal = true, -- frees the mouse even if a first-person camera has locked it
 	}, root)
 	new("UIStroke", { Color = KHAKI, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, skip)
 	skip.MouseEnter:Connect(function()

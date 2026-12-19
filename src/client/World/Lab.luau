@@ -20,6 +20,7 @@ local VaultBanner = require(script.Parent.Parent.UI.VaultBanner)
 local new = require(script.Parent.Parent.UI.New)
 local Net = require(script.Parent.Parent.Net)
 local PickupSpin = require(script.Parent.PickupSpin)
+local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 
 local player = Players.LocalPlayer
 local RED = Color3.fromRGB(198, 36, 32)
@@ -76,12 +77,25 @@ local function onNews(data)
 		banner("UPLOAD COMPLETE", "ALL THREE UPLOADS IN", "THE REACTOR ROD IS NEXT")
 	elseif k == "RodOpen" then
 		Notice.toast("THE ROD BAY IS OPEN", false)
+	elseif k == "ObsOpen" then
+		Notice.toast("THE OBSERVATORY STAIR IS OPEN", false)
+	elseif k == "DoorRoll" and typeof(data.at) == "Vector3" then
+		-- a story door rolling (Services/Lab: opened at its panel, or the Chief's entrance): the klaxon, the lock, the
+		-- shutter (BuySounds' shutter pair) + dust at its foot; rolling down = the shutter alone
+		if data.up then
+			Sfx.play("TubeKlaxon", data.at + Vector3.new(0, 8, 0))
+			task.delay(0.35, Sfx.play, "DoorUnlock", data.at + Vector3.new(0, 4, 0))
+			task.delay(0.53, Sfx.play, "ShutterRoll", data.at + Vector3.new(0, 6, 0))
+			DustPuff.at(data.at + Vector3.new(0, 0.6, 0), Vector3.yAxis, "medium")
+		else
+			Sfx.play("ShutterRoll", data.at + Vector3.new(0, 6, 0))
+		end
 	elseif k == "Lower" then
 		Notice.toast("THE ROD IS LOWERING: HOLD THE CORE", false)
 	elseif k == "Full" then
 		banner("FULL POWER", "THE CORE IS STABLE", "THE VAULT CELL IS ONLINE")
 	elseif k == "Obs" then
-		banner("SPECIMEN DOWN", "THE OBSERVATORY IS OPEN", "THE STAIR IN THE SERVER ROOM IS UNSEALED")
+		banner("SPECIMEN DOWN", "THE OBSERVATORY STAIR IS UNLOCKED", "OPEN IT AT ITS PANEL IN THE SERVER ROOM")
 	elseif k == "Cut" then
 		banner("REACTOR CABLES CUT", "THE FIELD IS FAILING", "CONTAINMENT ON BACKUP POWER", RED, { "VaultDoorBoom" })
 	elseif k == "Clamp" then

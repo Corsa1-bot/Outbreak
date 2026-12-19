@@ -538,17 +538,16 @@ local function step(dt: number)
 		local at3 = root.Position
 		if m.wasAnchored and not root.Anchored or m.lastAt and (at3 - m.lastAt).Magnitude > JUMPED then
 			m.reset()
-			m.ownAt = 0
 		end
 		m.wasAnchored, m.lastAt = root.Anchored, at3
 		-- keep the server the owner (user 2026-12-02: "zombie movement feels choppy"): Roblox hands an assembly back to
 		-- automatic ownership whenever it changes (anchoring, welds, gore), and near a player it then went to that
 		-- player's client, which fought the server's steering. Measured: every zombie at a player was client-owned.
-		if not root.Anchored and now >= (m.ownAt or 0) then
-			m.ownAt = now + 0.5
-			if root:GetNetworkOwnershipAuto() then
-				pcall(root.SetNetworkOwner, root, nil)
-			end
+		-- EVERY frame, not every 0.5 s (user 2026-12-19: "the zombie freezes for a split second when shooting it"): each hit
+		-- that changed the body left it client-owned ~0.3 s, standing still on every screen (hit_bench: 174 owned frames
+		-- in 20 s). The read is cheap; Zombie/Gore also claims it the moment it cuts.
+		if not root.Anchored and root:GetNetworkOwnershipAuto() then
+			pcall(root.SetNetworkOwner, root, nil)
 		end
 		if not m.moving or root.Anchored or not m.goal then
 			if m.dir ~= Vector3.zero then

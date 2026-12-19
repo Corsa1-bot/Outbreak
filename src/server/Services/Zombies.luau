@@ -41,7 +41,7 @@ local bossDown = {} -- fn(tier, last, pos): a boss died (last = the final one of
 -- a map's own boss rules (Map 3 Services/Lab, Zombies.mapHooks): spot(tier, kind) -> a floor point the fight's first boss
 -- bursts up at (nil = the usual entry); external(tier, kind) -> true = the map runs this fight itself (Subject Zero:
 -- Services/LabCore), nothing spawns; hold() -> true while the round must not end (the giant still lives)
-local mapHooks: { spot: ((number, string) -> Vector3?)?, external: ((number, string) -> boolean)?, hold: (() -> boolean)? } = {}
+local mapHooks: { spot: ((number, string) -> (Vector3?, Vector3?))?, external: ((number, string) -> boolean)?, hold: (() -> boolean)? } = {}
 
 local STUCK_TIME = 25 -- seconds with no progress toward anyone before the watchdog steps in
 local STRIKES = 3 -- relocations without progress before a (non-boss) zombie is removed
@@ -589,8 +589,9 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 	lineup = lineup or BossConfig.lineup(tier)
 	at = at or 1
 	local inside = hasAttr("Entry")
+	local faceAt: Vector3? = nil -- (Map 3: a spot may say where he faces; the Rod Bay's is the room, not PlayerSpawn)
 	if not fellAt and at == 1 and mapHooks.spot then
-		fellAt = mapHooks.spot(tier, lineup[at]) -- (Map 3: out of the Rod Bay, the biggest tank, the Observatory stair)
+		fellAt, faceAt = mapHooks.spot(tier, lineup[at]) -- (Map 3: out of the Rod Bay, the biggest tank, the Observatory stair)
 	end
 	local from, entry
 	if not fellAt and not inside and hasAttr("Forest") and Unlocks.isOpen(3) then
@@ -618,7 +619,7 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 				return CFrame.new(spawn + Vector3.new(0, height - 3, 0))
 			end
 			if fellAt then
-				local look = workspace.Map.Level1.PlayerSpawn.Position
+				local look = faceAt or workspace.Map.Level1.PlayerSpawn.Position
 				local pos = fellAt + Vector3.new(0, height, 0)
 				return CFrame.lookAt(pos, Vector3.new(look.X, pos.Y, look.Z))
 			end

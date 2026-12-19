@@ -264,52 +264,6 @@ local function flatAround(g: Vector3, r: number): boolean
 	return true
 end
 
-local markParams = RaycastParams.new()
-markParams.FilterType = Enum.RaycastFilterType.Exclude
-markParams.RespectCanCollide = true
-local function onFloor(at: Vector3, to: Vector3): boolean
-	markParams.FilterDescendantsInstances = { workspace:FindFirstChild("Zombies"), Fx.folder, workspace.CurrentCamera }
-	local f = workspace:Raycast(to + Vector3.new(0, 1, 0), Vector3.new(0, -2, 0), markParams)
-	return f ~= nil and math.abs(f.Position.Y - at.Y) < 0.25 and f.Normal.Y > 0.85
-end
-
-local function crackLines(b, ground: Vector3, normal: Vector3, color: Color3, size: number, n: number): { Instance }
-	-- thin near-black branches out of the footprint, 3-4 short kinked segments each, tapering, + side splits
-	-- (fat lit sticks read as planks / twigs: review 2026-12-19; same build as Impacts.cracks, smaller)
-	local out = {}
-	local base = rng:NextNumber(0, math.pi * 2)
-	for i = 1, n do
-		local a = base + i / n * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
-		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-		local at = ground + dir * size * 0.1
-		local w = math.min(0.2, 0.08 * b.scale) * rng:NextNumber(0.8, 1.15)
-		for _ = 1, rng:NextInteger(3, 4) do
-			local len = size * rng:NextNumber(0.16, 0.26)
-			dir = (dir + Vector3.new(rng:NextNumber(-0.55, 0.55), 0, rng:NextNumber(-0.55, 0.55))).Unit
-			local to = at + dir * len
-			if not onFloor(ground, to) then
-				break
-			end
-			local mid = (at + to) / 2 + normal * 0.03
-			local c = Kit.part("Crack", Vector3.new(w, 0.03, len + w * 0.3), CFrame.lookAt(mid, mid + dir, normal), color)
-			c.Transparency = 0.3
-			table.insert(out, c)
-			if rng:NextNumber() < 0.3 then
-				local sd = (dir:Cross(normal) * (rng:NextNumber() < 0.5 and 1 or -1) + dir * 0.5).Unit
-				local sl = len * rng:NextNumber(0.4, 0.7)
-				if onFloor(ground, to + sd * sl) then
-					local sm = to + sd * sl / 2 + normal * 0.03
-					local sc = Kit.part("Crack", Vector3.new(w * 0.55, 0.03, sl), CFrame.lookAt(sm, sm + sd, normal), color)
-					sc.Transparency = 0.4
-					table.insert(out, sc)
-				end
-			end
-			at, w = to, math.max(0.035, w * 0.68)
-		end
-	end
-	return out
-end
-
 local function drawMark(b, ground: Vector3, normal: Vector3, floorColor: Color3, side: number)
 	local th, s = b.fx, b.scale
 	local kind = th.mark
@@ -324,16 +278,9 @@ local function drawMark(b, ground: Vector3, normal: Vector3, floorColor: Color3,
 	end
 	local list
 	if kind == "crack" then
-		local p, img = floorDisc(ground, normal, 0.85 * s * th.weight, DISC, dark, 0.7, 0.5)
-		list = crackLines(b, ground, normal, Color3.fromRGB(18, 16, 14), 1.3 * s * th.weight, th.weight >= 1.5 and 5 or 4)
-		local fading = table.clone(list)
-		table.insert(fading, img)
-		local from = {}
-		for i, x in fading do
-			from[i] = x:IsA("ImageLabel") and x.ImageTransparency or (x :: BasePart).Transparency
-		end
-		fade(fading, life, from)
-		table.insert(list, p) -- (keepMarks destroys the host part, never fades it)
+		-- a small crack decal IN the floor under the heel (Kit.crackDecal, shared with Impacts.cracks)
+		local p = Kit.crackDecal(ground, normal, 1.15 * s * th.weight, Color3.fromRGB(20, 18, 16):Lerp(floorColor, 0.1), life * 0.6, life * 0.4, 0.85)
+		list = p and { p } or nil
 	elseif kind == "scuff" then
 		local p, img = floorDisc(ground, normal, 0.7 * s, DISC, dark, 0.5, 0.5)
 		fade({ img }, life * 0.8, { img.ImageTransparency })
@@ -657,16 +604,16 @@ THEMES.Void = {
 -- THE ORDERLY, exertion: steam rising off his back and shoulders in the cold ward, plaster grit under each step
 THEMES.Exertion = {
 	aura = function(b)
+		-- heat steam rolling up off both shoulders (one vent at the back with peak 0.18 opacity, lit by the room, was
+		-- invisible in the dark room: lead check 2026-12-19; now self-lit pale and on the shoulders, seen from the front)
 		local t = b.torso
-		local a = t and att(t, Vector3.new(0, t.Size.Y * 0.4, t.Size.Z * 0.25))
-		local e = stream(b, a, {
-			Texture = TEX.mist, Color = ColorSequence.new(Color3.fromRGB(224, 222, 216)), LightEmission = 0.06, LightInfluence = 0.35,
-			Size = seq(0, 0.8, 1, 2.8), Transparency = seq(0, 1, 0.3, 0.82, 1, 1), Lifetime = NumberRange.new(1.4, 2.2),
-			Speed = NumberRange.new(0.6, 1.4), SpreadAngle = Vector2.new(30, 30), Acceleration = Vector3.new(0, 2.2, 0),
-			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-15, 15), Shape = Enum.ParticleEmitterShape.Box,
-		}, 4, "2x2")
-		if e and t then
-			e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		for _, x in { -0.36, 0.36 } do
+			stream(b, t and att(t, Vector3.new(x * t.Size.X, t.Size.Y * 0.45, 0)), {
+				Texture = TEX.mist, Color = ColorSequence.new(Color3.fromRGB(236, 232, 224)), LightEmission = 0.22, LightInfluence = 0.15,
+				Size = seq(0, 0.6 * b.scale, 1, 2.4 * b.scale), Transparency = seq(0, 1, 0.25, 0.6, 1, 1), Lifetime = NumberRange.new(1.4, 2.2),
+				Speed = NumberRange.new(0.6, 1.4), SpreadAngle = Vector2.new(30, 30), Acceleration = Vector3.new(0, 2.2, 0),
+				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-15, 15),
+			}, 4, "2x2")
 		end
 	end,
 	step = function(b, g, n)
@@ -688,11 +635,12 @@ THEMES.Sedative = {
 		for _, h in { b.hands[1], b.hands[2] } do
 			stream(b, h and att(h, Vector3.new(0, -h.Size.Y / 2, 0)), {
 				Texture = TEX.wisps, Color = ColorSequence.new(Color3.fromRGB(170, 255, 220), Color3.fromRGB(60, 170, 140)),
-				LightEmission = 0.45, LightInfluence = 0.25, Size = seq(0, 0.3, 1, 1.4), Transparency = seq(0, 0.6, 0.5, 0.75, 1, 1),
-				Lifetime = NumberRange.new(1.4, 2), Speed = NumberRange.new(0.3, 0.8), SpreadAngle = Vector2.new(40, 40),
+				LightEmission = 0.5, LightInfluence = 0.2, Size = seq(0, 0.4 * b.scale, 1, 1.9 * b.scale),
+				Transparency = seq(0, 0.45, 0.5, 0.62, 1, 1), -- (0.6 / rate 3 was invisible in the dark room, lead check 2026-12-19)
+				Lifetime = NumberRange.new(1.6, 2.4), Speed = NumberRange.new(0.3, 0.8), SpreadAngle = Vector2.new(40, 40),
 				Acceleration = Vector3.new(0, -1.4, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-20, 20),
 				EmissionDirection = Enum.NormalId.Bottom,
-			}, 3, "4x4")
+			}, 7, "4x4")
 		end
 		local nextGlint = os.clock() + poisson(4)
 		table.insert(b.ticks, function(_, now)
@@ -723,13 +671,29 @@ THEMES.Sedative = {
 -- in the dark: how you see it coming), a scrape behind the dragged foot, the lamps flicker when it comes in
 THEMES.Static = {
 	aura = function(b)
+		-- a constant crawl of tiny cold sparks over the spine and shoulders (the arcs alone left it bare between them:
+		-- invisible in a still, lead check 2026-12-19)
+		local t = b.torso
+		stream(b, t, {
+			Texture = TEX.spark, Color = ColorSequence.new(b.fx.core, b.fx.hue), LightEmission = 1, LightInfluence = 0,
+			Size = seq(0, 0.55 * b.scale, 1, 0.1), Transparency = seq(0, 0, 0.6, 0.3, 1, 1), Lifetime = NumberRange.new(0.08, 0.22),
+			Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(180, 180), Rotation = NumberRange.new(0, 360),
+		}, 36, nil, true) -- (on the torso's surface)
 		local nextArc = os.clock() + poisson(2)
+		local nextCrackle = 0
 		table.insert(b.ticks, function(_, now, near)
+			if near and now >= nextCrackle and t then
+				-- a short cold crackle hopping over the torso every few frames
+				nextCrackle = now + 0.12 + rng:NextNumber() * 0.25
+				local c, sz = t.Position, t.Size * 0.55
+				local p0 = c + t.CFrame:VectorToWorldSpace(Vector3.new(rng:NextNumber(-1, 1) * sz.X, rng:NextNumber(-1, 1) * sz.Y, sz.Z))
+				arc(p0, p0 + rng:NextUnitVector() * 0.9 * b.scale, b.fx.hue, 0.12 * b.scale, 0.1)
+			end
 			if now < nextArc then
 				return
 			end
 			local dark = type(workspace:GetAttribute("Blackout")) == "number"
-			nextArc = now + (dark and 0.6 or 1.6) + poisson(dark and 1.2 or 2.6)
+			nextArc = now + (dark and 0.5 or 1) + poisson(dark and 1 or 1.6)
 			if not near then
 				return
 			end
@@ -771,11 +735,19 @@ local function keyParts(model: Model): { BasePart }
 end
 THEMES.Keys = {
 	aura = function(b)
+		-- steady layer: old dust specks sifting off the coat, caught warm in his light (glints alone left him bare between
+		-- them, lead check 2026-12-19)
+		stream(b, b.torso, {
+			Texture = TEX.flare, Color = ColorSequence.new(b.fx.core, b.fx.hue), LightEmission = 1, LightInfluence = 0,
+			Size = seq(0, 0.24 * b.scale, 0.5, 0.18 * b.scale, 1, 0), Transparency = seq(0, 0.15, 0.7, 0.35, 1, 1),
+			Lifetime = NumberRange.new(2, 3.2), Speed = NumberRange.new(0.4, 0.9), SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(0, -0.4, 0), Drag = 0.6, Rotation = NumberRange.new(0, 360),
+		}, 8, nil, true)
 		local keys = keyParts(b.model)
 		local nextGlint = os.clock() + poisson(3)
 		table.insert(b.ticks, function(_, now, near)
 			if now >= nextGlint then
-				nextGlint = now + 1.6 + poisson(2.6)
+				nextGlint = now + 0.9 + poisson(1.5)
 				if not near then
 					return
 				end
@@ -1258,27 +1230,42 @@ local function hitFx(b, spec, limbs: { BasePart })
 		Kit.floorRing(rg, 0.6, 5 * s, 0.4, Color3.fromRGB(210, 200, 184), 0.4, 1)
 		emit(PEBBLE, rg + UP * 0.3, (back + UP).Unit, 6)
 	elseif fxk == "roar" then
-		-- the roar breath: a stream out of the mouth for ~1.3 s, dust blown off the floor round his feet, a pulse of light
-		local mouth = b.mouth
+		-- the roar: a breath blast pushed FORWARD out of the mouth for ~1.3 s (a world host aimed along his facing, not the
+		-- head's look: the roar pose tips the head up and sprayed it over his back), body-sized; a shock ring off the mouth,
+		-- a dust ring rolling out on the floor and a light pulse. (Was a faint puff: lead check 2026-12-19.)
 		local br = BREATH[th.breath or "vapour"] or BREATH.vapour
-		if mouth and particlesOn() then
+		local fwd = b.root.CFrame.LookVector
+		fwd = (Vector3.new(fwd.X, 0, fwd.Z).Unit + UP * 0.12).Unit
+		if b.mouth and particlesOn() then
+			local host = Kit.host(Fx.facing(b.mouth.WorldPosition, fwd), 4)
 			local e = br:Clone()
-			e.Speed = NumberRange.new(9, 14)
-			e.SpreadAngle = Vector2.new(22, 22)
-			e.EmissionDirection = Enum.NormalId.Front
-			e.Parent = mouth
-			e.Rate = 26 * Quality.scale()
+			e.Speed = NumberRange.new(12, 18)
+			e.SpreadAngle = Vector2.new(14, 14)
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5 * s), NumberSequenceKeypoint.new(1, 3.2 * s) })
+			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.4, 0.6),
+				NumberSequenceKeypoint.new(1, 1) })
+			e.Drag = 2
+			e.EmissionDirection = Enum.NormalId.Top
+			e.Parent = host
+			e.Rate = 34 * Quality.scale()
 			e.Enabled = true
 			if th.breath == nil and b.kind == "Behemoth" then
 				e.Color = ColorSequence.new(Color3.fromRGB(196, 190, 182))
 			end
+			local follow = RunService.Heartbeat:Connect(function()
+				if b.mouth and b.mouth.Parent then
+					host.CFrame = Fx.facing(b.mouth.WorldPosition, fwd)
+				end
+			end)
 			task.delay(1.3, function()
 				e.Enabled = false
-				task.delay(2, e.Destroy, e)
+				follow:Disconnect()
 			end)
+			Kit.airRing(b.mouth.WorldPosition + fwd * 1.5 * s, 0.6 * s, 4.5 * s, 0.4, th.core, 0.4)
 		end
 		local rg = ground(b.root.Position, 12)
-		emit(SKIRT, rg + UP * 0.4, UP, 10, Color3.fromRGB(140, 132, 120))
+		emit(SKIRT, rg + UP * 0.4, UP, 14, Color3.fromRGB(140, 132, 120))
+		Kit.floorRing(rg, 1.5 * s, 9 * s, 0.7, Color3.fromRGB(150, 142, 128):Lerp(th.hue, 0.2), 0.4, 1)
 		if b.head then
 			Kit.flash(b.head.Position, th.hue, 1.8, 16, 0.9)
 		end
@@ -1288,8 +1275,11 @@ local function hitFx(b, spec, limbs: { BasePart })
 			emit(br, b.mouth.WorldPosition, b.head and b.head.CFrame.LookVector or UP, 10)
 		end
 	elseif fxk == "mouth" then
+		-- the spit pop: a ring + a puff out of the mouth along his facing (the head's look tips with the pose)
+		local fwd = b.root.CFrame.LookVector
 		Kit.flash(p, th.hue, 1.4, 10, 0.25)
-		emit(BREATH[th.breath or "bile"] or BREATH.bile, p, b.head and b.head.CFrame.LookVector or UP, 8)
+		Kit.airRing(p + fwd * 0.8 * s, 0.3 * s, 2.4 * s, 0.28, th.core, 0.4)
+		emit(BREATH[th.breath or "bile"] or BREATH.bile, p, fwd, 14)
 	elseif fxk == "daze" then
 		if b.head then
 			local e = moteTpl(th.hue, th.core, 0)
@@ -1516,12 +1506,14 @@ function Presence.track(model: Model, cfg)
 		Speed = NumberRange.new(1, 3), Acceleration = Vector3.new(0, 0.8, 0), Drag = 2, Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-20, 20), Shape = Enum.ParticleEmitterShape.Box,
 	}, 0, "2x2")
-	table.insert(b.conns, model:GetAttributeChangedSignal("AnimAt"):Connect(function()
+	local function act()
 		local ok, err = pcall(onAction, b)
 		if not ok then
 			warn("[Presence] action: " .. tostring(err))
 		end
-	end))
+	end
+	table.insert(b.conns, model:GetAttributeChangedSignal("AnimAt"):Connect(act))
+	act() -- (the intro roar is set before tracking starts: catch an action already under way; onAction skips a late one)
 end
 
 -- ------------------------------------------------------------------------------------------------ PRESENCE: the loop

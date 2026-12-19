@@ -140,8 +140,9 @@ Capture far + close (the join) for the screenshot-first check; the reviewer judg
   with no row keeps the old puff + kick); actions = the AnimAt attr + the server's hit time (Config WindUp,
   BossPose.sweepInfo, Pose.*Release) - read only, never change timing, nothing on the floor before the hit.
 - Size every effect by body height (GetExtentsSize.Y / 6, clamp 0.8-2.4), not GetScale. Pale floors: darken the dust.
-  Gather colour = row.charge when hue saturation < 0.3. No rim light (no visible change). Marks: filled tinted stain
-  (acid_pool_a) + thin dark crack segments, only where 4 rays find level floor; capped at Config Marks; off in perf mode.
+  Gather colour = row.charge when hue saturation < 0.3. No rim light (no visible change). Marks: crack = Kit.crackDecal
+  (one fitted decal, also Impacts.cracks), stain = acid_pool_a; only where 4 rays find level floor; capped; off in perf mode.
+  Every aura needs a STEADY layer that shows in a random dark-room still; Poisson arcs / glints ride on top.
 - Test in your OWN rojo-built place (stub rig + material strips + a dark box room): S.spawn / S.walk / S.dark helpers
   (server ModuleScript) + a client cap module (fixed camera, HUD off, freeze at an anim time). Freeze = DevFxHold +
   TimeScale 0.01 on EVERY workspace.ClientFX copy. Numbers: client workspace attr DevPresence (loop ms + per boss

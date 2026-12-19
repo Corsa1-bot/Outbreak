@@ -115,6 +115,61 @@ function Kit.part(name: string, size: Vector3, cf: CFrame, color: Color3?, mater
 	return p
 end
 
+-- A crack IN the floor: one flat decal (tools/fx/crack_tex.py: jagged branching lines, crushed centre, ragged soft
+-- edge; white RGBA tinted near black, LightInfluence 1 so it darkens the floor, no glow) on an invisible part 0.02 above
+-- it. Part-built cracks read as black sticks lying ON the floor (lead 2026-12-19). Fitted: the radius shrinks to the
+-- nearest wall and to where the floor stays level (8 directions); under 35 % of the ask it is skipped. Holds `hold` s,
+-- fades over `fade` s (Kit.timeline: DevFxHold / DevFxFreeze hold it). Returns the host part (or nil).
+Kit.CRACKS = { "rbxassetid://92571434573281", "rbxassetid://112799499092447" } -- crack_tex.py seeds 31, 47
+local crackRng = Random.new()
+function Kit.crackDecal(pos: Vector3, normal: Vector3, radius: number, color: Color3, hold: number, fade: number, alpha: number?): Part?
+	local params = Kit.params()
+	local up = normal.Magnitude > 0.5 and normal.Unit or Vector3.yAxis
+	local r = radius
+	local lift = up * 0.4
+	for i = 0, 7 do
+		local a = i * math.pi / 4
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local wall = workspace:Raycast(pos + lift, dir * r, params)
+		if wall then
+			r = math.min(r, (wall.Position - (pos + lift)).Magnitude * 0.9)
+		end
+		for _, f in { 0.4, 0.75 } do
+			local probe = pos + dir * r * f
+			local hit = workspace:Raycast(probe + up * 1.2, -up * 2.4, params)
+			if not hit or math.abs((hit.Position - pos):Dot(up)) > 0.3 then
+				r = math.min(r, r * f * 0.9)
+				break
+			end
+		end
+	end
+	if r < radius * 0.35 or r < 0.6 then
+		return nil
+	end
+	local p = Kit.part("CrackDecal", Vector3.new(r * 2, 0.02, r * 2), Fx.facing(pos + up * 0.01, up))
+	p.Transparency = 1
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.LightInfluence, gui.Brightness, gui.CanvasSize = Enum.NormalId.Top, 1, 1, Vector2.new(256, 256)
+	gui.Parent = p
+	local img = Instance.new("ImageLabel")
+	img.BackgroundTransparency, img.Size = 1, UDim2.fromScale(1, 1)
+	img.Image = Kit.CRACKS[crackRng:NextInteger(1, #Kit.CRACKS)]
+	img.ImageColor3, img.Rotation = color, crackRng:NextNumber(0, 360)
+	local a0 = alpha or 0.92
+	img.ImageTransparency = 1 - a0
+	img.Parent = gui
+	Kit.timeline(hold + fade, function(_, t)
+		if t > hold then
+			img.ImageTransparency = 1 - a0 * (1 - math.clamp((t - hold) / fade, 0, 1))
+		end
+	end, function()
+		if p.Parent then
+			p:Destroy()
+		end
+	end)
+	return p
+end
+
 -- an invisible anchored host (emitters, lights, sounds) at cf; gone after `life` s
 function Kit.host(cf: CFrame, life: number?, size: Vector3?): Part
 	local p = Kit.part("Host", size or Vector3.one * 0.2, cf)

@@ -9,6 +9,8 @@ local Quality = require(script.Parent.Quality)
 local Sfx = require(script.Parent.Sfx)
 local Net = require(script.Parent.Parent.Net)
 local Settings = require(script.Parent.Parent.Settings)
+local BloodGibs = require(script.Parent.BloodGibs)
+local ZombieFlinch = require(script.Parent.Parent.World.ZombieFlinch)
 
 local Blood = {}
 
@@ -346,10 +348,17 @@ end)
 
 Net.on("Gore", function(info)
 	local pos = info.pos
-	if typeof(pos) ~= "Vector3" or not Settings.get("Blood") then
+	if typeof(pos) ~= "Vector3" then
 		return
 	end
 	local normal = typeof(info.normal) == "Vector3" and info.normal.Magnitude > 0 and info.normal.Unit or Vector3.yAxis
+	-- the hit joint kicks (World/ZombieFlinch); the shooter's own client did it the frame it fired (Combat/Gun)
+	if type(info.flinch) == "number" and info.by ~= Players.LocalPlayer.UserId and typeof(info.zombie) == "Instance" then
+		ZombieFlinch.hit(info.zombie, info.part, -normal, info.flinch)
+	end
+	if not Settings.get("Blood") then
+		return
+	end
 	-- progress = limb damage so far (0..1); wounded limbs bleed more
 	local amount = info.severed and 2 or 0.6 + math.clamp(tonumber(info.progress) or 0.5, 0, 1)
 	local part, stick = info.part, info.part
@@ -365,7 +374,9 @@ Net.on("Gore", function(info)
 		drop(pos, normal * (4 + math.random() * 6) + scatter)
 	end
 	if typeof(stick) == "Instance" and stick:IsA("BasePart") and stick.Transparency < 0.5 then
-		Fx.disc(pos, normal, 0.22 + math.random() * 0.15, Color3.fromRGB(70, 0, 0), 30, stick)
+		-- the wound mark, bigger as the limb gets chewed up (info.wound; was a server-welded part, Zombie/Gore)
+		local w = math.clamp(tonumber(info.wound) or 0.3, 0, 1)
+		Fx.disc(pos, normal, 0.22 + 0.25 * w + math.random() * 0.12, if math.random() < 0.5 then Color3.fromRGB(72, 10, 9) else Color3.fromRGB(46, 5, 5), 45, stick)
 	end
 	if typeof(part) == "Instance" and part:IsA("BasePart") then
 		if info.severed then
@@ -374,6 +385,31 @@ Net.on("Gore", function(info)
 			Blood.crunch(pos, normal)
 		end
 	end
+end)
+
+-- A limb taken off (Zombie/Gore.sever, reliable ZombieFX): the flying piece is drawn here (FX/BloodGibs) whatever the
+-- Blood setting (it always flew); the spray, cubes and crack only with Blood on.
+Net.on("ZombieFX", function(info)
+	if type(info) ~= "table" or info.kind ~= "Sever" then
+		return
+	end
+	BloodGibs.fly(info)
+	local pos = info.pos
+	local part = info.part
+	if typeof(pos) ~= "Vector3" or not Settings.get("Blood") then
+		return
+	end
+	local normal = typeof(info.normal) == "Vector3" and info.normal.Magnitude > 0 and info.normal.Unit or Vector3.yAxis
+	Blood.mist(pos, normal, 2)
+	for _ = 1, 12 do
+		local scatter = Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5) * 8
+		drop(pos, normal * (4 + math.random() * 6) + scatter)
+	end
+	if typeof(part) == "Instance" and part:IsA("BasePart") then
+		spray(part, pos, normal)
+	end
+	party(pos, normal)
+	Blood.crunch(pos, normal)
 end)
 
 return Blood

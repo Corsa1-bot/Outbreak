@@ -23,6 +23,7 @@ local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 local Ragdoll = require(ReplicatedStorage.Shared.Modules.Ragdoll)
 local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
 local Quality = require(script.Parent.Parent.FX.Quality)
+local BloodGibs = require(script.Parent.Parent.FX.BloodGibs)
 local Diag = require(script.Parent.Parent.Diag)
 
 local me = Players.LocalPlayer
@@ -493,6 +494,24 @@ end
 RunService.Heartbeat:Connect(function()
 	Diag.call("ragdollStep", step)
 end)
+
+-- The server's cut (ZombieFX "Sever", FX/BloodGibs): no real piece flies any more (2026-12-19), so the piece our copy
+-- threw is confirmed and kept as the flying limb; any other cut on a body whose copy is on screen is cloned from the copy.
+BloodGibs.claim = function(zombie: Model, limb: string): Model?
+	for i = #flying, 1, -1 do
+		local g = flying[i]
+		if g.st.zombie == zombie and g.cut == limb and g.model.Parent then
+			table.remove(flying, i)
+			BloodGibs.keep(g.model)
+			return g.model
+		end
+	end
+	return nil
+end
+BloodGibs.source = function(zombie: Model): Model?
+	local st = live[zombie]
+	return if st and st.showing == "copy" and st.copy.Parent then st.copy else nil
+end
 
 -- ---------------------------------------------------------------- calling the kill (a lower bound of the server's maths)
 local function levelDamage(name: string): number

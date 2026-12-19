@@ -283,7 +283,9 @@ local function buildColumn()
 		st.Transparency = 0.9
 		table.insert(G.streaks, { p = st, a = math.rad(off) })
 	end
-	colLight = light(host(CFrame.new(C + Vector3.new(0, 30, 0))), Color3.new(1, 1, 1), 60, 0)
+	-- (map3 core review C7: at range 60 the column's red light washed every deck + viewport red at round 24; 30 keeps it
+	-- on the column + the collar, the decks stay dark-but-readable)
+	colLight = light(host(CFrame.new(C + Vector3.new(0, 30, 0))), Color3.new(1, 1, 1), 30, 0)
 	fillLight = light(host(CFrame.new(C + Vector3.new(0, 20, 0))), Color3.fromRGB(150, 210, 230), 50, 0)
 	bubbles = emitter({
 		Texture = BUBBLE, Color = ColorSequence.new(Color3.fromRGB(110, 170, 140)), LightEmission = 0.3, LightInfluence = 0.2,
@@ -310,9 +312,9 @@ local function buildColumn()
 		local pos = C + dirOf(a) * (R + 1.5) + Vector3.new(0, 62, 0)
 		local h = host(CFrame.new(pos))
 		local dome = part(Vector3.new(1.6, 1.2, 1.6), CFrame.new(pos), Color3.fromRGB(60, 10, 8), Enum.Material.Neon, nil, Enum.PartType.Ball)
-		local sp = light(h, Color3.fromRGB(255, 40, 30), 60, 0, "SpotLight")
+		local sp = light(h, Color3.fromRGB(255, 40, 30), 30, 0, "SpotLight") -- (review C7: 30, aimed at the column, not the decks)
 		sp.Angle, sp.Face = 35, Enum.NormalId.Front
-		table.insert(beacons, { h = h, dome = dome, spot = sp, pos = pos, a = k * 1.7 })
+		table.insert(beacons, { h = h, dome = dome, spot = sp, pos = pos, a = k * 1.7, yaw = a })
 	end
 end
 
@@ -1421,7 +1423,9 @@ local function update(dt: number)
 	-- ---- beacons (alarm rounds, the breakout's anticipation)
 	local alarm = attr("Alarm") or (phase == "breakout" and ta > Config.Fight.Breakout.Anticipate and ta < Config.Fight.Breakout.Fight)
 	for _, bc in beacons do
-		bc.h.CFrame = CFrame.new(bc.pos) * CFrame.Angles(0, t * 5 + bc.a, 0) * CFrame.Angles(math.rad(-30), 0, 0)
+		-- (the beam sweeps across the column's face below it: the column reads as the danger, the decks stay dark)
+		local aim = G.C + dirOf(bc.yaw + 55 * math.sin(t * 2.5 + bc.a)) * G.colR + Vector3.new(0, 40, 0)
+		bc.h.CFrame = CFrame.lookAt(bc.pos, aim)
 		bc.spot.Brightness = if alarm then 5 else 0
 		bc.dome.Color = if alarm then Color3.fromRGB(255, 50, 40) else Color3.fromRGB(50, 10, 8)
 	end

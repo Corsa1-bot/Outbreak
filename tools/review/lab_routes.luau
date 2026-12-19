@@ -91,6 +91,30 @@ for _, leg in LEGS do
 	table.insert(out, ("ROUTE %s %s -> %s (%d wp, %.0f, straight %.0f)"):format(if long then "FAIL(long)" elseif good then "ok" else "FAIL", leg[1], leg[2], #wps, len, straight))
 	task.wait()
 end
+-- round every core ring in 60 degree legs (map3 core review C1: a rail collider dipping into ring +36 split its navmesh and
+-- zombies went 381 studs round a 22 stud chord; the 3x leg rule never saw it): each leg under 2x its straight chord
+for _, ring in { { "pit", -70, 45 }, { "ring0", -46, 63.5 }, { "ring18", -28, 65 }, { "ring36", -10, 65 } } do
+	for k = 0, 5 do
+		local th0, th1 = 10 + k * 60, 10 + (k + 1) * 60
+		local a, b = polar(ring[3], th0, ring[2] + 3), polar(ring[3], th1, ring[2] + 3)
+		local path = PathfindingService:CreatePath({ AgentRadius = 1.8, AgentHeight = 5.5, AgentCanJump = false, WaypointSpacing = 4 })
+		pcall(function()
+			path:ComputeAsync(a, b)
+		end)
+		local wps = path.Status == Enum.PathStatus.Success and path:GetWaypoints() or {}
+		local len = 0
+		for i = 2, #wps do
+			len += (wps[i].Position - wps[i - 1].Position).Magnitude
+		end
+		local straight = (b - a).Magnitude
+		local good = #wps > 0 and (wps[#wps].Position - (b - Vector3.new(0, 3, 0))).Magnitude < 6 and len < 2 * straight
+		if not good then
+			fails += 1
+		end
+		table.insert(out, ("ROUTE %s %s %d -> %d (%d wp, %.0f, straight %.0f)"):format(if good then "ok" else "FAIL(ring)", ring[1], th0, th1 % 360, #wps, len, straight))
+		task.wait()
+	end
+end
 -- every flight (the shell's stair treads, Layout kind stair, grouped by name): the agent climbs it foot -> top in under 2x
 -- the straight distance (each flight on its own: a hole in one stair's navmesh shows here even when a detour exists)
 do

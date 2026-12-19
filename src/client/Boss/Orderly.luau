@@ -44,125 +44,6 @@ local ICE = Color3.fromRGB(150, 205, 255) -- the Night Guard's baton charge (whi
 local ICE_DEEP = Color3.fromRGB(40, 110, 220)
 local Lightning = require(script.Parent.Parent.FX.Lightning)
 
--- the Night Guard's torch (BuildModels SPOTS: SpotLight "Spot" on the TorchBeam attachment) and his baton tip
-local function torchOf(boss: Instance): (Attachment?, SpotLight?)
-	local hand = boss:FindFirstChild("LeftHand")
-	local a = hand and hand:FindFirstChild("TorchBeam")
-	local l = a and a:FindFirstChild("Spot")
-	return a, l and l:IsA("SpotLight") and l or nil
-end
-local function batonTip(boss: Instance): Attachment?
-	local b = boss:FindFirstChild("Baton")
-	local a = b and b:FindFirstChild("BatonTip")
-	return a and a:IsA("Attachment") and a or nil
-end
-local function hideProp(boss: Instance, name: string, hide: boolean)
-	local p = boss:FindFirstChild(name)
-	if p then
-		for _, d in p:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.LocalTransparencyModifier = hide and 1 or 0
-			end
-		end
-	end
-end
--- a short ice-blue arc off a point (thin forked bolt)
-local function crackle(at: () -> Vector3?, reach: number, time: number?)
-	local p0 = at()
-	if not p0 then
-		return
-	end
-	local d = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.6, 1), rng:NextNumber(-1, 1)).Unit
-	Lightning.bolt(function()
-		local p = at() or p0
-		return p, p + d * reach
-	end, { color = ICE, time = time or 0.1, width = 0.3, forks = 1, thin = true })
-end
-
--- THE NIGHT GUARD's wind-up: the torch tightens on the lane and sweeps it, locks on at Commit; the baton crackles
-local function guardWarn(e, time: number, length: number)
-	local boss = e.boss
-	local beamAt, spot = torchOf(boss)
-	local tip = function()
-		local a = batonTip(boss)
-		return a and a.WorldPosition
-	end
-	local commit = time * (e.commit or 0.71)
-	-- the visible cone: a soft light shaft from the lens to where it lands (re-aimed every frame)
-	local host, beam, a1
-	if beamAt then
-		host = Kit.host(beamAt.WorldCFrame, time + 0.6)
-		a1 = Instance.new("Attachment")
-		a1.Parent = host
-		beam = Instance.new("Beam")
-		beam.Attachment0, beam.Attachment1 = beamAt, a1
-		beam.Texture = TEX.shaft
-		beam.TextureMode = Enum.TextureMode.Stretch
-		beam.Color = ColorSequence.new(Color3.fromRGB(255, 240, 214))
-		beam.LightEmission, beam.LightInfluence = 0.6, 0
-		beam.Transparency = NumberSequence.new(1)
-		beam.Width0, beam.Width1 = 0.5, 6
-		beam.FaceCamera = true
-		beam.Segments = 1
-		beam.Parent = host
-	end
-	local base = spot and { spot.Brightness, spot.Angle, spot.Range }
-	local hum = boss:FindFirstChild("Baton") and Sfx.loop("ElecBuzz", boss.Baton)
-	if hum then
-		hum.Volume = 0
-		hum.RollOffMaxDistance, hum.RollOffMinDistance = 70, 8
-	end
-	local locked, nextArc, nextSpark = false, 0, 0
-	Kit.timeline(time, function(u, t)
-		if not boss.Parent then
-			return
-		end
-		local k = math.min(1, t / 0.5)
-		if spot and base then
-			spot.Brightness = base[1] + (3.2 - base[1]) * k * (locked and 1 or 0.7)
-			spot.Angle = base[2] - (base[2] - 22) * k
-			spot.Range = base[3] + 8 * k
-		end
-		if beam and beamAt and a1 then
-			local o = beamAt.WorldPosition
-			local dir = beamAt.WorldCFrame.LookVector
-			local hit = workspace:Raycast(o, dir * 40, Kit.params())
-			host.CFrame = CFrame.new(hit and hit.Position or o + dir * 40)
-			beam.Transparency = NumberSequence.new(1 - (locked and 0.38 or 0.24) * k, 1)
-		end
-		if not locked and t >= commit then
-			locked = true
-			-- the lock: the lens flares, a zap, the cone snaps brighter
-			if beamAt then
-				Fx.burst(flare, beamAt.WorldPosition, Vector3.yAxis, 1)
-				Kit.sound("ArcZap", beamAt.WorldPosition, 100, 10, 1.2, 0.6)
-			end
-		end
-		-- the baton tip: crackles quicken toward the release
-		if t >= nextArc then
-			local p = tip()
-			if p and Kit.near(p, 120) then
-				crackle(tip, 0.9 + 0.6 * u, 0.08 + 0.06 * u)
-				if t >= nextSpark then
-					nextSpark = t + 0.25
-					Kit.sparks(p, 2, Vector3.yAxis, 10, 0.8, ICE)
-				end
-			end
-			nextArc = t + 0.42 - 0.32 * u
-		end
-		if hum then
-			hum.Volume = 0.15 + 0.45 * u
-		end
-	end, function()
-		if spot and base then
-			TweenService:Create(spot, TweenInfo.new(0.6), { Brightness = base[1], Angle = base[2], Range = base[3] }):Play()
-		end
-		if hum then
-			hum:Destroy()
-		end
-	end)
-	Kit.sound("OrderlyBreath", boss:FindFirstChild("Head"), 110, 12, 1.1, 1)
-end
 
 -- grey plaster dust blown out of a wall (dense, slow, lit by the room)
 local plaster = Kit.emitter({
@@ -465,6 +346,126 @@ local function winded(boss: Instance, puffs: number)
 		a:Destroy()
 	end)
 	task.delay(0.3, Kit.sound, "OrderlyBreath", head, 100, 12, 0.7, 1.2)
+end
+
+-- the Night Guard's torch (BuildModels SPOTS: SpotLight "Spot" on the TorchBeam attachment) and his baton tip
+local function torchOf(boss: Instance): (Attachment?, SpotLight?)
+	local hand = boss:FindFirstChild("LeftHand")
+	local a = hand and hand:FindFirstChild("TorchBeam")
+	local l = a and a:FindFirstChild("Spot")
+	return a, l and l:IsA("SpotLight") and l or nil
+end
+local function batonTip(boss: Instance): Attachment?
+	local b = boss:FindFirstChild("Baton")
+	local a = b and b:FindFirstChild("BatonTip")
+	return a and a:IsA("Attachment") and a or nil
+end
+local function hideProp(boss: Instance, name: string, hide: boolean)
+	local p = boss:FindFirstChild(name)
+	if p then
+		for _, d in p:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = hide and 1 or 0
+			end
+		end
+	end
+end
+-- a short ice-blue arc off a point (thin forked bolt)
+local function crackle(at: () -> Vector3?, reach: number, time: number?)
+	local p0 = at()
+	if not p0 then
+		return
+	end
+	local d = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.6, 1), rng:NextNumber(-1, 1)).Unit
+	Lightning.bolt(function()
+		local p = at() or p0
+		return p, p + d * reach
+	end, { color = ICE, time = time or 0.1, width = 0.3, forks = 1, thin = true })
+end
+
+-- THE NIGHT GUARD's wind-up: the torch tightens on the lane and sweeps it, locks on at Commit; the baton crackles
+local function guardWarn(e, time: number, length: number)
+	local boss = e.boss
+	local beamAt, spot = torchOf(boss)
+	local tip = function()
+		local a = batonTip(boss)
+		return a and a.WorldPosition
+	end
+	local commit = time * (e.commit or 0.71)
+	-- the visible cone: a soft light shaft from the lens to where it lands (re-aimed every frame)
+	local host, beam, a1
+	if beamAt then
+		host = Kit.host(beamAt.WorldCFrame, time + 0.6)
+		a1 = Instance.new("Attachment")
+		a1.Parent = host
+		beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = beamAt, a1
+		beam.Texture = TEX.shaft
+		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.Color = ColorSequence.new(Color3.fromRGB(255, 240, 214))
+		beam.LightEmission, beam.LightInfluence = 0.6, 0
+		beam.Transparency = NumberSequence.new(1)
+		beam.Width0, beam.Width1 = 0.5, 6
+		beam.FaceCamera = true
+		beam.Segments = 1
+		beam.Parent = host
+	end
+	local base = spot and { spot.Brightness, spot.Angle, spot.Range }
+	local hum = boss:FindFirstChild("Baton") and Sfx.loop("ElecBuzz", boss.Baton)
+	if hum then
+		hum.Volume = 0
+		hum.RollOffMaxDistance, hum.RollOffMinDistance = 70, 8
+	end
+	local locked, nextArc, nextSpark = false, 0, 0
+	Kit.timeline(time, function(u, t)
+		if not boss.Parent then
+			return
+		end
+		local k = math.min(1, t / 0.5)
+		if spot and base then
+			spot.Brightness = base[1] + (3.2 - base[1]) * k * (locked and 1 or 0.7)
+			spot.Angle = base[2] - (base[2] - 22) * k
+			spot.Range = base[3] + 8 * k
+		end
+		if beam and beamAt and a1 then
+			local o = beamAt.WorldPosition
+			local dir = beamAt.WorldCFrame.LookVector
+			local hit = workspace:Raycast(o, dir * 40, Kit.params())
+			host.CFrame = CFrame.new(hit and hit.Position or o + dir * 40)
+			beam.Transparency = NumberSequence.new(1 - (locked and 0.38 or 0.24) * k, 1)
+		end
+		if not locked and t >= commit then
+			locked = true
+			-- the lock: the lens flares, a zap, the cone snaps brighter
+			if beamAt then
+				Fx.burst(flare, beamAt.WorldPosition, Vector3.yAxis, 1)
+				Kit.sound("ArcZap", beamAt.WorldPosition, 100, 10, 1.2, 0.6)
+			end
+		end
+		-- the baton tip: crackles quicken toward the release
+		if t >= nextArc then
+			local p = tip()
+			if p and Kit.near(p, 120) then
+				crackle(tip, 0.9 + 0.6 * u, 0.08 + 0.06 * u)
+				if t >= nextSpark then
+					nextSpark = t + 0.25
+					Kit.sparks(p, 2, Vector3.yAxis, 10, 0.8, ICE)
+				end
+			end
+			nextArc = t + 0.42 - 0.32 * u
+		end
+		if hum then
+			hum.Volume = 0.15 + 0.45 * u
+		end
+	end, function()
+		if spot and base then
+			TweenService:Create(spot, TweenInfo.new(0.6), { Brightness = base[1], Angle = base[2], Range = base[3] }):Play()
+		end
+		if hum then
+			hum:Destroy()
+		end
+	end)
+	Kit.sound("OrderlyBreath", boss:FindFirstChild("Head"), 110, 12, 1.1, 1)
 end
 
 function Orderly.ThrowWarn(e)

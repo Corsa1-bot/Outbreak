@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Quality = require(script.Parent.Parent.FX.Quality)
 local Lightning = require(script.Parent.Parent.FX.Lightning)
+local FogFit = require(script.Parent.FogFit)
 
 local LabFX = {}
 
@@ -103,10 +104,26 @@ local function emitter(e: Entry, p: Instance, props: { [string]: any }, list: { 
 	return em
 end
 
+-- the fog volumes World/FogFit keeps clear of the geometry (no hard cut where a sheet meets a desk / a step / a wall,
+-- user 2026-12-19): name -> pieces it may split into round props
+local FIT = { Fog = 3, AisleSheet = 2, GasSheet = 2, CoolantPool = 1, PoolHaze = 1 }
+
 -- a box of air: the volume cf/size, emitting by its CFrame
 local function box(e: Entry, name: string, cf: CFrame, size: Vector3, props: { [string]: any }, list: { ParticleEmitter }?): ParticleEmitter
 	props.Shape, props.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
-	return emitter(e, holder(e, name, cf, size), props, list)
+	local em = emitter(e, holder(e, name, cf, size), props, list)
+	if FIT[name] then
+		local pieces = FogFit.fit(em.Parent :: BasePart, { pieces = FIT[name] })
+		for i = 2, #pieces do
+			table.insert(e.parts, pieces[i])
+			for _, c in pieces[i]:GetChildren() do
+				if c:IsA("ParticleEmitter") then
+					table.insert(list or e.emitters, c)
+				end
+			end
+		end
+	end
+	return em
 end
 
 local function light(e: Entry, p: Instance, class: string, props: { [string]: any }): Light
@@ -707,10 +724,11 @@ BUILD.Fog = function(e)
 	local s, a = e.size, area(e)
 	local w = math.min(11, math.min(s.X, s.Z) * 1.2)
 	box(e, "Fog", bottom(e, 0.25), Vector3.new(s.X, 0.2, s.Z), mist(C.fog, 0.15, {
-		Rate = math.clamp(a / 140, 1.5, 6), Lifetime = NumberRange.new(9, 13), Speed = NumberRange.new(0.05, 0.15),
+		Rate = math.clamp(a / 140, 1.5, 6), Lifetime = NumberRange.new(9, 13), Speed = NumberRange.new(0.04, 0.08),
 		EmissionDirection = Enum.NormalId.Top, Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 		Size = seq(0, w * 0.64, 1, w), Transparency = seq(0, 1, 0.25, 0.74, 0.75, 0.8, 1, 1),
-		RotSpeed = NumberRange.new(-6, 6), Acceleration = Vector3.new(0.05, 0, -0.04),
+		-- slow drift (0.05 / -0.04 carried a sheet 5 studs: off its fitted clear patch into the desks)
+		RotSpeed = NumberRange.new(-6, 6), Acceleration = Vector3.new(0.02, 0, -0.015),
 	}))
 end
 

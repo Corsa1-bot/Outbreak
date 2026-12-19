@@ -9,6 +9,9 @@
 -- Placement data per map (STYLE below): Shared.Config.LastStopMist (maps/LastStop/ls_map.py atmos_data()),
 -- Shared.Config.BlackwellMist (maps/Blackwell/bw_atmos.py: ash only over open ground, the misty wall along the grounds'
 -- edge, gas-lamp halos, dust motes round the camera indoors, thin floor haze in Sub-Level B).
+-- No hard cuts (user 2026-12-19: "u can see the cuts in the vfx"): every ground / floor / forest volume is fitted to the
+-- map by World/FogFit the first time it comes on (cards kept off the floor, props and walls; sheets split round them),
+-- and fades out as the camera gets inside a card's reach (no near-plane slice, no card filling the screen).
 -- Phone budget: everything is distance-culled on a 0.5 s tick, forest/ground emitters are capped to the nearest N,
 -- and the Particles setting turns the whole layer off.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +21,7 @@ local Players = game:GetService("Players")
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Settings = require(script.Parent.Parent.Settings)
 local Look = require(script.Parent.Look)
+local FogFit = require(script.Parent.FogFit)
 
 local Mist = {}
 
@@ -170,9 +174,9 @@ local GROUND_SHEET = flip(Fx.emitter({
 	Transparency = seq(0, 1, 0.3, 0.6, 0.7, 0.62, 1, 1),
 	Lifetime = NumberRange.new(16, 22),
 	Rate = 1.2,
-	Speed = NumberRange.new(0.06, 0.12),
+	Speed = NumberRange.new(0.04, 0.08), -- (0.06-0.12 climbed 2.6 studs: into the pumps' and islands' sides)
 	SpreadAngle = Vector2.new(2, 2), -- flat: a tilted sheet cuts into the ground with a hard straight edge
-	Acceleration = WIND * 0.04,
+	Acceleration = WIND * 0.015, -- (x0.04 drifted 6 studs a life: a sheet fitted clear of a prop slid into it)
 	Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-3, 3),
@@ -321,6 +325,7 @@ local HALO = flip(Fx.emitter({
 
 -- ---------------------------------------------------------------- holders
 local items = {} -- { part, emitters = {..}, kind, beam? , power? }
+local setFog -- (below)
 local function holder(name, cf, size)
 	local p = Instance.new("Part")
 	p.Name = name
@@ -463,6 +468,65 @@ local function build(D)
 			beam = nil
 		end
 		add("lamp", part, { glow }, { beam = beam, gated = gated, name = name })
+	end
+end
+
+-- ---------------------------------------------------------------- fitting + near fade (World/FogFit)
+local FIT_BUDGET = 0.004 -- s of fitting per 0.5 s tick (a volume not fitted yet waits for the next tick)
+local fitBudget = 0
+local function faded(base: NumberSequence, k: number): NumberSequence
+	local out = {}
+	for _, kp in base.Keypoints do
+		table.insert(out, NumberSequenceKeypoint.new(kp.Time, 1 - (1 - kp.Value) * k, kp.Envelope * k))
+	end
+	return NumberSequence.new(out)
+end
+local function fit(it): boolean
+	if it.fitted then
+		return true
+	end
+	if os.clock() > fitBudget then
+		return false
+	end
+	local pieces = FogFit.fit(it.part, { pieces = if it.kind == "forest" then 1 else 3, floorOnly = it.kind == "forest" })
+	it.pieces, it.emitters, it.base, it.fade = {}, {}, {}, {}
+	for _, piece in pieces do
+		local list = {}
+		for _, e in piece:GetChildren() do
+			if e:IsA("ParticleEmitter") then
+				table.insert(list, e)
+				table.insert(it.emitters, e)
+				it.base[e] = e.Transparency
+				it.fade[e] = 1
+			end
+		end
+		-- only big standing cards (forest / spawn murk) fade near the camera: the low puffs and sheets are walked through
+		local w, flat = FogFit.reach(piece)
+		table.insert(it.pieces, { part = piece, emitters = list, reach = w + 1, near = not flat and w >= 6 })
+	end
+	it.fitted = true
+	return true
+end
+-- on / off, and faded by how far inside a card's reach the camera is (4 steps: a new NumberSequence only on a change)
+setFog = function(it, live: boolean, cam: Vector3)
+	if live and not fit(it) then
+		live = false
+	end
+	if not it.pieces then
+		for _, e in it.emitters do
+			e.Enabled = false
+		end
+		return
+	end
+	for _, pc in it.pieces do
+		local k = if live and pc.near then math.round(FogFit.nearK(pc.part, cam, pc.reach) * 4) / 4 else 1
+		for _, e in pc.emitters do
+			e.Enabled = live and k > 0
+			if it.fade[e] ~= k then
+				it.fade[e] = k
+				e.Transparency = if k >= 1 then it.base[e] else faded(it.base[e], k)
+			end
+		end
 	end
 end
 
@@ -672,17 +736,12 @@ function Mist.start()
 		end
 		table.sort(forest, byDist)
 		table.sort(ground, byDist)
+		fitBudget = os.clock() + FIT_BUDGET
 		for i, it in forest do
-			local live = on and i <= cap.forest and it.d < RANGE.forest
-			for _, e in it.emitters do
-				e.Enabled = live
-			end
+			setFog(it, on and i <= cap.forest and it.d < RANGE.forest, cam)
 		end
 		for i, it in ground do
-			local live = on and i <= cap.ground and it.d < RANGE.ground
-			for _, e in it.emitters do
-				e.Enabled = live
-			end
+			setFog(it, on and i <= cap.ground and it.d < RANGE.ground, cam)
 		end
 		for _, it in items do
 			if it.kind == "ash" or it.kind == "ember" then
@@ -696,7 +755,7 @@ function Mist.start()
 					e.Enabled = live
 				end
 			elseif it.kind == "floor" then
-				it.emitters[1].Enabled = on and it.d < RANGE.floor
+				setFog(it, on and it.d < RANGE.floor, cam)
 			elseif it.kind == "lamp" then
 				local live = on and it.d < RANGE.lamp and (not it.gated or power)
 				it.emitters[1].Enabled = live

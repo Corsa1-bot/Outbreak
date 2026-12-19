@@ -273,6 +273,7 @@ CR = F + 22
 room('CafeStair', 4, 70, 82, 272, 310, WF, CR, 'cafe', skip='SW', floor_slab=False, label='Cafeteria Stair')
 stair('CafeStair_Flight', 'CafeStair', 70, 82, 272, 306, WF, F, 'z+', 'cafe_floor')
 box('CafeStair_Top', 'CafeStair', 'floor', (76, F - .5, 308), (12, 1, 4), 'cafe_floor')
+wall_x('CafeStair_WWlo', 'CafeStair', 290, 310, 82, WF - 1, F - 1, [], 'cafe_wall', 1)   # (under the cafe floor beside the flight: the cafe's wall starts at its floor; lab_sky)
 box('CafeStair_Under', 'CafeStair', 'floor', (76, WF - .5, 289), (12, 1, 34), 'cafe_floor')   # (the floor under the flight: its open risers showed the void, map3 published review 'sky beside the cafe stair'; lab_sky)
 wall_x('CafeStair_WW', 'CafeStair', 272, 290, 82, WF - 1, CR, [], 'cafe_wall', 1)    # (its +x side south of the cafe: was open to the void, map3 published review)
 room('Cafe', 4, CX0, CX1, CZ0, CZ1, F, CR, 'cafe', roof_slab=False,
@@ -404,6 +405,7 @@ hook('VaultLift', 'VaultLift', (LIFT_C[0], PITF, LIFT_C[1]), 0, Top=F, Bottom=PI
 hook('VaultCellSpot', 'VaultCellSpot', (-114.0, PITF, 410.0), 0)
 # the short link to the server room (where HallC met it)
 room('VaultLink', 8, -80, -62, 446, 460, F, HR, 'vault', skip='EW', label='Vault Cell Lift')
+box('VaultLink_CornerN', 'VaultLink', 'wall', (-81, (F - 1 + F + 28) / 2, 461), (2, 29, 2), 'vault_wall')   # (the corner post between the lift room's N wall and the link's: a 2-wide slot to the void, map3 published review 'slot by the server door'; lab_sky)
 door('Door_VaultLink', 8, 1000, (-61.0, F, 453), 90, 12, 12)                # from the server room (zone 5) into the lift room
 door('Door_Staff', 8, 750, ((STAFF_DOOR[0] + STAFF_DOOR[1]) / 2, F, 218), 180, STAFF_DOOR[1] - STAFF_DOOR[0], STAFF_DOOR[2], style='swing')   # decon control -> the staff hall
 door('Door_PowerHall', 10, 750, (-125.0, F, 266), 90, 8, 12)               # the staff hall -> the power station (its only way in)

@@ -22,6 +22,7 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LabHooks = require(script.Parent.LabHooks)
+local DevPrompt = require(script.Parent.DevPrompt)
 
 local LabLift = {}
 
@@ -247,7 +248,7 @@ local function brakes()
 		p.Enabled = false
 		p.Parent = h
 		table.insert(prompts, p)
-		p.Triggered:Connect(function()
+		local function throw()
 			if unlocked or not powered or thrown[k] then
 				return
 			end
@@ -285,7 +286,9 @@ local function brakes()
 				unlock("hoist brakes released")
 				text()
 			end
-		end)
+		end
+		p.Triggered:Connect(throw)
+		DevPrompt.register(p, throw) -- (Studio: workspace DevPrompt = "HoistBrake<k>")
 	end
 	table.insert(onUnlock, function()
 		for _, m in list do

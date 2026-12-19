@@ -235,9 +235,9 @@ local function menuBoard(level: Instance, near: Vector3, n: Vector3, clear: { an
 		pr.TextXAlignment = Enum.TextXAlignment.Right
 		frame(g, UDim2.fromScale(x, y + 0.165), UDim2.fromScale(0.44, 0.006), Color3.fromRGB(90, 88, 80), 0)
 	end
-	-- the OUT slip (a paper strip across the peaches) + a taped notice, both parts on the board's face
+	-- the OUT slip (a paper strip across the peaches' price, the name still reads) + a taped notice, both parts on the board's face
 	local cf = p.CFrame
-	local slip = part("Slip", m, Vector3.new(1.5, 0.45, 0.02), cf * CFrame.new(p.Size.X / 2 - 0.22 * p.Size.X, p.Size.Y / 2 - 0.775 * p.Size.Y, -0.33) * CFrame.Angles(0, 0, math.rad(-6)), Color3.fromRGB(232, 226, 206), SMOOTH)
+	local slip = part("Slip", m, Vector3.new(1.5, 0.45, 0.02), cf * CFrame.new(p.Size.X / 2 - 0.43 * p.Size.X, p.Size.Y / 2 - 0.775 * p.Size.Y, -0.33) * CFrame.Angles(0, 0, math.rad(-6)), Color3.fromRGB(232, 226, 206), SMOOTH)
 	label(gui(slip, Enum.NormalId.Front, 80), UDim2.fromScale(0.08, 0.1), UDim2.fromScale(0.84, 0.8), "SOLD OUT", Color3.fromRGB(150, 40, 34)).TextXAlignment = Enum.TextXAlignment.Center
 	-- (the note: taped on the ledge's face under the board; the board's +X is the reader's left)
 	local note = part("Note", m, Vector3.new(1.3, 1.1, 0.02), piv * CFrame.new(-w / 2 + 1.6, 3.95, -1.215) * CFrame.Angles(0, 0, math.rad(4)), Color3.fromRGB(226, 220, 196), SMOOTH)

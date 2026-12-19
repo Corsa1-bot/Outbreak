@@ -290,7 +290,8 @@ for ry, yl in ((RING0, RING18 - 1.4), (RING18, RING36 - 1.4)):
         light(6, 'Main' if main else 'Backup', polar(64.5, th, yl), MAIN if main else BACKUP, 1.0 if main else .6, 22, ang=115, fix='cage')
 for k in range(8):
     th = 22.5 + k * 45; main = k % 2 == 1           # between the wall openings
-    light(6, 'Main' if main else 'Backup', polar(R_IN - .9, th, RING36 + 9), MAIN if main else BACKUP, 1.1 if main else .6, 26, ang=120, fix='flood', yaw=th)
+    yf = RING36 + (7 if near(th, (0,), 26) else 9)   # (the Observatory's opening (0 +-25) starts at OBS_Y - 1: its floods stay on the wall under it)
+    light(6, 'Main' if main else 'Backup', polar(R_IN - .9, th, yf), MAIN if main else BACKUP, 1.1 if main else .6, 26, ang=120, fix='flood', yaw=th)
 for th in BRIDGE_TH_:
     light(6, 'Backup', polar(61.5, th, RING18 - 1.4), BACKUP, .7, 30, ang=100, fix='cage')
     light(6, 'Main', polar(23.2, th + 10, RING0 + 4.3), MAIN, .9, 24, 'Point', fix='post')           # a lamp post on the collar beside the bridge's root

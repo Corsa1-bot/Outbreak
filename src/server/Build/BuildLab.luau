@@ -775,6 +775,7 @@ function Build.dress(): string
 	polish ..= ", " .. require((Here :: any).LabRework:Clone()).apply(level, Layout) -- doors + signs + stripes, power, quarters, vault lift, suits
 	polish ..= ", " .. require((Here :: any).LabExtras:Clone()).apply(level, Layout) -- YOU ARE HERE boards, canteen + staff landmarks, door lights
 	polish ..= ", " .. require((Here :: any).LabFinish:Clone()).apply(level, Layout) -- pass 2: deck lamps, the Rod Bay, the Observatory, glazing
+	polish ..= ", " .. require((Here :: any).LabCoreDress:Clone()).apply(level, Layout) -- the core's mounts, supports + end-game arena dressing
 	polish ..= ", " .. require((Here :: any).LabFit:Clone()).apply(level, Layout) -- map-wide rules last: furniture fit, colliders, devices, bare walls, coplanar faces
 	local miss = {}
 	for k in missing do

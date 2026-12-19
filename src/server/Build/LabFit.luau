@@ -706,7 +706,13 @@ local function lamps(level: Instance): string
 	local n = 0
 	for _, p in list do
 		local moved = false
-		for _ = 1, 3 do -- (a move can bring the lamp near the next wall: until it rests)
+		local onWall = false -- (a wall flood is seated on its wall by LabPolish: its arm sets the reach, never pull it)
+		for _, q in fixtures do
+			if q.Name == "FloodPlate" and (q.Position - p.Position).Magnitude < 2.5 then
+				onWall = true
+			end
+		end
+		for _ = 1, if onWall then 0 else 3 do -- (a move can bring the lamp near the next wall: until it rests)
 		local at = p.Position
 		local half = math.max(p.Size.X, p.Size.Z) / 2
 		local move = Vector3.zero

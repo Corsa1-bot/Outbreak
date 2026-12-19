@@ -342,11 +342,13 @@ function Director.Grid(e)
 			end
 			-- (the warn glows cold blue and stops short of solid; white only on the discharge: lit tiles read as one
 			-- white floor in Play otherwise)
-			tile.fill.Transparency = hot and 0.1 or 0.93 - math.clamp(k, 0, 1) * 0.62
-			tile.fill.Color = hot and WHITE or CYAN
+			-- (lead 2026-12-19: the lit grid still read as a white floor in the capture: the discharge is ICE at 0.35, the warn
+			-- tops out at ~0.5 so the dark gaps between cells always show)
+			tile.fill.Transparency = hot and 0.35 or 0.93 - math.clamp(k, 0, 1) * 0.45
+			tile.fill.Color = hot and ICE or CYAN
 			light = math.max(light, k)
 		end
-		gl.Brightness = 1.8 * light
+		gl.Brightness = 1.2 * light
 	end, function()
 		if buzz then
 			buzz:Destroy()
